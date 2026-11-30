@@ -31,7 +31,8 @@ Cada día hay un jugador por nivel, el mismo para todos. Se muestra su trayector
   - `mock.js`: juego completo en el navegador con localStorage (prefijo `futrack.`), datos en `src/data/`. Se usa sin configurar o con `?mock=1`; `?simular=error|sin_reto|limite|lento` fuerza estados.
   - `servidor.js`: llama a `/api/juego/<accion>` (Vercel Functions + Neon). Se activa con `VITE_API=1` (puesto en Vercel). Con el servidor configurado **nunca se cae en la demo**: sin red → aviso; fallo de sesión → error con «Reintentar».
 - `buscar.js`: contrato del autocompletado (mín. 2 caracteres, caché, AbortController, pausa ante 429; los 300 ms de espera están en `BuscadorJugador`). Las sugerencias solo traen el nombre.
-- Escudos: `components/Escudo.js` pinta escudos **genéricos** (forma + colores + siglas, de `src/data/clubes.js`). Si el servidor manda `escudo.url`, se usa la imagen real. Sin fotos de jugadores (silueta).
+- Escudos: reales de TheSportsDB (`clubes.escudo_url`, tamaño `/small`), cargados con `GET /api/admin/escudos?clave=<ADMIN_CLAVE>&lote=15` (busca por `clubes.busqueda` y desempata por `clubes.pais`; guarda en `escudo_equipo` el equipo elegido para revisarlo; `&rehacer=<id>` lo repite). Si no hay o no carga, `components/Escudo.js` pinta el genérico (forma + colores + siglas). La demo usa siempre los genéricos. Sin fotos de jugadores (silueta).
+- Buscador: `src/data/nombres-extra.js` (~550 futbolistas conocidos) + los del juego, cargados en `futrack.nombres_buscador`. Al añadir futbolistas al juego, añadir también su nombre ahí.
 - Rutas por hash: `#/`, `#/reto/<facil|normal|dificil|leyenda>`, `#/estadisticas`, `#/medallas`.
 - PWA: `public/manifest.webmanifest`, iconos en `public/icons/` (balón con halo verde, generados con PIL), `public/sw.js` solo guarda la interfaz; `/api/` siempre va a la red. Al cambiar iconos, subir `?v=N` en `index.html`, manifiesto y `sw.js`.
 - Vercel: funciones en `fra1` (Frankfurt), junto a la base de datos.
@@ -52,7 +53,7 @@ Cada día hay un jugador por nivel, el mismo para todos. Se muestra su trayector
 ## Servidor (Vercel Functions)
 - `api/_comun.js`: conexión con `@neondatabase/serverless` (HTTP), sesión anónima con cookie `ft_sesion` (HttpOnly, Secure, 2 años; en la base solo se guarda su hash), comprobación de mismo origen y traducción de errores de Postgres a `tipo`.
 - `POST /api/juego/<accion>` (`api/juego/[accion].js`): `sesion`, `empezar` {nivel}, `responder` {retoId, texto}, `estadisticas`, `hoy`, `logros`, `cromos`. `GET /api/jugadores/buscar?q=`.
-- Variables en Vercel (producción y preview): `DATABASE_URL` (*sensitive*, rol `neondb_owner`; pendiente: rol propio con permisos mínimos) y `VITE_API=1`.
+- Variables en Vercel (producción y preview): `ADMIN_CLAVE` (*sensitive*, para `/api/admin/*`), `DATABASE_URL` (*sensitive*, rol `neondb_owner`; pendiente: rol propio con permisos mínimos) y `VITE_API=1`.
 - Con `VITE_API=1`, `vite.config.js` sustituye `src/api/mock.js` por `src/api/sin-demo.js`: los datos de la demo no viajan en el bundle de producción y `?mock=1` no hace nada.
 
 ## Datos (plan)

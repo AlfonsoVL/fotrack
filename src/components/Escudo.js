@@ -1,5 +1,5 @@
-// Escudo GENÉRICO de club: forma de escudo + colores del club + siglas. No reproduce escudos
-// oficiales; los reales llegarán del servidor (TheSportsDB) como imagen en `escudo.url`.
+// Escudo del club: la imagen real (TheSportsDB, en `escudo.url`) o, si no hay o no carga,
+// un escudo genérico con la forma, los colores y las siglas del club.
 import { h } from '../lib/dom.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -22,7 +22,10 @@ function contraste(hex) {
 export function Escudo(escudo, { tamano = 'md', etiqueta } = {}) {
   const alt = etiqueta || (escudo?.nombre ? `Escudo del ${escudo.nombre}` : 'Escudo de un club');
   if (escudo?.url) {
-    return h('img', { class: ['escudo', `escudo--${tamano}`], src: escudo.url, alt, loading: 'lazy', decoding: 'async' });
+    const img = h('img', { class: ['escudo', `escudo--${tamano}`], src: escudo.url, alt, loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
+    // Si la imagen no carga, se cambia por el escudo genérico.
+    img.addEventListener('error', () => img.replaceWith(Escudo({ ...escudo, url: null }, { tamano, etiqueta })), { once: true });
+    return img;
   }
   const [c1, c2] = escudo?.colores || ['#2a587f', '#ffffff'];
   const id = `esc-${(n += 1)}`;

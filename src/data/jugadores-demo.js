@@ -228,8 +228,11 @@ export const JUGADORES = [
 ];
 
 // Nombres para el autocompletado (incluye a los de arriba y otros muchos para que no sea obvio).
+import { NOMBRES_EXTRA } from './nombres-extra.js';
+
 export const NOMBRES_BUSCADOR = [
   ...JUGADORES.map((j) => j.nombre),
+  ...NOMBRES_EXTRA,
   'Xavi Hernández', 'Carles Puyol', 'Gerard Piqué', 'Sergio Busquets', 'Xabi Alonso', 'Cesc Fàbregas',
   'David Silva', 'Santi Cazorla', 'Marcos Senna', 'Raúl González', 'Guti', 'Míchel Salgado', 'Fernando Morientes',
   'Juan Carlos Valerón', 'Fran', 'Raúl Tamudo', 'Pep Guardiola', 'Luis Enrique', 'Andoni Zubizarreta',

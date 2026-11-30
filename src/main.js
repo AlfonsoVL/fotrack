@@ -74,7 +74,7 @@ async function arrancar() {
   }
   render(pie,
     api.esDemo() ? h('p', {}, 'Modo demostración: tus partidas se guardan solo en este navegador.') : null,
-    h('p', { class: 'pie__legal' }, 'Escudos genéricos de ejemplo. Futrack no está afiliado a ningún club ni liga.'));
+    h('p', { class: 'pie__legal' }, 'Escudos: TheSportsDB. Los escudos son marcas de sus clubes; Futrack no está afiliado a ningún club ni liga.'));
   window.addEventListener('hashchange', enrutar);
   await enrutar();
 }
