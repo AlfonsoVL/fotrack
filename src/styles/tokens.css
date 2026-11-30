@@ -1,0 +1,159 @@
+/* Futrack · tokens de diseño. ÚNICO sitio con valores: el resto de hojas solo usa estas variables.
+   Identidad «Estadio de noche»: azul marino profundo, verde neón de césped iluminado y un color
+   por nivel (verde fácil, azul normal, morado difícil, dorado leyenda).
+   Tema oscuro por defecto (es el de la guía visual); el claro se elige con el botón del tema. */
+
+:root {
+  /* Tipografía */
+  --font-ui: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --font-text: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-2xs: 0.6875rem;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.75rem;
+  --fs-3xl: 2.25rem;
+  --fs-4xl: 3rem;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-black: 800;
+  --lh-tight: 1.1;
+  --lh-normal: 1.4;
+
+  /* Espaciado (múltiplos de 4 px) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+
+  /* Radios */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-pill: 999px;
+
+  /* Medidas */
+  --ancho-app: 480px;
+  --tactil: 44px;
+  --escudo-lg: 56px;
+  --escudo-md: 44px;
+  --escudo-sm: 28px;
+  --nav-alto: 64px;
+
+  /* Duraciones */
+  --t-rapida: 120ms;
+  --t-media: 240ms;
+  --t-lenta: 480ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Colores de nivel (iguales en los dos temas) */
+  --nivel-facil: #22c55e;
+  --nivel-facil-2: #15803d;
+  --nivel-normal: #2f7cf6;
+  --nivel-normal-2: #1d4fb8;
+  --nivel-dificil: #9b5cf6;
+  --nivel-dificil-2: #6232c4;
+  --nivel-leyenda: #f2b632;
+  --nivel-leyenda-2: #a8720c;
+
+  /* Rareza de cromos (para el álbum) */
+  --rareza-bronce: #c9773f;
+  --rareza-plata: #c5ced8;
+  --rareza-oro: #f2b632;
+  --rareza-leyenda: #b07cff;
+
+  /* Tema oscuro (por defecto) */
+  --c-fondo: #07111e;
+  --c-fondo-2: #0a1a2c;
+  --c-superficie: #0e2236;
+  --c-superficie-2: #12304a;
+  --c-superficie-hundida: #081727;
+  --c-borde: #1c3d5a;
+  --c-borde-fuerte: #2a587f;
+  --c-texto: #f3f7fb;
+  --c-texto-suave: #a9bdd0;
+  --c-texto-tenue: #6f8aa3;
+  --c-acento: #2ee66b;
+  --c-acento-2: #12b546;
+  --c-acento-texto: #04210f;
+  --c-acento-suave: rgba(46, 230, 107, 0.14);
+  --c-exito: #2ee66b;
+  --c-error: #ef3b4a;
+  --c-error-2: #b31d2b;
+  --c-error-suave: rgba(239, 59, 74, 0.16);
+  --c-aviso: #f2b632;
+  --c-info: #3ea6ff;
+  --c-fuego: #ff7a1a;
+  --c-input: #eef3f8;
+  --c-input-texto: #0b1a2a;
+  --c-cesped: #12783a;
+  --c-cesped-2: #0b4f25;
+
+  --fondo-app:
+    radial-gradient(120% 60% at 50% -10%, rgba(80, 160, 255, 0.22), transparent 60%),
+    radial-gradient(80% 40% at 15% 0%, rgba(255, 255, 255, 0.08), transparent 70%),
+    radial-gradient(80% 40% at 85% 0%, rgba(255, 255, 255, 0.08), transparent 70%),
+    linear-gradient(180deg, var(--c-fondo-2) 0%, var(--c-fondo) 55%, #061a12 100%);
+
+  --sombra-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --sombra-2: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --sombra-3: 0 14px 40px rgba(0, 0, 0, 0.55);
+  --brillo-acento: 0 0 0 1px rgba(46, 230, 107, 0.35), 0 0 18px rgba(46, 230, 107, 0.25);
+  --brillo-error: 0 0 0 1px rgba(239, 59, 74, 0.4), 0 0 18px rgba(239, 59, 74, 0.25);
+
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --c-fondo: #eaf1f7;
+  --c-fondo-2: #f6f9fc;
+  --c-superficie: #ffffff;
+  --c-superficie-2: #eef4f9;
+  --c-superficie-hundida: #e3ecf4;
+  --c-borde: #cbd9e6;
+  --c-borde-fuerte: #9fb6cb;
+  --c-texto: #0b1a2a;
+  --c-texto-suave: #3e5871;
+  --c-texto-tenue: #5f7890;
+  --c-acento: #13a845;
+  --c-acento-2: #0c7f33;
+  --c-acento-texto: #ffffff;
+  --c-acento-suave: rgba(19, 168, 69, 0.12);
+  --c-exito: #0f9a3e;
+  --c-error: #d3232f;
+  --c-error-2: #a3161f;
+  --c-error-suave: rgba(211, 35, 47, 0.1);
+  --c-aviso: #b57d06;
+  --c-info: #1c6fd1;
+  --c-input: #ffffff;
+  --c-input-texto: #0b1a2a;
+
+  --fondo-app:
+    radial-gradient(120% 50% at 50% -10%, rgba(47, 124, 246, 0.16), transparent 60%),
+    linear-gradient(180deg, var(--c-fondo-2) 0%, var(--c-fondo) 100%);
+
+  --sombra-1: 0 1px 2px rgba(11, 26, 42, 0.08);
+  --sombra-2: 0 6px 18px rgba(11, 26, 42, 0.1);
+  --sombra-3: 0 14px 40px rgba(11, 26, 42, 0.16);
+  --brillo-acento: 0 0 0 1px rgba(19, 168, 69, 0.35);
+  --brillo-error: 0 0 0 1px rgba(211, 35, 47, 0.35);
+
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-rapida: 0ms;
+    --t-media: 0ms;
+    --t-lenta: 0ms;
+  }
+}

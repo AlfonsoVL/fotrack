@@ -1,0 +1,65 @@
+// Interfaz común del juego. Elige adaptador:
+// - ?mock=1 (o ?simular=…) fuerza la demostración;
+// - con VITE_API=1, el servidor (/api en Vercel + Neon); si falla la sesión, NUNCA cae en la demo
+//   (los datos de ejemplo se confundirían con los del jugador): muestra el error con «Reintentar»;
+// - sin configurar, la demostración.
+// Todas las funciones devuelven el estado listo para pintar (ver CLAUDE.md, «API del juego»).
+
+import * as mock from './mock.js';
+import * as servidor from './servidor.js';
+import { crearBuscador } from './buscar.js';
+
+export { NIVELES, MAX_INTENTOS } from './mock.js';
+
+let adaptador = null;
+let buscador = null;
+let motivo = '';
+
+function forzarMock() {
+  try {
+    const p = new URLSearchParams(window.location.search);
+    return p.get('mock') === '1' || p.has('simular');
+  } catch {
+    return false;
+  }
+}
+
+export async function conectar() {
+  if (adaptador) return { nombre: adaptador.nombre, motivo };
+  if (forzarMock()) {
+    adaptador = mock;
+    motivo = 'forzado';
+  } else if (!servidor.configurado) {
+    adaptador = mock;
+    motivo = 'sin_configurar';
+  } else {
+    try {
+      await servidor.iniciar();
+      adaptador = servidor;
+    } catch (e) {
+      const sinRed = e?.tipo === 'red' || e instanceof TypeError
+        || (typeof navigator !== 'undefined' && navigator.onLine === false);
+      console.warn('[futrack] No se pudo abrir la sesión:', e?.message);
+      return { nombre: null, motivo: sinRed ? 'sin_red' : 'sin_sesion', error: e };
+    }
+  }
+  buscador = crearBuscador(adaptador.buscarFuente);
+  return { nombre: adaptador.nombre, motivo };
+}
+
+function a() {
+  if (!adaptador) throw new Error('Llama antes a conectar()');
+  return adaptador;
+}
+
+export const esDemo = () => a().nombre === 'mock';
+export const empezarReto = (nivel, fecha) => a().empezarReto(nivel, fecha);
+/** intento = { id, texto }: id del autocompletado o texto escrito a mano. */
+export const responder = (retoId, intento) => a().responder(retoId, intento);
+export const misEstadisticas = () => a().misEstadisticas();
+export const estadosDeHoy = () => a().estadosDeHoy();
+export const misLogros = () => a().misLogros();
+export const misCromos = () => a().misCromos();
+export const reiniciarDemo = () => a().reiniciarDemo();
+export const buscarJugadores = (q) => buscador.buscar(q);
+export const segundosBusquedaEnPausa = () => buscador.segundosEnPausa();

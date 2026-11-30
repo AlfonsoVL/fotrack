@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Futrack · ¿Reconoces su camino?</title>
+  <meta name="description" content="Juego diario de fútbol: adivina el futbolista por su trayectoria de clubes. Cuatro niveles, seis intentos y un reto nuevo cada día.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Futrack">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:title" content="Futrack · ¿Reconoces su camino?">
+  <meta property="og:description" content="Adivina el futbolista por su trayectoria de clubes. Un reto nuevo cada día.">
+  <meta name="theme-color" content="#0A1626">
+  <link rel="icon" href="/icons/favicon-32.png?v=1" sizes="32x32" type="image/png">
+  <link rel="icon" href="/icons/icon-192.png?v=1" sizes="192x192" type="image/png">
+  <link rel="manifest" href="/manifest.webmanifest?v=1">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Futrack">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,800;1,900&family=Barlow:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <link rel="stylesheet" href="/src/styles/base.css">
+  <link rel="stylesheet" href="/src/styles/components.css">
+  <link rel="stylesheet" href="/src/styles/pantallas.css">
+  <script>
+    // Tema guardado antes de pintar, para evitar un destello del tema equivocado.
+    try {
+      var t = JSON.parse(localStorage.getItem('futrack.tema'));
+      if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+    } catch (e) { /* sin almacenamiento */ }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <noscript><p style="padding:16px">Futrack necesita JavaScript para jugar.</p></noscript>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
