@@ -1,0 +1,192 @@
+// Equipo de la semana (diseños: Mi equipo, Elegir jugador, Detalle de química, Semana sin cromos,
+// Equipo cerrado). La lógica está en src/logica/equipo.js; aquí solo se pinta y se guarda.
+import { h, render } from '../lib/dom.js';
+import { icon } from '../lib/icons.js';
+import * as api from '../api/index.js';
+import { TopBar } from '../components/TopBar.js';
+import { Cromo, siluetaSVG } from '../components/Cromo.js';
+import { abrirHoja } from '../components/Hoja.js';
+import { LoadingState, ErrorState } from '../components/Estados.js';
+import { Toast } from '../components/Toast.js';
+import { duracionCorta } from '../lib/format.js';
+
+const NOMBRE_POS = { POR: 'Portero', DEF: 'Defensa', MC: 'Centrocampista', DEL: 'Delantero' };
+const TIPO = {
+  fuerte: { titulo: 'Compañeros', icono: 'handshake', texto: (v) => `Fueron compañeros de verdad en el ${v.clubNombre} (${v.desde}–${v.hasta}).` },
+  medio: { titulo: 'Selección', icono: 'globe', texto: (v) => `Comparten la selección (${v.pais}).` },
+  debil: { titulo: 'Mismo club', icono: 'shield', texto: (v) => `Jugaron en el mismo club en distintas épocas (${v.clubNombre}).` },
+};
+
+function Metricas(e) {
+  const m = (titulo, valor, extra = '') => h('div', { class: ['metrica', extra] }, h('span', { class: 'metrica__titulo' }, titulo), h('span', { class: 'metrica__valor' }, valor));
+  return h('div', { class: 'metricas' }, m('Media', String(e.media)), m('Química', `${e.quimica >= 0 ? '+' : ''}${e.quimica}`, 'metrica--quimica'), m('Puntuación', String(e.puntuacion)));
+}
+
+/** Campo visto desde arriba con las 7 posiciones y las líneas de química. */
+export function Campo(e, { onCasilla = null, compacto = false } = {}) {
+  const lineas = e.vinculos.map((v) => {
+    const a = e.casillas[v.a]; const b = e.casillas[v.b];
+    return `<line class="linea-quimica linea-quimica--${v.tipo}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
+  }).join('');
+  return h('div', { class: ['campo', compacto && 'campo--compacto'], role: 'group', 'aria-label': `Alineación ${e.formacion}` },
+    h('div', { class: 'campo__lineas', 'aria-hidden': 'true', html: `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${lineas}</svg>` }),
+    e.casillas.map((c) => {
+      const contenido = c.cromo
+        ? Cromo(c.cromo, { tamano: 'mini', etiqueta: `${NOMBRE_POS[c.pos]}: ${c.cromo.nombre}, media ${c.media}${c.fueraDePosicion ? ', fuera de su posición' : ''}` })
+        : h('span', { class: 'canterano', 'aria-label': `${NOMBRE_POS[c.pos]}: canterano, media ${c.media}` },
+          h('span', { class: 'canterano__foto', html: siluetaSVG(['#5a6b7d', '#8b9bab']) }), h('span', { class: 'canterano__texto' }, 'CANT'), h('span', { class: 'canterano__media' }, String(c.media)));
+      const etiqueta = h('span', { class: ['casilla__pos', c.fueraDePosicion && 'is-fuera'] }, `${c.pos} ${c.media}`);
+      const props = { class: ['casilla', c.cromo ? 'casilla--cromo' : 'casilla--vacia'], style: { left: `${c.x}%`, top: `${c.y}%` } };
+      return onCasilla
+        ? h('button', { ...props, type: 'button', onclick: () => onCasilla(c.indice), 'aria-label': `Cambiar ${NOMBRE_POS[c.pos]}` }, contenido, etiqueta)
+        : h('div', props, contenido, etiqueta);
+    }));
+}
+
+function abrirQuimica(e) {
+  const grupos = ['fuerte', 'medio', 'debil'].map((t) => ({ t, lista: e.vinculos.filter((v) => v.tipo === t) })).filter((g) => g.lista.length);
+  abrirHoja({
+    titulo: 'Química del equipo',
+    contenido: h('div', { class: 'quimica' },
+      h('div', { class: 'quimica__total' }, icon('flask', { size: 48 }), h('div', {}, h('span', {}, 'Química total'), h('strong', {}, `${e.quimica >= 0 ? '+' : ''}${e.quimica}`))),
+      h('h3', { class: 'quimica__titulo' }, `Vínculos del equipo (${e.vinculos.length})`),
+      grupos.length ? h('ul', { class: 'vinculos' }, grupos.map((g) => h('li', { class: ['vinculo', `vinculo--${g.t}`] },
+        icon(TIPO[g.t].icono, { size: 28 }),
+        h('div', {},
+          h('strong', {}, `${TIPO[g.t].titulo} (${g.lista.length})`),
+          g.lista.map((v) => h('p', {}, `${v.nombreA} y ${v.nombreB}: ${TIPO[g.t].texto(v)}`))),
+        h('span', { class: 'vinculo__puntos' }, `+${g.lista.reduce((s, v) => s + v.puntos, 0)}`)))) : h('p', { class: 'texto-suave' }, 'Todavía no hay vínculos entre tus jugadores.'),
+      e.casillas.some((c) => c.fueraDePosicion) ? h('p', { class: 'quimica__resta' }, `${e.casillas.filter((c) => c.fueraDePosicion).length} jugador(es) fuera de su posición: −1 cada uno.`) : null,
+      h('aside', { class: 'consejo' }, icon('lightbulb', { size: 24 }),
+        h('p', {}, h('strong', {}, 'Consejo'), h('br'), 'Sube la química alineando jugadores que hayan sido compañeros de verdad (+4), que compartan selección (+2) o que hayan pasado por el mismo club (+1).'))),
+  });
+}
+
+export function EquipoScreen({ contenedor, onInicio, onRuta }) {
+  let d = null;
+  let guardando = false;
+
+  const alineacion = () => d.equipo.casillas.map((c) => c.cromo?.jugador || null);
+
+  async function guardar(formacion, lista) {
+    if (guardando) return;
+    guardando = true;
+    try {
+      d.equipo = await api.guardarEquipo(formacion, lista);
+      pintar();
+    } catch (e) {
+      Toast(e?.tipo === 'terminada' ? 'El equipo de esta semana ya está cerrado.' : 'No se ha podido guardar el equipo.', { tipo: 'error' });
+    } finally { guardando = false; }
+  }
+
+  function cambiarFormacion(f) {
+    if (f === d.equipo.formacion) return;
+    // Recoloca a cada jugador en el primer sitio libre de su posición en la nueva formación.
+    const nueva = d.formacionesSitios?.[f];
+    const actuales = d.equipo.casillas.filter((c) => c.cromo).map((c) => ({ id: c.cromo.jugador, pos: c.cromo.pos }));
+    const lista = Array(7).fill(null);
+    if (nueva) {
+      for (const j of actuales) { const i = nueva.findIndex((p, k) => p === j.pos && !lista[k]); if (i >= 0) lista[i] = j.id; }
+    }
+    guardar(f, lista);
+  }
+
+  async function elegir(indice) {
+    const sitio = d.equipo.casillas[indice];
+    let lista;
+    try { lista = await api.candidatos(d.equipo.formacion, alineacion(), indice); } catch { Toast('No se han podido cargar tus cromos.', { tipo: 'error' }); return; }
+    let elegido = sitio.cromo?.jugador || null;
+    const hoja = abrirHoja({
+      titulo: 'Elegir jugador',
+      clase: 'hoja--elegir',
+      contenido: ({ cerrar }) => {
+        const filas = lista.map((c) => h('label', { class: ['candidato', !c.enSuPosicion && 'is-fuera'] },
+          h('input', { type: 'radio', name: 'candidato', value: c.cromo.jugador, checked: c.cromo.jugador === elegido, onchange: () => { elegido = c.cromo.jugador; } }),
+          Cromo(c.cromo, { tamano: 'mini' }),
+          h('span', { class: 'candidato__datos' },
+            h('strong', {}, c.cromo.nombre),
+            h('span', {}, `${c.cromo.pos} · Media ${c.cromo.atributos.media}${c.enSuPosicion ? '' : ' · fuera de posición'}`),
+            h('span', { class: ['candidato__quimica', c.quimica < 0 && 'is-negativa'] }, `${c.quimica >= 0 ? '+' : ''}${c.quimica} química`)),
+          h('span', { class: 'candidato__marca', 'aria-hidden': 'true' })));
+        return h('div', { class: 'elegir' },
+          h('p', { class: 'elegir__posicion' }, `Posición: ${NOMBRE_POS[sitio.pos]} (${sitio.pos})`),
+          h('h3', { class: 'elegir__titulo' }, 'Mis cromos de la semana'),
+          filas.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Mis cromos de la semana' }, filas) : h('p', { class: 'texto-suave' }, 'Esta semana aún no tienes cromos. Juega los retos diarios para conseguirlos.'),
+          d.noDisponibles.length ? h('h3', { class: 'elegir__titulo' }, 'No disponibles esta semana') : null,
+          d.noDisponibles.length ? h('ul', { class: 'no-disponibles' }, d.noDisponibles.slice(0, 12).map((c) => h('li', {},
+            Cromo(c, { tamano: 'mini' }), h('span', {}, h('strong', {}, c.nombre), h('span', {}, `${c.pos} · Media ${c.atributos.media}`), h('small', {}, '(conseguido otra semana)')),
+            icon('lock', { size: 18 })))) : null,
+          h('div', { class: 'elegir__acciones' },
+            filas.length ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => {
+              const l = alineacion(); const antes = l.indexOf(elegido);
+              if (antes >= 0) l[antes] = l[indice];
+              l[indice] = elegido; cerrar(); guardar(d.equipo.formacion, l);
+            } }, 'Alinear jugador') : null,
+            sitio.cromo ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { const l = alineacion(); l[indice] = null; cerrar(); guardar(d.equipo.formacion, l); } }, 'Poner un canterano') : null));
+      },
+    });
+    return hoja;
+  }
+
+  function Cerrado() {
+    const e = d.equipo;
+    return h('div', { class: 'pantalla pantalla--equipo' },
+      TopBar({ titulo: 'Equipo de la semana', onVolver: onInicio }),
+      h('section', { class: 'cerrado' },
+        h('div', { class: 'cerrado__candado', 'aria-hidden': 'true' }, icon('lock', { size: 64 })),
+        h('h2', {}, 'Equipo cerrado'),
+        h('p', {}, 'Los partidos de la jornada ya se han simulado y la clasificación está actualizada.')),
+      h('section', { class: 'resumen-semana' },
+        h('h3', {}, 'Resumen de la semana'),
+        h('dl', {},
+          h('div', {}, h('dt', {}, 'Puntuación del equipo'), h('dd', {}, String(e.puntuacion))),
+          h('div', {}, h('dt', {}, 'Química'), h('dd', {}, `${e.quimica >= 0 ? '+' : ''}${e.quimica}`)),
+          h('div', {}, h('dt', {}, 'Cromos de la semana'), h('dd', {}, String(d.cromosSemana))))),
+      h('section', { class: 'nueva-semana' }, icon('calendar-days', { size: 26 }),
+        h('p', {}, h('strong', {}, '¡Nueva semana!'), h('br'), 'El lunes se abre un nuevo Equipo de la Semana. Consigue nuevos cromos en los retos diarios y vuelve a formar tu equipo.')),
+      h('button', { class: 'btn btn--primario', type: 'button', onclick: () => onRuta('ligas') }, icon('trophy', { size: 20 }), 'Ver la jornada en mis ligas'));
+  }
+
+  function pintar() {
+    if (d.semana.cerrada) { render(contenedor, Cerrado()); return; }
+    const e = d.equipo;
+    const pocos = d.cromosSemana < 7;
+    const dias = Math.ceil(d.semana.segundosParaCierre / 86400);
+    render(contenedor, h('div', { class: 'pantalla pantalla--equipo' },
+      TopBar({ titulo: 'Equipo de la semana', onVolver: onInicio }),
+      h('div', { class: 'tabs tabs--2', role: 'tablist' },
+        h('button', { class: 'tab is-activa', type: 'button', role: 'tab', 'aria-selected': 'true' }, 'Mi equipo'),
+        h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': 'false', onclick: () => onRuta('ligas') }, 'Mi liga')),
+      pocos ? h('p', { class: 'aviso-equipo', role: 'status' }, icon('info', { size: 20 }),
+        d.cromosSemana ? `Esta semana tienes ${d.cromosSemana} ${d.cromosSemana === 1 ? 'cromo' : 'cromos'}: los huecos los cubren canteranos.` : 'Esta semana aún no tienes cromos: juega los retos diarios para reforzar tu equipo.') : null,
+      Metricas(e),
+      h('label', { class: 'selector selector--formacion' },
+        h('span', {}, 'Formación:'),
+        h('select', { onchange: (ev) => cambiarFormacion(ev.target.value) }, d.formaciones.map((f) => h('option', { value: f, selected: f === e.formacion }, f))),
+        icon('chevron-down', { size: 18 })),
+      Campo(e, { onCasilla: elegir }),
+      h('p', { class: 'cierre' }, icon('clock', { size: 18 }), `Se cierra en ${duracionCorta(d.semana.segundosParaCierre)} (domingo a las 20:00)`),
+      h('div', { class: 'equipo__acciones' },
+        h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => abrirQuimica(e) }, icon('flask', { size: 20 }), `Química ${e.quimica >= 0 ? '+' : ''}${e.quimica}`),
+        pocos ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => onRuta('reto') }, 'Jugar reto del día') : null),
+      pocos ? h('p', { class: 'texto-suave texto-centro' }, icon('calendar-days', { size: 16 }), ` Quedan ${dias} ${dias === 1 ? 'día' : 'días'} (hasta el domingo)`) : null,
+      h('p', { class: 'texto-suave texto-centro' }, 'Toca una posición para cambiar al jugador.')));
+  }
+
+  async function cargar() {
+    render(contenedor, LoadingState('Preparando la alineación…'));
+    try {
+      d = await api.equipo();
+      d.formacionesSitios = d.formacionesSitios || FORMACIONES_POS;
+      pintar();
+    } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio })); }
+  }
+  cargar();
+}
+
+// Posiciones por formación (mismo orden que src/logica/equipo.js), para recolocar al cambiar.
+const FORMACIONES_POS = {
+  '2-3-1': ['POR', 'DEF', 'DEF', 'MC', 'MC', 'MC', 'DEL'],
+  '3-2-1': ['POR', 'DEF', 'DEF', 'DEF', 'MC', 'MC', 'DEL'],
+  '2-2-2': ['POR', 'DEF', 'DEF', 'MC', 'MC', 'DEL', 'DEL'],
+};

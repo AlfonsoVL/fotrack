@@ -11,10 +11,11 @@ import { BuscadorJugador } from '../components/BuscadorJugador.js';
 import { Historial } from '../components/Historial.js';
 import { Resultado } from '../components/Resultado.js';
 import { Fallo } from '../components/FalloScreen.js';
+import { NuevoCromo } from '../components/NuevoCromo.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast, ToastMedalla } from '../components/Toast.js';
 
-export function RetoScreen({ contenedor, nivel, onInicio }) {
+export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
   let estado = null;
   let enviando = false;
 
@@ -32,7 +33,7 @@ export function RetoScreen({ contenedor, nivel, onInicio }) {
 
   function pintar({ pistaNueva = null } = {}) {
     if (estado.estado !== 'jugando') {
-      render(contenedor, h('div', { class: 'pantalla pantalla--reto' }, barra(), Resultado(estado, { onInicio })));
+      render(contenedor, h('div', { class: 'pantalla pantalla--reto' }, barra(), Resultado(estado, { onInicio, onRuta })));
       return;
     }
     const buscador = BuscadorJugador({ onElegir: enviar, probados: estado.intentos.map((i) => i.nombre) });
@@ -52,6 +53,16 @@ export function RetoScreen({ contenedor, nivel, onInicio }) {
     fallo.enfocar();
   }
 
+  async function mostrarCromo(futbolista) {
+    let d = null;
+    try { d = await api.cromo(futbolista); } catch { /* sin detalle: directo al resultado */ }
+    if (!d) { pintar(); return; }
+    const el = NuevoCromo(d, { onSeguir: () => { pintar(); window.scrollTo({ top: 0 }); } });
+    render(contenedor, h('div', { class: 'pantalla pantalla--reto pantalla--cromo' }, el));
+    window.scrollTo({ top: 0 });
+    el.enfocar();
+  }
+
   async function enviar(sugerencia) {
     if (enviando) return;
     enviando = true;
@@ -62,6 +73,7 @@ export function RetoScreen({ contenedor, nivel, onInicio }) {
       const abiertas = estado.pistas.filter((p) => !p.bloqueada);
       const nueva = abiertas.length > pistasAntes ? abiertas[abiertas.length - 1].tipo : null;
       if (estado.estado === 'jugando') mostrarFallo(nueva, estado.trayectoria.length > clubesAntes);
+      else if (estado.estado === 'ganado' && estado.final?.cromo?.jugador) await mostrarCromo(estado.final.cromo.jugador);
       else { pintar(); window.scrollTo({ top: 0 }); }
       (estado.logrosPartida || []).forEach((l, i) => setTimeout(() => ToastMedalla(l), 900 + i * 1200));
     } catch (e) {

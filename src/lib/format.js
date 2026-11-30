@@ -71,3 +71,19 @@ export function anios(t) {
   if (!t || t.desde == null) return '';
   return t.hasta == null || t.hasta === t.desde ? String(t.desde) : `${t.desde} – ${t.hasta}`;
 }
+
+/** 'YYYY-MM-DD' → «14 de diciembre» */
+export function fechaLarga(iso) {
+  if (!iso) return '';
+  const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
+  return new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d, 12)));
+}
+
+/** 183600 s → «2 d 3 h» */
+export function duracionCorta(segundos) {
+  const s = Math.max(0, Math.floor(segundos));
+  const d = Math.floor(s / 86400); const hh = Math.floor((s % 86400) / 3600); const mm = Math.floor((s % 3600) / 60);
+  if (d) return `${d} d ${hh} h`;
+  if (hh) return `${hh} h ${mm} min`;
+  return `${mm} min`;
+}

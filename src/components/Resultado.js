@@ -38,7 +38,7 @@ function BotonCompartir(estado, clase = 'btn--primario') {
   }, icon('share-2', { size: 20 }), 'Compartir resultado');
 }
 
-export function Resultado(estado, { onInicio }) {
+export function Resultado(estado, { onInicio, onRuta = null }) {
   const { jugador, dato } = estado.final;
   if (estado.estado !== 'ganado') {
     return h('section', { class: 'resultado resultado--perdido', 'aria-live': 'polite' },
@@ -72,5 +72,6 @@ export function Resultado(estado, { onInicio }) {
       h('div', {}, h('strong', { class: 'dato__titulo' }, 'Dato curioso:'), h('p', {}, dato))) : null,
     h('div', { class: 'resultado__acciones' },
       BotonCompartir(estado),
+      onRuta ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => onRuta('album') }, icon('layers-cromos', { size: 20 }), 'Ver mi álbum') : null,
       h('button', { class: 'btn btn--secundario', type: 'button', onclick: onInicio }, icon('home', { size: 20 }), 'Volver al inicio')));
 }

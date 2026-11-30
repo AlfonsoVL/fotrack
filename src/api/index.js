@@ -63,3 +63,18 @@ export const misCromos = () => a().misCromos();
 export const reiniciarDemo = () => a().reiniciarDemo();
 export const buscarJugadores = (q) => buscador.buscar(q);
 export const segundosBusquedaEnPausa = () => buscador.segundosEnPausa();
+
+// Álbum de cromos
+export const album = () => a().album();
+export const paginaClub = (club) => a().paginaClub({ club });
+export const cromo = (futbolista) => a().cromo({ futbolista });
+export const repetidos = () => a().repetidos();
+// Equipo de la semana
+export const equipo = () => a().equipo();
+export const candidatos = (formacion, alineacion, indice) => a().candidatos({ formacion, alineacion, indice });
+export const guardarEquipo = (formacion, alineacion) => a().guardarEquipo({ formacion, alineacion });
+// Ligas de amigos
+export const ligas = () => a().ligas();
+export const crearLiga = (nombre, equipo) => a().crearLiga({ nombre, equipo });
+export const unirseLiga = (codigo, equipo) => a().unirseLiga({ codigo, equipo });
+export const liga = (id) => a().liga({ id });

@@ -59,6 +59,7 @@ export function enviar(res, estado, cuerpo) {
 /** Traduce los errores de Postgres (raise exception) a un tipo que la interfaz sabe pintar. */
 export function error(res, e) {
   const m = String(e?.message || '');
+  if (e?.name === 'Error' && e?.tipo && e?.estado) return enviar(res, e.estado, { error: m, tipo: e.tipo });
   const tipos = [
     ['No hay reto', 'sin_reto', 404], ['ya ha terminado', 'terminada', 409], ['Ya lo has probado', 'repetido', 409],
     ['No hay partida', 'sin_reto', 404], ['Escribe un jugador', 'vacio', 400], ['Sesión no válida', 'sesion', 401],

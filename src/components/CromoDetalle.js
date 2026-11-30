@@ -1,0 +1,34 @@
+// Detalle de un cromo (diseño «Cromo»): cromo grande, atributos, trayectoria resumida,
+// en qué otras páginas del álbum aparece y cuándo se consiguió.
+import { h } from '../lib/dom.js';
+import { icon } from '../lib/icons.js';
+import * as api from '../api/index.js';
+import { Cromo, Atributos } from './Cromo.js';
+import { Escudo } from './Escudo.js';
+import { abrirHoja } from './Hoja.js';
+import { fechaLarga } from '../lib/format.js';
+
+export async function abrirCromo(futbolista) {
+  let d;
+  try { d = await api.cromo(futbolista); } catch { return; }
+  abrirHoja({
+    titulo: 'Cromo',
+    clase: 'hoja--cromo',
+    contenido: h('div', { class: 'cromo-detalle' },
+      Cromo(d, { tamano: 'grande' }),
+      Atributos(d.atributos),
+      h('section', { class: 'cromo-detalle__bloque' },
+        h('h3', {}, 'Trayectoria (resumen)'),
+        h('ol', { class: 'trayectoria-mini' }, d.trayectoria.map((t, i) => h('li', {},
+          i ? icon('arrow-right', { size: 16, className: 'trayectoria-mini__flecha' }) : null,
+          Escudo(t.escudo, { tamano: 'sm' }))))),
+      d.paginas.length > 1 ? h('section', { class: 'cromo-detalle__bloque' },
+        h('h3', {}, 'También en estas páginas'),
+        h('p', {}, d.paginas.map((p) => p.nombre).join(' · '))) : null,
+      h('section', { class: 'cromo-detalle__bloque cromo-detalle__conseguido' },
+        icon('calendar-days', { size: 22 }),
+        h('p', {}, `Conseguido el ${fechaLarga(d.conseguido.fecha)}`, d.conseguido.intentos ? h('br') : null,
+          d.conseguido.intentos ? `Acertado en ${d.conseguido.intentos} ${d.conseguido.intentos === 1 ? 'intento' : 'intentos'}` : null,
+          d.copias > 1 ? h('br') : null, d.copias > 1 ? `Lo tienes ${d.copias} veces` : null))),
+  });
+}

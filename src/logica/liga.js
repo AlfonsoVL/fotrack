@@ -1,0 +1,101 @@
+// Ligas de amigos: emparejamientos por jornada, simulación de partidos y clasificación. Puras.
+// Cada domingo a las 20:00 (cierre de la semana) se juega una jornada: cada equipo contra otro de
+// la liga (todos contra todos en rotación; con número impar, uno descansa). El resultado sale de una
+// fórmula con algo de azar, siempre igual para la misma liga, semana y equipos (semilla fija).
+
+function hash(texto) {
+  let h = 2166136261;
+  for (let i = 0; i < texto.length; i += 1) { h ^= texto.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function azar(semilla) {
+  let a = semilla;
+  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function poisson(lambda, r) {
+  const L = Math.exp(-lambda); let k = 0; let p = 1;
+  do { k += 1; p *= r(); } while (p > L && k < 9);
+  return k - 1;
+}
+
+/** Parejas de la jornada n (0, 1, 2…) con el método del círculo. miembros = [id] en orden de llegada. */
+export function emparejar(miembros, n) {
+  const lista = [...miembros];
+  if (lista.length < 2) return { partidos: [], descansa: lista[0] || null };
+  if (lista.length % 2) lista.push(null);
+  const fijo = lista[0];
+  const resto = lista.slice(1);
+  const giro = n % resto.length;
+  const rotado = [...resto.slice(resto.length - giro), ...resto.slice(0, resto.length - giro)];
+  const ronda = [fijo, ...rotado];
+  const partidos = [];
+  let descansa = null;
+  for (let i = 0; i < ronda.length / 2; i += 1) {
+    const a = ronda[i]; const b = ronda[ronda.length - 1 - i];
+    if (a === null || b === null) { descansa = a ?? b; continue; }
+    partidos.push(n % 2 ? [b, a] : [a, b]);
+  }
+  return { partidos, descansa };
+}
+
+/** equipo = { id, nombre, puntuacion, jugadores: [{ nombre, pos, ataque, media }] } */
+export function simularPartido(local, visitante, semilla) {
+  const r = azar(hash(semilla));
+  const fuerza = (e) => Math.max(20, e.puntuacion || 60);
+  const ratio = fuerza(local) / fuerza(visitante);
+  const lambdaL = Math.min(3.6, Math.max(0.35, 1.35 * ratio ** 2.2 + 0.15));
+  const lambdaV = Math.min(3.6, Math.max(0.35, 1.35 / ratio ** 2.2));
+  const golesL = poisson(lambdaL, r);
+  const golesV = poisson(lambdaV, r);
+  const goleador = (e) => {
+    const candidatos = (e.jugadores || []).filter((j) => j.pos !== 'POR');
+    if (!candidatos.length) return { nombre: 'un canterano', pos: 'DEL' };
+    const peso = (j) => ({ DEL: 3, MC: 1.6, DEF: 0.6 }[j.pos] || 1) * (j.ataque || 50);
+    const total = candidatos.reduce((s, j) => s + peso(j), 0);
+    let x = r() * total;
+    return candidatos.find((j) => (x -= peso(j)) <= 0) || candidatos[0];
+  };
+  const goles = [];
+  const minutos = new Set();
+  const minuto = () => { let m; do { m = 1 + Math.floor(r() * 90); } while (minutos.has(m)); minutos.add(m); return m; };
+  for (let i = 0; i < golesL; i += 1) goles.push({ minuto: minuto(), equipo: 'local', autor: goleador(local).nombre });
+  for (let i = 0; i < golesV; i += 1) goles.push({ minuto: minuto(), equipo: 'visitante', autor: goleador(visitante).nombre });
+  goles.sort((a, b) => a.minuto - b.minuto);
+  let l = 0; let v = 0;
+  for (const g of goles) { if (g.equipo === 'local') l += 1; else v += 1; g.marcador = `${l}-${v}`; }
+  const ganador = golesL > golesV ? local : golesV > golesL ? visitante : null;
+  const cuenta = {};
+  for (const g of goles) if (!ganador || (g.equipo === 'local') === (ganador === local)) cuenta[g.autor] = (cuenta[g.autor] || 0) + 1;
+  const masGoles = Object.entries(cuenta).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const mejorMedia = [...((ganador || local).jugadores || [])].sort((a, b) => (b.media || 0) - (a.media || 0))[0];
+  const mvp = masGoles ? ((ganador || local).jugadores || []).find((j) => j.nombre === masGoles) || { nombre: masGoles } : mejorMedia || null;
+  const resumen = golesL === golesV
+    ? 'Partido igualado de principio a fin: ninguno de los dos equipos consiguió romper el empate.'
+    : `Partido muy disputado que se decidió ${goles.length > 2 ? 'en el tramo final' : 'por detalles'}. ${(ganador === local ? local : visitante).nombre} supo aprovechar mejor sus ocasiones.`;
+  return { local: local.id, visitante: visitante.id, golesLocal: golesL, golesVisitante: golesV, goles, mvp, resumen };
+}
+
+/** Clasificación a partir de las jornadas jugadas. nombres = { id: nombreEquipo } */
+export function clasificacion(miembros, jornadas, nombres) {
+  const t = Object.fromEntries(miembros.map((id) => [id, { id, equipo: nombres[id] || 'Equipo', pts: 0, pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0 }]));
+  for (const j of jornadas) {
+    for (const p of j.partidos || []) {
+      const a = t[p.local]; const b = t[p.visitante];
+      if (!a || !b) continue;
+      a.pj += 1; b.pj += 1; a.gf += p.golesLocal; a.gc += p.golesVisitante; b.gf += p.golesVisitante; b.gc += p.golesLocal;
+      if (p.golesLocal > p.golesVisitante) { a.g += 1; b.p += 1; a.pts += 3; }
+      else if (p.golesLocal < p.golesVisitante) { b.g += 1; a.p += 1; b.pts += 3; }
+      else { a.e += 1; b.e += 1; a.pts += 1; b.pts += 1; }
+    }
+  }
+  return Object.values(t).map((x) => ({ ...x, dg: x.gf - x.gc }))
+    .sort((a, b) => b.pts - a.pts || b.dg - a.dg || b.gf - a.gf || a.equipo.localeCompare(b.equipo))
+    .map((x, i) => ({ ...x, posicion: i + 1 }));
+}
+
+const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export function codigoLiga(rnd = Math.random) {
+  let c = '';
+  for (let i = 0; i < 6; i += 1) c += LETRAS[Math.floor(rnd() * LETRAS.length)];
+  return c;
+}

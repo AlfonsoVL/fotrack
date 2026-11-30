@@ -10,3 +10,14 @@ export const misLogros = no;
 export const misCromos = no;
 export const buscarFuente = no;
 export function reiniciarDemo() { /* sin demo */ }
+export const album = no;
+export const paginaClub = no;
+export const cromo = no;
+export const repetidos = no;
+export const equipo = no;
+export const candidatos = no;
+export const guardarEquipo = no;
+export const ligas = no;
+export const crearLiga = no;
+export const unirseLiga = no;
+export const liga = no;

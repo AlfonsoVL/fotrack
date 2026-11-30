@@ -43,3 +43,16 @@ export const misLogros = () => llamar('logros');
 export const misCromos = () => llamar('cromos');
 export const buscarFuente = fuenteServidor;
 export function reiniciarDemo() { /* solo en la demo */ }
+
+// Álbum, equipo de la semana y ligas
+export const album = () => llamar('album');
+export const paginaClub = (d) => llamar('pagina', d);
+export const cromo = (d) => llamar('cromo', d);
+export const repetidos = () => llamar('repetidos');
+export const equipo = () => llamar('equipo');
+export const candidatos = (d) => llamar('candidatos', d);
+export const guardarEquipo = (d) => llamar('guardar_equipo', d);
+export const ligas = () => llamar('ligas');
+export const crearLiga = (d) => llamar('crear_liga', d);
+export const unirseLiga = (d) => llamar('unirse_liga', d);
+export const liga = (d) => llamar('liga', d);

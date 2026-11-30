@@ -5,6 +5,9 @@
 import { JUGADORES, NOMBRES_BUSCADOR } from '../data/jugadores-demo.js';
 import { club } from '../data/clubes.js';
 import { LOGROS } from './logros-catalogo.js';
+import { CLUBES } from '../data/clubes.js';
+import { crearServicio } from '../logica/servicio.js';
+import { lunesDe } from '../logica/equipo.js';
 import { ErrorJuego } from './errores.js';
 import { hoyMadrid, normalizar, horaMadrid } from '../lib/format.js';
 import { leer, guardar, borrar } from '../lib/storage.js';
@@ -117,7 +120,7 @@ function pintar(fecha, nivel, p, extra = {}) {
       },
       dato: j.dato,
       cromo: p.estado === 'ganado'
-        ? { rareza: RAREZA[nivel], aLaPrimera: p.intentos.length === 1 }
+        ? { jugador: j.id, rareza: RAREZA[nivel], aLaPrimera: p.intentos.length === 1 }
         : null,
     };
   }
@@ -167,15 +170,15 @@ export async function responder(retoId, { id, texto } = {}) {
 
   let logrosPartida = [];
   if (p.estado !== 'jugando') {
-    if (acierto) guardarCromo(j, nivel, fecha, p.intentos.length === 1);
+    if (acierto) guardarCromo(j, nivel, fecha, p.intentos.length);
     logrosPartida = evaluarLogros();
   }
   return pintar(fecha, nivel, p, { ultimo: { acierto }, logrosPartida });
 }
 
-function guardarCromo(j, nivel, fecha, aLaPrimera) {
+function guardarCromo(j, nivel, fecha, intentos) {
   const cromos = leer('demo.cromos', []);
-  cromos.push({ jugador: j.id, nombre: j.nombre, rareza: RAREZA[nivel], aLaPrimera, fecha });
+  cromos.push({ id: `c${Date.now()}${cromos.length}`, jugador: j.id, rareza: RAREZA[nivel], aLaPrimera: intentos === 1, intentos, fecha });
   guardar('demo.cromos', cromos);
 }
 
@@ -338,8 +341,84 @@ export async function buscarFuente(q) {
 }
 
 export function reiniciarDemo() {
-  ['demo.partidas', 'demo.cromos', 'demo.logros'].forEach(borrar);
+  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas'].forEach(borrar);
 }
+
+// ── Álbum, equipo de la semana y ligas (lógica común en src/logica/servicio.js) ──
+const CATALOGO_DEMO = {
+  futbolistas: Object.fromEntries(JUGADORES.map((j) => [j.id, j])),
+  clubes: Object.fromEntries(Object.entries(CLUBES).map(([id, c]) => [id, { ...c }])),
+};
+const YO = 'yo';
+const RIVALES = [['bot-1', 'Los Balcones'], ['bot-2', 'Trivela FC'], ['bot-3', 'Rayo Norte']];
+
+/** Cromos inventados para los rivales de la demo: 5-7 por semana, siempre los mismos. */
+function cromosRival(id) {
+  const out = [];
+  const hoy = hoyMadrid();
+  for (let k = 0; k < 10; k += 1) {
+    const lunes = lunesDe(sumarDias(hoy, -7 * k));
+    let semilla = [...`${id}${lunes}`].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+    const r = () => { semilla = (semilla * 1103515245 + 12345) >>> 0; return semilla / 4294967296; };
+    const n = 5 + Math.floor(r() * 3);
+    const elegidos = [...JUGADORES].sort(() => r() - 0.5).slice(0, n);
+    elegidos.forEach((j, i) => out.push({ id: `${id}-${lunes}-${i}`, jugador: j.id, rareza: ['bronce', 'plata', 'oro', 'leyenda'][Math.floor(r() * 4)], aLaPrimera: r() > 0.8, fecha: sumarDias(lunes, i % 6) }));
+  }
+  return out;
+}
+
+const almacen = {
+  catalogo: async () => CATALOGO_DEMO,
+  cromos: async (jugador) => (jugador === YO ? leer('demo.cromos', []) : cromosRival(jugador)),
+  equipoGuardado: async (jugador, lunes) => (jugador === YO ? leer('demo.equipos', {})[lunes] || null : null),
+  guardarEquipo: async (jugador, lunes, formacion, alineacion) => {
+    const t = leer('demo.equipos', {}); t[lunes] = { formacion, alineacion }; guardar('demo.equipos', t);
+  },
+  ligasDe: async (jugador) => leer('demo.ligas', []).filter((l) => l.miembros.some((m) => m.jugador === jugador)),
+  ligaPorCodigo: async (codigo) => leer('demo.ligas', []).find((l) => l.codigo === codigo) || null,
+  liga: async (id) => leer('demo.ligas', []).find((l) => l.id === id) || null,
+  crearLiga: async (jugador, nombre, codigo, equipo) => {
+    const ligas = leer('demo.ligas', []);
+    const creada = hoyMadrid();
+    const liga = {
+      id: `l${Date.now()}`, nombre, codigo, creada, jornadas: [],
+      miembros: [{ jugador, equipo, unido: creada }, ...RIVALES.map(([id, n]) => ({ jugador: id, equipo: n, unido: creada }))],
+    };
+    ligas.push(liga); guardar('demo.ligas', ligas);
+    return liga;
+  },
+  unirse: async (ligaId, jugador, equipo) => {
+    const ligas = leer('demo.ligas', []); const l = ligas.find((x) => x.id === ligaId);
+    l.miembros.push({ jugador, equipo, unido: hoyMadrid() }); guardar('demo.ligas', ligas);
+  },
+  miembros: async (ligaId) => leer('demo.ligas', []).find((l) => l.id === ligaId)?.miembros || [],
+  jornadas: async (ligaId) => [...(leer('demo.ligas', []).find((l) => l.id === ligaId)?.jornadas || [])],
+  guardarJornada: async (ligaId, semana, datos) => {
+    const ligas = leer('demo.ligas', []); const l = ligas.find((x) => x.id === ligaId);
+    l.jornadas = [...(l.jornadas || []).filter((j) => j.semana !== semana), datos]; guardar('demo.ligas', ligas);
+  },
+};
+
+// ?simular=domingo: el reloj de la demo salta al domingo a las 21:00 (semana cerrada).
+const reloj = () => {
+  if (simular() !== 'domingo') return new Date();
+  const lunes = lunesDe(hoyMadrid());
+  return new Date(`${sumarDias(lunes, 6)}T20:00:00Z`);
+};
+const servicio = crearServicio(almacen, { reloj });
+const conEspera = (fn) => async (datos) => { await espera(90); return fn(YO, datos || {}); };
+
+export const album = conEspera(servicio.album);
+export const paginaClub = conEspera(servicio.paginaClub);
+export const cromo = conEspera(servicio.cromo);
+export const repetidos = conEspera(servicio.repetidos);
+export const equipo = conEspera(servicio.equipo);
+export const candidatos = conEspera(servicio.candidatos);
+export const guardarEquipo = conEspera(servicio.guardarEquipo);
+export const ligas = conEspera(servicio.ligas);
+export const crearLiga = conEspera(servicio.crearLiga);
+export const unirseLiga = conEspera(servicio.unirseLiga);
+export const liga = conEspera(servicio.liga);
 
 /** Solo para pruebas: días anteriores con un estado, para ver rachas en la demo. */
 export function _sembrar(dias = 3) {

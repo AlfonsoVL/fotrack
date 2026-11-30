@@ -1,0 +1,89 @@
+// Almacén de Neon para la lógica común (src/logica/servicio.js): álbum, equipo de la semana y ligas.
+// El catálogo (futbolistas, trayectorias, clubes) solo se usa aquí, en el servidor: al navegador
+// llegan los huecos del álbum con posición y época, nunca el nombre de un futbolista sin cromo.
+import { db } from './_comun.js';
+import { crearServicio } from '../src/logica/servicio.js';
+
+let cache = null;
+let cacheHasta = 0;
+
+async function catalogo() {
+  if (cache && Date.now() < cacheHasta) return cache;
+  const sql = db();
+  const [futbolistas, tramos, clubes] = await Promise.all([
+    sql.query('select id, nombre, posicion, pais, bandera, nacimiento, seleccion_pais, seleccion_partidos, ataque, creacion, defensa, porteria from futrack.futbolistas'),
+    sql.query('select futbolista_id, club_id, desde, hasta, cedido from futrack.trayectorias order by futbolista_id, orden'),
+    sql.query('select id, nombre, siglas, color1, color2, patron, escudo_url, pais from futrack.clubes'),
+  ]);
+  const f = {};
+  for (const x of futbolistas) {
+    const fijados = { ataque: x.ataque, creacion: x.creacion, defensa: x.defensa, porteria: x.porteria };
+    f[x.id] = {
+      id: x.id, nombre: x.nombre, posicion: x.posicion, nacimiento: x.nacimiento,
+      nacionalidad: { pais: x.pais, bandera: x.bandera },
+      seleccion: { pais: x.seleccion_pais, partidos: x.seleccion_partidos },
+      atributos: Object.values(fijados).some((v) => v != null) ? fijados : null,
+      trayectoria: [],
+    };
+  }
+  for (const t of tramos) f[t.futbolista_id]?.trayectoria.push({ club: t.club_id, desde: t.desde, hasta: t.hasta, cedido: t.cedido });
+  const c = Object.fromEntries(clubes.map((x) => [x.id, { nombre: x.nombre, siglas: x.siglas, colores: [x.color1, x.color2], patron: x.patron, url: x.escudo_url, pais: x.pais }]));
+  cache = { futbolistas: f, clubes: c };
+  cacheHasta = Date.now() + 5 * 60 * 1000;
+  return cache;
+}
+
+const fecha = (col) => `to_char(${col} at time zone 'Europe/Madrid', 'YYYY-MM-DD')`;
+
+const almacen = {
+  catalogo,
+  async cromos(jugador) {
+    return (await db().query(`select c.id::text, c.futbolista_id as jugador, c.rareza, c.a_la_primera as "aLaPrimera",
+        to_char(r.fecha, 'YYYY-MM-DD') as fecha,
+        (select count(*)::int from futrack.partidas pa join futrack.intentos i on i.partida_id = pa.id where pa.reto_id = c.reto_id and pa.jugador_id = c.jugador_id) as intentos
+      from futrack.cromos c join futrack.retos r on r.id = c.reto_id where c.jugador_id = $1 order by c.id`, [jugador]));
+  },
+  async equipoGuardado(jugador, lunes) {
+    const [x] = await db().query('select formacion, alineacion from futrack.equipos_semana where jugador_id = $1 and semana = $2', [jugador, lunes]);
+    return x || null;
+  },
+  async guardarEquipo(jugador, lunes, formacion, alineacion) {
+    await db().query(`insert into futrack.equipos_semana (jugador_id, semana, formacion, alineacion) values ($1, $2, $3, $4::jsonb)
+      on conflict (jugador_id, semana) do update set formacion = excluded.formacion, alineacion = excluded.alineacion, actualizado_at = now()`,
+    [jugador, lunes, formacion, JSON.stringify(alineacion)]);
+  },
+  async ligasDe(jugador) {
+    return db().query(`select l.id, l.codigo, l.nombre, ${fecha('l.creada_at')} as creada from futrack.ligas l
+      join futrack.liga_miembros m on m.liga_id = l.id where m.jugador_id = $1 order by m.unido_at`, [jugador]);
+  },
+  async ligaPorCodigo(codigo) {
+    const [x] = await db().query(`select id, codigo, nombre, ${fecha('creada_at')} as creada from futrack.ligas where codigo = $1`, [codigo]);
+    return x || null;
+  },
+  async liga(id) {
+    const n = Number.parseInt(id, 10);
+    if (!Number.isFinite(n)) return null;
+    const [x] = await db().query(`select id, codigo, nombre, ${fecha('creada_at')} as creada from futrack.ligas where id = $1`, [n]);
+    return x || null;
+  },
+  async crearLiga(jugador, nombre, codigo, equipo) {
+    const [l] = await db().query(`insert into futrack.ligas (codigo, nombre, creador) values ($1, $2, $3)
+      returning id, codigo, nombre, ${fecha('creada_at')} as creada`, [codigo, nombre, jugador]);
+    await db().query('insert into futrack.liga_miembros (liga_id, jugador_id, equipo) values ($1, $2, $3)', [l.id, jugador, equipo]);
+    return l;
+  },
+  async unirse(ligaId, jugador, equipo) {
+    await db().query('insert into futrack.liga_miembros (liga_id, jugador_id, equipo) values ($1, $2, $3) on conflict do nothing', [ligaId, jugador, equipo]);
+  },
+  async miembros(ligaId) {
+    return db().query(`select jugador_id::text as jugador, equipo, ${fecha('unido_at')} as unido from futrack.liga_miembros where liga_id = $1 order by unido_at`, [ligaId]);
+  },
+  async jornadas(ligaId) {
+    return (await db().query('select datos from futrack.jornadas where liga_id = $1 order by semana', [ligaId])).map((x) => x.datos);
+  },
+  async guardarJornada(ligaId, semana, datos) {
+    await db().query('insert into futrack.jornadas (liga_id, semana, datos) values ($1, $2, $3::jsonb) on conflict do nothing', [ligaId, semana, JSON.stringify(datos)]);
+  },
+};
+
+export const servicio = crearServicio(almacen);

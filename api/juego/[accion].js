@@ -1,5 +1,14 @@
 // POST /api/juego/<accion>: sesion · empezar · responder · estadisticas · hoy · logros · cromos
+// y album · pagina · cromo · repetidos · equipo · candidatos · guardar_equipo · ligas · crear_liga · unirse_liga · liga
 import { llamar, jugador, mismoOrigen, enviar, error, leerCuerpo } from '../_comun.js';
+import { servicio } from '../_futrack.js';
+
+// Acciones del álbum, el equipo y las ligas (lógica común en src/logica/servicio.js)
+const SERVICIO = {
+  album: 'album', pagina: 'paginaClub', cromo: 'cromo', repetidos: 'repetidos',
+  equipo: 'equipo', candidatos: 'candidatos', guardar_equipo: 'guardarEquipo',
+  ligas: 'ligas', crear_liga: 'crearLiga', unirse_liga: 'unirseLiga', liga: 'liga',
+};
 
 const NIVELES = ['facil', 'normal', 'dificil', 'leyenda'];
 
@@ -26,7 +35,9 @@ export default async function handler(req, res) {
       case 'hoy': return enviar(res, 200, await llamar('estados_hoy', [id]));
       case 'logros': return enviar(res, 200, await llamar('mis_logros', [id]));
       case 'cromos': return enviar(res, 200, await llamar('mis_cromos', [id]));
-      default: return enviar(res, 404, { error: 'Acción desconocida', tipo: 'servidor' });
+      default:
+        if (SERVICIO[accion]) return enviar(res, 200, await servicio[SERVICIO[accion]](id, b));
+        return enviar(res, 404, { error: 'Acción desconocida', tipo: 'servidor' });
     }
   } catch (e) {
     return error(res, e);

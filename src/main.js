@@ -4,6 +4,10 @@
 import { h, render } from './lib/dom.js';
 import * as api from './api/index.js';
 import { aplicarTemaGuardado } from './components/Ajustes.js';
+import { BottomNav } from './components/BottomNav.js';
+import { AlbumScreen, ClubScreen, RepetidosScreen } from './screens/AlbumScreen.js';
+import { EquipoScreen } from './screens/EquipoScreen.js';
+import { LigasScreen, LigaScreen, abrirUnirse } from './screens/LigasScreen.js';
 import { LoadingState, ErrorState } from './components/Estados.js';
 import { HomeScreen } from './screens/HomeScreen.js';
 import { RetoScreen } from './screens/RetoScreen.js';
@@ -16,6 +20,7 @@ aplicarTemaGuardado();
 const raiz = document.getElementById('app');
 const main = h('main', { id: 'contenido', class: 'app-main', tabindex: '-1' });
 const pie = h('footer', { class: 'pie' });
+const nav = BottomNav();
 
 const ir = (ruta) => {
   if (window.location.hash === `#/${ruta}`) enrutar();
@@ -29,29 +34,62 @@ async function enrutar() {
   render(main, contenedor);
   const enReto = ruta.startsWith('reto/');
   document.body.classList.toggle('en-reto', enReto);
+  nav.marcar(ruta);
 
+  const inicio = () => ir('');
   if (enReto) {
     const nivel = ruta.slice(5);
     if (!api.NIVELES.includes(nivel)) { ir(''); return; }
     document.title = `${NOMBRE_NIVEL[nivel]} · Futrack`;
-    RetoScreen({ contenedor, nivel, onInicio: () => ir('') });
+    RetoScreen({ contenedor, nivel, onInicio: inicio, onRuta: ir });
+  } else if (ruta === 'reto') {
+    // «Reto» en la barra: el primer nivel de hoy que quede por jugar.
+    let estados = {};
+    try { estados = await api.estadosDeHoy(); } catch { /* sin estados: Fácil */ }
+    const nivel = api.NIVELES.find((n) => !estados?.[n] || estados[n].estado === 'jugando') || 'facil';
+    window.location.replace(`#/reto/${nivel}`);
+    return;
   } else if (ruta === 'estadisticas') {
     document.title = 'Estadísticas · Futrack';
-    EstadisticasScreen({ contenedor, onInicio: () => ir(''), onRuta: ir });
+    EstadisticasScreen({ contenedor, onInicio: inicio, onRuta: ir });
   } else if (ruta === 'medallas') {
     document.title = 'Medallas · Futrack';
-    MedallasScreen({ contenedor, onInicio: () => ir('') });
+    MedallasScreen({ contenedor, onInicio: inicio });
+  } else if (ruta === 'album') {
+    document.title = 'Álbum de cromos · Futrack';
+    AlbumScreen({ contenedor, onInicio: inicio, onRuta: ir });
+  } else if (ruta === 'album/repetidos') {
+    document.title = 'Cromos repetidos · Futrack';
+    RepetidosScreen({ contenedor, onVolver: () => ir('album') });
+  } else if (ruta.startsWith('album/')) {
+    document.title = 'Álbum de cromos · Futrack';
+    ClubScreen({ contenedor, club: decodeURIComponent(ruta.slice(6)).replace(/[^a-z0-9-]/g, ''), onVolver: () => ir('album') });
+  } else if (ruta === 'equipo') {
+    document.title = 'Equipo de la semana · Futrack';
+    EquipoScreen({ contenedor, onInicio: inicio, onRuta: ir });
+  } else if (ruta === 'ligas') {
+    document.title = 'Mis ligas · Futrack';
+    LigasScreen({ contenedor, onInicio: inicio, onRuta: ir });
+  } else if (ruta.startsWith('liga/')) {
+    document.title = 'Liga · Futrack';
+    LigaScreen({ contenedor, id: decodeURIComponent(ruta.slice(5)), onVolver: () => ir('ligas') });
+  } else if (ruta.startsWith('unirse/')) {
+    const codigo = decodeURIComponent(ruta.slice(7)).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    window.location.replace('#/ligas');
+    setTimeout(() => abrirUnirse(codigo, (liga) => ir(`liga/${liga.id}`)), 300);
+    return;
   } else {
     document.title = 'Futrack · ¿Reconoces su camino?';
     render(contenedor, LoadingState());
     let stats = null;
     let estados = {};
+    let album = null;
     try {
-      [stats, estados] = await Promise.all([api.misEstadisticas(), api.estadosDeHoy()]);
+      [stats, estados, album] = await Promise.all([api.misEstadisticas(), api.estadosDeHoy(), api.album().catch(() => null)]);
     } catch { /* secundario: el inicio se pinta igual */ }
     if (!contenedor.isConnected) return;
     render(contenedor, HomeScreen({
-      stats, estados, onNivel: (n) => ir(`reto/${n}`), onRuta: ir,
+      stats, estados, album, onNivel: (n) => ir(`reto/${n}`), onRuta: ir,
       onReiniciarDemo: api.esDemo() ? () => { api.reiniciarDemo(); window.location.reload(); } : null,
     }));
   }
@@ -63,7 +101,7 @@ async function enrutar() {
 async function arrancar() {
   render(raiz,
     h('a', { href: '#contenido', class: 'skip-link', onclick: (e) => { e.preventDefault(); main.focus(); } }, 'Saltar al contenido'),
-    main, pie);
+    main, pie, nav);
   render(main, h('div', { class: 'app-main__inner' }, LoadingState()));
   const conexion = await api.conectar();
   if (conexion.motivo === 'sin_red' || conexion.motivo === 'sin_sesion') {

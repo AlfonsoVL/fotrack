@@ -315,7 +315,7 @@ begin
             'club', c.nombre, 'desde', t.desde, 'hasta', t.hasta) order by t.orden)
           from futrack.trayectorias t join futrack.clubes c on c.id = t.club_id where t.futbolista_id = f.id)),
       'dato', f.dato,
-      'cromo', (select jsonb_build_object('rareza', cr.rareza, 'aLaPrimera', cr.a_la_primera)
+      'cromo', (select jsonb_build_object('jugador', cr.futbolista_id, 'rareza', cr.rareza, 'aLaPrimera', cr.a_la_primera)
                 from futrack.cromos cr where cr.jugador_id = pa.jugador_id and cr.reto_id = re.id));
   end if;
 
