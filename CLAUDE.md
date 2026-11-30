@@ -20,7 +20,7 @@ Cada día hay un jugador por nivel, el mismo para todos. Se muestra su trayector
 - Racha global = días seguidos con al menos un acierto (hoy sin jugar todavía no la corta). Racha por nivel = aciertos seguidos de ese nivel en días consecutivos.
 - Medallas en `src/api/logros-catalogo.js` (nombres gamberros de fútbol; `metrica` + `umbral`; las secretas salen como «???»).
 - Cromos: cada acierto guarda un cromo (`bronce` fácil, `plata` normal, `oro` difícil, `leyenda`; marca «a la primera»). Es la base del **álbum por clubes** y del **equipo de la semana** (fases siguientes, diseño en la guía visual).
-- Reto nuevo a medianoche de Madrid. Número de reto: días desde el 1 dic 2026.
+- Reto nuevo a medianoche de Madrid. Número de reto: días desde el 30 nov 2026 + 1.
 
 ## Técnica (misma base que Cinegma)
 - Vite, JavaScript con módulos ES y CSS propio, **sin dependencias**. Las hojas se enlazan en `index.html` (así la app también corre sin Vite para pruebas).
@@ -28,7 +28,7 @@ Cada día hay un jugador por nivel, el mismo para todos. Se muestra su trayector
 - Tipografías: Barlow Condensed (interfaz, logo en cursiva 900) y Barlow (texto).
 - `src/api/index.js`: interfaz común (`conectar`, `empezarReto(nivel)`, `responder(retoId, {id, texto})`, `misEstadisticas`, `estadosDeHoy`, `misLogros`, `misCromos`, `buscarJugadores`). Adaptadores:
   - `mock.js`: juego completo en el navegador con localStorage (prefijo `futrack.`), datos en `src/data/`. Se usa sin configurar o con `?mock=1`; `?simular=error|sin_reto|limite|lento` fuerza estados.
-  - `servidor.js`: llama a `/api/juego/<accion>` (Vercel Functions + Neon). Se activa con `VITE_API=1`. Con el servidor configurado **nunca se cae en la demo**: sin red → aviso; fallo de sesión → error con «Reintentar».
+  - `servidor.js`: llama a `/api/juego/<accion>` (Vercel Functions + Neon). Se activa con `VITE_API=1` (puesto en Vercel). Con el servidor configurado **nunca se cae en la demo**: sin red → aviso; fallo de sesión → error con «Reintentar».
 - `buscar.js`: contrato del autocompletado (mín. 2 caracteres, caché, AbortController, pausa ante 429; los 300 ms de espera están en `BuscadorJugador`). Las sugerencias solo traen el nombre.
 - Escudos: `components/Escudo.js` pinta escudos **genéricos** (forma + colores + siglas, de `src/data/clubes.js`). Si el servidor manda `escudo.url`, se usa la imagen real. Sin fotos de jugadores (silueta).
 - Rutas por hash: `#/`, `#/reto/<facil|normal|dificil|leyenda>`, `#/estadisticas`, `#/medallas`.
@@ -40,9 +40,19 @@ Cada día hay un jugador por nivel, el mismo para todos. Se muestra su trayector
 - Secretos (`DATABASE_URL`…) solo en el servidor y en Vercel como variables *sensitive*; nunca con prefijo `VITE_`, nunca en el repo.
 - Endpoints de `/api`: solo mismo origen y `cache-control: private`.
 
-## Base de datos: Neon (pendiente de conectar)
-- Organización `org-crimson-band-09590410`, proyecto `lucky-feather-82892543`, rama `production`, región Frankfurt. Servicios: Postgres + Auth (Better Auth, para la sesión anónima de cada jugador).
-- Alta pendiente en local: `npm i -g neon@latest` → `neon init -y --org-id org-crimson-band-09590410 --project-id lucky-feather-82892543 --branch production --services postgres,auth` → `neon deploy` (deja las variables en `.env.local`). En el entorno de Claude no hay red para instalar paquetes: estos comandos los ejecuta el usuario.
+## Base de datos: Neon
+- Organización `org-crimson-band-09590410`, proyecto `lucky-feather-82892543`, rama `production` (`br-bold-morning-bgqfj12t`), base `neondb`, región Frankfurt. Se administra con el **MCP de Neon** (no hay CLI en el entorno de Claude). Neon Auth está activado (esquema `neon_auth`) pero aún no se usa.
+- Todo vive en el esquema `futrack`. Migraciones en `db/migraciones/` (aplicar con `run_sql_transaction`, una sentencia por elemento). Semilla en `db/semilla/`, generada con `node db/generar_semilla.mjs > db/semilla/001_demo.sql` a partir de `src/data/` y `src/api/logros-catalogo.js`.
+- Tablas: `clubes`, `futbolistas` (con `nivel` y `verificado`), `trayectorias` (orden, club, desde, hasta, cedido), `nombres_buscador`, `retos` (fecha, nivel, futbolista), `jugadores` (solo el hash del token de sesión), `partidas`, `intentos`, `cromos`, `logros`, `jugador_logros`.
+- API en Postgres (devuelven jsonb listo para pintar, mismo contrato que `mock.js`): `sesion(token)`, `empezar_reto(jugador, nivel)`, `responder(jugador, reto, texto)`, `mis_estadisticas`, `estados_hoy`, `mis_logros`, `mis_cromos`, `buscar_jugadores(q)`. `_estado(partida)` decide qué se ve: tramos según nivel (Leyenda: 1 + fallos), pistas = fallos, ficha y cromo solo con la partida terminada. Medallas: `_metricas` + `_evaluar_logros` al terminar cada partida.
+- Calendario: `programar_retos(desde, dias)` rota los futbolistas de cada nivel (rellena solo los días que falten). Cargado del 30 nov 2026 al 29 mar 2027 (480 retos). Número de reto = días desde el 30 nov 2026 + 1.
+- Para probar sin dejar datos: un bloque `do $$ … raise exception '%', resultado; end $$` (el error devuelve el JSON y la transacción se deshace).
+
+## Servidor (Vercel Functions)
+- `api/_comun.js`: conexión con `@neondatabase/serverless` (HTTP), sesión anónima con cookie `ft_sesion` (HttpOnly, Secure, 2 años; en la base solo se guarda su hash), comprobación de mismo origen y traducción de errores de Postgres a `tipo`.
+- `POST /api/juego/<accion>` (`api/juego/[accion].js`): `sesion`, `empezar` {nivel}, `responder` {retoId, texto}, `estadisticas`, `hoy`, `logros`, `cromos`. `GET /api/jugadores/buscar?q=`.
+- Variables en Vercel (producción y preview): `DATABASE_URL` (*sensitive*, rol `neondb_owner`; pendiente: rol propio con permisos mínimos) y `VITE_API=1`.
+- Con `VITE_API=1`, `vite.config.js` sustituye `src/api/mock.js` por `src/api/sin-demo.js`: los datos de la demo no viajan en el bundle de producción y `?mock=1` no hace nada.
 
 ## Datos (plan)
 - Trayectorias, posición, nacionalidad, nacimiento y partidos internacionales: Wikidata (consultas SPARQL), limpiando cantera, filiales y selecciones; cesiones marcadas.
@@ -51,7 +61,7 @@ Cada día hay un jugador por nivel, el mismo para todos. Se muestra su trayector
 - Precios de traspaso: no hay fuente abierta fiable; si se hace ese modo, curación manual.
 
 ## Por hacer
-1. Conectar Neon (comandos de arriba) y escribir `/api/juego/*` con el mismo contrato que `mock.js`; sesión anónima con Neon Auth.
-2. Esquema: `jugadores`, `clubes`, `trayectorias`, `retos` (fecha, nivel, jugador), `partidas`, `intentos`, `cromos`, `logros`, `jugador_logros`.
-3. Importador desde Wikidata y calendario de retos (espaciar clubes y épocas; no repetir jugador).
+1. Verificar en fuentes los 16 futbolistas de ejemplo (años, cesiones, partidos internacionales, datos curiosos) y marcar `verificado`.
+2. Importador desde Wikidata y calendario de retos (espaciar clubes y épocas; no repetir jugador).
+3. Límite de peticiones en el firewall de Vercel para `/api/jugadores/buscar` y rol de base de datos con permisos mínimos.
 4. Álbum de cromos por club y equipo de la semana con ligas de amigos (diseños en la guía visual).

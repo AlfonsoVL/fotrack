@@ -11,9 +11,10 @@ import { leer, guardar, borrar } from '../lib/storage.js';
 
 export const nombre = 'mock';
 
-export const NIVELES = ['facil', 'normal', 'dificil', 'leyenda'];
-export const MAX_INTENTOS = 6;
-const PRIMER_DIA = '2026-12-01';
+import { NIVELES, MAX_INTENTOS } from './constantes.js';
+
+export { NIVELES, MAX_INTENTOS };
+const PRIMER_DIA = '2026-11-30';
 const PISTAS = [
   { tipo: 'posicion', etiqueta: 'Posición' },
   { tipo: 'nacionalidad', etiqueta: 'Nacionalidad' },

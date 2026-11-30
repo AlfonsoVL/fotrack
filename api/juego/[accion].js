@@ -1,0 +1,34 @@
+// POST /api/juego/<accion>: sesion · empezar · responder · estadisticas · hoy · logros · cromos
+import { llamar, jugador, mismoOrigen, enviar, error, leerCuerpo } from '../_comun.js';
+
+const NIVELES = ['facil', 'normal', 'dificil', 'leyenda'];
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return enviar(res, 405, { error: 'Método no permitido', tipo: 'servidor' });
+  if (!mismoOrigen(req)) return enviar(res, 403, { error: 'Origen no permitido', tipo: 'origen' });
+  const accion = String(req.query?.accion || '');
+  try {
+    const id = await jugador(req, res);
+    const b = await leerCuerpo(req);
+    switch (accion) {
+      case 'sesion': return enviar(res, 200, { ok: true });
+      case 'empezar': {
+        if (!NIVELES.includes(b.nivel)) return enviar(res, 400, { error: 'Nivel desconocido', tipo: 'sin_reto' });
+        return enviar(res, 200, await llamar('empezar_reto', [id, b.nivel]));
+      }
+      case 'responder': {
+        const reto = Number.parseInt(b.retoId, 10);
+        const texto = String(b.texto || '').slice(0, 60);
+        if (!Number.isFinite(reto)) return enviar(res, 400, { error: 'Reto no válido', tipo: 'sin_reto' });
+        return enviar(res, 200, await llamar('responder', [id, reto, texto]));
+      }
+      case 'estadisticas': return enviar(res, 200, await llamar('mis_estadisticas', [id]));
+      case 'hoy': return enviar(res, 200, await llamar('estados_hoy', [id]));
+      case 'logros': return enviar(res, 200, await llamar('mis_logros', [id]));
+      case 'cromos': return enviar(res, 200, await llamar('mis_cromos', [id]));
+      default: return enviar(res, 404, { error: 'Acción desconocida', tipo: 'servidor' });
+    }
+  } catch (e) {
+    return error(res, e);
+  }
+}

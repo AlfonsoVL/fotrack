@@ -9,7 +9,7 @@ import * as mock from './mock.js';
 import * as servidor from './servidor.js';
 import { crearBuscador } from './buscar.js';
 
-export { NIVELES, MAX_INTENTOS } from './mock.js';
+export { NIVELES, MAX_INTENTOS } from './constantes.js';
 
 let adaptador = null;
 let buscador = null;
@@ -26,7 +26,7 @@ function forzarMock() {
 
 export async function conectar() {
   if (adaptador) return { nombre: adaptador.nombre, motivo };
-  if (forzarMock()) {
+  if (forzarMock() && mock.nombre === 'mock') {
     adaptador = mock;
     motivo = 'forzado';
   } else if (!servidor.configurado) {
