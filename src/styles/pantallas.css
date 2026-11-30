@@ -4,25 +4,19 @@
 
 /* Inicio */
 .pantalla--inicio { gap: var(--sp-3); }
-.inicio__barra { display: flex; justify-content: flex-end; min-height: var(--tactil); margin-bottom: calc(-1 * var(--sp-8)); }
-.inicio__logo { display: flex; justify-content: center; padding: var(--sp-2) 0 var(--sp-1); }
+.inicio__barra { display: flex; justify-content: flex-end; height: var(--tactil); margin-bottom: calc(-1 * var(--tactil)); position: relative; z-index: 2; }
+.inicio__logo { display: flex; justify-content: center; padding: var(--sp-4) 0 var(--sp-1); }
 .inicio__accesos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
 
 /* Reto */
-.pantalla--reto { gap: var(--sp-3); }
-.pantalla--reto .topbar { margin-bottom: 0; }
-.reto__ayuda { font-size: var(--fs-sm); color: var(--c-texto-suave); text-align: center; }
-.reto__buscador { position: sticky; bottom: calc(var(--sp-3) + env(safe-area-inset-bottom)); z-index: 10; }
+.pantalla--reto { gap: var(--sp-4); }
+.pantalla--fallo { min-height: 70dvh; }
 
-/* Medallas */
-.medallas__resumen { color: var(--c-texto-suave); text-align: center; font-family: var(--font-ui); font-weight: var(--fw-semibold); font-size: var(--fs-lg); }
+/* Estadísticas y medallas */
+.pantalla--stats .tabs { margin-bottom: 0; }
+.medallas__resumen { color: var(--c-texto); text-align: center; font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-xl); }
 .medallas__pie {
   display: flex; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-3);
-  border-radius: var(--r-lg); border: 1px solid var(--c-borde); background: var(--c-superficie);
-  font-family: var(--font-ui); font-weight: var(--fw-bold); color: var(--c-texto-suave);
+  font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-lg);
 }
 .medallas__pie .icon { color: var(--nivel-leyenda); }
-
-@media (min-width: 420px) {
-  .logo__texto { font-size: 3.4rem; }
-}

@@ -4,7 +4,7 @@ import { icon } from '../lib/icons.js';
 
 export function LoadingState(texto = 'Calentando…') {
   return h('div', { class: 'estado estado--carga', role: 'status' },
-    h('span', { class: 'estado__balon', 'aria-hidden': 'true' }, icon('goal', { size: 40 })),
+    h('span', { class: 'estado__balon', 'aria-hidden': 'true' }, icon('goal', { size: 44 })),
     h('p', {}, texto));
 }
 

@@ -41,7 +41,7 @@ img, svg { display: block; }
 }
 .pie {
   width: 100%; max-width: var(--ancho-app); margin: 0 auto;
-  padding: 0 var(--sp-4) calc(var(--nav-alto) + var(--sp-6) + env(safe-area-inset-bottom));
+  padding: 0 var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom));
   font-size: var(--fs-xs); color: var(--c-texto-tenue); text-align: center;
 }
 .pie p + p { margin-top: var(--sp-1); }

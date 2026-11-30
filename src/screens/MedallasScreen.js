@@ -13,9 +13,9 @@ export function MedallasScreen({ contenedor, onInicio }) {
       const n = logros.filter((l) => l.conseguido_at).length;
       render(contenedor, h('div', { class: 'pantalla pantalla--medallas' },
         TopBar({ titulo: 'Medallas', onVolver: onInicio }),
-        h('p', { class: 'medallas__resumen' }, `Tu colección de logros: ${n} de ${logros.length}`),
+        h('p', { class: 'medallas__resumen' }, 'Tu colección de logros', h('span', { class: 'visually-hidden' }, `: ${n} de ${logros.length}`)),
         h('ul', { class: 'medallas' }, logros.map(Medalla)),
-        h('div', { class: 'medallas__pie' }, icon('trophy', { size: 20 }), 'Sigue jugando para desbloquear más medallas')));
+        h('div', { class: 'medallas__pie' }, icon('trophy', { size: 20 }), h('span', {}, 'Sigue jugando', h('br'), 'para desbloquear más medallas'))));
     } catch (e) {
       render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio }));
     }

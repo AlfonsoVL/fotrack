@@ -3,8 +3,7 @@
 
 import { h, render } from './lib/dom.js';
 import * as api from './api/index.js';
-import { aplicarTemaGuardado } from './components/ThemeToggle.js';
-import { BottomNav } from './components/BottomNav.js';
+import { aplicarTemaGuardado } from './components/Ajustes.js';
 import { LoadingState, ErrorState } from './components/Estados.js';
 import { HomeScreen } from './screens/HomeScreen.js';
 import { RetoScreen } from './screens/RetoScreen.js';
@@ -16,7 +15,6 @@ aplicarTemaGuardado();
 
 const raiz = document.getElementById('app');
 const main = h('main', { id: 'contenido', class: 'app-main', tabindex: '-1' });
-const nav = BottomNav();
 const pie = h('footer', { class: 'pie' });
 
 const ir = (ruta) => {
@@ -31,7 +29,6 @@ async function enrutar() {
   render(main, contenedor);
   const enReto = ruta.startsWith('reto/');
   document.body.classList.toggle('en-reto', enReto);
-  nav.marcar(enReto ? null : ruta);
 
   if (enReto) {
     const nivel = ruta.slice(5);
@@ -53,7 +50,10 @@ async function enrutar() {
       [stats, estados] = await Promise.all([api.misEstadisticas(), api.estadosDeHoy()]);
     } catch { /* secundario: el inicio se pinta igual */ }
     if (!contenedor.isConnected) return;
-    render(contenedor, HomeScreen({ stats, estados, onNivel: (n) => ir(`reto/${n}`), onRuta: ir }));
+    render(contenedor, HomeScreen({
+      stats, estados, onNivel: (n) => ir(`reto/${n}`), onRuta: ir,
+      onReiniciarDemo: api.esDemo() ? () => { api.reiniciarDemo(); window.location.reload(); } : null,
+    }));
   }
   if (enrutar.yaArrancado) main.focus({ preventScroll: true });
   enrutar.yaArrancado = true;
@@ -63,7 +63,7 @@ async function enrutar() {
 async function arrancar() {
   render(raiz,
     h('a', { href: '#contenido', class: 'skip-link', onclick: (e) => { e.preventDefault(); main.focus(); } }, 'Saltar al contenido'),
-    main, pie, nav);
+    main, pie);
   render(main, h('div', { class: 'app-main__inner' }, LoadingState()));
   const conexion = await api.conectar();
   if (conexion.motivo === 'sin_red' || conexion.motivo === 'sin_sesion') {
@@ -72,11 +72,9 @@ async function arrancar() {
     window.addEventListener('online', () => window.location.reload(), { once: true });
     return;
   }
-  if (api.esDemo()) {
-    render(pie, h('p', {}, 'Modo demostración: tus partidas se guardan solo en este navegador. ',
-      h('button', { class: 'enlace', type: 'button', onclick: () => { api.reiniciarDemo(); window.location.reload(); } }, 'Reiniciar demo')),
+  render(pie,
+    api.esDemo() ? h('p', {}, 'Modo demostración: tus partidas se guardan solo en este navegador.') : null,
     h('p', { class: 'pie__legal' }, 'Escudos genéricos de ejemplo. Futrack no está afiliado a ningún club ni liga.'));
-  }
   window.addEventListener('hashchange', enrutar);
   await enrutar();
 }

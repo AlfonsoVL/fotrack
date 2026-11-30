@@ -47,6 +47,7 @@
   --escudo-lg: 56px;
   --escudo-md: 44px;
   --escudo-sm: 28px;
+  --escudo-xl: 128px;
   --nav-alto: 64px;
 
   /* Duraciones */
@@ -98,11 +99,14 @@
   --c-cesped: #12783a;
   --c-cesped-2: #0b4f25;
 
+  /* Estadio de noche: focos arriba, gradas en penumbra y césped iluminado abajo */
   --fondo-app:
-    radial-gradient(120% 60% at 50% -10%, rgba(80, 160, 255, 0.22), transparent 60%),
-    radial-gradient(80% 40% at 15% 0%, rgba(255, 255, 255, 0.08), transparent 70%),
-    radial-gradient(80% 40% at 85% 0%, rgba(255, 255, 255, 0.08), transparent 70%),
-    linear-gradient(180deg, var(--c-fondo-2) 0%, var(--c-fondo) 55%, #061a12 100%);
+    radial-gradient(18% 9% at 12% 3%, rgba(235, 245, 255, 0.55), transparent 70%),
+    radial-gradient(18% 9% at 88% 3%, rgba(235, 245, 255, 0.55), transparent 70%),
+    radial-gradient(60% 30% at 12% 0%, rgba(120, 180, 255, 0.22), transparent 70%),
+    radial-gradient(60% 30% at 88% 0%, rgba(120, 180, 255, 0.22), transparent 70%),
+    radial-gradient(120% 45% at 50% 100%, rgba(46, 230, 107, 0.28), transparent 70%),
+    linear-gradient(180deg, #0c2440 0%, #081a2e 32%, #07131f 62%, #0a3a1f 88%, #0e5a2c 100%);
 
   --sombra-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --sombra-2: 0 6px 18px rgba(0, 0, 0, 0.45);
