@@ -9,7 +9,7 @@ import { buscarQid, leerFutbolista, limpiar, posicionDe, bandera, normalizar, sl
 
 export const config = { maxDuration: 60 };
 const NIVELES = ['facil', 'normal', 'dificil', 'leyenda'];
-const MAX_POR_LLAMADA = 8;
+const MAX_POR_LLAMADA = 2;
 
 function claveValida(dada) {
   const buena = process.env.ADMIN_CLAVE || '';
@@ -58,6 +58,7 @@ export default async function handler(req, res) {
   const salida = [];
 
   for (const buscado of nombres) {
+    const t0 = Date.now();
     try {
       const qid = qidForzado || await buscarQid(buscado);
       if (!qid) { salida.push({ buscado, error: 'No encontrado en Wikidata como futbolista' }); continue; }
@@ -101,6 +102,7 @@ export default async function handler(req, res) {
         ficha.guardado = false;
         ficha.motivo = ya ? 'Ya existe' : 'Menos de dos clubes: revisar a mano';
       }
+      ficha.ms = Date.now() - t0;
       salida.push(ficha);
     } catch (e) {
       salida.push({ buscado, error: String(e?.message || e) });

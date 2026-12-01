@@ -13,7 +13,10 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function pedir(url, intentos = 3) {
   for (let i = 0; i < intentos; i += 1) {
-    const r = await fetch(url, { headers: { 'user-agent': UA, accept: 'application/sparql-results+json, application/json' } });
+    let r;
+    try {
+      r = await fetch(url, { headers: { 'user-agent': UA, accept: 'application/sparql-results+json, application/json' }, signal: AbortSignal.timeout(25000) });
+    } catch (e) { if (i === intentos - 1) throw new Error('Wikidata tarda demasiado'); continue; }
     if (r.status === 429 || r.status >= 500) { await espera(1500 * (i + 1)); continue; }
     if (!r.ok) throw new Error(`Wikidata respondió ${r.status}`);
     return r.json();
@@ -49,49 +52,57 @@ export function bandera(iso2, subdivision) {
 
 export async function leerFutbolista(qid) {
   if (!/^Q\d+$/.test(qid)) throw new Error('Qid no válido');
-  const [base] = await sparql(`SELECT ?es ?en ?nac ?posEn ?paisEs ?iso ?sub (GROUP_CONCAT(DISTINCT ?alt; separator='|') AS ?alias) WHERE {
-    BIND(wd:${qid} AS ?p)
-    OPTIONAL { ?p rdfs:label ?es FILTER(lang(?es) = 'es') }
-    OPTIONAL { ?p rdfs:label ?en FILTER(lang(?en) = 'en') }
-    OPTIONAL { ?p skos:altLabel ?alt FILTER(lang(?alt) = 'es') }
-    OPTIONAL { ?p wdt:P569 ?nac }
-    OPTIONAL { ?p wdt:P413 ?pos . ?pos rdfs:label ?posEn FILTER(lang(?posEn) = 'en') }
-    OPTIONAL { ?p wdt:P1532 ?pais . ?pais rdfs:label ?paisEs FILTER(lang(?paisEs) = 'es')
-               OPTIONAL { ?pais wdt:P297 ?iso } OPTIONAL { ?pais wdt:P300 ?sub } }
-  } GROUP BY ?es ?en ?nac ?posEn ?paisEs ?iso ?sub LIMIT 1`);
-  let pais = { es: v(base, 'paisEs'), iso: v(base, 'iso'), sub: v(base, 'sub') };
-  if (!pais.es) {
-    const [c] = await sparql(`SELECT ?paisEs ?iso ?sub WHERE { wd:${qid} wdt:P27 ?pais . ?pais rdfs:label ?paisEs FILTER(lang(?paisEs) = 'es')
-      OPTIONAL { ?pais wdt:P297 ?iso } OPTIONAL { ?pais wdt:P300 ?sub } } LIMIT 1`);
-    pais = { es: v(c, 'paisEs'), iso: v(c, 'iso'), sub: v(c, 'sub') };
+  const [basePromesa, etapasPromesa] = [
+    sparql(`SELECT ?es ?en ?nac ?posEn ?paisEs ?iso ?sub ?pais2Es ?iso2 ?sub2 WHERE {
+      BIND(wd:${qid} AS ?p)
+      OPTIONAL { ?p rdfs:label ?es FILTER(lang(?es) = 'es') }
+      OPTIONAL { ?p rdfs:label ?en FILTER(lang(?en) = 'en') }
+      OPTIONAL { ?p wdt:P569 ?nac }
+      OPTIONAL { ?p wdt:P413 ?pos . ?pos rdfs:label ?posEn FILTER(lang(?posEn) = 'en') }
+      OPTIONAL { ?p wdt:P1532 ?pais . ?pais rdfs:label ?paisEs FILTER(lang(?paisEs) = 'es') OPTIONAL { ?pais wdt:P297 ?iso } OPTIONAL { ?pais wdt:P300 ?sub } }
+      OPTIONAL { ?p wdt:P27 ?pais2 . ?pais2 rdfs:label ?pais2Es FILTER(lang(?pais2Es) = 'es') OPTIONAL { ?pais2 wdt:P297 ?iso2 } OPTIONAL { ?pais2 wdt:P300 ?sub2 } }
+    } LIMIT 1`),
+    sparql(`SELECT ?st ?team ?teamEs ?teamEn ?start ?end ?apps ?acqEn WHERE {
+      wd:${qid} p:P54 ?st . ?st ps:P54 ?team .
+      OPTIONAL { ?st pq:P580 ?start } OPTIONAL { ?st pq:P582 ?end } OPTIONAL { ?st pq:P1350 ?apps }
+      OPTIONAL { ?st pq:P1642 ?acq . ?acq rdfs:label ?acqEn FILTER(lang(?acqEn) = 'en') }
+      OPTIONAL { ?team rdfs:label ?teamEs FILTER(lang(?teamEs) = 'es') }
+      OPTIONAL { ?team rdfs:label ?teamEn FILTER(lang(?teamEn) = 'en') }
+    }`),
+  ];
+  const [[base], etapas] = await Promise.all([basePromesa, etapasPromesa]);
+  const alias = (await sparql(`SELECT ?alt WHERE { wd:${qid} skos:altLabel ?alt FILTER(lang(?alt) = 'es') } LIMIT 6`)).map((b) => v(b, 'alt'));
+  const equipos = [...new Set(etapas.map((b) => qidDe(v(b, 'team'))))].filter((q) => /^Q\d+$/.test(q));
+  const info = {};
+  if (equipos.length) {
+    const filas = await sparql(`SELECT ?team (GROUP_CONCAT(DISTINCT ?tl; separator='|') AS ?tipos) (GROUP_CONCAT(DISTINCT ?hex; separator='|') AS ?colores)
+      (SAMPLE(?corto) AS ?c) (SAMPLE(?paisEn) AS ?pais) WHERE {
+      VALUES ?team { ${equipos.map((q) => `wd:${q}`).join(' ')} }
+      OPTIONAL { ?team wdt:P31 ?t . ?t rdfs:label ?tl FILTER(lang(?tl) = 'en') }
+      OPTIONAL { ?team wdt:P6364 ?col . ?col wdt:P465 ?hex }
+      OPTIONAL { ?team wdt:P1813 ?corto FILTER(lang(?corto) IN ('es', 'en', 'mul')) }
+      OPTIONAL { ?team wdt:P17 ?tp . ?tp rdfs:label ?paisEn FILTER(lang(?paisEn) = 'en') }
+    } GROUP BY ?team`);
+    for (const b of filas) info[qidDe(v(b, 'team'))] = { tipos: (v(b, 'tipos') || '').toLowerCase(), colores: (v(b, 'colores') || '').split('|').filter(Boolean), corto: v(b, 'c'), pais: v(b, 'pais') };
   }
-  const etapas = await sparql(`SELECT ?st ?team ?teamEs ?teamEn ?corto ?start ?end ?apps ?acqEn ?paisEn ?tipos ?colores WHERE {
-    wd:${qid} p:P54 ?st . ?st ps:P54 ?team .
-    OPTIONAL { ?st pq:P580 ?start } OPTIONAL { ?st pq:P582 ?end } OPTIONAL { ?st pq:P1350 ?apps }
-    OPTIONAL { ?st pq:P1642 ?acq . ?acq rdfs:label ?acqEn FILTER(lang(?acqEn) = 'en') }
-    OPTIONAL { ?team rdfs:label ?teamEs FILTER(lang(?teamEs) = 'es') }
-    OPTIONAL { ?team rdfs:label ?teamEn FILTER(lang(?teamEn) = 'en') }
-    OPTIONAL { ?team wdt:P1813 ?corto FILTER(lang(?corto) IN ('es', 'en', 'mul')) }
-    OPTIONAL { ?team wdt:P17 ?tp . ?tp rdfs:label ?paisEn FILTER(lang(?paisEn) = 'en') }
-    { SELECT ?team (GROUP_CONCAT(DISTINCT ?tl; separator='|') AS ?tipos) WHERE {
-        wd:${qid} p:P54/ps:P54 ?team . OPTIONAL { ?team wdt:P31 ?t . ?t rdfs:label ?tl FILTER(lang(?tl) = 'en') } } GROUP BY ?team }
-    { SELECT ?team (GROUP_CONCAT(DISTINCT ?hex; separator='|') AS ?colores) WHERE {
-        wd:${qid} p:P54/ps:P54 ?team . OPTIONAL { ?team wdt:P6364 ?c . ?c wdt:P465 ?hex } } GROUP BY ?team }
-  }`);
+  const pais = v(base, 'paisEs') ? { es: v(base, 'paisEs'), iso: v(base, 'iso'), sub: v(base, 'sub') } : { es: v(base, 'pais2Es'), iso: v(base, 'iso2'), sub: v(base, 'sub2') };
   return {
     qid,
     nombre: v(base, 'es') || v(base, 'en'),
     nombreEn: v(base, 'en'),
-    alias: (v(base, 'alias') || '').split('|').filter(Boolean),
+    alias: alias.filter(Boolean),
     nacimiento: v(base, 'nac') ? Number(v(base, 'nac').slice(0, 4)) : null,
     posicionEn: v(base, 'posEn'),
     pais,
-    etapas: etapas.map((b) => ({
-      st: v(b, 'st'), team: qidDe(v(b, 'team')), es: v(b, 'teamEs'), en: v(b, 'teamEn'), corto: v(b, 'corto'),
-      desde: v(b, 'start') ? Number(v(b, 'start').slice(0, 4)) : null, hasta: v(b, 'end') ? Number(v(b, 'end').slice(0, 4)) : null,
-      partidos: v(b, 'apps') != null ? Number(v(b, 'apps')) : null, cesion: /loan/i.test(v(b, 'acqEn') || ''),
-      pais: v(b, 'paisEn'), tipos: (v(b, 'tipos') || '').toLowerCase(), colores: (v(b, 'colores') || '').split('|').filter(Boolean),
-    })),
+    etapas: etapas.map((b) => {
+      const team = qidDe(v(b, 'team')); const x = info[team] || {};
+      return {
+        st: v(b, 'st'), team, es: v(b, 'teamEs'), en: v(b, 'teamEn'), corto: x.corto || null,
+        desde: v(b, 'start') ? Number(v(b, 'start').slice(0, 4)) : null, hasta: v(b, 'end') ? Number(v(b, 'end').slice(0, 4)) : null,
+        partidos: v(b, 'apps') != null ? Number(v(b, 'apps')) : null, cesion: /loan/i.test(v(b, 'acqEn') || ''),
+        pais: x.pais || null, tipos: x.tipos || '', colores: x.colores || [],
+      };
+    }),
   };
 }
 
