@@ -79,6 +79,13 @@ Para que dos jugadores con los mismos cromos no tengan el mismo equipo. Lógica 
 - Variables en Vercel (producción y preview): `ADMIN_CLAVE` (*sensitive*, para `/api/admin/*`), `DATABASE_URL` (*sensitive*, rol `neondb_owner`; pendiente: rol propio con permisos mínimos) y `VITE_API=1`.
 - Con `VITE_API=1`, `vite.config.js` sustituye `src/api/mock.js` por `src/api/sin-demo.js`: los datos de la demo no viajan en el bundle de producción y `?mock=1` no hace nada.
 
+## Importador de Wikidata
+- `GET /api/admin/importar?clave=<ADMIN_CLAVE>&nivel=<nivel>&nombres=A|B|…` (hasta 5 por llamada; Vercel corta a los 60 s). Sin `guardar=1` es vista previa; `resumen=1` da una línea por futbolista; `rehacer=1` borra antes al futbolista si lo creó el importador, no está verificado ni tiene retos ni cromos; `qid=Q…` fuerza la entidad (con un solo nombre). El nombre del juego es el de la lista («Raúl»); el de Wikidata queda como alias.
+- `api/_wikidata.js`: API `wbsearchentities` + `wbgetentities` (no SPARQL: tardaba ~50 s por jugador). Limpieza: fuera selecciones inferiores, filiales y canteras (por tipo, por nombre —B, Castilla, Mestalla, U19…— y por edad: etapas que empiezan antes de los 15 años; si siguen después de los 19 se dejan desde los 17), años imposibles fuera, la selección absoluta es la de más partidos (no suma Cataluña o Euskadi), cesiones por P1642, etapas seguidas en el mismo club juntas, a igual año primero el club dueño. Sin año de fin en la última etapa = en activo (año actual). Clubes: se casan con los existentes por qid o por nombre; los nuevos se crean con colores de P6364 y nombre corto.
+- Cada futbolista se guarda en una transacción, con `verificado = false`. **Los no verificados no salen en el álbum ni en el calendario** (`api/_futrack.js` filtra por `verificado` o por tener retos; `programar_retos` solo usa verificados).
+- Lote 1 (1 dic 2026): `db/importar/lote_1.json`, 200 futbolistas (50 por nivel). Después se fusionaron clubes duplicados con los originales (Flamengo, Betis, Parma, Sampdoria…), se limpiaron nombres («River Plate», «Colo-Colo», sin «F.C.») y se quitaron clubes huérfanos.
+- Pendiente con el lote 1: revisarlos a mano (Wikidata trae etapas raras: clubes amateur al final de carrera, posiciones dudosas, cesiones mal marcadas), escribir y verificar el dato curioso de cada uno, buscar escudos de los clubes nuevos (`/api/admin/escudos`) y rehacer el calendario con los verificados.
+
 ## Datos (plan)
 - Trayectorias, posición, nacionalidad, nacimiento y partidos internacionales: Wikidata (consultas SPARQL), limpiando cantera, filiales y selecciones; cesiones marcadas.
 - Escudos: TheSportsDB (desde el servidor).
