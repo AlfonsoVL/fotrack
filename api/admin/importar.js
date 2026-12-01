@@ -120,5 +120,13 @@ export default async function handler(req, res) {
       salida.push({ buscado, error: String(e?.message || e) });
     }
   }
+  if (req.query?.resumen === '1') {
+    const linea = (f) => (f.error ? `✗ ${f.buscado}: ${f.error}` : `${f.guardado ? '✓' : f.yaExiste ? '=' : '·'} ${f.nombre} [${f.qid}] ${f.posicion} ${f.nacimiento} ${f.bandera} sel ${f.seleccion.partidos} | `
+      + f.trayectoria.map((t) => `${t.nombre}${t.nuevo ? '*' : ''} ${t.desde}-${t.hasta}${t.cedido ? ' (c)' : ''}`).join(' → ')
+      + (f.avisos.length ? ` | ⚠ ${f.avisos.join('; ')}` : '') + (f.motivo ? ` | ${f.motivo}` : ''));
+    res.setHeader('content-type', 'text/plain; charset=utf-8');
+    res.setHeader('cache-control', 'private, no-store');
+    return res.status(200).send(`${nivel}\n${salida.map(linea).join('\n')}\n`);
+  }
   return enviar(res, 200, { nivel, guardar, futbolistas: salida });
 }
