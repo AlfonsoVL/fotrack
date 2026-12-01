@@ -111,7 +111,7 @@ Cada futbolista: trayectoria comparada con Wikipedia (tabla de carrera profesion
 | Wayne Rooney | — | Con 16 años marcó al Arsenal un golazo en el último minuto que acabó con 30 partidos seguidos sin perder de los de Wenger. | premierleague.com; skysports.com |
 | Wesley Sneijder | — | Es el jugador con más partidos en la historia de Países Bajos: 134 entre 2003 y 2018. | espndeportes.espn.com; rsssf.org |
 | Ricardo Quaresma | — | Famoso por sus goles de trivela, el que clasificó a Portugal ante Croacia en la Euro 2016 lo marcó de cabeza en el 117. | uefa.com; ilfattoquotidiano.it |
-| Robinho | Cesión al Santos 2009-2010 (enero de 2010, desde el City; va antes del Milan); quitado el Santos 2020 (fichó pero no llegó a jugar). **Ojo:** condenado por violación en Italia, en prisión en Brasil; valorar si se quita del juego | Con 18 años, en la final del Brasileirão 2002, encaró al lateral del Corinthians con ocho bicicletas seguidas y provocó un penalti. | lance.com.br; eluniverso.com (AFP) |
+| Robinho | Cesión al Santos 2009-2010 (enero de 2010, desde el City; va antes del Milan); quitado el Santos 2020 (fichó pero no llegó a jugar). Se queda en el juego (decisión del 1 dic), con un dato solo de palmarés | Ganó el Brasileirão con el Santos en 2002, con 18 años, y dos Ligas con el Real Madrid (2007 y 2008). | en.wikipedia.org; realmadrid.com |
 | Luís Figo (demo) | — | Dato ya cargado, comprobado: Balón de Oro 2000, el año en que fichó por el Real Madrid. | espndeportes.espn.com; realmadrid.com |
 | Thierry Henry (demo) | Cesión al Arsenal 2011-2012 (enero de 2012) | Dato ya cargado, comprobado: máximo goleador de la historia del Arsenal (228). | arsenal.com |
 | Zlatan Ibrahimović (demo) | Barça 2009-2010 (en 2010 se fue al Milan: cedido y luego traspasado) | Dato ya cargado, comprobado: ganó la liga en Países Bajos, Italia, España y Francia. | uefa.com; 90min.com |
@@ -175,3 +175,64 @@ Cada futbolista: trayectoria comparada con Wikipedia (tabla de carrera profesion
 | Clarence Seedorf (demo) | Real Madrid hasta 1999 e Inter desde 1999 (fichó en el mercado de invierno de 1999-2000) | Es el único jugador que ha ganado la Champions con tres clubes distintos: Ajax (1995), Real Madrid (1998) y Milan (2003 y 2007). | realmadrid.com; inter.it; en.wikipedia.org |
 | Walter Pandiani | Basáñez 1995-1998 (no Progreso); Birmingham en una sola etapa 2004-2005 (cesión de enero y compra) y Depor hasta 2004; Espanyol desde 2005 (enero de 2006); Atlético Baleares 2012-2013 | Al final de su carrera jugó en el Atlético Baleares y en el Miramar Misiones junto a su hijo Nico, que fichó por los dos clubes con él. | en.wikipedia.org; montevideo.com.uy |
 | Walter Samuel | — | Le llamaban «El Muro». Ganó la Libertadores con Boca en 2000 y la Champions del triplete con el Inter en 2010, en el Bernabéu. | inter.it; corrieredellosport.it; espn |
+
+## Leyenda
+
+Verificado el 1 dic. Clubes nuevos: Hebros Harmanli, Kjøbenhavns Boldklub y Miami FC. Renombrados con el nombre de la época (solo los usaba un jugador): Maxaquene → Sporting de Lourenço Marques, Toronto Blizzard → Toronto Metros-Croatia, FCSB → Steaua Bucarest, FC Dallas → Dallas Burn, Madura United → Pelita Jaya.
+
+| Futbolista | Cambios en la trayectoria | Dato curioso | Fuentes |
+|---|---|---|---|
+| Alfredo Di Stéfano | Quitado Boca Juniors (nunca jugó allí); River en una sola etapa 1945-1949 con la cesión al Huracán (1946) | Marcó en las cinco primeras finales de la Copa de Europa, las cinco que ganó el Real Madrid entre 1956 y 1960. | en.wikipedia.org; perfil.com; semana.com |
+| Amancio Amaro | — | Le llamaban «el Brujo». Ganó la Eurocopa de 1964 con España y la sexta Copa de Europa del Madrid, en 1966. | realmadrid.com; uefa.com |
+| Andoni Zubizarreta | Quitados Aretxabaleta (regional), Real Sociedad (no jugó) y Alavés (solo el filial): empieza en el Athletic en 1981 | Fue el primer jugador en llegar a 100 partidos con España; acabó con 126 y cuatro Mundiales, de México 86 a Francia 98. | en.wikipedia.org; rfef.es |
+| Bebeto | Vitória 1982, Vasco hasta 1992, Sevilla desde 1996; en 1997, Vitória antes que Cruzeiro | En su primera temporada en el Depor, la 1992-93, fue Pichichi de la Liga con 29 goles. | en.wikipedia.org; worldfootball.net; kiddle.co |
+| Bernd Schuster | Quitado un Atlético 1996-1997 que no existió (acabó en Pumas); país: Alemania, como el resto | Jugó en el Barça, el Madrid y el Atlético (solo Miquel Soler ha hecho lo mismo) y en 2008 hizo campeón de Liga al Madrid como entrenador. | en.wikipedia.org; movistarplus.es |
+| Davor Šuker | País: Croacia (no Yugoslavia) | Fue el máximo goleador del Mundial 98 con seis goles, en el que Croacia acabó tercera. | inside.fifa.com; espn.com |
+| Dennis Bergkamp | — | Le tenía miedo a volar: le llamaban «el holandés que no vuela» y viajaba por tierra y mar a los partidos europeos. | scotsman.com; stuyspec.com |
+| Diego Maradona | — | Llevó al Nápoles a sus dos primeros Scudetti, en 1987 y 1990, y a la Copa de la UEFA de 1989. | espndeportes.espn.com |
+| Emilio Butragueño | Real Madrid desde 1983 (debutó en febrero de 1984) | Debutó con el Madrid en Cádiz en 1984 con dos goles, y en el Mundial 86 le marcó cuatro a Dinamarca. | realmadrid.com; rfef.es |
+| Enzo Francescoli | — | Zidane, que lo admiraba de niño, llamó Enzo a su hijo mayor en su honor. | en.wikipedia.org; espndeportes.espn.com |
+| Eric Cantona | Marsella en una sola etapa 1988-1991 con las cesiones al Burdeos (enero de 1989) y al Montpellier; Leeds desde 1991 (enero de 1992) | Llevó al Manchester United a cuatro ligas inglesas en cinco años y, tras retirarse en 1997, se hizo actor. | en.wikipedia.org; soccerway.com; britannica.com |
+| Eusébio | Clubes con el nombre de la época: Sporting de Lourenço Marques (hoy Maxaquene) y Toronto Metros-Croatia (no Blizzard); años de las etapas americanas corregidos | Fue máximo goleador del Mundial de 1966, en el que Portugal acabó tercera, y ganó el Balón de Oro de 1965. | en.wikipedia.org; slbenfica.pt; worldfootball.net |
+| Ferenc Puskás | — | Marcó cuatro goles en la final de la Copa de Europa de 1960, un récord, y jugó Mundiales con Hungría (1954) y con España (1962). | guinnessworldrecords.com; ecured.cu |
+| Fernando Hierro | — | Siendo defensa, marcó 29 goles con la selección española. | (dato de la demo) |
+| Fernando Redondo | — | Se quedó sin el Mundial 98, recién ganada la Champions con el Madrid, tras negarse a cortarse el pelo como exigía Passarella. | lance.com.br; 442.perfil.com |
+| Frank Rijkaard | Quitado el Sporting de Portugal (fichó tarde y no llegó a jugar); queda la cesión al Zaragoza | Ganó la Copa de Europa como jugador con el Milan y el Ajax, y como entrenador con el Barça en 2006. | en.wikipedia.org; iffhs.com; lex.dk |
+| Franz Beckenbauer | Bayern desde 1964 (debutó en junio de 1964) | Fue campeón del mundo como capitán en 1974 y como seleccionador en 1990. | fcbayern.com; inside.fifa.com |
+| Gabriel Batistuta | Cesión al Inter 2002-2003 (enero de 2003) | Cuando la Fiorentina bajó a Serie B en 1993 se quedó y la devolvió a Primera al año siguiente. | en.wikipedia.org; asroma.com |
+| Gaizka Mendieta | Dato de la demo concretado | La Lazio pagó por él 48 millones de euros en 2001, la venta más cara de la historia del Valencia hasta entonces. | ecured.cu; en.wikipedia.org; soccerway.com |
+| George Weah | Cesión al Chelsea 1999-2000 (enero de 2000), antes del City | Fue el primer africano en ganar el Balón de Oro (1995) y, ya retirado, presidente de Liberia de 2018 a 2024. | britannica.com; en.wikipedia.org |
+| Gerd Müller | — | Marcó 40 goles en la Bundesliga 1971-72, un récord que duró 49 años hasta los 41 de Lewandowski. | bundesliga.com; fcbayern.com |
+| Gheorghe Hagi | Club con el nombre de la época: Steaua Bucarest (no FCSB) | Le llamaban «el Maradona de los Cárpatos»; jugó en el Madrid y en el Barça y ganó la Copa de la UEFA 2000 con el Galatasaray. | uefa.com; fcbarcelona.es |
+| Hristo Stoichkov | Añadido el Hebros Harmanli 1982-1984 (club nuevo); CSKA desde 1984; la vuelta al CSKA en 1998, cedido por el Barça | Ganó el Balón de Oro en 1994, el año en que Bulgaria fue cuarta en el Mundial. | en.wikipedia.org; fcbarcelona.es |
+| Hugo Sánchez | Quitado el LASK (jugó en el FC Linz); Dallas Burn con el nombre de la época | Ganó cinco Pichichis, cuatro con el Madrid y uno con el Atlético, y en 1989-90 marcó 38 goles en Liga, todos a un solo toque. | record.com.mx; inside.fifa.com |
+| Iván Zamorano | Quitado el Trasandino duplicado; Cobresal desde 1985; Inter hasta 2000 y América desde 2000; selección: Chile | En el Inter le quitaron el 9 al llegar Ronaldo, así que llevó el 18 con un «+» entre las cifras: 1+8. | en.wikipedia.org; soccerway.com |
+| Johan Cruyff | Levante 1980-1981 (llegó a mitad de temporada) | En su primera temporada en el Barça, la 1973-74, ganó la Liga tras 14 años sin título, con un 0-5 en el Bernabéu. | fcbarcelona.com; publico.es |
+| Juanito | Quitados el Atlético (solo juveniles y filial) y el Real Jaén; Burgos en una sola etapa 1973-1977 | Llegó al Madrid desde el Burgos, donde ya era internacional; fue Pichichi en 1984 y ganó dos Copas de la UEFA. | en.wikipedia.org; realmadrid.com |
+| Karl-Heinz Rummenigge | — | Ganó dos Balones de Oro seguidos, en 1980 y 1981, y desde 2002 fue el presidente ejecutivo del Bayern. | fcbayern.com |
+| Kenny Dalglish | — | En 1986, en su primer año como jugador-entrenador del Liverpool, marcó el gol que dio la Liga y ganó el primer doblete del club. | liverpoolfc.com |
+| Kevin Keegan | Quitado el Blacktown City (dos partidos de exhibición ya retirado) | Ganó dos Balones de Oro seguidos, en 1978 y 1979, jugando en el Hamburgo. | en.wikipedia.org; bostonglobe.com |
+| Lothar Matthäus | — | Jugó cinco Mundiales y 25 partidos en ellos, récord hasta que lo superó Messi, y 150 partidos con Alemania. | ecured.cu; beinsports.com |
+| Luis Enrique | — | Jugó en el Madrid y en el Barça, y como entrenador ganó el triplete con el Barça en 2015 y con el PSG en 2025. | clarosports.com; soccerway.com |
+| Luis Suárez Miramontes | Quitado el Condal (filial del Barça); Barça desde 1954 | Ganó el Balón de Oro de 1960 con el Barça; ningún otro futbolista español lo ganó hasta Rodri en 2024. | inter.it; fcbarcelona.es; dbe.rah.es |
+| Marco van Basten | — | Ganó tres Balones de Oro y jugó su último partido con 28 años por una lesión de tobillo, aunque no se retiró hasta 1995. | beinsports.com; goal.com |
+| Mario Kempes | Club indonesio con el nombre de la época: Pelita Jaya, 1996, después del Fernández Vial | Fue máximo goleador del Mundial 78, que ganó Argentina con dos goles suyos en la final, y dos veces Pichichi con el Valencia. | en.wikipedia.org; worldfootball.net |
+| Michael Laudrup | Añadido el Kjøbenhavns Boldklub 1981-1982 (club nuevo); dato de la demo concretado | Ganó cuatro Ligas seguidas con el Barça (1991-94) y, ya en el Madrid, la quinta seguida en 1995. | en.wikipedia.org; tv.apple.com |
+| Michel Platini | — | Ganó tres Balones de Oro seguidos (1983-85) y marcó nueve goles en la Eurocopa de 1984, que ganó Francia. | soccerway.com; uefa.com |
+| Míchel | — | En el Mundial de Italia 90 le marcó tres goles a Corea del Sur y gritó «¡Me lo merezco!» al hacer el tercero. | rfef.es; realmadrid.com |
+| Paco Gento | Quitado el Rayo Cantabria (filial del Racing) | Fue el primer jugador en ganar seis Copas de Europa, todas con el Real Madrid, entre 1956 y 1966. | realmadrid.com; primicias.ec |
+| Pelé | — | Es el único futbolista que ha ganado tres Mundiales (1958, 1962 y 1970) y solo jugó en dos clubes: el Santos y el Cosmos. | espndeportes.espn.com; en.wikipedia.org |
+| Pep Guardiola | Vuelta al Brescia 2002-2003 (enero de 2003) | Fue oro olímpico en Barcelona 92 y capitán del Barça de 1997 a 2001, con el 4 a la espalda. | en.wikipedia.org; vavel.com; fcbarcelona.com |
+| Predrag Mijatović | País: Montenegro | Marcó el único gol de la final de 1998 contra la Juventus, el que dio al Madrid su séptima Copa de Europa 32 años después. | realmadrid.com; uefa.com |
+| Quini | 35 partidos con España (no 9) | Fue Pichichi de Primera cinco veces, tres con el Sporting y dos con el Barça, y otras dos en Segunda. | rsssf.org; biografiasyvidas.com; rfef.es |
+| Rafael Gordillo | — | Corría la banda con las medias bajadas y sin espinilleras, y jugó 75 partidos con España. | rfef.es; realmadrid.com |
+| Rivaldo | Quitado el Paulista (era el Paulistano, y en juveniles) | Su último club fue el Mogi Mirim, que presidía, y allí jugó un partido junto a su hijo Rivaldinho. | en.wikipedia.org; fcbarcelona.com |
+| Roberto Baggio | — | Ganó el Balón de Oro de 1993 y es el único italiano que ha marcado en tres Mundiales. | en.wikipedia.org; academia-lab.com |
+| Romário | Miami FC 2006 (club nuevo; no Fort Lauderdale Strikers); cesión al Adelaide; quitado el América (era el America-RJ: un partido en 2009) | Campeón del mundo en 1994, con 40 años jugó en el Miami FC y en el Adelaide United antes de volver al Vasco, su primer club. | en.wikipedia.org; netvasco.com.br; ecured.cu |
+| Ronald Koeman | — | Su gol de falta en la prórroga de Wembley, en 1992, le dio al Barça su primera Copa de Europa. | uefa.com; fcbarcelona.es |
+| Ronaldo Nazário | Real Madrid hasta 2006 y Milan desde 2006 (enero de 2007) | En su única temporada en el Barça, la 1996-97, marcó 47 goles en 49 partidos. | fcbarcelona.com; fourfourtwo.com |
+| Ruud Gullit | — | Dedicó su Balón de Oro de 1987 a Nelson Mandela, que entonces seguía en prisión. | laureus.com; en.wikipedia.org |
+| Santillana | — | Famoso por su remate de cabeza, ganó nueve Ligas con el Madrid y marcó de cabeza su último gol, el día de su despedida en 1988. | realmadrid.com; laliga.com |
+| Sócrates | Quitado el Garforth Town (un partido con 50 años); posición: Centrocampista | Se licenció en Medicina mientras jugaba y lideró la «Democracia Corinthiana», en la que los jugadores decidían las cosas del club. | elgrafico.com.ar; mediotiempo.com |
+| Zico | — | Volvió a jugar con 38 años en el Sumitomo Metals japonés, el futuro Kashima Antlers, y fue seleccionador de Japón en el Mundial 2006. | nippon.com; jfa.jp |
+| Zinedine Zidane | — | Marcó dos goles de cabeza en la final del Mundial 98 contra Brasil, y eso que él mismo decía que no se le daba bien el remate de cabeza. | inside.fifa.com; mediotiempo.com |
