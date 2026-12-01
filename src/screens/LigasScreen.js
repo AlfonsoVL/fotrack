@@ -90,13 +90,13 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
           h('span', { class: 'liga-card__icono' }, icon('users', { size: 26 })),
           h('span', { class: 'liga-card__datos' },
             h('strong', {}, l.nombre),
-            h('span', {}, `${l.equipos} ${l.equipos === 1 ? 'equipo' : 'equipos'}`),
+            h('span', {}, `${l.equipos} ${l.equipos === 1 ? 'equipo' : 'equipos'} · ${l.estado === 'inscripcion' ? 'En inscripción' : l.estado === 'terminada' ? `Temporada ${l.temporada} terminada` : `Temporada ${l.temporada} · jornada ${l.jornada}/${l.total}`}`),
             h('span', { class: 'liga-card__puesto' }, icon('trophy', { size: 16, className: 'icono-oro' }), l.posicion ? `${l.posicion}.º` : '—', h('span', {}, `${l.puntos} pts`))),
           icon('chevron-right', { size: 22 }))))) : h('section', { class: 'ligas-vacio' },
         icon('users', { size: 48 }), h('p', {}, 'Todavía no estás en ninguna liga. Crea una y comparte el código con tus amigos, o únete a la suya.')),
       h('button', { class: 'btn btn--primario', type: 'button', onclick: crear }, 'Crear liga'),
       h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => abrirUnirse('', (liga) => onRuta(`liga/${liga.id}`)) }, 'Unirse con código'),
-      h('p', { class: 'texto-suave texto-centro' }, 'Cada domingo a las 20:00 se juega una jornada: tu equipo de la semana contra el de otro miembro de la liga.')));
+      h('p', { class: 'texto-suave texto-centro' }, 'Quien crea la liga empieza la temporada cuando estéis todos. Cada domingo a las 20:00 hay jornada, a ida y vuelta.')));
   }
   cargar();
 }
@@ -134,15 +134,61 @@ export function LigaScreen({ contenedor, id, onVolver }) {
       h('thead', {}, h('tr', {}, ['#', 'Equipo', 'Pts', 'PJ', 'G', 'E', 'P', 'DG'].map((t) => h('th', { scope: 'col' }, t)))),
       h('tbody', {}, d.clasificacion.map((x) => h('tr', { class: x.soyYo ? 'is-yo' : null },
         h('td', {}, String(x.posicion)),
-        h('td', { class: 'tabla__equipo' }, EscudoEquipo(x.equipo, { tamano: 'sm' }), h('span', {}, x.soyYo ? `${x.equipo} (tú)` : x.equipo)),
+        h('td', { class: 'tabla__equipo' }, EscudoEquipo(x.equipo, { tamano: 'sm' }), h('span', {}, x.soyYo ? `${x.equipo} (tú)` : x.equipo, x.entroTarde ? h('sup', { class: 'tabla__tarde', title: 'Entró con la temporada empezada' }, '*') : null)),
         h('td', { class: 'tabla__pts' }, String(x.pts)), h('td', {}, String(x.pj)), h('td', {}, String(x.g)), h('td', {}, String(x.e)), h('td', {}, String(x.p)),
-        h('td', {}, `${x.dg > 0 ? '+' : ''}${x.dg}`))))));
+        h('td', {}, `${x.dg > 0 ? '+' : ''}${x.dg}`))))),
+      d.clasificacion.some((x) => x.entroTarde) ? h('p', { class: 'texto-suave tabla__nota' }, '* Entró con la temporada empezada: empieza con los puntos, partidos y goles del último en ese momento.') : null);
+  }
+
+  function Temporada() {
+    const nombreJornadas = (n) => `${n} ${n === 1 ? 'jornada' : 'jornadas'}`;
+    const boton = (texto) => (d.soyCreador ? h('button', { class: 'btn btn--primario', type: 'button', disabled: d.equipos < 2, onclick: () => confirmarInicio() }, icon('play', { size: 18 }), texto) : null);
+    if (d.estado === 'inscripcion') {
+      return h('section', { class: 'temporada temporada--inscripcion' },
+        h('p', { class: 'temporada__titulo' }, icon('users', { size: 20 }), 'Temporada 1 · en inscripción'),
+        h('p', {}, d.equipos < 2 ? 'Comparte el código de invitación: hacen falta al menos 2 equipos.'
+          : `${d.equipos} equipos apuntados. Serán ${nombreJornadas(d.totalSiEmpieza)} a ida y vuelta.`),
+        d.soyCreador ? null : h('p', { class: 'texto-suave' }, 'Cuando estéis todos, quien creó la liga empezará la temporada.'),
+        boton('Empezar temporada'));
+    }
+    if (d.estado === 'terminada') {
+      const ult = d.palmares[d.palmares.length - 1];
+      return h('section', { class: 'temporada temporada--terminada' },
+        h('p', { class: 'temporada__titulo' }, icon('trophy', { size: 22, className: 'icono-oro' }), `Temporada ${d.temporada} terminada`),
+        ult?.campeon ? h('p', { class: 'temporada__campeon' }, 'Campeón: ', h('strong', {}, ult.campeon), ` (${ult.puntos} pts)`) : null,
+        d.soyCreador ? h('p', { class: 'texto-suave' }, `La siguiente serían ${nombreJornadas(d.totalSiEmpieza)}.`) : h('p', { class: 'texto-suave' }, 'Quien creó la liga empezará la siguiente temporada.'),
+        boton(`Empezar temporada ${d.temporada + 1}`));
+    }
+    return h('section', { class: 'temporada' },
+      h('p', { class: 'temporada__titulo' }, icon('calendar-days', { size: 20 }), `Temporada ${d.temporada} · jornada ${d.jornada} de ${d.total}`),
+      h('span', { class: 'barra-progreso' }, h('span', { style: { width: `${(d.jornada / Math.max(1, d.total)) * 100}%` } })),
+      d.proximaJornada ? h('p', { class: 'texto-suave' }, `Próxima jornada: domingo ${d.proximaJornada.slice(8, 10)}/${d.proximaJornada.slice(5, 7)} a las 20:00`) : null);
+  }
+
+  function Palmares() {
+    if (!d.palmares.length) return null;
+    return h('section', { class: 'palmares' }, h('h3', { class: 'seccion-titulo' }, 'Palmarés'),
+      h('ul', {}, [...d.palmares].reverse().map((x) => h('li', {}, icon('trophy', { size: 16, className: 'icono-oro' }), `Temporada ${x.temporada}: `, h('strong', {}, x.campeon || '—'), ` · ${x.puntos} pts`))));
+  }
+
+  function confirmarInicio() {
+    abrirHoja({
+      titulo: d.temporada ? `Temporada ${d.temporada + 1}` : 'Empezar la temporada',
+      contenido: ({ cerrar }) => h('div', { class: 'confirmar' },
+        h('p', {}, `${d.equipos} equipos · ${d.totalSiEmpieza} jornadas a ida y vuelta, una cada domingo a las 20:00.`),
+        h('p', {}, d.empiezaEsta ? 'La primera jornada se juega este domingo.' : 'La primera jornada se juega el domingo que viene.'),
+        h('p', { class: 'texto-suave' }, 'Si alguien entra después, jugará desde la siguiente jornada con el balance del último.'),
+        h('button', { class: 'btn btn--primario', type: 'button', onclick: async () => {
+          try { await api.empezarTemporada(d.id); cerrar(); Toast('¡Arranca la temporada!'); cargar(); } catch (e) { Toast(e?.message || 'No se ha podido empezar.', { tipo: 'error' }); }
+        } }, icon('play', { size: 18 }), 'Empezar'),
+        h('button', { class: 'btn btn--secundario', type: 'button', onclick: cerrar }, 'Todavía no')),
+    });
   }
 
   function Jornadas() {
     if (!d.jornadas.length) {
       return h('section', { class: 'sin-jornadas' }, icon('calendar-days', { size: 40 }),
-        h('p', {}, 'La primera jornada se jugará el domingo a las 20:00. Monta tu equipo de la semana con los cromos que consigas en los retos.'));
+        h('p', {}, d.estado === 'inscripcion' ? 'La temporada aún no ha empezado.' : 'La primera jornada se jugará el domingo a las 20:00. Monta tu equipo de la semana con los cromos que consigas en los retos.'));
     }
     const j = d.jornadas[jornadaVista];
     const mio = j.partidos.find((p) => p.mio);
@@ -150,7 +196,7 @@ export function LigaScreen({ contenedor, id, onVolver }) {
     return h('div', { class: 'jornada' },
       h('div', { class: 'jornada__selector' },
         h('button', { class: 'icono-btn', type: 'button', 'aria-label': 'Jornada anterior', disabled: jornadaVista === 0, onclick: () => { jornadaVista -= 1; pintar(); } }, icon('chevron-left', { size: 22 })),
-        h('span', {}, `Jornada ${j.numero} de ${d.jornadas[d.jornadas.length - 1].numero}`),
+        h('span', {}, `Jornada ${j.numero} de ${j.total || d.total}`),
         h('button', { class: 'icono-btn', type: 'button', 'aria-label': 'Jornada siguiente', disabled: jornadaVista === d.jornadas.length - 1, onclick: () => { jornadaVista += 1; pintar(); } }, icon('chevron-right', { size: 22 }))),
       mio ? Partido(mio, { grande: true }) : h('p', { class: 'texto-suave texto-centro' }, j.descansa === d.miEquipo ? 'Esta jornada tu equipo descansó.' : 'Tu equipo no jugó esta jornada.'),
       resto.length ? h('h3', { class: 'jornada__titulo' }, 'Resto de la jornada') : null,
@@ -162,8 +208,10 @@ export function LigaScreen({ contenedor, id, onVolver }) {
     const tab = (clave, texto) => h('button', { class: ['tab', pestana === clave && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': pestana === clave ? 'true' : 'false', onclick: () => { pestana = clave; pintar(); } }, texto);
     render(contenedor, h('div', { class: 'pantalla pantalla--liga' },
       TopBar({ titulo: d.nombre, onVolver }),
+      Temporada(),
       h('div', { class: 'tabs tabs--2', role: 'tablist' }, tab('clasificacion', 'Clasificación'), tab('jornadas', 'Jornadas')),
       pestana === 'clasificacion' ? Clasificacion() : Jornadas(),
+      Palmares(),
       TarjetaCodigo(d)));
   }
 

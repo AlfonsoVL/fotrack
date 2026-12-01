@@ -6,8 +6,10 @@
 //   entrenador(jugador) → { nombre, club, colores, patron, habilidades } | null, guardarEntrenador(jugador, datos),
 //   equipoGuardado(jugador, lunes) → { formacion, alineacion, tactica, capitan },
 //   guardarEquipo(jugador, lunes, formacion, alineacion, tactica, capitan),
-//   ligasDe(jugador), ligaPorCodigo(codigo), liga(id), crearLiga(jugador, nombre, codigo, equipo),
-//   unirse(ligaId, jugador, equipo), miembros(ligaId), jornadas(ligaId), guardarJornada(ligaId, semana, datos)
+//   ligasDe(jugador), ligaPorCodigo(codigo), liga(id) → { id, codigo, nombre, creada, creador, estado, temporada, inicio, total, palmares },
+//   crearLiga(jugador, nombre, codigo, equipo), actualizarLiga(id, cambios), borrarVentajas(ligaId),
+//   unirse(ligaId, jugador, equipo, ventaja), miembros(ligaId) → [{ jugador, equipo, unido, ventaja }],
+//   jornadas(ligaId), guardarJornada(ligaId, semana, datos)
 // }
 
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista } from './album.js';
@@ -61,17 +63,24 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return { equipo, semana, todos, guardado: !!guardado, alineacion, entrenador: ent, opciones };
   }
 
-  /** Rival de esta semana en cada liga y la táctica que usó en su último partido. */
+  const sumarSemanas = (lunes, n) => new Date(Date.parse(lunes) + n * 7 * 86400000).toISOString().slice(0, 10);
+  const domingoDe = (lunes) => new Date(Date.parse(lunes) + 6 * 86400000).toISOString().slice(0, 10);
+  /** Jornadas de una temporada a ida y vuelta: 2·(n−1) con número par de equipos, 2·n con impar (uno descansa). */
+  const jornadasDeTemporada = (n) => (n < 2 ? 0 : n % 2 ? 2 * n : 2 * (n - 1));
+  const temporadaDe = (j) => j.temporada || 1;
+
+  /** Rival de esta semana en cada liga (solo con temporada en juego) y la táctica que usó en su último partido. */
   async function rivalesDe(jugador, lunes) {
     const out = [];
-    for (const l of await almacen.ligasDe(jugador)) {
-      const jornadas = await ponerAlDia(l);
+    for (const l0 of await almacen.ligasDe(jugador)) {
+      const { liga: l, jornadas } = await ponerAlDia(l0);
+      if (l.estado !== 'jugando' || !l.inicio) continue;
+      const k = semanasEntre(l.inicio, lunes);
+      if (k < 0 || k >= l.total) continue;
       const miembros = await almacen.miembros(l.id);
-      const domingo = new Date(Date.parse(lunes) + 6 * 86400000).toISOString().slice(0, 10);
-      const presentes = miembros.filter((m) => String(m.unido).slice(0, 10) <= domingo);
-      if (presentes.length < 2) { out.push({ liga: l.nombre, ligaId: l.id, rival: null }); continue; }
-      const n = semanasEntre(lunesDe(String(l.creada).slice(0, 10)), lunes);
-      const { partidos } = emparejar(presentes.map((m) => m.jugador), n);
+      const presentes = miembros.filter((m) => String(m.unido).slice(0, 10) <= domingoDe(lunes));
+      if (presentes.length < 2) continue;
+      const { partidos } = emparejar(presentes.map((m) => m.jugador), k);
       const par = partidos.find((p) => p.includes(jugador));
       if (!par) { out.push({ liga: l.nombre, ligaId: l.id, rival: null, descansa: true }); continue; }
       const rival = par[0] === jugador ? par[1] : par[0];
@@ -85,22 +94,27 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return out;
   }
 
-  /** Juega las jornadas ya cerradas que falten (se calculan al consultarlas y se guardan). */
-  async function ponerAlDia(liga) {
+  /**
+   * Juega las jornadas ya cerradas de la temporada en curso (se calculan al consultarlas y se guardan).
+   * Temporada: la empieza el creador; dura `total` jornadas (ida y vuelta) y al acabar queda el campeón.
+   * Devuelve { liga, jornadas } con las jornadas de todas las temporadas.
+   */
+  async function ponerAlDia(ligaIn) {
+    let liga = ligaIn;
+    const jugadas = await almacen.jornadas(liga.id);
+    if (liga.estado !== 'jugando' || !liga.inicio) return { liga, jornadas: jugadas.sort((a, b) => a.semana.localeCompare(b.semana)) };
     const catalogo = await almacen.catalogo();
     const ahora = semanaAhora();
-    const jugadas = await almacen.jornadas(liga.id);
     const hechas = new Set(jugadas.map((j) => j.semana));
-    const inicio = lunesDe(String(liga.creada).slice(0, 10));
     const ultima = ahora.cerrada ? ahora.lunes : semanaAnterior(ahora.lunes);
     const miembros = await almacen.miembros(liga.id);
-    for (let w = inicio; w <= ultima; w = new Date(Date.parse(w) + 7 * 86400000).toISOString().slice(0, 10)) {
+    for (let k = 0; k < liga.total; k += 1) {
+      const w = sumarSemanas(liga.inicio, k);
+      if (w > ultima) break;
       if (hechas.has(w)) continue;
-      const domingo = new Date(Date.parse(w) + 6 * 86400000).toISOString().slice(0, 10);
-      const presentes = miembros.filter((m) => String(m.unido).slice(0, 10) <= domingo);
+      const presentes = miembros.filter((m) => String(m.unido).slice(0, 10) <= domingoDe(w));
       if (presentes.length < 2) continue;
-      const n = semanasEntre(inicio, w);
-      const { partidos, descansa } = emparejar(presentes.map((m) => m.jugador), n);
+      const { partidos, descansa } = emparejar(presentes.map((m) => m.jugador), k);
       const fichas = {};
       for (const m of presentes) {
         const { equipo, entrenador } = await equipoDe(m.jugador, w, catalogo);
@@ -113,16 +127,35 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
             : { nombre: 'Canterano', pos: c.pos, ataque: 45, media: c.media })),
         };
       }
+      const vista = (f) => ({ nombre: f.nombre, formacion: f.formacion, puntuacion: f.puntuacion, tactica: f.tactica, escudo: f.escudo, jugadores: f.jugadores });
       const resultados = partidos.map(([a, b]) => ({
         ...simularPartido(fichas[a], fichas[b], `${liga.id}|${w}|${a}|${b}`),
-        equipos: { local: { nombre: fichas[a].nombre, formacion: fichas[a].formacion, puntuacion: fichas[a].puntuacion, tactica: fichas[a].tactica, escudo: fichas[a].escudo, jugadores: fichas[a].jugadores },
-          visitante: { nombre: fichas[b].nombre, formacion: fichas[b].formacion, puntuacion: fichas[b].puntuacion, tactica: fichas[b].tactica, escudo: fichas[b].escudo, jugadores: fichas[b].jugadores } },
+        equipos: { local: vista(fichas[a]), visitante: vista(fichas[b]) },
       }));
-      const datos = { semana: w, numero: n + 1, partidos: resultados, descansa };
+      const datos = { semana: w, temporada: liga.temporada, numero: k + 1, total: liga.total, partidos: resultados, descansa };
       await almacen.guardarJornada(liga.id, w, datos);
       jugadas.push(datos);
     }
-    return jugadas.sort((a, b) => a.semana.localeCompare(b.semana));
+    // ¿Se acabó la temporada? Campeón al palmarés y la liga queda terminada hasta que el creador empiece otra.
+    const deEsta = jugadas.filter((j) => temporadaDe(j) === liga.temporada);
+    if (deEsta.length >= liga.total) {
+      const nombres = Object.fromEntries(miembros.map((m) => [m.jugador, m.equipo]));
+      const ventajas = Object.fromEntries(miembros.filter((m) => m.ventaja).map((m) => [m.jugador, m.ventaja]));
+      const tabla = clasificacion(miembros.map((m) => m.jugador), deEsta, nombres, ventajas);
+      const palmares = [...(liga.palmares || []).filter((x) => x.temporada !== liga.temporada),
+        { temporada: liga.temporada, campeon: tabla[0]?.equipo || null, puntos: tabla[0]?.pts || 0 }];
+      liga = { ...liga, estado: 'terminada', palmares };
+      await almacen.actualizarLiga(liga.id, { estado: 'terminada', palmares });
+    }
+    return { liga, jornadas: jugadas.sort((a, b) => a.semana.localeCompare(b.semana)) };
+  }
+
+  /** Clasificación de la temporada en curso (o la última terminada), con el balance inicial de los que entraron tarde. */
+  function tablaTemporada(liga, miembros, jornadas) {
+    const nombres = Object.fromEntries(miembros.map((m) => [m.jugador, m.equipo]));
+    const deEsta = jornadas.filter((j) => temporadaDe(j) === (liga.temporada || 1));
+    const ventajas = Object.fromEntries(miembros.filter((m) => m.ventaja).map((m) => [m.jugador, m.ventaja]));
+    return { tabla: clasificacion(miembros.map((m) => m.jugador), deEsta, nombres, ventajas), deEsta, nombres, ventajas };
   }
 
   return {
@@ -208,15 +241,16 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     },
 
     async ligas(jugador) {
-      const ligas = await almacen.ligasDe(jugador);
       const out = [];
-      for (const l of ligas) {
-        const jornadas = await ponerAlDia(l);
+      for (const l0 of await almacen.ligasDe(jugador)) {
+        const { liga: l, jornadas } = await ponerAlDia(l0);
         const miembros = await almacen.miembros(l.id);
-        const nombres = Object.fromEntries(miembros.map((m) => [m.jugador, m.equipo]));
-        const tabla = clasificacion(miembros.map((m) => m.jugador), jornadas, nombres);
+        const { tabla, deEsta } = tablaTemporada(l, miembros, jornadas);
         const yo = tabla.find((x) => x.id === jugador);
-        out.push({ id: l.id, nombre: l.nombre, codigo: l.codigo, equipos: miembros.length, posicion: yo?.posicion || null, puntos: yo?.pts || 0 });
+        out.push({
+          id: l.id, nombre: l.nombre, codigo: l.codigo, equipos: miembros.length, posicion: l.estado === 'inscripcion' ? null : yo?.posicion || null,
+          puntos: yo?.pts || 0, estado: l.estado, temporada: l.temporada, jornada: deEsta.length, total: l.total,
+        });
       }
       return out;
     },
@@ -234,27 +268,59 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const c = String(codigo || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
       const e = limpio(equipo) || (await almacen.entrenador(jugador))?.club || '';
       if (e.length < 2) throw new ErrorServicio('Ponle un nombre a tu equipo', 'vacio');
-      const liga = await almacen.ligaPorCodigo(c);
-      if (!liga) throw new ErrorServicio('No hay ninguna liga con ese código', 'sin_reto', 404);
-      const miembros = await almacen.miembros(liga.id);
-      if (miembros.some((m) => m.jugador === jugador)) return liga;
+      const liga0 = await almacen.ligaPorCodigo(c);
+      if (!liga0) throw new ErrorServicio('No hay ninguna liga con ese código', 'sin_reto', 404);
+      const miembros = await almacen.miembros(liga0.id);
+      if (miembros.some((m) => m.jugador === jugador)) return liga0;
       if (miembros.length >= 20) throw new ErrorServicio('Esa liga ya está llena (20 equipos)', 'limite', 409);
-      await almacen.unirse(liga.id, jugador, e);
+      // Con la temporada empezada se entra con el balance del último (puntos, partidos, goles…).
+      let ventaja = null;
+      const { liga, jornadas } = await ponerAlDia(liga0);
+      if (liga.estado === 'jugando') {
+        const { tabla, deEsta } = tablaTemporada(liga, miembros, jornadas);
+        const ult = tabla[tabla.length - 1];
+        if (deEsta.length && ult) ventaja = { pts: ult.pts, pj: ult.pj, g: ult.g, e: ult.e, p: ult.p, gf: ult.gf, gc: ult.gc, temporada: liga.temporada, jornada: deEsta.length };
+      }
+      await almacen.unirse(liga.id, jugador, e, ventaja);
       return liga;
     },
+    async empezarTemporada(jugador, { id }) {
+      const liga0 = await almacen.liga(id);
+      if (!liga0) throw new ErrorServicio('No existe esa liga', 'sin_reto', 404);
+      if (liga0.creador !== jugador) throw new ErrorServicio('Solo quien creó la liga puede empezar la temporada', 'limite', 403);
+      const { liga } = await ponerAlDia(liga0);
+      if (liga.estado === 'jugando') throw new ErrorServicio('La temporada ya está en juego', 'terminada', 409);
+      const miembros = await almacen.miembros(liga.id);
+      if (miembros.length < 2) throw new ErrorServicio('Hacen falta al menos 2 equipos', 'limite', 409);
+      const s = semanaAhora();
+      const inicio = s.cerrada ? sumarSemanas(s.lunes, 1) : s.lunes;
+      const cambios = { estado: 'jugando', temporada: (liga.temporada || 0) + 1, inicio, total: jornadasDeTemporada(miembros.length) };
+      await almacen.actualizarLiga(liga.id, cambios);
+      await almacen.borrarVentajas(liga.id);
+      return { ok: true, ...cambios };
+    },
     async liga(jugador, { id }) {
-      const liga = await almacen.liga(id);
-      const miembros = liga ? await almacen.miembros(liga.id) : [];
-      if (!liga || !miembros.some((m) => m.jugador === jugador)) throw new ErrorServicio('No perteneces a esa liga', 'sin_reto', 404);
-      const jornadas = await ponerAlDia(liga);
-      const nombres = Object.fromEntries(miembros.map((m) => [m.jugador, m.equipo]));
-      const tabla = clasificacion(miembros.map((m) => m.jugador), jornadas, nombres).map((x) => ({ ...x, soyYo: x.id === jugador, id: undefined }));
+      const liga0 = await almacen.liga(id);
+      const miembros = liga0 ? await almacen.miembros(liga0.id) : [];
+      if (!liga0 || !miembros.some((m) => m.jugador === jugador)) throw new ErrorServicio('No perteneces a esa liga', 'sin_reto', 404);
+      const { liga, jornadas } = await ponerAlDia(liga0);
+      const { tabla, deEsta, nombres, ventajas } = tablaTemporada(liga, miembros, jornadas);
       const anonimo = (j) => ({
-        semana: j.semana, numero: j.numero,
+        semana: j.semana, numero: j.numero, total: j.total || liga.total, temporada: temporadaDe(j),
         descansa: j.descansa ? nombres[j.descansa] || null : null,
         partidos: j.partidos.map((p) => ({ ...p, mio: p.local === jugador ? 'local' : p.visitante === jugador ? 'visitante' : null, local: undefined, visitante: undefined })),
       });
-      return { id: liga.id, nombre: liga.nombre, codigo: liga.codigo, equipos: miembros.length, miEquipo: nombres[jugador], clasificacion: tabla, jornadas: jornadas.map(anonimo), semana: semanaAhora() };
+      const s = semanaAhora();
+      const proxima = liga.estado === 'jugando' && liga.inicio ? sumarSemanas(liga.inicio, deEsta.length) : null;
+      return {
+        id: liga.id, nombre: liga.nombre, codigo: liga.codigo, equipos: miembros.length, miEquipo: nombres[jugador],
+        estado: liga.estado, temporada: liga.temporada || 0, total: liga.total || jornadasDeTemporada(miembros.length), jornada: deEsta.length,
+        totalSiEmpieza: jornadasDeTemporada(miembros.length), empiezaEsta: !s.cerrada,
+        proximaJornada: proxima ? domingoDe(proxima) : null,
+        soyCreador: liga.creador === jugador, palmares: liga.palmares || [],
+        clasificacion: tabla.map((x) => ({ ...x, soyYo: x.id === jugador, entroTarde: !!ventajas[x.id], id: undefined })),
+        jornadas: deEsta.map(anonimo), semana: s,
+      };
     },
   };
 }

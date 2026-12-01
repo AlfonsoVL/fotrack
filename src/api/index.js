@@ -81,3 +81,4 @@ export const ligas = () => a().ligas();
 export const crearLiga = (nombre, equipo) => a().crearLiga({ nombre, equipo });
 export const unirseLiga = (codigo, equipo) => a().unirseLiga({ codigo, equipo });
 export const liga = (id) => a().liga({ id });
+export const empezarTemporada = (id) => a().empezarTemporada({ id });

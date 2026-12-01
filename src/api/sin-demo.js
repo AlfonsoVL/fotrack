@@ -24,3 +24,4 @@ export const liga = no;
 export const entrenador = no;
 export const guardarEntrenador = no;
 export const mejorarHabilidad = no;
+export const empezarTemporada = no;

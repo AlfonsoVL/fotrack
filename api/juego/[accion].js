@@ -1,6 +1,6 @@
 // POST /api/juego/<accion>: sesion · empezar · responder · estadisticas · hoy · logros · cromos
 // y album · pagina · cromo · repetidos · equipo · candidatos · guardar_equipo · ligas · crear_liga · unirse_liga · liga
-// · entrenador · guardar_entrenador · mejorar_habilidad
+// · entrenador · guardar_entrenador · mejorar_habilidad · empezar_temporada
 import { llamar, jugador, mismoOrigen, enviar, error, leerCuerpo } from '../_comun.js';
 import { servicio, conAvatar } from '../_futrack.js';
 
@@ -9,7 +9,7 @@ const SERVICIO = {
   album: 'album', pagina: 'paginaClub', cromo: 'cromo', repetidos: 'repetidos',
   equipo: 'equipo', candidatos: 'candidatos', guardar_equipo: 'guardarEquipo',
   ligas: 'ligas', crear_liga: 'crearLiga', unirse_liga: 'unirseLiga', liga: 'liga',
-  entrenador: 'entrenador', guardar_entrenador: 'guardarEntrenador', mejorar_habilidad: 'mejorarHabilidad',
+  entrenador: 'entrenador', guardar_entrenador: 'guardarEntrenador', mejorar_habilidad: 'mejorarHabilidad', empezar_temporada: 'empezarTemporada',
 };
 
 const NIVELES = ['facil', 'normal', 'dificil', 'leyenda'];

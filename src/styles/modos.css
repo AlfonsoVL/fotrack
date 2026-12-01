@@ -454,3 +454,15 @@ button.cromo:active { transform: scale(0.97); }
 .nivel-card.is-cerrado:active { transform: none; }
 .confirmar__nivel { display: flex; align-items: center; gap: var(--sp-3); font-size: var(--fs-md); }
 .confirmar__nivel .icon { flex: none; color: var(--n, var(--c-acento)); }
+
+/* ── Temporadas de liga ── */
+.temporada { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-4); border-radius: var(--r-lg); border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); }
+.temporada p { margin: 0; }
+.temporada__titulo { display: flex; align-items: center; gap: var(--sp-2); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-lg); }
+.temporada--inscripcion { border-style: dashed; border-color: var(--c-acento); }
+.temporada--terminada { border-color: rgba(255, 211, 77, 0.6); background: linear-gradient(160deg, rgba(255, 211, 77, 0.15), transparent 70%), var(--c-superficie); }
+.temporada__campeon { font-size: var(--fs-lg); }
+.tabla__tarde { margin-left: 2px; color: #ffd34d; font-weight: var(--fw-black); }
+.tabla__nota { margin: var(--sp-2) 0 0; font-size: var(--fs-xs); }
+.palmares ul { display: flex; flex-direction: column; gap: var(--sp-1); margin: var(--sp-2) 0 0; padding: 0; list-style: none; }
+.palmares li { display: flex; align-items: center; gap: var(--sp-1); }

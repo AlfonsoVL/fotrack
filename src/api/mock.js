@@ -407,6 +407,13 @@ function entrenadorRival(id) {
   return { nombre: `Míster ${nombreEquipo.split(' ')[0]}`, club: nombreEquipo, colores: ['#d6202a', '#ffffff'], patron: 'liso', habilidades };
 }
 
+/** Ligas de la demo; las de antes de las temporadas pasan a «temporada 1 en juego» desde su creación. */
+function ligasDemo() {
+  return leer('demo.ligas', []).map((l) => (l.estado ? l : {
+    ...l, creador: l.creador || YO, estado: 'jugando', temporada: 1, inicio: lunesDe(String(l.creada).slice(0, 10)),
+    total: l.miembros.length % 2 ? 2 * l.miembros.length : 2 * (l.miembros.length - 1), palmares: [],
+  }));
+}
 const almacen = {
   catalogo: async () => CATALOGO_DEMO,
   cromos: async (jugador) => (jugador === YO ? leer('demo.cromos', []) : cromosRival(jugador)),
@@ -418,27 +425,33 @@ const almacen = {
   guardarEquipo: async (jugador, lunes, formacion, alineacion, tactica, capitan) => {
     const t = leer('demo.equipos', {}); t[lunes] = { formacion, alineacion, tactica, capitan }; guardar('demo.equipos', t);
   },
-  ligasDe: async (jugador) => leer('demo.ligas', []).filter((l) => l.miembros.some((m) => m.jugador === jugador)),
-  ligaPorCodigo: async (codigo) => leer('demo.ligas', []).find((l) => l.codigo === codigo) || null,
-  liga: async (id) => leer('demo.ligas', []).find((l) => l.id === id) || null,
+  ligasDe: async (jugador) => ligasDemo().filter((l) => l.miembros.some((m) => m.jugador === jugador)),
+  ligaPorCodigo: async (codigo) => ligasDemo().find((l) => l.codigo === codigo) || null,
+  liga: async (id) => ligasDemo().find((l) => l.id === id) || null,
   crearLiga: async (jugador, nombre, codigo, equipo) => {
-    const ligas = leer('demo.ligas', []);
+    const ligas = ligasDemo();
     const creada = hoyMadrid();
     const liga = {
-      id: `l${Date.now()}`, nombre, codigo, creada, jornadas: [],
+      id: `l${Date.now()}`, nombre, codigo, creada, creador: jugador, estado: 'inscripcion', temporada: 0, inicio: null, total: 0, palmares: [], jornadas: [],
       miembros: [{ jugador, equipo, unido: creada }, ...RIVALES.map(([id, n]) => ({ jugador: id, equipo: n, unido: creada }))],
     };
     ligas.push(liga); guardar('demo.ligas', ligas);
     return liga;
   },
-  unirse: async (ligaId, jugador, equipo) => {
-    const ligas = leer('demo.ligas', []); const l = ligas.find((x) => x.id === ligaId);
-    l.miembros.push({ jugador, equipo, unido: hoyMadrid() }); guardar('demo.ligas', ligas);
+  actualizarLiga: async (id, cambios) => {
+    const ligas = ligasDemo(); const l = ligas.find((x) => x.id === id); Object.assign(l, cambios); guardar('demo.ligas', ligas);
   },
-  miembros: async (ligaId) => leer('demo.ligas', []).find((l) => l.id === ligaId)?.miembros || [],
-  jornadas: async (ligaId) => [...(leer('demo.ligas', []).find((l) => l.id === ligaId)?.jornadas || [])],
+  borrarVentajas: async (id) => {
+    const ligas = ligasDemo(); const l = ligas.find((x) => x.id === id); l.miembros.forEach((m) => { delete m.ventaja; }); guardar('demo.ligas', ligas);
+  },
+  unirse: async (ligaId, jugador, equipo, ventaja = null) => {
+    const ligas = ligasDemo(); const l = ligas.find((x) => x.id === ligaId);
+    l.miembros.push({ jugador, equipo, unido: hoyMadrid(), ...(ventaja ? { ventaja } : {}) }); guardar('demo.ligas', ligas);
+  },
+  miembros: async (ligaId) => ligasDemo().find((l) => l.id === ligaId)?.miembros || [],
+  jornadas: async (ligaId) => [...(ligasDemo().find((l) => l.id === ligaId)?.jornadas || [])],
   guardarJornada: async (ligaId, semana, datos) => {
-    const ligas = leer('demo.ligas', []); const l = ligas.find((x) => x.id === ligaId);
+    const ligas = ligasDemo(); const l = ligas.find((x) => x.id === ligaId);
     l.jornadas = [...(l.jornadas || []).filter((j) => j.semana !== semana), datos]; guardar('demo.ligas', ligas);
   },
 };
@@ -466,6 +479,7 @@ export const liga = conEspera(servicio.liga);
 export const entrenador = conEspera(servicio.entrenador);
 export const guardarEntrenador = conEspera(servicio.guardarEntrenador);
 export const mejorarHabilidad = conEspera(servicio.mejorarHabilidad);
+export const empezarTemporada = conEspera(servicio.empezarTemporada);
 
 /** Solo para pruebas: días anteriores con un estado, para ver rachas en la demo. */
 export function _sembrar(dias = 3) {

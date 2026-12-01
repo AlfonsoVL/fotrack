@@ -104,9 +104,13 @@ export function simularPartido(local, visitante, semilla) {
   return { tacticas: { local: local.tactica || null, visitante: visitante.tactica || null }, resumen: resumen + lineaTactica(local, visitante), local: local.id, visitante: visitante.id, golesLocal: golesL, golesVisitante: golesV, goles, mvp };
 }
 
-/** Clasificación a partir de las jornadas jugadas. nombres = { id: nombreEquipo } */
-export function clasificacion(miembros, jornadas, nombres) {
-  const t = Object.fromEntries(miembros.map((id) => [id, { id, equipo: nombres[id] || 'Equipo', pts: 0, pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0 }]));
+/**
+ * Clasificación a partir de las jornadas jugadas. nombres = { id: nombreEquipo }.
+ * ventajas = { id: { pts, pj, g, e, p, gf, gc } }: balance con el que empieza quien entró con la temporada empezada.
+ */
+export function clasificacion(miembros, jornadas, nombres, ventajas = {}) {
+  const base = (id) => { const v = ventajas[id] || {}; return { pts: v.pts || 0, pj: v.pj || 0, g: v.g || 0, e: v.e || 0, p: v.p || 0, gf: v.gf || 0, gc: v.gc || 0 }; };
+  const t = Object.fromEntries(miembros.map((id) => [id, { id, equipo: nombres[id] || 'Equipo', ...base(id) }]));
   for (const j of jornadas) {
     for (const p of j.partidos || []) {
       const a = t[p.local]; const b = t[p.visitante];

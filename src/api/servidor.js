@@ -56,6 +56,7 @@ export const ligas = () => llamar('ligas');
 export const crearLiga = (d) => llamar('crear_liga', d);
 export const unirseLiga = (d) => llamar('unirse_liga', d);
 export const liga = (d) => llamar('liga', d);
+export const empezarTemporada = (d) => llamar('empezar_temporada', d);
 export const entrenador = () => llamar('entrenador');
 export const guardarEntrenador = (d) => llamar('guardar_entrenador', d);
 export const mejorarHabilidad = (d) => llamar('mejorar_habilidad', d);
