@@ -1,4 +1,4 @@
-// GET /api/admin/escudos?clave=<ADMIN_CLAVE>[&lote=7][&rehacer=<club_id>]
+// GET /api/admin/escudos?clave=<ADMIN_CLAVE>[&lote=7][&rehacer=<club_id>][&ids=<id>,<id>]
 // Busca en TheSportsDB el escudo de los clubes que aún no lo tienen y lo guarda en futrack.clubes.
 // Devuelve qué equipo eligió para cada club, para revisarlo. Solo para el administrador.
 import { db, enviar } from '../_comun.js';
@@ -31,8 +31,13 @@ export default async function handler(req, res) {
   const lote = Math.min(7, Math.max(1, Number.parseInt(req.query?.lote, 10) || 7));
   const sql = db();
   if (req.query?.rehacer) await sql.query('update futrack.clubes set escudo_url = null, escudo_equipo = null where id = $1', [String(req.query.rehacer)]);
-  const clubes = await sql.query(
-    'select id, nombre, busqueda, pais from futrack.clubes where escudo_url is null and busqueda is not null order by id limit $1', [lote]);
+  // &ids=a,b,c: solo esos clubes (los que aún no tienen escudo), en vez de los primeros por orden
+  const ids = String(req.query?.ids || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 20);
+  const clubes = ids.length
+    ? await sql.query(
+      'select id, nombre, busqueda, pais from futrack.clubes where escudo_url is null and busqueda is not null and id = any($2) order by id limit $1', [lote, ids])
+    : await sql.query(
+      'select id, nombre, busqueda, pais from futrack.clubes where escudo_url is null and busqueda is not null order by id limit $1', [lote]);
   const resultados = [];
   for (const club of clubes) {
     try {
