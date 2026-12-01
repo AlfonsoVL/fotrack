@@ -27,7 +27,8 @@ const limitar = (v) => Math.max(1, Math.min(99, Math.round(v)));
 export function atributos(f) {
   const base = BASE[f.posicion] || BASE.Centrocampista;
   const grandes = new Set((f.trayectoria || []).filter((t) => !t.cedido && GRANDES.has(t.club)).map((t) => t.club)).size;
-  const prestigio = Math.min(12, ((f.seleccion?.partidos || 0) / 160) * 8 + grandes * 1.6);
+  // Los futbolistas del nivel Leyenda son leyendas retiradas: prestigio máximo (sus cromos son los mejores).
+  const prestigio = f.nivel === 'leyenda' ? 14 : Math.min(12, ((f.seleccion?.partidos || 0) / 160) * 8 + grandes * 1.6);
   const a = {};
   for (const k of ['ataque', 'creacion', 'defensa', 'porteria']) {
     const fijado = f.atributos?.[k];

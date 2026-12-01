@@ -12,7 +12,7 @@ async function catalogo() {
   if (cache && Date.now() < cacheHasta) return cache;
   const sql = db();
   const [futbolistas, tramos, clubes] = await Promise.all([
-    sql.query('select id, nombre, posicion, pais, bandera, nacimiento, seleccion_pais, seleccion_partidos, ataque, creacion, defensa, porteria, avatar from futrack.futbolistas'),
+    sql.query('select id, nombre, posicion, nivel, pais, bandera, nacimiento, seleccion_pais, seleccion_partidos, ataque, creacion, defensa, porteria, avatar from futrack.futbolistas'),
     sql.query('select futbolista_id, club_id, desde, hasta, cedido from futrack.trayectorias order by futbolista_id, orden'),
     sql.query('select id, nombre, siglas, color1, color2, patron, escudo_url, pais from futrack.clubes'),
   ]);
@@ -20,7 +20,7 @@ async function catalogo() {
   for (const x of futbolistas) {
     const fijados = { ataque: x.ataque, creacion: x.creacion, defensa: x.defensa, porteria: x.porteria };
     f[x.id] = {
-      id: x.id, nombre: x.nombre, posicion: x.posicion, nacimiento: x.nacimiento,
+      id: x.id, nombre: x.nombre, posicion: x.posicion, nivel: x.nivel, nacimiento: x.nacimiento,
       nacionalidad: { pais: x.pais, bandera: x.bandera },
       seleccion: { pais: x.seleccion_pais, partidos: x.seleccion_partidos },
       atributos: Object.values(fijados).some((v) => v != null) ? fijados : null,

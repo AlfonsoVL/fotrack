@@ -12,10 +12,10 @@ Cada día hay un jugador por nivel, el mismo para todos. Se muestra su trayector
 | Fácil | Escudo, nombre del club y años. |
 | Normal | Escudo y años. |
 | Difícil | Solo escudos, con la etiqueta «Cedido» en las cesiones. |
-| Leyenda | Los escudos aparecen de uno en uno: cada fallo destapa el siguiente club (además de la pista). |
+| Leyenda | Leyendas ya retiradas. Los escudos aparecen de uno en uno: cada fallo destapa el siguiente club (además de la pista). Premio: cromo leyenda, el mejor (prestigio máximo en `atributos.js` + rareza +6). |
 
 - Pistas, siempre en este orden: posición → nacionalidad → década de nacimiento → selección y partidos → iniciales. El candado no dice cuál viene.
-- Solo se puede responder eligiendo un nombre de la lista (un error al teclear no gasta intento). Repetir jugador no cuenta.
+- Solo se puede responder eligiendo un nombre de la lista: tocar una sugerencia lo completa en la caja y el botón «Probar» (o Intro) envía el intento (un error al teclear o un toque sin querer no gastan intento). Repetir jugador no cuenta. En móvil la lista se cierra al tocar fuera (no con `blur`), la caja sube al abrir el teclado y la lista se abre hacia arriba si abajo no cabe. Ojo: `.anim-fade` usa `backwards` (con `both` dejaba una capa propia y el pie tapaba la lista).
 - Al terminar: ficha completa (trayectoria con nombres y años), dato curioso (2-3 líneas, **verificado en fuentes antes de cargarlo**), cromo ganado y compartir sin spoilers (`FUTRACK #n · ⭐ Fácil 3/6` + 🟥🟥🟩⬜⬜⬜).
 - Racha global = días seguidos con al menos un acierto (hoy sin jugar todavía no la corta). Racha por nivel = aciertos seguidos de ese nivel en días consecutivos.
 - Medallas en `src/api/logros-catalogo.js` (nombres gamberros de fútbol; `metrica` + `umbral`; las secretas salen como «???»).
