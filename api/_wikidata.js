@@ -124,7 +124,7 @@ export async function leerFutbolista(qid) {
 const ES_SELECCION = (e) => /national (association )?football team|national team/.test(e.tipos) || /national (football|soccer) team|selecci[oó]n/i.test(`${e.en} ${e.es}`);
 const ES_INFERIOR = (e) => /under-?\d\d|\bu-?\d\d\b|sub-?\d\d|olympic|ol[ií]mpic|youth|\bb\b team/i.test(`${e.en} ${e.es} ${e.tipos}`);
 const ES_FILIAL = (e) => /reserve|youth|academy|farm team|b team|second team/.test(e.tipos)
-  || /\s(b|c|ii|iii)$|"[bc]"|castilla|atl[eè]tic$|juvenil|primavera|youth|academy|reserves|\bjong\b|promesas|\bu-?\d\d\b|sub-?\d\d|filial|mestalla|bilbao athletic|fabril|sevilla atl[eé]tico|vetusta|\bsanse\b/i.test(`${e.en || ''}`.trim())
+  || /\s(b|c|ii|iii)$|"[bc]"|castilla|atl[eè]tic$|juvenil|primavera|youth|academy|reserves|\bjong\b|promesas|\bu-?\d\d\b|sub-?\d\d|under-?\d\d|filial|mestalla|bilbao athletic|fabril|sevilla atl[eé]tico|vetusta|\bsanse\b/i.test(`${e.en || ''}`.trim())
   || /\s(b|c)$|"[bc]"|castilla|juvenil|promesas|filial|mestalla|bilbao athletic|fabril|sevilla atl[eé]tico|vetusta/i.test(`${e.es || ''}`.trim());
 
 /** Nombre corto del club para el juego: el «nombre corto» de Wikidata o el más breve sin coletillas. */
