@@ -12,8 +12,9 @@ async function catalogo() {
   if (cache && Date.now() < cacheHasta) return cache;
   const sql = db();
   const [futbolistas, tramos, clubes] = await Promise.all([
-    sql.query('select id, nombre, posicion, nivel, pais, bandera, nacimiento, seleccion_pais, seleccion_partidos, ataque, creacion, defensa, porteria, avatar from futrack.futbolistas'),
-    sql.query('select futbolista_id, club_id, desde, hasta, cedido from futrack.trayectorias order by futbolista_id, orden'),
+    sql.query('select id, nombre, posicion, nivel, pais, bandera, nacimiento, seleccion_pais, seleccion_partidos, ataque, creacion, defensa, porteria, avatar from futrack.futbolistas f where f.verificado or exists (select 1 from futrack.retos r where r.futbolista_id = f.id)'),
+    sql.query(`select t.futbolista_id, t.club_id, t.desde, t.hasta, t.cedido from futrack.trayectorias t join futrack.futbolistas f on f.id = t.futbolista_id
+      where f.verificado or exists (select 1 from futrack.retos r where r.futbolista_id = f.id) order by t.futbolista_id, t.orden`),
     sql.query('select id, nombre, siglas, color1, color2, patron, escudo_url, pais from futrack.clubes'),
   ]);
   const f = {};

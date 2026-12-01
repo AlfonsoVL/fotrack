@@ -9,7 +9,7 @@ import { buscarQid, leerFutbolista, limpiar, posicionDe, bandera, normalizar, sl
 
 export const config = { maxDuration: 60 };
 const NIVELES = ['facil', 'normal', 'dificil', 'leyenda'];
-const MAX_POR_LLAMADA = 6;
+const MAX_POR_LLAMADA = 8;
 
 function claveValida(dada) {
   const buena = process.env.ADMIN_CLAVE || '';
@@ -63,13 +63,15 @@ export default async function handler(req, res) {
       if (!qid) { salida.push({ buscado, error: 'No encontrado en Wikidata como futbolista' }); continue; }
       const d = await leerFutbolista(qid);
       const l = limpiar(d);
-      const id = slug(d.nombre);
+      // El nombre del juego es el de la lista (el conocido: «Raúl»); el de Wikidata queda como alias.
+      const nombre = buscado.length >= 3 ? buscado : d.nombre;
+      const id = slug(nombre);
       const [ya] = await sql.query('select id from futrack.futbolistas where id = $1 or wikidata = $2', [id, qid]);
       const trayectoria = l.trayectoria.map((t) => ({ ...t, ...casarClub(t, conocidos) }));
       const ficha = {
-        buscado, qid, id, nombre: d.nombre, posicion: posicionDe(d.posicionEn), posicionWikidata: d.posicionEn,
+        buscado, qid, id, nombre, nombreWikidata: d.nombre, posicion: posicionDe(d.posicionEn), posicionWikidata: d.posicionEn,
         nacimiento: d.nacimiento, pais: d.pais.es, bandera: bandera(d.pais.iso, d.pais.sub),
-        seleccion: l.seleccion, alias: d.alias.filter((a) => a.length >= 3 && normalizar(a) !== normalizar(d.nombre)).slice(0, 4),
+        seleccion: l.seleccion, alias: [d.nombre, ...d.alias].filter((a, i, t) => a && a.length >= 3 && normalizar(a) !== normalizar(nombre) && t.findIndex((x) => normalizar(x) === normalizar(a)) === i).slice(0, 4),
         trayectoria: trayectoria.map((t) => ({ club: t.id, nombre: t.nombre, nuevo: !t.existe, desde: t.desde, hasta: t.hasta, cedido: t.cedido })),
         descartadas: l.descartadas, avisos: l.avisos, yaExiste: !!ya,
       };
@@ -87,13 +89,13 @@ export default async function handler(req, res) {
         }
         await sql.query(`insert into futrack.futbolistas (id, nombre, alias, posicion, pais, bandera, nacimiento, seleccion_pais, seleccion_partidos, nivel, verificado, wikidata)
           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false, $11)`,
-        [id, d.nombre, ficha.alias, ficha.posicion, ficha.pais, ficha.bandera, d.nacimiento, l.seleccion.pais, l.seleccion.partidos || 0, nivel, qid]);
+        [id, nombre, ficha.alias, ficha.posicion, ficha.pais, ficha.bandera, d.nacimiento, l.seleccion.pais, l.seleccion.partidos || 0, nivel, qid]);
         for (const [i, t] of trayectoria.entries()) {
           await sql.query('insert into futrack.trayectorias (futbolista_id, orden, club_id, desde, hasta, cedido) values ($1, $2, $3, $4, $5, $6)',
             [id, i + 1, t.id, t.desde, t.hasta, t.cedido]);
         }
         await sql.query(`insert into futrack.nombres_buscador (nombre, clave) select $1, futrack.normalizar($1)
-          where not exists (select 1 from futrack.nombres_buscador where clave = futrack.normalizar($1))`, [d.nombre]);
+          where not exists (select 1 from futrack.nombres_buscador where clave = futrack.normalizar($1))`, [nombre]);
         ficha.guardado = true;
       } else if (guardar) {
         ficha.guardado = false;

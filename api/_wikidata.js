@@ -102,6 +102,14 @@ const ES_FILIAL = (e) => /reserve|youth|academy|farm team|b team|second team/.te
   || /\s(b|c|ii|iii)$|castilla|atl[eè]tic$|juvenil|primavera|youth|academy|reserves|\bjong\b|promesas|\bu-?\d\d\b|sub-?\d\d|filial/i.test(`${e.en || ''}`.trim())
   || /\s(b|c)$|castilla|juvenil|promesas|filial/i.test(`${e.es || ''}`.trim());
 
+/** Nombre corto del club para el juego: el «nombre corto» de Wikidata o el más breve sin coletillas. */
+export function nombreCorto(e) {
+  const limpio = (t) => String(t || '').replace(/\s+(Club de F[uú]tbol|F[uú]tbol Club|Football Club|Sports? Club|Soccer Club|Calcio|S\.A\.D\.)$/i, '')
+    .replace(/^(Real Club Deportivo|Club Deportivo|Club Atl[eé]tico|Club de F[uú]tbol|F[uú]tbol Club|Sociedad Deportiva|Uni[oó]n Deportiva)\s+/i, (m) => m).trim();
+  const opciones = [e.corto, limpio(e.es), limpio(e.en)].filter((x) => x && x.length >= 3);
+  return opciones.sort((a, b) => a.length - b.length)[0] || e.es || e.en;
+}
+
 export function posicionDe(en) {
   const t = String(en || '').toLowerCase();
   if (/goalkeeper/.test(t)) return 'Portero';
@@ -118,14 +126,14 @@ export function limpiar(d) {
   const etapas = [...vistas.values()];
   const avisos = [];
   const descartadas = [];
-  let partidosSel = 0; let paisSel = null;
+  const selecciones = [];
   const clubes = [];
   for (const e of etapas) {
     const nombre = e.es || e.en || e.team;
     if (ES_SELECCION(e)) {
       if (ES_INFERIOR(e)) { descartadas.push(`${nombre} (selección inferior)`); continue; }
-      partidosSel += e.partidos || 0;
-      paisSel = paisSel || (e.es || '').replace(/^Selecci[oó]n (de f[uú]tbol )?(masculina )?(de )?(la |el )?/i, '').replace(/ ?\(.*\)$/, '') || null;
+      // Puede haber varias absolutas (p. ej. España y Cataluña): cuenta la de más partidos.
+      selecciones.push({ partidos: e.partidos || 0, pais: (e.es || '').replace(/^Selecci[oó]n (de f[uú]tbol )?(masculina )?(de )?(la |el |los )?/i, '').replace(/ ?\(.*\)$/, '') || null });
       descartadas.push(`${nombre} (selección absoluta: ${e.partidos ?? '?'} partidos)`);
       continue;
     }
@@ -135,7 +143,14 @@ export function limpiar(d) {
   }
   clubes.sort((a, b) => a.desde - b.desde || (a.hasta ?? 9999) - (b.hasta ?? 9999));
   // Sin año de fin: hasta el inicio de la siguiente etapa (o el mismo año si es la última)
-  clubes.forEach((e, i) => { if (e.hasta == null) { e.hasta = clubes[i + 1]?.desde ?? e.desde; avisos.push(`${e.es || e.en}: sin año de fin (puesto ${e.hasta})`); } });
+  // (la última etapa sin fin = sigue en activo: hasta el año actual)
+  const ahora = new Date().getUTCFullYear();
+  clubes.forEach((e, i) => {
+    if (e.hasta != null) return;
+    const ultima = i === clubes.length - 1;
+    e.hasta = ultima ? ahora : clubes[i + 1].desde;
+    avisos.push(`${e.es || e.en}: sin año de fin (${ultima ? `en activo, puesto ${ahora}` : `puesto ${e.hasta}`})`);
+  });
   // Juntar etapas seguidas en el mismo club (sin cesión de por medio)
   const tray = [];
   for (const e of clubes) {
@@ -144,13 +159,14 @@ export function limpiar(d) {
     tray.push({ ...e });
   }
   if (!tray.length) avisos.push('Sin clubes con fechas: revisar a mano');
-  if (!partidosSel) avisos.push('Sin partidos con la selección absoluta en Wikidata');
+  const sel = selecciones.sort((a, b) => b.partidos - a.partidos)[0] || null;
+  if (!sel?.partidos) avisos.push('Sin partidos con la selección absoluta en Wikidata');
   return {
     trayectoria: tray.map((e) => ({
-      team: e.team, nombre: e.corto && e.corto.length >= 3 ? e.corto : (e.es || e.en), nombreLargo: e.es || e.en, busqueda: e.en || e.es,
+      team: e.team, nombre: nombreCorto(e), nombreLargo: e.es || e.en, busqueda: e.en || e.es,
       pais: e.pais === 'United Kingdom' ? null : e.pais, colores: e.colores, desde: e.desde, hasta: e.hasta, cedido: !!e.cesion,
     })),
-    seleccion: { pais: paisSel || d.pais.es, partidos: partidosSel },
+    seleccion: { pais: sel?.pais || d.pais.es, partidos: sel?.partidos || 0 },
     descartadas, avisos,
   };
 }
