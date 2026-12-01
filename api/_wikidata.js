@@ -73,11 +73,11 @@ export async function leerFutbolista(qid) {
   if (!j) throw new Error('No existe esa entidad');
   const etapasRaw = valores(j, 'P54');
   const paisId = qidValor(valores(j, 'P1532')[0]) || qidValor(valores(j, 'P27')[0]);
-  const posId = qidValor(valores(j, 'P413')[0]);
   const equipos = etapasRaw.map(qidValor).filter(Boolean);
   const adquisiciones = etapasRaw.flatMap((c) => calif(c, 'P1642').map((q) => q?.datavalue?.value?.id)).filter(Boolean);
   // Equipos (etiquetas, tipo, colores, nombre corto, país) + país y posición del jugador en una sola tanda.
-  const e1 = await entidades([...equipos, ...adquisiciones, paisId, posId].filter(Boolean), 'labels|claims', 'es|en');
+  const posIds = valores(j, 'P413').map(qidValor).filter(Boolean);
+  const e1 = await entidades([...equipos, ...adquisiciones, paisId, ...posIds].filter(Boolean), 'labels|claims', 'es|en|mul|pt|it|fr|de|ca|nl');
   // Segunda tanda: etiquetas de los tipos (P31), colores (P6364 → P465) y países de los equipos (P17).
   const segunda = [];
   for (const id of equipos) {
@@ -90,7 +90,7 @@ export async function leerFutbolista(qid) {
     const t = e1[id] || {};
     const corto = valores(t, 'P1813').map((c) => c.mainsnak?.datavalue?.value).find((x) => x && ['es', 'en', 'mul'].includes(x.language))?.text || null;
     return {
-      es: etiqueta(t, 'es'), en: etiqueta(t, 'en'), corto,
+      es: etiqueta(t, 'es'), en: etiqueta(t, 'en') || etiqueta(t, 'mul') || Object.values(t.labels || {})[0]?.value || null, corto,
       tipos: valores(t, 'P31').map((c) => etiqueta(e2[qidValor(c)], 'en') || '').join('|').toLowerCase(),
       colores: valores(t, 'P6364').map((c) => texto(e2[qidValor(c)], 'P465')).filter(Boolean),
       pais: etiqueta(e2[qidValor(valores(t, 'P17')[0])], 'en'),
@@ -102,7 +102,7 @@ export async function leerFutbolista(qid) {
     nombreEn: etiqueta(j, 'en'),
     alias: (j.aliases?.es || []).map((x) => x.value).slice(0, 6),
     nacimiento: anio(valores(j, 'P569')[0]?.mainsnak),
-    posicionEn: etiqueta(e1[posId], 'en'),
+    posicionEn: posIds.map((id) => etiqueta(e1[id], 'en') || '').join('|'),
     pais: { es: etiqueta(pais, 'es'), iso: texto(pais, 'P297') || null, sub: texto(pais, 'P300') || null },
     etapas: etapasRaw.map((c, i) => {
       const team = qidValor(c);
@@ -122,23 +122,27 @@ export async function leerFutbolista(qid) {
 const ES_SELECCION = (e) => /national (association )?football team|national team/.test(e.tipos) || /national (football|soccer) team|selecci[oó]n/i.test(`${e.en} ${e.es}`);
 const ES_INFERIOR = (e) => /under-?\d\d|\bu-?\d\d\b|sub-?\d\d|olympic|ol[ií]mpic|youth|\bb\b team/i.test(`${e.en} ${e.es} ${e.tipos}`);
 const ES_FILIAL = (e) => /reserve|youth|academy|farm team|b team|second team/.test(e.tipos)
-  || /\s(b|c|ii|iii)$|castilla|atl[eè]tic$|juvenil|primavera|youth|academy|reserves|\bjong\b|promesas|\bu-?\d\d\b|sub-?\d\d|filial/i.test(`${e.en || ''}`.trim())
-  || /\s(b|c)$|castilla|juvenil|promesas|filial/i.test(`${e.es || ''}`.trim());
+  || /\s(b|c|ii|iii)$|"[bc]"|castilla|atl[eè]tic$|juvenil|primavera|youth|academy|reserves|\bjong\b|promesas|\bu-?\d\d\b|sub-?\d\d|filial|mestalla|bilbao athletic|fabril|sevilla atl[eé]tico|vetusta|\bsanse\b/i.test(`${e.en || ''}`.trim())
+  || /\s(b|c)$|"[bc]"|castilla|juvenil|promesas|filial|mestalla|bilbao athletic|fabril|sevilla atl[eé]tico|vetusta/i.test(`${e.es || ''}`.trim());
 
 /** Nombre corto del club para el juego: el «nombre corto» de Wikidata o el más breve sin coletillas. */
 export function nombreCorto(e) {
-  const limpio = (t) => String(t || '').replace(/\s+(Club de F[uú]tbol|F[uú]tbol Club|Football Club|Sports? Club|Soccer Club|Calcio|S\.A\.D\.)$/i, '')
-    .replace(/^(Club de F[uú]tbol|F[uú]tbol Club)\s+/i, '').trim();
-  const opciones = [e.corto, limpio(e.es), limpio(e.en)].filter((x) => x && x.length >= 3);
-  return opciones.sort((a, b) => a.length - b.length)[0] || e.es || e.en;
+  const limpio = (t) => String(t || '').replace(/\s+(Club de F[uú]tbol|F[uú]tbol Club|Football Club|Sports? Club|Soccer Club|Calcio|S\.A\.D\.|de Football|de F[uú]tbol)$/i, '')
+    .replace(/^(Club de F[uú]tbol|F[uú]tbol Club|Club)\s+/i, '').trim();
+  const opciones = [limpio(e.es), limpio(e.en)].filter((x) => x && x.length >= 3).sort((a, b) => a.length - b.length);
+  const sigla = (x) => !x || x.length < 4 || (x.match(/\./g) || []).length >= 2 || /^[A-Z.\s]+$/.test(x);
+  if ((!opciones[0] || opciones[0].length > 22) && !sigla(e.corto)) return e.corto;
+  return opciones[0] || e.corto || e.team;
 }
 
+/** Posición a partir de todas las de Wikidata (separadas por |): portero > delantero > centrocampista > defensa. */
 export function posicionDe(en) {
   const t = String(en || '').toLowerCase();
   if (/goalkeeper/.test(t)) return 'Portero';
+  if (/forward|striker|attacker/.test(t)) return 'Delantero';
+  if (/midfield|playmaker|wing half/.test(t)) return 'Centrocampista';
+  if (/winger/.test(t)) return 'Delantero';
   if (/defender|back|sweeper|libero/.test(t)) return 'Defensa';
-  if (/midfield|playmaker/.test(t)) return 'Centrocampista';
-  if (/forward|striker|winger|attacker/.test(t)) return 'Delantero';
   return 'Centrocampista';
 }
 
@@ -162,6 +166,7 @@ export function limpiar(d) {
     }
     if (ES_FILIAL(e)) { descartadas.push(`${nombre} (filial o cantera)`); continue; }
     if (!e.desde) { avisos.push(`${nombre}: sin año de inicio`); descartadas.push(`${nombre} (sin fechas)`); continue; }
+    if (d.nacimiento && e.desde - d.nacimiento < 16) { descartadas.push(`${nombre} (con ${e.desde - d.nacimiento} años: cantera)`); continue; }
     clubes.push(e);
   }
   clubes.sort((a, b) => a.desde - b.desde || (a.hasta ?? 9999) - (b.hasta ?? 9999));

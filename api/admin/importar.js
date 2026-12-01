@@ -1,5 +1,6 @@
 // GET /api/admin/importar?clave=<ADMIN_CLAVE>&nivel=<facil|normal|dificil|leyenda>&nombres=Nombre1|Nombre2…
-//     [&qid=Q123] (forzar la entidad de Wikidata, con un solo nombre) [&guardar=1]
+//     [&qid=Q123] (forzar la entidad de Wikidata, con un solo nombre) [&guardar=1] [&rehacer=1]
+// `rehacer=1` borra antes al futbolista si lo creó el importador, no está verificado ni en ningún reto.
 // Sin `guardar=1` solo enseña lo que importaría (vista previa, no escribe nada).
 // Con `guardar=1` crea los clubes que falten, el futbolista (verificado = false), su trayectoria y su
 // nombre en el buscador. Un futbolista que ya existe no se toca. Solo para el administrador.
@@ -67,6 +68,17 @@ export default async function handler(req, res) {
       // El nombre del juego es el de la lista (el conocido: «Raúl»); el de Wikidata queda como alias.
       const nombre = buscado.length >= 3 ? buscado : d.nombre;
       const id = slug(nombre);
+      if (guardar && req.query?.rehacer === '1') {
+        const borrables = await sql.query(`select id from futrack.futbolistas f where (id = $1 or wikidata = $2) and wikidata is not null and not verificado
+          and not exists (select 1 from futrack.retos r where r.futbolista_id = f.id) and not exists (select 1 from futrack.cromos c where c.futbolista_id = f.id)`, [id, qid]);
+        for (const b of borrables) {
+          await sql.query('delete from futrack.trayectorias where futbolista_id = $1', [b.id]);
+          await sql.query('delete from futrack.futbolistas where id = $1', [b.id]);
+        }
+        // Clubes que creó el importador y se han quedado sin nadie
+        await sql.query(`delete from futrack.clubes c where c.wikidata is not null and c.escudo_url is null
+          and not exists (select 1 from futrack.trayectorias t where t.club_id = c.id)`);
+      }
       const [ya] = await sql.query('select id from futrack.futbolistas where id = $1 or wikidata = $2', [id, qid]);
       const trayectoria = l.trayectoria.map((t) => ({ ...t, ...casarClub(t, conocidos) }));
       const ficha = {
