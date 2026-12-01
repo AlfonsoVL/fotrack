@@ -1,4 +1,5 @@
 // Importador de futbolistas desde Wikidata (CC0). Solo en el servidor.
+// Usa la API de Wikidata (wbsearchentities / wbgetentities), no SPARQL: responde en milisegundos.
 // 1) buscarQid(nombre): entidades de wbsearchentities que sean futbolistas (P106 = Q937857); gana la de más sitelinks.
 // 2) leerFutbolista(qid): datos básicos + todas las etapas de P54 (equipo) con sus calificadores.
 // 3) limpiar(...): quita canteras, filiales y selecciones inferiores; suma los partidos con la selección
@@ -6,7 +7,6 @@
 // El resultado entra como `verificado = false`: se revisa a mano antes de programarlo en un reto.
 
 const UA = 'Futrack/1.0 (https://fotrack.vercel.app; juego diario de futbol) node-fetch';
-const SPARQL = 'https://query.wikidata.org/sparql?format=json&query=';
 const API = 'https://www.wikidata.org/w/api.php';
 
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -15,7 +15,7 @@ async function pedir(url, intentos = 3) {
   for (let i = 0; i < intentos; i += 1) {
     let r;
     try {
-      r = await fetch(url, { headers: { 'user-agent': UA, accept: 'application/sparql-results+json, application/json' }, signal: AbortSignal.timeout(25000) });
+      r = await fetch(url, { headers: { 'user-agent': UA, accept: 'application/json' }, signal: AbortSignal.timeout(25000) });
     } catch (e) { if (i === intentos - 1) throw new Error('Wikidata tarda demasiado'); continue; }
     if (r.status === 429 || r.status >= 500) { await espera(1500 * (i + 1)); continue; }
     if (!r.ok) throw new Error(`Wikidata respondió ${r.status}`);
@@ -23,11 +23,26 @@ async function pedir(url, intentos = 3) {
   }
   throw new Error('Wikidata no responde (demasiadas peticiones)');
 }
-const sparql = async (q) => (await pedir(SPARQL + encodeURIComponent(q))).results.bindings;
-const v = (b, k) => b?.[k]?.value ?? null;
-const qidDe = (uri) => String(uri || '').split('/').pop();
 
-export const normalizar = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+/** Entidades de Wikidata (máximo 50 por petición, se trocea solo). */
+async function entidades(ids, props = 'labels|claims|sitelinks', idiomas = 'es|en') {
+  const out = {};
+  const lista = [...new Set(ids)].filter((q) => /^Q\d+$/.test(q));
+  for (let i = 0; i < lista.length; i += 50) {
+    const url = `${API}?action=wbgetentities&format=json&ids=${lista.slice(i, i + 50).join('|')}&props=${encodeURIComponent(props)}&languages=${encodeURIComponent(idiomas)}`;
+    Object.assign(out, (await pedir(url)).entities || {});
+  }
+  return out;
+}
+const etiqueta = (e, l) => e?.labels?.[l]?.value || null;
+const valores = (e, p) => (e?.claims?.[p] || []).filter((c) => c.rank !== 'deprecated');
+const qidValor = (c) => c?.mainsnak?.datavalue?.value?.id || null;
+const anio = (c) => { const t = c?.datavalue?.value?.time; return t ? Number(t.slice(1, 5)) : null; };
+const calif = (c, p) => c?.qualifiers?.[p] || [];
+
+const FUTBOLISTA = 'Q937857';
+
+export const normalizar = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 export const slug = (t) => normalizar(t).replace(/ /g, '-').slice(0, 40);
 
@@ -36,10 +51,10 @@ export async function buscarQid(nombre) {
   const url = `${API}?action=wbsearchentities&format=json&language=es&uselang=es&type=item&limit=12&search=${encodeURIComponent(nombre)}`;
   const ids = ((await pedir(url)).search || []).map((x) => x.id);
   if (!ids.length) return null;
-  const filas = await sparql(`SELECT ?p ?sl WHERE { VALUES ?p { ${ids.map((i) => `wd:${i}`).join(' ')} }
-    ?p wdt:P106 wd:Q937857; wikibase:sitelinks ?sl . }`);
-  const mejor = filas.map((b) => ({ qid: qidDe(v(b, 'p')), sl: Number(v(b, 'sl')) })).sort((a, b) => b.sl - a.sl)[0];
-  return mejor?.qid || null;
+  const e = await entidades(ids, 'claims|sitelinks', 'es');
+  const candidatos = ids.map((id) => e[id]).filter((x) => x && valores(x, 'P106').some((c) => qidValor(c) === FUTBOLISTA));
+  candidatos.sort((x, y) => Object.keys(y.sitelinks || {}).length - Object.keys(x.sitelinks || {}).length);
+  return candidatos[0]?.id || null;
 }
 
 /** Bandera emoji a partir del código ISO (ES, FR…) o de la subdivisión británica (GB-ENG, GB-SCT, GB-WLS). */
@@ -50,59 +65,56 @@ export function bandera(iso2, subdivision) {
   return '🏳️';
 }
 
+const texto = (e, p) => valores(e, p)[0]?.mainsnak?.datavalue?.value;
+
 export async function leerFutbolista(qid) {
   if (!/^Q\d+$/.test(qid)) throw new Error('Qid no válido');
-  const [basePromesa, etapasPromesa] = [
-    sparql(`SELECT ?es ?en ?nac ?posEn ?paisEs ?iso ?sub ?pais2Es ?iso2 ?sub2 WHERE {
-      BIND(wd:${qid} AS ?p)
-      OPTIONAL { ?p rdfs:label ?es FILTER(lang(?es) = 'es') }
-      OPTIONAL { ?p rdfs:label ?en FILTER(lang(?en) = 'en') }
-      OPTIONAL { ?p wdt:P569 ?nac }
-      OPTIONAL { ?p wdt:P413 ?pos . ?pos rdfs:label ?posEn FILTER(lang(?posEn) = 'en') }
-      OPTIONAL { ?p wdt:P1532 ?pais . ?pais rdfs:label ?paisEs FILTER(lang(?paisEs) = 'es') OPTIONAL { ?pais wdt:P297 ?iso } OPTIONAL { ?pais wdt:P300 ?sub } }
-      OPTIONAL { ?p wdt:P27 ?pais2 . ?pais2 rdfs:label ?pais2Es FILTER(lang(?pais2Es) = 'es') OPTIONAL { ?pais2 wdt:P297 ?iso2 } OPTIONAL { ?pais2 wdt:P300 ?sub2 } }
-    } LIMIT 1`),
-    sparql(`SELECT ?st ?team ?teamEs ?teamEn ?start ?end ?apps ?acqEn WHERE {
-      wd:${qid} p:P54 ?st . ?st ps:P54 ?team .
-      OPTIONAL { ?st pq:P580 ?start } OPTIONAL { ?st pq:P582 ?end } OPTIONAL { ?st pq:P1350 ?apps }
-      OPTIONAL { ?st pq:P1642 ?acq . ?acq rdfs:label ?acqEn FILTER(lang(?acqEn) = 'en') }
-      OPTIONAL { ?team rdfs:label ?teamEs FILTER(lang(?teamEs) = 'es') }
-      OPTIONAL { ?team rdfs:label ?teamEn FILTER(lang(?teamEn) = 'en') }
-    }`),
-  ];
-  const [[base], etapas] = await Promise.all([basePromesa, etapasPromesa]);
-  const alias = (await sparql(`SELECT ?alt WHERE { wd:${qid} skos:altLabel ?alt FILTER(lang(?alt) = 'es') } LIMIT 6`)).map((b) => v(b, 'alt'));
-  const equipos = [...new Set(etapas.map((b) => qidDe(v(b, 'team'))))].filter((q) => /^Q\d+$/.test(q));
-  const info = {};
-  if (equipos.length) {
-    const filas = await sparql(`SELECT ?team (GROUP_CONCAT(DISTINCT ?tl; separator='|') AS ?tipos) (GROUP_CONCAT(DISTINCT ?hex; separator='|') AS ?colores)
-      (SAMPLE(?corto) AS ?c) (SAMPLE(?paisEn) AS ?pais) WHERE {
-      VALUES ?team { ${equipos.map((q) => `wd:${q}`).join(' ')} }
-      OPTIONAL { ?team wdt:P31 ?t . ?t rdfs:label ?tl FILTER(lang(?tl) = 'en') }
-      OPTIONAL { ?team wdt:P6364 ?col . ?col wdt:P465 ?hex }
-      OPTIONAL { ?team wdt:P1813 ?corto FILTER(lang(?corto) IN ('es', 'en', 'mul')) }
-      OPTIONAL { ?team wdt:P17 ?tp . ?tp rdfs:label ?paisEn FILTER(lang(?paisEn) = 'en') }
-    } GROUP BY ?team`);
-    for (const b of filas) info[qidDe(v(b, 'team'))] = { tipos: (v(b, 'tipos') || '').toLowerCase(), colores: (v(b, 'colores') || '').split('|').filter(Boolean), corto: v(b, 'c'), pais: v(b, 'pais') };
+  const j = (await entidades([qid], 'labels|aliases|claims', 'es|en'))[qid];
+  if (!j) throw new Error('No existe esa entidad');
+  const etapasRaw = valores(j, 'P54');
+  const paisId = qidValor(valores(j, 'P1532')[0]) || qidValor(valores(j, 'P27')[0]);
+  const posId = qidValor(valores(j, 'P413')[0]);
+  const equipos = etapasRaw.map(qidValor).filter(Boolean);
+  const adquisiciones = etapasRaw.flatMap((c) => calif(c, 'P1642').map((q) => q?.datavalue?.value?.id)).filter(Boolean);
+  // Equipos (etiquetas, tipo, colores, nombre corto, país) + país y posición del jugador en una sola tanda.
+  const e1 = await entidades([...equipos, ...adquisiciones, paisId, posId].filter(Boolean), 'labels|claims', 'es|en');
+  // Segunda tanda: etiquetas de los tipos (P31), colores (P6364 → P465) y países de los equipos (P17).
+  const segunda = [];
+  for (const id of equipos) {
+    const t = e1[id];
+    segunda.push(...valores(t, 'P31').map(qidValor), ...valores(t, 'P6364').map(qidValor), qidValor(valores(t, 'P17')[0]));
   }
-  const pais = v(base, 'paisEs') ? { es: v(base, 'paisEs'), iso: v(base, 'iso'), sub: v(base, 'sub') } : { es: v(base, 'pais2Es'), iso: v(base, 'iso2'), sub: v(base, 'sub2') };
+  const e2 = await entidades(segunda.filter(Boolean), 'labels|claims', 'en');
+  const pais = e1[paisId];
+  const infoEquipo = (id) => {
+    const t = e1[id] || {};
+    const corto = valores(t, 'P1813').map((c) => c.mainsnak?.datavalue?.value).find((x) => x && ['es', 'en', 'mul'].includes(x.language))?.text || null;
+    return {
+      es: etiqueta(t, 'es'), en: etiqueta(t, 'en'), corto,
+      tipos: valores(t, 'P31').map((c) => etiqueta(e2[qidValor(c)], 'en') || '').join('|').toLowerCase(),
+      colores: valores(t, 'P6364').map((c) => texto(e2[qidValor(c)], 'P465')).filter(Boolean),
+      pais: etiqueta(e2[qidValor(valores(t, 'P17')[0])], 'en'),
+    };
+  };
   return {
     qid,
-    nombre: v(base, 'es') || v(base, 'en'),
-    nombreEn: v(base, 'en'),
-    alias: alias.filter(Boolean),
-    nacimiento: v(base, 'nac') ? Number(v(base, 'nac').slice(0, 4)) : null,
-    posicionEn: v(base, 'posEn'),
-    pais,
-    etapas: etapas.map((b) => {
-      const team = qidDe(v(b, 'team')); const x = info[team] || {};
+    nombre: etiqueta(j, 'es') || etiqueta(j, 'en'),
+    nombreEn: etiqueta(j, 'en'),
+    alias: (j.aliases?.es || []).map((x) => x.value).slice(0, 6),
+    nacimiento: anio(valores(j, 'P569')[0]?.mainsnak),
+    posicionEn: etiqueta(e1[posId], 'en'),
+    pais: { es: etiqueta(pais, 'es'), iso: texto(pais, 'P297') || null, sub: texto(pais, 'P300') || null },
+    etapas: etapasRaw.map((c, i) => {
+      const team = qidValor(c);
+      const x = infoEquipo(team);
+      const acq = calif(c, 'P1642').map((q) => etiqueta(e1[q?.datavalue?.value?.id], 'en') || '').join(' ');
+      const apps = calif(c, 'P1350')[0]?.datavalue?.value?.amount;
       return {
-        st: v(b, 'st'), team, es: v(b, 'teamEs'), en: v(b, 'teamEn'), corto: x.corto || null,
-        desde: v(b, 'start') ? Number(v(b, 'start').slice(0, 4)) : null, hasta: v(b, 'end') ? Number(v(b, 'end').slice(0, 4)) : null,
-        partidos: v(b, 'apps') != null ? Number(v(b, 'apps')) : null, cesion: /loan/i.test(v(b, 'acqEn') || ''),
-        pais: x.pais || null, tipos: x.tipos || '', colores: x.colores || [],
+        st: c.id || String(i), team, ...x,
+        desde: anio(calif(c, 'P580')[0]), hasta: anio(calif(c, 'P582')[0]),
+        partidos: apps != null ? Number(apps) : null, cesion: /loan/i.test(acq),
       };
-    }),
+    }).filter((e) => e.team),
   };
 }
 
