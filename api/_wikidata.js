@@ -166,9 +166,9 @@ export function limpiar(d) {
     }
     if (ES_FILIAL(e)) { descartadas.push(`${nombre} (filial o cantera)`); continue; }
     if (!e.desde) { avisos.push(`${nombre}: sin año de inicio`); descartadas.push(`${nombre} (sin fechas)`); continue; }
-    // Cantera: etapas que empiezan antes de los 16 años. Si acaba antes de los 19 se quita; si sigue
+    // Cantera: etapas que empiezan antes de los 15 años (Agüero debutó con 15). Si acaba antes de los 19 se quita; si sigue
     // (canterano que subió al primer equipo) se deja desde los 17.
-    if (d.nacimiento && e.desde - d.nacimiento < 16) {
+    if (d.nacimiento && e.desde - d.nacimiento < 15) {
       if ((e.hasta ?? e.desde) - d.nacimiento < 19) { descartadas.push(`${nombre} (con ${e.desde - d.nacimiento} años: cantera)`); continue; }
       avisos.push(`${nombre}: empezaba en la cantera (${e.desde}); puesto desde ${d.nacimiento + 17}`);
       e.desde = d.nacimiento + 17;
