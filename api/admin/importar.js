@@ -39,8 +39,10 @@ function casarClub(t, conocidos) {
     const h = huella(n);
     if (h && conocidos.porHuella.has(h)) return { id: conocidos.porHuella.get(h), existe: true, porNombre: true };
   }
+  if (conocidos.nuevos?.has(t.team)) return { id: conocidos.nuevos.get(t.team), existe: false };
   let id = slug(t.nombre) || t.team.toLowerCase();
-  for (let i = 2; conocidos.ids.has(id); i += 1) id = `${slug(t.nombre)}-${i}`;
+  for (let i = 2; conocidos.ids.has(id) || [...(conocidos.nuevos?.values() || [])].includes(id); i += 1) id = `${slug(t.nombre)}-${i}`;
+  (conocidos.nuevos ||= new Map()).set(t.team, id);
   return { id, existe: false };
 }
 
@@ -72,14 +74,14 @@ export default async function handler(req, res) {
         const borrables = await sql.query(`select id from futrack.futbolistas f where (id = $1 or wikidata = $2) and wikidata is not null and not verificado
           and not exists (select 1 from futrack.retos r where r.futbolista_id = f.id) and not exists (select 1 from futrack.cromos c where c.futbolista_id = f.id)`, [id, qid]);
         for (const b of borrables) {
-          await sql.query('delete from futrack.trayectorias where futbolista_id = $1', [b.id]);
-          await sql.query('delete from futrack.futbolistas where id = $1', [b.id]);
+          await sql.transaction([
+            sql.query('delete from futrack.trayectorias where futbolista_id = $1', [b.id]),
+            sql.query('delete from futrack.futbolistas where id = $1', [b.id]),
+          ]);
         }
-        // Clubes que creó el importador y se han quedado sin nadie
-        await sql.query(`delete from futrack.clubes c where c.wikidata is not null and c.escudo_url is null
-          and not exists (select 1 from futrack.trayectorias t where t.club_id = c.id)`);
       }
       const [ya] = await sql.query('select id from futrack.futbolistas where id = $1 or wikidata = $2', [id, qid]);
+      conocidos.nuevos = new Map();
       const trayectoria = l.trayectoria.map((t) => ({ ...t, ...casarClub(t, conocidos) }));
       const ficha = {
         buscado, qid, id, nombre, nombreWikidata: d.nombre, posicion: posicionDe(d.posicionEn), posicionWikidata: d.posicionEn,
@@ -89,26 +91,29 @@ export default async function handler(req, res) {
         descartadas: l.descartadas, avisos: l.avisos, yaExiste: !!ya,
       };
       if (guardar && !ya && trayectoria.length >= 2) {
+        // Todo en una transacción: o entra entero o no entra nada.
+        const q = [];
         for (const t of trayectoria) {
           if (t.existe) {
-            await sql.query('update futrack.clubes set wikidata = coalesce(wikidata, $2) where id = $1', [t.id, t.team]);
+            q.push(sql.query('update futrack.clubes set wikidata = coalesce(wikidata, $2) where id = $1 and (wikidata is null or wikidata = $2)', [t.id, t.team]));
             continue;
           }
+          if (conocidos.ids.has(t.id)) continue; // ya lo crea otra etapa de este mismo futbolista
           const [c1, c2] = [t.colores[0] ? `#${t.colores[0]}` : '#2a587f', t.colores[1] ? `#${t.colores[1]}` : '#ffffff'];
-          await sql.query(`insert into futrack.clubes (id, nombre, siglas, color1, color2, patron, busqueda, pais, wikidata)
+          q.push(sql.query(`insert into futrack.clubes (id, nombre, siglas, color1, color2, patron, busqueda, pais, wikidata)
             values ($1, $2, $3, $4, $5, $6, $7, $8, $9) on conflict (id) do nothing`,
-          [t.id, t.nombre, siglasClub(t.nombre), c1.toLowerCase(), c2.toLowerCase(), PATRON_DEFECTO, t.busqueda, t.pais, t.team]);
-          conocidos.porQid.set(t.team, t.id); conocidos.ids.add(t.id);
+          [t.id, t.nombre, siglasClub(t.nombre), c1.toLowerCase(), c2.toLowerCase(), PATRON_DEFECTO, t.busqueda, t.pais, t.team]));
+          conocidos.ids.add(t.id);
         }
-        await sql.query(`insert into futrack.futbolistas (id, nombre, alias, posicion, pais, bandera, nacimiento, seleccion_pais, seleccion_partidos, nivel, verificado, wikidata)
+        q.push(sql.query(`insert into futrack.futbolistas (id, nombre, alias, posicion, pais, bandera, nacimiento, seleccion_pais, seleccion_partidos, nivel, verificado, wikidata)
           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false, $11)`,
-        [id, nombre, ficha.alias, ficha.posicion, ficha.pais, ficha.bandera, d.nacimiento, l.seleccion.pais, l.seleccion.partidos || 0, nivel, qid]);
-        for (const [i, t] of trayectoria.entries()) {
-          await sql.query('insert into futrack.trayectorias (futbolista_id, orden, club_id, desde, hasta, cedido) values ($1, $2, $3, $4, $5, $6)',
-            [id, i + 1, t.id, t.desde, t.hasta, t.cedido]);
-        }
-        await sql.query(`insert into futrack.nombres_buscador (nombre, clave) select $1, futrack.normalizar($1)
-          where not exists (select 1 from futrack.nombres_buscador where clave = futrack.normalizar($1))`, [nombre]);
+        [id, nombre, ficha.alias, ficha.posicion, ficha.pais, ficha.bandera, d.nacimiento, l.seleccion.pais, l.seleccion.partidos || 0, nivel, qid]));
+        trayectoria.forEach((t, i) => q.push(sql.query('insert into futrack.trayectorias (futbolista_id, orden, club_id, desde, hasta, cedido) values ($1, $2, $3, $4, $5, $6)',
+          [id, i + 1, t.id, t.desde, t.hasta, t.cedido])));
+        q.push(sql.query(`insert into futrack.nombres_buscador (nombre, clave) select $1, futrack.normalizar($1)
+          where not exists (select 1 from futrack.nombres_buscador where clave = futrack.normalizar($1))`, [nombre]));
+        await sql.transaction(q);
+        for (const t of trayectoria) if (!t.existe) { conocidos.porQid.set(t.team, t.id); }
         ficha.guardado = true;
       } else if (guardar) {
         ficha.guardado = false;
