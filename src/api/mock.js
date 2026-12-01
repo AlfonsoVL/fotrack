@@ -110,8 +110,10 @@ function pintar(fecha, nivel, p, extra = {}) {
     ...extra,
   };
   if (terminada) {
+    const sobre = leer('demo.cromos', []).find((c) => c.origen === 'sobre' && c.reto === clave(fecha, nivel));
     estado.final = {
       jugador: {
+        id: j.id,
         nombre: j.nombre,
         posicion: j.posicion,
         nacionalidad: j.nacionalidad,
@@ -122,8 +124,9 @@ function pintar(fecha, nivel, p, extra = {}) {
       },
       dato: j.dato,
       cromo: p.estado === 'ganado'
-        ? { jugador: j.id, rareza: RAREZA[nivel], aLaPrimera: p.intentos.length === 1 }
+        ? { jugador: j.id, rareza: RAREZA[nivel], aLaPrimera: p.intentos.length === 1, intentos: p.intentos.length }
         : null,
+      sobre: sobre ? { jugador: sobre.jugador, rareza: sobre.rareza } : null,
     };
   }
   const s = calcularStats();
@@ -180,7 +183,22 @@ export async function responder(retoId, { id, texto } = {}) {
 
 function guardarCromo(j, nivel, fecha, intentos) {
   const cromos = leer('demo.cromos', []);
-  cromos.push({ id: `c${Date.now()}${cromos.length}`, jugador: j.id, rareza: RAREZA[nivel], aLaPrimera: intentos === 1, intentos, fecha });
+  const reto = clave(fecha, nivel);
+  cromos.push({ id: `c${Date.now()}${cromos.length}`, jugador: j.id, rareza: RAREZA[nivel], aLaPrimera: intentos === 1, intentos, fecha, origen: 'reto', reto });
+  // Sobre de regalo: un cromo al azar de un reto ya pasado o ya terminado (nunca de uno por jugar).
+  const hoy = hoyMadrid();
+  const hechas = partidas();
+  const pool = new Set();
+  for (let f = PRIMER_DIA; f <= hoy; f = sumarDias(f, 1)) {
+    for (const n of NIVELES) if (f < hoy || (hechas[clave(f, n)] && hechas[clave(f, n)].estado !== 'jugando')) pool.add(jugadorDelDia(n, f).id);
+  }
+  pool.delete(j.id);
+  const lista = [...pool];
+  if (lista.length) {
+    const x = Math.random();
+    const rareza = x < 0.55 ? 'bronce' : x < 0.85 ? 'plata' : x < 0.97 ? 'oro' : 'leyenda';
+    cromos.push({ id: `s${Date.now()}${cromos.length}`, jugador: lista[Math.floor(Math.random() * lista.length)], rareza, aLaPrimera: false, fecha, origen: 'sobre', reto });
+  }
   guardar('demo.cromos', cromos);
 }
 
@@ -343,7 +361,7 @@ export async function buscarFuente(q) {
 }
 
 export function reiniciarDemo() {
-  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas'].forEach(borrar);
+  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador'].forEach(borrar);
 }
 
 // ── Álbum, equipo de la semana y ligas (lógica común en src/logica/servicio.js) ──
@@ -369,12 +387,30 @@ function cromosRival(id) {
   return out;
 }
 
+/** Número de 0 a 1 fijo para una semilla (rivales de la demo). */
+function azarFijo(texto) {
+  let h = 2166136261;
+  for (let i = 0; i < texto.length; i += 1) { h ^= texto.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) / 4294967296;
+}
+const TACTICAS_DEMO = ['presion', 'posesion', 'autobus', 'contra'];
+function entrenadorRival(id) {
+  const nombreEquipo = RIVALES.find(([x]) => x === id)?.[1] || 'Rival';
+  const habilidades = {};
+  ['vestuario', 'quimica', 'ataque', 'defensa', 'contra', 'cantera'].forEach((h) => { habilidades[h] = Math.floor(azarFijo(`${id}${h}`) * 3); });
+  return { nombre: `Míster ${nombreEquipo.split(' ')[0]}`, club: nombreEquipo, colores: ['#d6202a', '#ffffff'], patron: 'liso', habilidades };
+}
+
 const almacen = {
   catalogo: async () => CATALOGO_DEMO,
   cromos: async (jugador) => (jugador === YO ? leer('demo.cromos', []) : cromosRival(jugador)),
-  equipoGuardado: async (jugador, lunes) => (jugador === YO ? leer('demo.equipos', {})[lunes] || null : null),
-  guardarEquipo: async (jugador, lunes, formacion, alineacion) => {
-    const t = leer('demo.equipos', {}); t[lunes] = { formacion, alineacion }; guardar('demo.equipos', t);
+  entrenador: async (jugador) => (jugador === YO ? leer('demo.entrenador', null) : entrenadorRival(jugador)),
+  guardarEntrenador: async (jugador, datos) => { if (jugador === YO) guardar('demo.entrenador', datos); },
+  equipoGuardado: async (jugador, lunes) => (jugador === YO
+    ? leer('demo.equipos', {})[lunes] || null
+    : { formacion: '2-3-1', alineacion: [], tactica: TACTICAS_DEMO[Math.floor(azarFijo(`${jugador}${lunes}`) * 4)], capitan: null }),
+  guardarEquipo: async (jugador, lunes, formacion, alineacion, tactica, capitan) => {
+    const t = leer('demo.equipos', {}); t[lunes] = { formacion, alineacion, tactica, capitan }; guardar('demo.equipos', t);
   },
   ligasDe: async (jugador) => leer('demo.ligas', []).filter((l) => l.miembros.some((m) => m.jugador === jugador)),
   ligaPorCodigo: async (codigo) => leer('demo.ligas', []).find((l) => l.codigo === codigo) || null,
@@ -421,6 +457,9 @@ export const ligas = conEspera(servicio.ligas);
 export const crearLiga = conEspera(servicio.crearLiga);
 export const unirseLiga = conEspera(servicio.unirseLiga);
 export const liga = conEspera(servicio.liga);
+export const entrenador = conEspera(servicio.entrenador);
+export const guardarEntrenador = conEspera(servicio.guardarEntrenador);
+export const mejorarHabilidad = conEspera(servicio.mejorarHabilidad);
 
 /** Solo para pruebas: días anteriores con un estado, para ver rachas en la demo. */
 export function _sembrar(dias = 3) {

@@ -8,6 +8,7 @@ import { BottomNav } from './components/BottomNav.js';
 import { cargarSprite } from './components/Avatar.js';
 import { AlbumScreen, ClubScreen, RepetidosScreen } from './screens/AlbumScreen.js';
 import { EquipoScreen } from './screens/EquipoScreen.js';
+import { MiClubScreen } from './screens/MiClubScreen.js';
 import { LigasScreen, LigaScreen, abrirUnirse } from './screens/LigasScreen.js';
 import { LoadingState, ErrorState } from './components/Estados.js';
 import { HomeScreen } from './screens/HomeScreen.js';
@@ -69,6 +70,9 @@ async function enrutar() {
   } else if (ruta === 'equipo') {
     document.title = 'Equipo de la semana · Futrack';
     EquipoScreen({ contenedor, onInicio: inicio, onRuta: ir });
+  } else if (ruta === 'club') {
+    document.title = 'Mi club · Futrack';
+    MiClubScreen({ contenedor, onVolver: () => ir('equipo'), onRuta: ir });
   } else if (ruta === 'ligas') {
     document.title = 'Mis ligas · Futrack';
     LigasScreen({ contenedor, onInicio: inicio, onRuta: ir });

@@ -41,9 +41,19 @@ export function media(attrs, posicion) {
   return limitar(attrs.ataque * p.ataque + attrs.creacion * p.creacion + attrs.defensa * p.defensa + attrs.porteria * p.porteria);
 }
 
-/** Atributos y media de un cromo concreto (la rareza y acertar a la primera suben la media). */
+// Calidad del cromo (estrellas): depende de los intentos que te costó acertarlo.
+// 1 intento = 3 estrellas · 2-3 intentos = 2 · 4-6 intentos = 1. Los cromos de sobre tienen 1.
+export const CALIDAD_EXTRA = { 1: 0, 2: 1, 3: 3 };
+export function calidadCromo(cromo) {
+  if (cromo?.origen === 'sobre') return 1;
+  const n = Number(cromo?.intentos) || 0;
+  if (n) return n === 1 ? 3 : n <= 3 ? 2 : 1;
+  return cromo?.aLaPrimera ? 3 : 2;
+}
+
+/** Atributos y media de un cromo concreto (la rareza y la calidad suben la media). */
 export function atributosCromo(f, cromo) {
-  const extra = (RAREZA_EXTRA[cromo?.rareza] || 0) + (cromo?.aLaPrimera ? 1 : 0);
+  const extra = (RAREZA_EXTRA[cromo?.rareza] || 0) + CALIDAD_EXTRA[calidadCromo(cromo)];
   const a = atributos(f);
   const conExtra = Object.fromEntries(Object.entries(a).map(([k, v]) => [k, limitar(v + (v > 50 ? extra : 0))]));
   return { ...conExtra, media: media(conExtra, f.posicion) };

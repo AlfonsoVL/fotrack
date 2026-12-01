@@ -12,6 +12,14 @@ export const RAREZA = {
   leyenda: { nombre: 'Leyenda', icono: 'crown' },
 };
 
+const NOMBRE_CALIDAD = { 1: 'Calidad 1 estrella (4-6 intentos o sobre)', 2: 'Calidad 2 estrellas (2-3 intentos)', 3: 'Calidad 3 estrellas (a la primera)' };
+
+/** Estrellas de calidad del cromo (dependen de los intentos que costó acertarlo). */
+export function Estrellas(n, mini = false) {
+  return h('span', { class: 'cromo__calidad', title: NOMBRE_CALIDAD[n] || '' },
+    [1, 2, 3].map((i) => h('span', { class: ['estrella', i <= n && 'is-llena'] }, icon('star', { size: mini ? 8 : 13, fill: i <= n }))));
+}
+
 export function Cromo(c, { tamano = 'medio', onClick = null, etiqueta = null } = {}) {
   const r = RAREZA[c.rareza] || RAREZA.bronce;
   const mini = tamano === 'mini';
@@ -20,7 +28,7 @@ export function Cromo(c, { tamano = 'medio', onClick = null, etiqueta = null } =
       Avatar(c.avatar, { clase: 'cromo__avatar' }),
       h('span', { class: 'cromo__rareza' }, icon(r.icono, { size: mini ? 10 : 14, fill: r.icono !== 'goal' }), mini ? null : r.nombre),
       h('span', { class: 'cromo__media' }, mini ? null : h('small', {}, 'Media'), String(c.atributos?.media ?? '')),
-      c.aLaPrimera ? h('span', { class: 'cromo__sello', title: 'Acertado a la primera' }, icon('check', { size: mini ? 9 : 14 })) : null),
+      Estrellas(c.calidad || (c.aLaPrimera ? 3 : 2), mini)),
     mini
       ? h('span', { class: 'cromo__pos' }, c.pos)
       : h('span', { class: 'cromo__pie' },
@@ -28,7 +36,7 @@ export function Cromo(c, { tamano = 'medio', onClick = null, etiqueta = null } =
         h('span', { class: 'cromo__linea' }, c.posicion, c.nacionalidad ? h('span', { class: 'cromo__bandera', 'aria-hidden': 'true' }, c.nacionalidad.bandera) : null)));
   const props = {
     class: ['cromo', `cromo--${tamano}`, `rareza-${c.rareza}`],
-    'aria-label': etiqueta || `${c.nombre}, ${c.posicion}, cromo ${r.nombre}, media ${c.atributos?.media}${c.aLaPrimera ? ', acertado a la primera' : ''}`,
+    'aria-label': etiqueta || `${c.nombre}, ${c.posicion}, cromo ${r.nombre} de ${c.calidad || 2} ${c.calidad === 1 ? 'estrella' : 'estrellas'}, media ${c.atributos?.media}`,
   };
   return onClick ? h('button', { ...props, type: 'button', onclick: onClick }, contenido) : h('div', { ...props, role: 'img' }, contenido);
 }

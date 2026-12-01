@@ -53,11 +53,19 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
     fallo.enfocar();
   }
 
-  async function mostrarCromo(futbolista) {
+  async function mostrarCromo(futbolista, { sobre = false } = {}) {
     let d = null;
     try { d = await api.cromo(futbolista); } catch { /* sin detalle: directo al resultado */ }
     if (!d) { pintar(); return; }
-    const el = NuevoCromo(d, { onSeguir: () => { pintar(); window.scrollTo({ top: 0 }); } });
+    const siguiente = !sobre && estado.final?.sobre?.jugador;
+    const el = NuevoCromo(d, {
+      sobre,
+      haySobre: !!siguiente,
+      onSeguir: () => {
+        if (siguiente) { mostrarCromo(siguiente, { sobre: true }); return; }
+        pintar(); window.scrollTo({ top: 0 });
+      },
+    });
     render(contenedor, h('div', { class: 'pantalla pantalla--reto pantalla--cromo' }, el));
     window.scrollTo({ top: 0 });
     el.enfocar();

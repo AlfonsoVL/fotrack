@@ -4,6 +4,8 @@ import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
 import { TopBar } from '../components/TopBar.js';
 import { EscudoEquipo } from '../components/EscudoEquipo.js';
+import { Escudo } from '../components/Escudo.js';
+import { tactica as tacticaDe } from '../logica/manager.js';
 import { abrirHoja } from '../components/Hoja.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
@@ -47,12 +49,13 @@ function formulario({ titulo, campos, boton, onEnviar }) {
   });
 }
 
-export function abrirUnirse(codigo = '', onHecho) {
+export async function abrirUnirse(codigo = '', onHecho) {
+  const club = await api.entrenador().then((e) => e?.club || '').catch(() => '');
   formulario({
     titulo: 'Unirse con código',
     campos: [
       { nombre: 'codigo', etiqueta: 'Código de la liga', placeholder: 'A7F3KD', valor: codigo, max: 6, mayusculas: true },
-      { nombre: 'equipo', etiqueta: 'Nombre de tu equipo', placeholder: 'Rayo de mi pueblo', max: 24 },
+      { nombre: 'equipo', etiqueta: 'Nombre de tu equipo', placeholder: 'Rayo de mi pueblo', valor: club, max: 24 },
     ],
     boton: 'Unirme a la liga',
     onEnviar: async ({ codigo: c, equipo }, cerrar) => {
@@ -66,12 +69,13 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
   async function cargar() {
     render(contenedor, LoadingState());
     let ligas;
-    try { ligas = await api.ligas(); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio })); return; }
+    let club = '';
+    try { [ligas, club] = await Promise.all([api.ligas(), api.entrenador().then((e) => e?.club || '').catch(() => '')]); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio })); return; }
     const crear = () => formulario({
       titulo: 'Crear liga',
       campos: [
         { nombre: 'nombre', etiqueta: 'Nombre de la liga', placeholder: 'Liga de Amigos', max: 30 },
-        { nombre: 'equipo', etiqueta: 'Nombre de tu equipo', placeholder: 'Rayo de mi pueblo', max: 24 },
+        { nombre: 'equipo', etiqueta: 'Nombre de tu equipo', placeholder: 'Rayo de mi pueblo', valor: club, max: 24 },
       ],
       boton: 'Crear liga',
       onEnviar: async ({ nombre, equipo }, cerrar) => {
@@ -97,13 +101,19 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
   cargar();
 }
 
+const escudoDe = (e, tamano) => (e.escudo ? Escudo(e.escudo, { tamano, etiqueta: `Escudo de ${e.nombre}` }) : EscudoEquipo(e.nombre, { tamano }));
+
 function Partido(p, { grande = false } = {}) {
   const l = p.equipos.local; const v = p.equipos.visitante;
+  const tl = p.tacticas?.local; const tv = p.tacticas?.visitante;
   return h('article', { class: ['partido', grande && 'partido--grande', p.mio && 'is-mio'] },
     h('div', { class: 'partido__marcador' },
-      h('div', { class: 'partido__equipo' }, EscudoEquipo(l.nombre, { tamano: grande ? 'lg' : 'sm' }), h('span', {}, p.mio === 'local' ? 'Mi equipo' : l.nombre)),
+      h('div', { class: 'partido__equipo' }, escudoDe(l, grande ? 'lg' : 'sm'), h('span', {}, p.mio === 'local' ? 'Mi equipo' : l.nombre)),
       h('strong', { class: 'partido__goles', 'aria-label': `${p.golesLocal} a ${p.golesVisitante}` }, `${p.golesLocal} - ${p.golesVisitante}`),
-      h('div', { class: 'partido__equipo' }, EscudoEquipo(v.nombre, { tamano: grande ? 'lg' : 'sm' }), h('span', {}, p.mio === 'visitante' ? 'Mi equipo' : v.nombre))),
+      h('div', { class: 'partido__equipo' }, escudoDe(v, grande ? 'lg' : 'sm'), h('span', {}, p.mio === 'visitante' ? 'Mi equipo' : v.nombre))),
+    grande && (tl || tv) ? h('p', { class: 'partido__tacticas' },
+      h('span', {}, icon(tacticaDe(tl).icono, { size: 16 }), tacticaDe(tl).nombre), h('span', { class: 'texto-suave' }, 'vs'),
+      h('span', {}, icon(tacticaDe(tv).icono, { size: 16 }), tacticaDe(tv).nombre)) : null,
     grande ? h('section', { class: 'cronica' },
       h('h3', {}, icon('list-ordered', { size: 18 }), 'Crónica'),
       h('p', {}, p.resumen),

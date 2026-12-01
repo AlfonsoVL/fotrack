@@ -2,6 +2,10 @@
 // Cada domingo a las 20:00 (cierre de la semana) se juega una jornada: cada equipo contra otro de
 // la liga (todos contra todos en rotación; con número impar, uno descansa). El resultado sale de una
 // fórmula con algo de azar, siempre igual para la misma liga, semana y equipos (semilla fija).
+// Además de la puntuación cuentan la táctica de cada uno (piedra-papel-tijera) y las habilidades
+// del entrenador (ataque, defensa, contraataque).
+
+import { tactica, ventajaTactica } from './manager.js';
 
 function hash(texto) {
   let h = 2166136261;
@@ -38,13 +42,38 @@ export function emparejar(miembros, n) {
   return { partidos, descansa };
 }
 
-/** equipo = { id, nombre, puntuacion, jugadores: [{ nombre, pos, ataque, media }] } */
+/** Multiplicador de ocasiones de un equipo frente a otro por táctica y habilidades. */
+export function factorOcasiones(e, rival) {
+  const h = e.habilidades || {}; const hr = rival.habilidades || {};
+  const v = ventajaTactica(e.tactica, rival.tactica);
+  let f = v > 0 ? 1.3 : v < 0 ? 0.8 : 1;
+  f *= Math.sqrt(tactica(e.tactica).ritmo * tactica(rival.tactica).ritmo);
+  f *= 1 + 0.05 * (h.ataque || 0);
+  f *= 1 - 0.05 * (hr.defensa || 0);
+  if (['presion', 'posesion'].includes(tactica(rival.tactica).id)) f *= 1 + 0.06 * (h.contra || 0);
+  return f;
+}
+
+function lineaTactica(local, visitante) {
+  if (!local.tactica && !visitante.tactica) return '';
+  const tl = tactica(local.tactica); const tv = tactica(visitante.tactica);
+  const v = ventajaTactica(tl.id, tv.id);
+  if (v === 0) {
+    return tl.id === tv.id
+      ? ` Los dos salieron con ${tl.con} y se anularon.`
+      : ` ${tl.con[0].toUpperCase()}${tl.con.slice(1)} de ${local.nombre} y ${tv.con} de ${visitante.nombre} se neutralizaron.`;
+  }
+  const [g, p] = v > 0 ? [local, visitante] : [visitante, local];
+  return ` La pizarra la ganó ${g.nombre}: ${tactica(g.tactica).con} desarmó ${tactica(p.tactica).con} de ${p.nombre}.`;
+}
+
+/** equipo = { id, nombre, puntuacion, tactica?, habilidades?, jugadores: [{ nombre, pos, ataque, media }] } */
 export function simularPartido(local, visitante, semilla) {
   const r = azar(hash(semilla));
   const fuerza = (e) => Math.max(20, e.puntuacion || 60);
   const ratio = fuerza(local) / fuerza(visitante);
-  const lambdaL = Math.min(3.6, Math.max(0.35, 1.35 * ratio ** 2.2 + 0.15));
-  const lambdaV = Math.min(3.6, Math.max(0.35, 1.35 / ratio ** 2.2));
+  const lambdaL = Math.min(4, Math.max(0.3, (1.35 * ratio ** 2.2 + 0.15) * factorOcasiones(local, visitante)));
+  const lambdaV = Math.min(4, Math.max(0.3, (1.35 / ratio ** 2.2) * factorOcasiones(visitante, local)));
   const golesL = poisson(lambdaL, r);
   const golesV = poisson(lambdaV, r);
   const goleador = (e) => {
@@ -72,7 +101,7 @@ export function simularPartido(local, visitante, semilla) {
   const resumen = golesL === golesV
     ? 'Partido igualado de principio a fin: ninguno de los dos equipos consiguió romper el empate.'
     : `Partido muy disputado que se decidió ${goles.length > 2 ? 'en el tramo final' : 'por detalles'}. ${(ganador === local ? local : visitante).nombre} supo aprovechar mejor sus ocasiones.`;
-  return { local: local.id, visitante: visitante.id, golesLocal: golesL, golesVisitante: golesV, goles, mvp, resumen };
+  return { tacticas: { local: local.tactica || null, visitante: visitante.tactica || null }, resumen: resumen + lineaTactica(local, visitante), local: local.id, visitante: visitante.id, golesLocal: golesL, golesVisitante: golesV, goles, mvp };
 }
 
 /** Clasificación a partir de las jornadas jugadas. nombres = { id: nombreEquipo } */

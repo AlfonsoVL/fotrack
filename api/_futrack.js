@@ -41,18 +41,30 @@ const almacen = {
   catalogo,
   async cromos(jugador) {
     return (await db().query(`select c.id::text, c.futbolista_id as jugador, c.rareza, c.a_la_primera as "aLaPrimera",
-        to_char(r.fecha, 'YYYY-MM-DD') as fecha,
-        (select count(*)::int from futrack.partidas pa join futrack.intentos i on i.partida_id = pa.id where pa.reto_id = c.reto_id and pa.jugador_id = c.jugador_id) as intentos
+        to_char(r.fecha, 'YYYY-MM-DD') as fecha, c.origen,
+        case when c.origen = 'sobre' then null else
+        (select count(*)::int from futrack.partidas pa join futrack.intentos i on i.partida_id = pa.id where pa.reto_id = c.reto_id and pa.jugador_id = c.jugador_id) end as intentos
       from futrack.cromos c join futrack.retos r on r.id = c.reto_id where c.jugador_id = $1 order by c.id`, [jugador]));
   },
-  async equipoGuardado(jugador, lunes) {
-    const [x] = await db().query('select formacion, alineacion from futrack.equipos_semana where jugador_id = $1 and semana = $2', [jugador, lunes]);
+  async entrenador(jugador) {
+    const [x] = await db().query('select nombre, club, colores, patron, habilidades from futrack.entrenadores where jugador_id = $1', [jugador]);
     return x || null;
   },
-  async guardarEquipo(jugador, lunes, formacion, alineacion) {
-    await db().query(`insert into futrack.equipos_semana (jugador_id, semana, formacion, alineacion) values ($1, $2, $3, $4::jsonb)
-      on conflict (jugador_id, semana) do update set formacion = excluded.formacion, alineacion = excluded.alineacion, actualizado_at = now()`,
-    [jugador, lunes, formacion, JSON.stringify(alineacion)]);
+  async guardarEntrenador(jugador, d) {
+    await db().query(`insert into futrack.entrenadores (jugador_id, nombre, club, colores, patron, habilidades) values ($1, $2, $3, $4::jsonb, $5, $6::jsonb)
+      on conflict (jugador_id) do update set nombre = excluded.nombre, club = excluded.club, colores = excluded.colores,
+        patron = excluded.patron, habilidades = excluded.habilidades, actualizado_at = now()`,
+    [jugador, d.nombre, d.club, JSON.stringify(d.colores), d.patron, JSON.stringify(d.habilidades || {})]);
+  },
+  async equipoGuardado(jugador, lunes) {
+    const [x] = await db().query('select formacion, alineacion, tactica, capitan from futrack.equipos_semana where jugador_id = $1 and semana = $2', [jugador, lunes]);
+    return x || null;
+  },
+  async guardarEquipo(jugador, lunes, formacion, alineacion, tactica, capitan) {
+    await db().query(`insert into futrack.equipos_semana (jugador_id, semana, formacion, alineacion, tactica, capitan) values ($1, $2, $3, $4::jsonb, $5, $6)
+      on conflict (jugador_id, semana) do update set formacion = excluded.formacion, alineacion = excluded.alineacion,
+        tactica = excluded.tactica, capitan = excluded.capitan, actualizado_at = now()`,
+    [jugador, lunes, formacion, JSON.stringify(alineacion), tactica || null, capitan || null]);
   },
   async ligasDe(jugador) {
     return db().query(`select l.id, l.codigo, l.nombre, ${fecha('l.creada_at')} as creada from futrack.ligas l

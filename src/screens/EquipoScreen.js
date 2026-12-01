@@ -11,6 +11,8 @@ import { abrirHoja } from '../components/Hoja.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
 import { duracionCorta } from '../lib/format.js';
+import { CabeceraClub, abrirFormClub } from './MiClubScreen.js';
+import { tactica as tacticaDe } from '../logica/manager.js';
 
 const NOMBRE_POS = { POR: 'Portero', DEF: 'Defensa', MC: 'Centrocampista', DEL: 'Delantero' };
 const TIPO = {
@@ -37,11 +39,13 @@ export function Campo(e, { onCasilla = null, compacto = false } = {}) {
         ? Cromo(c.cromo, { tamano: 'mini', etiqueta: `${NOMBRE_POS[c.pos]}: ${c.cromo.nombre}, media ${c.media}${c.fueraDePosicion ? ', fuera de su posición' : ''}` })
         : h('span', { class: 'canterano', 'aria-label': `${NOMBRE_POS[c.pos]}: canterano, media ${c.media}` },
           h('span', { class: 'canterano__foto' }, Avatar(AVATAR_CANTERANO)), h('span', { class: 'canterano__texto' }, 'CANT'), h('span', { class: 'canterano__media' }, String(c.media)));
-      const etiqueta = h('span', { class: ['casilla__pos', c.fueraDePosicion && 'is-fuera'] }, `${c.pos} ${c.media}`);
+      const etiqueta = h('span', { class: ['casilla__pos', c.fueraDePosicion && 'is-fuera'] }, `${c.pos} ${c.media}`,
+        c.forma ? h('span', { class: ['casilla__forma', c.forma > 0 ? 'is-buena' : 'is-mala'], 'aria-label': `forma ${c.forma > 0 ? '+' : ''}${c.forma}` }, icon(c.forma > 0 ? 'trending-up' : 'trending-down', { size: 11 }), `${c.forma > 0 ? '+' : ''}${c.forma}`) : null);
+      const capitan = c.capitan ? h('span', { class: 'casilla__capitan', title: 'Capitán', 'aria-label': 'capitán' }, 'C') : null;
       const props = { class: ['casilla', c.cromo ? 'casilla--cromo' : 'casilla--vacia'], style: { left: `${c.x}%`, top: `${c.y}%` } };
       return onCasilla
-        ? h('button', { ...props, type: 'button', onclick: () => onCasilla(c.indice), 'aria-label': `Cambiar ${NOMBRE_POS[c.pos]}` }, contenido, etiqueta)
-        : h('div', props, contenido, etiqueta);
+        ? h('button', { ...props, type: 'button', onclick: () => onCasilla(c.indice), 'aria-label': `Cambiar ${NOMBRE_POS[c.pos]}` }, contenido, capitan, etiqueta)
+        : h('div', props, contenido, capitan, etiqueta);
     }));
 }
 
@@ -70,11 +74,11 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
 
   const alineacion = () => d.equipo.casillas.map((c) => c.cromo?.jugador || null);
 
-  async function guardar(formacion, lista) {
+  async function guardar(formacion, lista, extra = {}) {
     if (guardando) return;
     guardando = true;
     try {
-      d.equipo = await api.guardarEquipo(formacion, lista);
+      d.equipo = await api.guardarEquipo(formacion, lista, { tactica: d.equipo.tactica, capitan: d.equipo.capitan, ...extra });
       pintar();
     } catch (e) {
       Toast(e?.tipo === 'terminada' ? 'El equipo de esta semana ya está cerrado.' : 'No se ha podido guardar el equipo.', { tipo: 'error' });
@@ -107,7 +111,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
           Cromo(c.cromo, { tamano: 'mini' }),
           h('span', { class: 'candidato__datos' },
             h('strong', {}, c.cromo.nombre),
-            h('span', {}, `${c.cromo.pos} · Media ${c.cromo.atributos.media}${c.enSuPosicion ? '' : ' · fuera de posición'}`),
+            h('span', {}, `${c.cromo.pos} · Media ${c.cromo.atributos.media}${c.forma ? ` · forma ${c.forma > 0 ? '+' : ''}${c.forma}` : ''}${c.enSuPosicion ? '' : ' · fuera de posición'}`),
             h('span', { class: ['candidato__quimica', c.quimica < 0 && 'is-negativa'] }, `${c.quimica >= 0 ? '+' : ''}${c.quimica} química`)),
           h('span', { class: 'candidato__marca', 'aria-hidden': 'true' })));
         return h('div', { class: 'elegir' },
@@ -124,6 +128,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
               if (antes >= 0) l[antes] = l[indice];
               l[indice] = elegido; cerrar(); guardar(d.equipo.formacion, l);
             } }, 'Alinear jugador') : null,
+            sitio.cromo && !sitio.capitan ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { cerrar(); guardar(d.equipo.formacion, alineacion(), { capitan: sitio.cromo.jugador }); Toast(`${sitio.cromo.nombre} lleva el brazalete: su media cuenta doble.`); } }, h('span', { class: 'casilla__capitan casilla__capitan--boton' }, 'C'), 'Hacer capitán') : null,
             sitio.cromo ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { const l = alineacion(); l[indice] = null; cerrar(); guardar(d.equipo.formacion, l); } }, 'Poner un canterano') : null));
       },
     });
@@ -143,6 +148,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
         h('dl', {},
           h('div', {}, h('dt', {}, 'Puntuación del equipo'), h('dd', {}, String(e.puntuacion))),
           h('div', {}, h('dt', {}, 'Química'), h('dd', {}, `${e.quimica >= 0 ? '+' : ''}${e.quimica}`)),
+          h('div', {}, h('dt', {}, 'Táctica'), h('dd', {}, tacticaDe(e.tactica).nombre)),
           h('div', {}, h('dt', {}, 'Cromos de la semana'), h('dd', {}, String(d.cromosSemana))))),
       h('section', { class: 'nueva-semana' }, icon('calendar-days', { size: 26 }),
         h('p', {}, h('strong', {}, '¡Nueva semana!'), h('br'), 'El lunes se abre un nuevo Equipo de la Semana. Consigue nuevos cromos en los retos diarios y vuelve a formar tu equipo.')),
@@ -156,9 +162,14 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
     const dias = Math.ceil(d.semana.segundosParaCierre / 86400);
     render(contenedor, h('div', { class: 'pantalla pantalla--equipo' },
       TopBar({ titulo: 'Equipo de la semana', onVolver: onInicio }),
-      h('div', { class: 'tabs tabs--2', role: 'tablist' },
+      h('div', { class: 'tabs', role: 'tablist' },
         h('button', { class: 'tab is-activa', type: 'button', role: 'tab', 'aria-selected': 'true' }, 'Mi equipo'),
+        h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': 'false', onclick: () => onRuta('club') }, 'Mi club'),
         h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': 'false', onclick: () => onRuta('ligas') }, 'Mi liga')),
+      d.entrenador?.creado
+        ? CabeceraClub(d.entrenador, { onAbrir: () => onRuta('club') })
+        : h('button', { class: 'crear-club', type: 'button', onclick: () => abrirFormClub(d.entrenador, () => cargar()) },
+          icon('shield', { size: 28 }), h('span', {}, h('strong', {}, 'Crea tu club'), h('span', {}, 'Ponle nombre, escudo y empieza a ganar puntos de habilidad')), icon('chevron-right', { size: 20 })),
       pocos ? h('p', { class: 'aviso-equipo', role: 'status' }, icon('info', { size: 20 }),
         d.cromosSemana ? `Esta semana tienes ${d.cromosSemana} ${d.cromosSemana === 1 ? 'cromo' : 'cromos'}: los huecos los cubren canteranos.` : 'Esta semana aún no tienes cromos: juega los retos diarios para reforzar tu equipo.') : null,
       Metricas(e),
@@ -167,12 +178,39 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
         h('select', { onchange: (ev) => cambiarFormacion(ev.target.value) }, d.formaciones.map((f) => h('option', { value: f, selected: f === e.formacion }, f))),
         icon('chevron-down', { size: 18 })),
       Campo(e, { onCasilla: elegir }),
+      Tacticas(),
+      Rivales(),
       h('p', { class: 'cierre' }, icon('clock', { size: 18 }), `Se cierra en ${duracionCorta(d.semana.segundosParaCierre)} (domingo a las 20:00)`),
       h('div', { class: 'equipo__acciones' },
         h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => abrirQuimica(e) }, icon('flask', { size: 20 }), `Química ${e.quimica >= 0 ? '+' : ''}${e.quimica}`),
         pocos ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => onRuta('reto') }, 'Jugar reto del día') : null),
       pocos ? h('p', { class: 'texto-suave texto-centro' }, icon('calendar-days', { size: 16 }), ` Quedan ${dias} ${dias === 1 ? 'día' : 'días'} (hasta el domingo)`) : null,
-      h('p', { class: 'texto-suave texto-centro' }, 'Toca una posición para cambiar al jugador.')));
+      h('p', { class: 'texto-suave texto-centro' }, 'Toca una posición para cambiar al jugador o elegir capitán.')));
+  }
+
+  function Tacticas() {
+    const actual = d.equipo.tactica;
+    return h('section', { class: 'tacticas' },
+      h('h3', { class: 'seccion-titulo' }, 'Táctica de la semana'),
+      h('div', { class: 'tacticas__lista', role: 'radiogroup', 'aria-label': 'Táctica de la semana' }, d.tacticas.map((t) => h('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(t.id === actual), class: ['tactica', t.id === actual && 'is-activa'],
+        onclick: () => { if (t.id !== actual) guardar(d.equipo.formacion, alineacion(), { tactica: t.id }); },
+      }, icon(t.icono, { size: 22 }), h('strong', {}, t.nombre), h('span', {}, `Gana a ${tacticaDe(t.gana).nombre}`)))),
+      h('p', { class: 'texto-suave' }, tacticaDe(actual).descripcion));
+  }
+
+  function Rivales() {
+    const lista = (d.rivales || []).filter((r) => r.rival || r.descansa);
+    if (!lista.length) return null;
+    return h('section', { class: 'rivales' },
+      h('h3', { class: 'seccion-titulo' }, 'Rival del domingo'),
+      h('ul', {}, lista.map((r) => h('li', { class: 'rival' },
+        h('span', { class: 'rival__liga' }, r.liga),
+        r.descansa ? h('strong', {}, 'Esta jornada descansas')
+          : [h('strong', {}, `${r.enCasa ? 'En casa' : 'Fuera'} contra ${r.rival}`),
+            h('span', { class: 'rival__pista' }, r.ultimaTactica
+              ? [icon(tacticaDe(r.ultimaTactica).icono, { size: 16 }), ` La última jornada jugó con ${tacticaDe(r.ultimaTactica).nombre}. ¿La repetirá?`]
+              : 'Aún no sabemos cómo juega: es su primera jornada.')]))));
   }
 
   async function cargar() {

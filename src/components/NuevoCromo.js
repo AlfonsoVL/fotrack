@@ -4,10 +4,17 @@ import { icon } from '../lib/icons.js';
 import { Cromo } from './Cromo.js';
 import { Escudo } from './Escudo.js';
 
-export function NuevoCromo(d, { onSeguir }) {
-  const boton = h('button', { class: 'btn btn--primario', type: 'button', onclick: onSeguir }, '¡Genial!');
-  const el = h('section', { class: 'nuevo-cromo', 'aria-live': 'polite' },
-    h('h2', { class: 'nuevo-cromo__titulo' }, '¡Nuevo cromo!'),
+const CALIDAD = {
+  3: '¡A la primera! Cromo de 3 estrellas (+3 de media)',
+  2: 'Cromo de 2 estrellas (+1 de media)',
+  1: 'Cromo de 1 estrella: acierta antes para mejorar la calidad',
+};
+
+export function NuevoCromo(d, { onSeguir, sobre = false, haySobre = false }) {
+  const boton = h('button', { class: 'btn btn--primario', type: 'button', onclick: onSeguir }, haySobre ? 'Abrir sobre de regalo' : '¡Genial!');
+  const el = h('section', { class: ['nuevo-cromo', sobre && 'nuevo-cromo--sobre'], 'aria-live': 'polite' },
+    h('h2', { class: 'nuevo-cromo__titulo' }, sobre ? '¡Sobre de regalo!' : '¡Nuevo cromo!'),
+    h('p', { class: 'nuevo-cromo__calidad' }, sobre ? [icon('package', { size: 18 }), ' Un cromo al azar, distinto para cada entrenador'] : CALIDAD[d.calidad] || ''),
     h('div', { class: 'nuevo-cromo__carta' }, h('span', { class: 'nuevo-cromo__rayos', 'aria-hidden': 'true' }), Cromo(d, { tamano: 'grande' })),
     h('p', { class: 'nuevo-cromo__texto' }, 'Se ha pegado en', h('br'), h('strong', {}, `${d.paginas.length} ${d.paginas.length === 1 ? 'página' : 'páginas'}`)),
     h('ul', { class: 'nuevo-cromo__paginas' }, d.paginas.map((p) => h('li', {}, Escudo(p.escudo, { tamano: 'sm' }), p.nombre))),

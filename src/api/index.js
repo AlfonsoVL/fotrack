@@ -72,7 +72,10 @@ export const repetidos = () => a().repetidos();
 // Equipo de la semana
 export const equipo = () => a().equipo();
 export const candidatos = (formacion, alineacion, indice) => a().candidatos({ formacion, alineacion, indice });
-export const guardarEquipo = (formacion, alineacion) => a().guardarEquipo({ formacion, alineacion });
+export const guardarEquipo = (formacion, alineacion, extra = {}) => a().guardarEquipo({ formacion, alineacion, ...extra });
+export const entrenador = () => a().entrenador();
+export const guardarEntrenador = (datos) => a().guardarEntrenador(datos);
+export const mejorarHabilidad = (habilidad) => a().mejorarHabilidad({ habilidad });
 // Ligas de amigos
 export const ligas = () => a().ligas();
 export const crearLiga = (nombre, equipo) => a().crearLiga({ nombre, equipo });

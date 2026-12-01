@@ -21,3 +21,6 @@ export const ligas = no;
 export const crearLiga = no;
 export const unirseLiga = no;
 export const liga = no;
+export const entrenador = no;
+export const guardarEntrenador = no;
+export const mejorarHabilidad = no;
