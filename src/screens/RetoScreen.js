@@ -2,6 +2,7 @@
 // muestra la pantalla «¡Ups!» con la pista nueva; al terminar, el resultado.
 import { h, render } from '../lib/dom.js';
 import * as api from '../api/index.js';
+import { icon } from '../lib/icons.js';
 import { TopBar } from '../components/TopBar.js';
 import { NivelChip } from '../components/NivelChip.js';
 import { AttemptCounter } from '../components/AttemptCounter.js';
@@ -25,8 +26,20 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
       estado = await api.empezarReto(nivel);
       pintar();
     } catch (e) {
+      if (e?.tipo === 'ya_elegido') { render(contenedor, YaElegido()); return; }
       render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio }));
     }
+  }
+
+  function YaElegido() {
+    return h('div', { class: 'pantalla pantalla--reto' },
+      TopBar({ chip: NivelChip(nivel), onVolver: onInicio }),
+      h('section', { class: 'club-vacio' },
+        icon('lock', { size: 56 }),
+        h('h2', {}, 'Hoy ya has elegido nivel'),
+        h('p', {}, 'Solo se puede jugar un reto al día. Mañana podrás elegir este nivel.'),
+        h('button', { class: 'btn btn--primario', type: 'button', onclick: () => onRuta('reto') }, 'Ir a mi reto de hoy'),
+        h('button', { class: 'btn btn--secundario', type: 'button', onclick: onInicio }, 'Volver al inicio')));
   }
 
   const barra = () => TopBar({ chip: NivelChip(nivel), derecha: AttemptCounter(estado), onVolver: onInicio });

@@ -5,7 +5,7 @@ Juego web diario de fútbol, tipo Wordle: **adivina el futbolista por su trayect
 Repo: `github.com/AlfonsoVL/fotrack` (el producto se llama **Futrack**; el repo se creó como `fotrack`). Proyecto independiente de Cinegma: **no compartir carpetas, base de datos ni proyecto de Vercel con `retorcine`/Cinegma**.
 
 ## Modo de juego (fase 1)
-Cada día hay un jugador por nivel, el mismo para todos. Se muestra su trayectoria (escudos de arriba = primer club, abajo = último). El jugador elige nombres en un buscador con autocompletado: **6 intentos** y cada fallo desbloquea una pista.
+Cada día hay un jugador por nivel, el mismo para todos, pero **cada jugador solo puede jugar un nivel al día**: el inicio pide confirmación y, al abrir un nivel (`empezar_reto`), los demás quedan cerrados hasta mañana (error `ya_elegido`; en el servidor con bloqueo por jugador). Así no se pueden mirar las cuatro trayectorias y quedarse con la más fácil. En la demo, `?simular=todos` salta la regla (solo para pruebas). Se muestra su trayectoria (escudos de arriba = primer club, abajo = último). El jugador elige nombres en un buscador con autocompletado: **6 intentos** y cada fallo desbloquea una pista.
 
 | Nivel | Qué se ve |
 |---|---|
@@ -18,7 +18,7 @@ Cada día hay un jugador por nivel, el mismo para todos. Se muestra su trayector
 - Solo se puede responder eligiendo un nombre de la lista: tocar una sugerencia lo completa en la caja y el botón «Probar» (o Intro) envía el intento (un error al teclear o un toque sin querer no gastan intento). Repetir jugador no cuenta. En móvil la lista se cierra al tocar fuera (no con `blur`), la caja sube al abrir el teclado y la lista se abre hacia arriba si abajo no cabe. Ojo: `.anim-fade` usa `backwards` (con `both` dejaba una capa propia y el pie tapaba la lista).
 - Al terminar: ficha completa (trayectoria con nombres y años), dato curioso (2-3 líneas, **verificado en fuentes antes de cargarlo**), cromo ganado y compartir sin spoilers (`FUTRACK #n · ⭐ Fácil 3/6` + 🟥🟥🟩⬜⬜⬜).
 - Racha global = días seguidos con al menos un acierto (hoy sin jugar todavía no la corta). Racha por nivel = aciertos seguidos de ese nivel en días consecutivos.
-- Medallas en `src/api/logros-catalogo.js` (nombres gamberros de fútbol; `metrica` + `umbral`; las secretas salen como «???»).
+- Medallas en `src/api/logros-catalogo.js` (con un reto al día, «Hat-trick» = 3 Leyendas y «Póker» = un acierto en cada nivel; migración 005) (nombres gamberros de fútbol; `metrica` + `umbral`; las secretas salen como «???»).
 - Cromos: cada acierto guarda un cromo (`bronce` fácil, `plata` normal, `oro` difícil, `leyenda`) con **calidad** en estrellas según los intentos (1 intento = 3★, 2-3 = 2★, 4-6 = 1★; `calidadCromo` en `atributos.js`). Tras acertar sale «¡Nuevo cromo!» y después el **sobre de regalo**: un cromo al azar (bronce 55 %, plata 30 %, oro 12 %, leyenda 3 %; 1★) de un futbolista de un reto ya pasado o que el jugador ya ha terminado (nunca de uno por jugar). En la base, `cromos.origen` = `reto` | `sobre` (único por jugador, reto y origen).
 
 ## Álbum, equipo de la semana y ligas (fase 2)
@@ -27,7 +27,7 @@ Cada día hay un jugador por nivel, el mismo para todos. Se muestra su trayector
 - **Equipo de la semana** (`#/equipo`): 7 jugadores (formaciones 2-3-1, 3-2-1, 2-2-2) con los cromos conseguidos de lunes a domingo; los huecos los cubre un canterano (media 60). Fuera de posición: −10 de media y −1 de química. Química: cada jugador aporta solo su vínculo más fuerte (compañeros de verdad +4, misma selección +2, mismo club en otra época +1). Puntuación = media + química. Se cierra el domingo a las 20:00 (Madrid); sin alineación guardada se usa la automática.
 - **Ligas** (`#/ligas`, `#/liga/<id>`, invitación `#/unirse/<CODIGO>`): código de 6 caracteres, hasta 20 equipos, nombre de equipo libre. Cada domingo al cierre hay jornada (todos contra todos en rotación; con número impar uno descansa). Las jornadas se simulan al consultar la liga y se guardan (`jornadas`); el resultado es determinista (semilla liga|semana|equipos). Crónica con los goles y MVP. Al navegador no llegan los ids de los demás jugadores.
 - Demo: al crear una liga se añaden tres rivales inventados con cromos aleatorios; `?simular=domingo` adelanta el reloj al domingo 21:00 para ver la semana cerrada y la jornada.
-- Barra inferior: Inicio · Reto (primer nivel de hoy por jugar) · Álbum · Mi equipo · Ligas (oculta durante un reto).
+- Barra inferior: Inicio · Reto (el nivel elegido hoy; si no hay, el inicio para elegirlo) · Álbum · Mi equipo · Ligas (oculta durante un reto).
 - Reto nuevo a medianoche de Madrid. Número de reto: días desde el 30 nov 2026 + 1.
 
 ## Modo mánager (fase 3)

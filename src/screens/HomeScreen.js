@@ -7,8 +7,32 @@ import { NivelCard } from '../components/NivelCard.js';
 import { Countdown } from '../components/Countdown.js';
 import { Ajustes } from '../components/Ajustes.js';
 import { NIVELES } from '../api/index.js';
+import { abrirHoja } from '../components/Hoja.js';
+import { NOMBRE_NIVEL, ICONO_NIVEL } from '../lib/format.js';
+
+const QUE_VES = {
+  facil: 'Ves el escudo, el nombre del club y los años. Premio: cromo bronce.',
+  normal: 'Ves el escudo y los años. Premio: cromo plata.',
+  dificil: 'Solo ves los escudos. Premio: cromo oro.',
+  leyenda: 'Leyendas retiradas; los escudos salen de uno en uno. Premio: cromo leyenda, el mejor.',
+};
+
+/** Confirmación antes de gastar el reto del día en un nivel. */
+function confirmarNivel(nivel, onSi) {
+  abrirHoja({
+    titulo: `¿Juegas ${NOMBRE_NIVEL[nivel]}?`,
+    clase: 'hoja--nivel',
+    contenido: ({ cerrar }) => h('div', { class: ['confirmar', `nivel-${nivel}`] },
+      h('p', { class: 'confirmar__nivel' }, icon(ICONO_NIVEL[nivel], { size: 26 }), QUE_VES[nivel]),
+      h('p', { class: 'aviso-equipo' }, icon('lock', { size: 18 }), 'Hoy solo puedes jugar un reto. Al empezar, los otros niveles se cierran hasta mañana.'),
+      h('button', { class: 'btn btn--primario', type: 'button', onclick: () => { cerrar(); onSi(); } }, `Jugar ${NOMBRE_NIVEL[nivel]}`),
+      h('button', { class: 'btn btn--secundario', type: 'button', onclick: cerrar }, 'Elegir otro nivel')),
+  });
+}
 
 export function HomeScreen({ stats, estados, album, onNivel, onRuta, onReiniciarDemo }) {
+  const elegido = NIVELES.find((n) => estados?.[n]) || null;
+  const pulsar = (n) => (elegido ? onNivel(n) : confirmarNivel(n, () => onNivel(n)));
   return h('div', { class: 'pantalla pantalla--inicio' },
     h('div', { class: 'inicio__barra' }, Ajustes({ onReiniciarDemo })),
     h('h1', { class: 'inicio__logo' }, Logo()),
@@ -16,8 +40,8 @@ export function HomeScreen({ stats, estados, album, onNivel, onRuta, onReiniciar
     h('section', { class: 'reto-diario' },
       h('p', { class: 'reto-diario__titulo' }, icon('calendar-check', { size: 18 }), 'Reto diario'),
       h('p', { class: 'reto-diario__texto' }, 'El fútbol está en tu memoria.', h('br'), 'Demuéstralo.'),
-      h('p', { class: 'reto-diario__pie' }, '4 niveles · 6 intentos por reto')),
-    h('div', { class: 'niveles' }, NIVELES.map((n) => NivelCard(n, estados?.[n], onNivel))),
+      h('p', { class: 'reto-diario__pie' }, elegido ? `Hoy has elegido ${NOMBRE_NIVEL[elegido]} · mañana, otro reto` : 'Elige un nivel al día · 6 intentos')),
+    h('div', { class: 'niveles' }, NIVELES.map((n) => NivelCard(n, estados?.[n], pulsar, { cerrado: !!elegido && n !== elegido }))),
     Countdown(),
     h('div', { class: 'inicio__modos' },
       h('button', { class: 'modo-btn', type: 'button', onclick: () => onRuta('equipo') }, icon('shirt', { size: 26 }),

@@ -450,3 +450,7 @@ button.cromo:active { transform: scale(0.97); }
 .confirmar p { margin: 0; }
 
 .nivel-card__premio { display: block; font-family: var(--font-text); font-weight: var(--fw-semibold); font-size: var(--fs-2xs); letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, 0.88); }
+.nivel-card.is-cerrado { opacity: 0.38; filter: grayscale(0.7); cursor: not-allowed; }
+.nivel-card.is-cerrado:active { transform: none; }
+.confirmar__nivel { display: flex; align-items: center; gap: var(--sp-3); font-size: var(--fs-md); }
+.confirmar__nivel .icon { flex: none; color: var(--n, var(--c-acento)); }

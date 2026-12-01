@@ -149,6 +149,11 @@ export async function empezarReto(nivel, fecha) {
   if (simular() === 'sin_reto') throw new ErrorJuego('No hay reto para hoy', { tipo: 'sin_reto' });
   if (!NIVELES.includes(nivel)) throw new ErrorJuego('Nivel desconocido', { tipo: 'sin_reto' });
   const f = comprobarFecha(fecha);
+  // Un solo reto al día: al abrir un nivel, los demás se cierran hasta mañana (?simular=todos lo salta, solo para pruebas).
+  const todas = partidas();
+  const otro = NIVELES.find((n) => n !== nivel && todas[clave(f, n)]);
+  if (otro && simular() !== 'todos') throw new ErrorJuego(`Hoy ya has elegido el nivel ${otro}`, { tipo: 'ya_elegido' });
+  if (!todas[clave(f, nivel)]) { todas[clave(f, nivel)] = { intentos: [], estado: 'jugando' }; guardarPartidas(todas); }
   return pintar(f, nivel, partida(f, nivel));
 }
 
@@ -290,6 +295,7 @@ function calcularStats() {
       max_aciertos_dia: Math.max(0, ...Object.values(aciertosPorDia)),
       aciertos_dificil: porNivel.dificil.ganadas,
       aciertos_leyenda: porNivel.leyenda.ganadas,
+      niveles_acertados: NIVELES.filter((n) => porNivel[n].ganadas > 0).length,
       de_madrugada: intentosGanados.filter((i) => {
         const h = Number(String(i[i.length - 1]?.hora || '12').slice(0, 2));
         return h < 6;

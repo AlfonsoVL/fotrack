@@ -49,8 +49,9 @@ async function enrutar() {
     // «Reto» en la barra: el primer nivel de hoy que quede por jugar.
     let estados = {};
     try { estados = await api.estadosDeHoy(); } catch { /* sin estados: Fácil */ }
-    const nivel = api.NIVELES.find((n) => !estados?.[n] || estados[n].estado === 'jugando') || 'facil';
-    window.location.replace(`#/reto/${nivel}`);
+    // Un reto al día: si ya has elegido nivel, vas a ese; si no, al inicio a elegirlo.
+    const nivel = api.NIVELES.find((n) => estados?.[n]);
+    window.location.replace(nivel ? `#/reto/${nivel}` : '#/');
     return;
   } else if (ruta === 'estadisticas') {
     document.title = 'Estadísticas · Futrack';
