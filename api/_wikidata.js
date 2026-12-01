@@ -175,7 +175,7 @@ export function limpiar(d) {
     }
     clubes.push(e);
   }
-  clubes.sort((a, b) => a.desde - b.desde || (a.hasta ?? 9999) - (b.hasta ?? 9999));
+  clubes.sort((a, b) => a.desde - b.desde || Number(a.cesion) - Number(b.cesion) || (a.hasta ?? 9999) - (b.hasta ?? 9999));
   // Sin año de fin: hasta el inicio de la siguiente etapa (o el mismo año si es la última)
   // (la última etapa sin fin = sigue en activo: hasta el año actual)
   const ahora = new Date().getUTCFullYear();
