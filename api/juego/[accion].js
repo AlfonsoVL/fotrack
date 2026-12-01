@@ -1,7 +1,7 @@
 // POST /api/juego/<accion>: sesion · empezar · responder · estadisticas · hoy · logros · cromos
 // y album · pagina · cromo · repetidos · equipo · candidatos · guardar_equipo · ligas · crear_liga · unirse_liga · liga
 import { llamar, jugador, mismoOrigen, enviar, error, leerCuerpo } from '../_comun.js';
-import { servicio } from '../_futrack.js';
+import { servicio, conAvatar } from '../_futrack.js';
 
 // Acciones del álbum, el equipo y las ligas (lógica común en src/logica/servicio.js)
 const SERVICIO = {
@@ -23,13 +23,13 @@ export default async function handler(req, res) {
       case 'sesion': return enviar(res, 200, { ok: true });
       case 'empezar': {
         if (!NIVELES.includes(b.nivel)) return enviar(res, 400, { error: 'Nivel desconocido', tipo: 'sin_reto' });
-        return enviar(res, 200, await llamar('empezar_reto', [id, b.nivel]));
+        return enviar(res, 200, await conAvatar(await llamar('empezar_reto', [id, b.nivel])));
       }
       case 'responder': {
         const reto = Number.parseInt(b.retoId, 10);
         const texto = String(b.texto || '').slice(0, 60);
         if (!Number.isFinite(reto)) return enviar(res, 400, { error: 'Reto no válido', tipo: 'sin_reto' });
-        return enviar(res, 200, await llamar('responder', [id, reto, texto]));
+        return enviar(res, 200, await conAvatar(await llamar('responder', [id, reto, texto])));
       }
       case 'estadisticas': return enviar(res, 200, await llamar('mis_estadisticas', [id]));
       case 'hoy': return enviar(res, 200, await llamar('estados_hoy', [id]));

@@ -5,6 +5,7 @@ import { h, render } from './lib/dom.js';
 import * as api from './api/index.js';
 import { aplicarTemaGuardado } from './components/Ajustes.js';
 import { BottomNav } from './components/BottomNav.js';
+import { cargarSprite } from './components/Avatar.js';
 import { AlbumScreen, ClubScreen, RepetidosScreen } from './screens/AlbumScreen.js';
 import { EquipoScreen } from './screens/EquipoScreen.js';
 import { LigasScreen, LigaScreen, abrirUnirse } from './screens/LigasScreen.js';
@@ -16,6 +17,7 @@ import { MedallasScreen } from './screens/MedallasScreen.js';
 import { NOMBRE_NIVEL } from './lib/format.js';
 
 aplicarTemaGuardado();
+cargarSprite();
 
 const raiz = document.getElementById('app');
 const main = h('main', { id: 'contenido', class: 'app-main', tabindex: '-1' });

@@ -4,7 +4,9 @@ import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
 import { TopBar } from '../components/TopBar.js';
-import { Cromo, siluetaSVG } from '../components/Cromo.js';
+import { Cromo } from '../components/Cromo.js';
+import { Avatar } from '../components/Avatar.js';
+import { AVATAR_CANTERANO } from '../logica/avatar.js';
 import { abrirHoja } from '../components/Hoja.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
@@ -34,7 +36,7 @@ export function Campo(e, { onCasilla = null, compacto = false } = {}) {
       const contenido = c.cromo
         ? Cromo(c.cromo, { tamano: 'mini', etiqueta: `${NOMBRE_POS[c.pos]}: ${c.cromo.nombre}, media ${c.media}${c.fueraDePosicion ? ', fuera de su posición' : ''}` })
         : h('span', { class: 'canterano', 'aria-label': `${NOMBRE_POS[c.pos]}: canterano, media ${c.media}` },
-          h('span', { class: 'canterano__foto', html: siluetaSVG(['#5a6b7d', '#8b9bab']) }), h('span', { class: 'canterano__texto' }, 'CANT'), h('span', { class: 'canterano__media' }, String(c.media)));
+          h('span', { class: 'canterano__foto' }, Avatar(AVATAR_CANTERANO)), h('span', { class: 'canterano__texto' }, 'CANT'), h('span', { class: 'canterano__media' }, String(c.media)));
       const etiqueta = h('span', { class: ['casilla__pos', c.fueraDePosicion && 'is-fuera'] }, `${c.pos} ${c.media}`);
       const props = { class: ['casilla', c.cromo ? 'casilla--cromo' : 'casilla--vacia'], style: { left: `${c.x}%`, top: `${c.y}%` } };
       return onCasilla

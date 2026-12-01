@@ -5,6 +5,7 @@
 // Los huecos vacíos solo dicen posición y época, nunca el nombre (no destripan retos futuros).
 
 import { atributosCromo, POS_CORTA } from './atributos.js';
+import { avatarDe } from './avatar.js';
 
 const ORDEN_RAREZA = { bronce: 1, plata: 2, oro: 3, leyenda: 4 };
 
@@ -46,9 +47,11 @@ export function mejoresCromos(cromos) {
   return mejor;
 }
 
-export function cromoVista(catalogo, cromo) {
+/** Vista de un cromo. clubId: club cuya camiseta lleva (por defecto, el último de su carrera). */
+export function cromoVista(catalogo, cromo, clubId = null) {
   const f = catalogo.futbolistas[cromo.jugador];
   const ultimo = (f.trayectoria || []).filter((t) => !t.cedido).slice(-1)[0];
+  const club = catalogo.clubes[clubId || ultimo?.club] || null;
   return {
     id: cromo.id,
     jugador: f.id,
@@ -61,7 +64,8 @@ export function cromoVista(catalogo, cromo) {
     fecha: cromo.fecha,
     intentos: cromo.intentos || null,
     atributos: atributosCromo(f, cromo),
-    camiseta: escudoDe(catalogo, ultimo?.club).colores,
+    camiseta: escudoDe(catalogo, clubId || ultimo?.club).colores,
+    avatar: avatarDe(f, club),
   };
 }
 
@@ -87,7 +91,7 @@ export function paginaClub(catalogo, cromos, clubId) {
   if (!lista) return null;
   const mejor = mejoresCromos(cromos);
   const casillas = lista.map((x, i) => (mejor[x.futbolista]
-    ? { numero: i + 1, cromo: cromoVista(catalogo, mejor[x.futbolista]) }
+    ? { numero: i + 1, cromo: cromoVista(catalogo, mejor[x.futbolista], clubId) }
     : { numero: i + 1, posicion: x.posicion, epoca: epoca(x.desde) }));
   const conseguidos = casillas.filter((c) => c.cromo).length;
   return { id: clubId, ...escudoDe(catalogo, clubId), total: lista.length, conseguidos, completo: conseguidos === lista.length, casillas };

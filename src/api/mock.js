@@ -8,6 +8,7 @@ import { LOGROS } from './logros-catalogo.js';
 import { CLUBES } from '../data/clubes.js';
 import { crearServicio } from '../logica/servicio.js';
 import { lunesDe } from '../logica/equipo.js';
+import { avatarDe, clubPrincipal } from '../logica/avatar.js';
 import { ErrorJuego } from './errores.js';
 import { hoyMadrid, normalizar, horaMadrid } from '../lib/format.js';
 import { leer, guardar, borrar } from '../lib/storage.js';
@@ -117,6 +118,7 @@ function pintar(fecha, nivel, p, extra = {}) {
         nacimiento: j.nacimiento,
         seleccion: j.seleccion,
         trayectoria: j.trayectoria.map((t) => tramo(t, nivel, true)),
+        avatar: avatarDe(j, club(clubPrincipal(j))),
       },
       dato: j.dato,
       cromo: p.estado === 'ganado'

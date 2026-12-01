@@ -227,6 +227,28 @@ export const JUGADORES = [
   },
 ];
 
+// Aspecto de cada avatar (dibujo, no retrato): tono de piel 0-5 (de claro a oscuro), peinado,
+// color de pelo, barba y cinta. Solo se ve en los cromos, que se consiguen al acertar al jugador.
+const ASPECTO = {
+  iniesta: { piel: 0, pelo: 'rapado', colorPelo: 'castano', barba: 'sombra', cabeza: 3 },
+  casillas: { piel: 1, pelo: 'corto', colorPelo: 'castano-oscuro', barba: 'sombra', cabeza: 2 },
+  torres: { piel: 0, pelo: 'corto', colorPelo: 'rubio', barba: 'ninguna', cabeza: 1 },
+  ronaldinho: { piel: 4, pelo: 'melena', colorPelo: 'negro', barba: 'ninguna', cinta: true, cabeza: 3 },
+  villa: { piel: 1, pelo: 'corto', colorPelo: 'negro', barba: 'perilla', cabeza: 1 },
+  henry: { piel: 4, pelo: 'rapado', colorPelo: 'negro', barba: 'ninguna', cabeza: 3 },
+  figo: { piel: 1, pelo: 'tupe', colorPelo: 'castano-oscuro', barba: 'sombra', cabeza: 2 },
+  ibrahimovic: { piel: 1, pelo: 'largo-coleta', colorPelo: 'negro', barba: 'corta', cabeza: 3 },
+  pirlo: { piel: 1, pelo: 'melena', colorPelo: 'castano-oscuro', barba: 'poblada', cabeza: 3 },
+  forlan: { piel: 0, pelo: 'melena', colorPelo: 'rubio', barba: 'ninguna', cinta: true, cabeza: 1 },
+  joaquin: { piel: 1, pelo: 'rizado', colorPelo: 'castano-oscuro', barba: 'ninguna', cabeza: 1 },
+  seedorf: { piel: 4, pelo: 'rapado', colorPelo: 'negro', barba: 'perilla', cabeza: 2 },
+  laudrup: { piel: 0, pelo: 'corto', colorPelo: 'castano', barba: 'ninguna', cabeza: 1 },
+  stoichkov: { piel: 1, pelo: 'corto', colorPelo: 'negro', barba: 'ninguna', cabeza: 2 },
+  hierro: { piel: 1, pelo: 'corto', colorPelo: 'negro', barba: 'sombra', cabeza: 2 },
+  mendieta: { piel: 0, pelo: 'melena', colorPelo: 'rubio', barba: 'ninguna', cabeza: 3 },
+};
+for (const j of JUGADORES) j.avatar = ASPECTO[j.id] || null;
+
 // Nombres para el autocompletado (incluye a los de arriba y otros muchos para que no sea obvio).
 import { NOMBRES_EXTRA } from './nombres-extra.js';
 

@@ -3,6 +3,7 @@
 // llegan los huecos del álbum con posición y época, nunca el nombre de un futbolista sin cromo.
 import { db } from './_comun.js';
 import { crearServicio } from '../src/logica/servicio.js';
+import { avatarDe, clubPrincipal } from '../src/logica/avatar.js';
 
 let cache = null;
 let cacheHasta = 0;
@@ -11,7 +12,7 @@ async function catalogo() {
   if (cache && Date.now() < cacheHasta) return cache;
   const sql = db();
   const [futbolistas, tramos, clubes] = await Promise.all([
-    sql.query('select id, nombre, posicion, pais, bandera, nacimiento, seleccion_pais, seleccion_partidos, ataque, creacion, defensa, porteria from futrack.futbolistas'),
+    sql.query('select id, nombre, posicion, pais, bandera, nacimiento, seleccion_pais, seleccion_partidos, ataque, creacion, defensa, porteria, avatar from futrack.futbolistas'),
     sql.query('select futbolista_id, club_id, desde, hasta, cedido from futrack.trayectorias order by futbolista_id, orden'),
     sql.query('select id, nombre, siglas, color1, color2, patron, escudo_url, pais from futrack.clubes'),
   ]);
@@ -23,6 +24,7 @@ async function catalogo() {
       nacionalidad: { pais: x.pais, bandera: x.bandera },
       seleccion: { pais: x.seleccion_pais, partidos: x.seleccion_partidos },
       atributos: Object.values(fijados).some((v) => v != null) ? fijados : null,
+      avatar: x.avatar || null,
       trayectoria: [],
     };
   }
@@ -87,3 +89,14 @@ const almacen = {
 };
 
 export const servicio = crearServicio(almacen);
+
+/** Añade el avatar (con la camiseta del club donde más años jugó) al futbolista del final de partida (solo existe con la partida terminada). */
+export async function conAvatar(estado) {
+  const id = estado?.final?.jugador?.id;
+  if (!id) return estado;
+  const cat = await catalogo();
+  const f = cat.futbolistas[id];
+  if (!f) return estado;
+  estado.final.jugador.avatar = avatarDe(f, cat.clubes[clubPrincipal(f)]);
+  return estado;
+}

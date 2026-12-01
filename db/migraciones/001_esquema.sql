@@ -308,7 +308,7 @@ begin
   if v_terminada then
     v_final := jsonb_build_object(
       'jugador', jsonb_build_object(
-        'nombre', f.nombre, 'posicion', f.posicion, 'nacimiento', f.nacimiento,
+        'id', f.id, 'nombre', f.nombre, 'posicion', f.posicion, 'nacimiento', f.nacimiento,
         'nacionalidad', jsonb_build_object('pais', f.pais, 'bandera', f.bandera),
         'seleccion', jsonb_build_object('pais', f.seleccion_pais, 'partidos', f.seleccion_partidos),
         'trayectoria', (select jsonb_agg(jsonb_build_object('escudo', futrack._escudo(c, true), 'cedido', t.cedido,

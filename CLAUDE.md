@@ -30,6 +30,12 @@ Cada día hay un jugador por nivel, el mismo para todos. Se muestra su trayector
 - Barra inferior: Inicio · Reto (primer nivel de hoy por jugar) · Álbum · Mi equipo · Ligas (oculta durante un reto).
 - Reto nuevo a medianoche de Madrid. Número de reto: días desde el 30 nov 2026 + 1.
 
+## Avatares de los cromos
+- SVG por capas en `public/avatares/sprite.svg` (símbolos `av-…`, viewBox 0 0 200 240) y `paletas.json`. Se inserta una vez en el DOM (`cargarSprite()` en `components/Avatar.js`) y cada avatar es un `<svg>` con `<use href="#av-…">` y variables CSS (`--piel`, `--pelo`, `--barba`, `--ojos`, `--camiseta-1/2`, `--camiseta-detalle`).
+- `src/logica/avatar.js`: `avatarDe(futbolista, club)` elige piezas y colores (camiseta con colores y patrón del club; piel, pelo, peinado y barba desde `futbolista.avatar` o, si falta, deterministas por id). Portero lleva guantes. `clubPrincipal(f)` = club con más años (sin cesiones), para la ficha final. `AVATAR_CANTERANO` para huecos del equipo.
+- Aspecto de cada futbolista: columna `futrack.futbolistas.avatar` (jsonb: piel 0-5, colorPelo, pelo, barba, cinta) y `ASPECTO` en `src/data/jugadores-demo.js`. Son caricaturas genéricas, nunca retratos.
+- El avatar del final de partida solo se añade con la partida terminada (`conAvatar` en `api/_futrack.js`).
+
 ## Técnica (misma base que Cinegma)
 - Vite, JavaScript con módulos ES y CSS propio, **sin dependencias**. Las hojas se enlazan en `index.html` (así la app también corre sin Vite para pruebas).
 - `src/styles/tokens.css`: único sitio con valores (tema oscuro por defecto = guía visual «estadio de noche»; claro con `data-theme='light'`; colores por nivel y por rareza; `prefers-reduced-motion`). `base.css` y `components.css` solo usan tokens; `pantallas.css` compone cada pantalla.

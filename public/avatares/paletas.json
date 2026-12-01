@@ -1,0 +1,66 @@
+{
+  "pieles": [
+    {
+      "nombre": "Marfil",
+      "piel": "#f2d2b8",
+      "pielSombra": "#b98e75"
+    },
+    {
+      "nombre": "Melocotón",
+      "piel": "#e7b995",
+      "pielSombra": "#ad795e"
+    },
+    {
+      "nombre": "Canela",
+      "piel": "#c68a5a",
+      "pielSombra": "#895638"
+    },
+    {
+      "nombre": "Bronce",
+      "piel": "#a96d45",
+      "pielSombra": "#74452f"
+    },
+    {
+      "nombre": "Ébano cálido",
+      "piel": "#75452f",
+      "pielSombra": "#4c2b21"
+    },
+    {
+      "nombre": "Ébano profundo",
+      "piel": "#4d3028",
+      "pielSombra": "#2e1d1a"
+    }
+  ],
+  "pelos": [
+    {
+      "nombre": "Negro",
+      "pelo": "#17191e",
+      "peloBrillo": "#555b65"
+    },
+    {
+      "nombre": "Castaño oscuro",
+      "pelo": "#34251f",
+      "peloBrillo": "#75523f"
+    },
+    {
+      "nombre": "Castaño",
+      "pelo": "#70452e",
+      "peloBrillo": "#b17b50"
+    },
+    {
+      "nombre": "Rubio",
+      "pelo": "#c49a43",
+      "peloBrillo": "#f0d47a"
+    },
+    {
+      "nombre": "Pelirrojo",
+      "pelo": "#9b4e2d",
+      "peloBrillo": "#d98552"
+    },
+    {
+      "nombre": "Canoso",
+      "pelo": "#9da4aa",
+      "peloBrillo": "#e0e4e7"
+    }
+  ]
+}
