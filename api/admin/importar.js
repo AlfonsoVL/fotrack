@@ -9,7 +9,7 @@ import { buscarQid, leerFutbolista, limpiar, posicionDe, bandera, normalizar, sl
 
 export const config = { maxDuration: 60 };
 const NIVELES = ['facil', 'normal', 'dificil', 'leyenda'];
-const MAX_POR_LLAMADA = 2;
+const MAX_POR_LLAMADA = 5;
 
 function claveValida(dada) {
   const buena = process.env.ADMIN_CLAVE || '';

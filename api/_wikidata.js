@@ -128,7 +128,7 @@ const ES_FILIAL = (e) => /reserve|youth|academy|farm team|b team|second team/.te
 /** Nombre corto del club para el juego: el «nombre corto» de Wikidata o el más breve sin coletillas. */
 export function nombreCorto(e) {
   const limpio = (t) => String(t || '').replace(/\s+(Club de F[uú]tbol|F[uú]tbol Club|Football Club|Sports? Club|Soccer Club|Calcio|S\.A\.D\.)$/i, '')
-    .replace(/^(Real Club Deportivo|Club Deportivo|Club Atl[eé]tico|Club de F[uú]tbol|F[uú]tbol Club|Sociedad Deportiva|Uni[oó]n Deportiva)\s+/i, (m) => m).trim();
+    .replace(/^(Club de F[uú]tbol|F[uú]tbol Club)\s+/i, '').trim();
   const opciones = [e.corto, limpio(e.es), limpio(e.en)].filter((x) => x && x.length >= 3);
   return opciones.sort((a, b) => a.length - b.length)[0] || e.es || e.en;
 }
