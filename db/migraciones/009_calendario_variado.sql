@@ -5,13 +5,14 @@
 --     aunque cambie la vuelta. Regla fija.
 --   · Penalización por parecerse a los días anteriores del mismo nivel: misma nacionalidad que ayer
 --     (45; 250 si serían tres días seguidos); club en común con ayer (80), anteayer (50) o hace tres días (15); misma
---     posición que ayer (60, +40 si serían tres seguidos); misma inicial (20) o década de nacimiento
+--     posición que ayer (25; 200 si serían tres seguidas) o que anteayer (20, contra el
+--     vaivén delantero-centrocampista); misma inicial (20) o década de nacimiento
 --     (15) que ayer; y, el mismo día en otro nivel, misma nacionalidad o club en común (10 cada uno).
 --   · Cuotas, para que lo difícil de colocar no se quede para el final de la vuelta: se resta
 --     150 × (parte de su país entre los que faltan por salir en la vuelta) y
 --     100 × (parte de los que faltan con los que comparte club).
---   · Azar estable: 0-60 puntos según md5(id + fecha), para que no salga un ritmo fijo (p. ej. España
---     y extranjero en días alternos, que adelantaría la pista de la nacionalidad).
+--   · Azar estable: 0-60 puntos según md5(id + fecha), para que no salga un ritmo fijo (España y
+--     extranjero, o delantero y centrocampista, en días alternos adelantarían las pistas).
 --   · Desempate: el que lleva más tiempo sin salir y, después, md5(id + fecha), estable y sin orden
 --     alfabético.
 -- Con rehacer = true vuelve a elegir los días ya programados que nadie ha jugado. Los niveles sin
@@ -69,7 +70,7 @@ begin
           + (case when exists (select 1 from _pares where a = f.id and b = v1) then 80 else 0 end)
           + (case when exists (select 1 from _pares where a = f.id and b = v2) then 50 else 0 end)
           + (case when exists (select 1 from _pares where a = f.id and b = v3) then 15 else 0 end)
-          + (case when f.posicion = p1.posicion then 60 + (case when p1.posicion = p2.posicion then 40 else 0 end) else 0 end)
+          + (case when f.posicion = p1.posicion then 25 + (case when p1.posicion = p2.posicion then 175 else 0 end) when f.posicion = p2.posicion then 20 else 0 end)
           + (case when left(f.nombre, 1) = left(p1.nombre, 1) then 20 else 0 end)
           + (case when f.nacimiento / 10 = p1.nacimiento / 10 then 15 else 0 end)
           + (select coalesce(sum((case when o.pais = f.pais then 10 else 0 end)
