@@ -37,7 +37,7 @@ async function entidades(ids, props = 'labels|claims|sitelinks', idiomas = 'es|e
 const etiqueta = (e, l) => e?.labels?.[l]?.value || null;
 const valores = (e, p) => (e?.claims?.[p] || []).filter((c) => c.rank !== 'deprecated');
 const qidValor = (c) => c?.mainsnak?.datavalue?.value?.id || null;
-const anio = (c) => { const t = c?.datavalue?.value?.time; return t ? Number(t.slice(1, 5)) : null; };
+const anio = (c) => { const t = c?.datavalue?.value?.time; const n = t ? Number(t.slice(1, 5)) : null; return n && n >= 1880 && n <= 2100 ? n : null; };
 const calif = (c, p) => c?.qualifiers?.[p] || [];
 
 const FUTBOLISTA = 'Q937857';
@@ -73,11 +73,12 @@ export async function leerFutbolista(qid) {
   if (!j) throw new Error('No existe esa entidad');
   const etapasRaw = valores(j, 'P54');
   const paisId = qidValor(valores(j, 'P1532')[0]) || qidValor(valores(j, 'P27')[0]);
+  const paisCivil = qidValor(valores(j, 'P27')[0]);
   const equipos = etapasRaw.map(qidValor).filter(Boolean);
   const adquisiciones = etapasRaw.flatMap((c) => calif(c, 'P1642').map((q) => q?.datavalue?.value?.id)).filter(Boolean);
   // Equipos (etiquetas, tipo, colores, nombre corto, país) + país y posición del jugador en una sola tanda.
   const posIds = valores(j, 'P413').map(qidValor).filter(Boolean);
-  const e1 = await entidades([...equipos, ...adquisiciones, paisId, ...posIds].filter(Boolean), 'labels|claims', 'es|en|mul|pt|it|fr|de|ca|nl');
+  const e1 = await entidades([...equipos, ...adquisiciones, paisId, paisCivil, ...posIds].filter(Boolean), 'labels|claims', 'es|en|mul|pt|it|fr|de|ca|nl');
   // Segunda tanda: etiquetas de los tipos (P31), colores (P6364 → P465) y países de los equipos (P17).
   const segunda = [];
   for (const id of equipos) {
@@ -103,7 +104,8 @@ export async function leerFutbolista(qid) {
     alias: (j.aliases?.es || []).map((x) => x.value).slice(0, 6),
     nacimiento: anio(valores(j, 'P569')[0]?.mainsnak),
     posicionEn: posIds.map((id) => etiqueta(e1[id], 'en') || '').join('|'),
-    pais: { es: etiqueta(pais, 'es'), iso: texto(pais, 'P297') || null, sub: texto(pais, 'P300') || null },
+    // Bandera: ISO del país deportivo; si no tiene (p. ej. «Reino de los Países Bajos»), el de la nacionalidad.
+    pais: { es: etiqueta(pais, 'es'), iso: texto(pais, 'P297') || (texto(pais, 'P300') ? null : texto(e1[paisCivil], 'P297')) || null, sub: texto(pais, 'P300') || null },
     etapas: etapasRaw.map((c, i) => {
       const team = qidValor(c);
       const x = infoEquipo(team);
