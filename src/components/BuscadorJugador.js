@@ -1,5 +1,5 @@
 // Buscador con autocompletado. Contrato (ver api/buscar.js): espera 300 ms desde la última tecla,
-// no busca con menos de 2 caracteres, cachea, cancela la petición anterior y se pausa ante un 429.
+// no busca con menos de 3 caracteres, cachea, cancela la petición anterior y se pausa ante un 429.
 // Las sugerencias solo traen el nombre (sin foto ni datos) para no dar pistas.
 // Tocar una sugerencia completa el nombre en la caja y aparece «Probar», que envía el intento: un
 // error al teclear o un toque sin querer no gastan intentos.
@@ -79,7 +79,11 @@ export function BuscadorJugador({ onElegir, deshabilitado = false, probados = []
   async function buscar() {
     const q = input.value.trim();
     aviso.textContent = '';
-    if (q.length < MIN_CARACTERES) { resultados = []; cerrar(); return; }
+    if (q.length < MIN_CARACTERES) {
+      resultados = []; cerrar();
+      if (q.length) aviso.textContent = `Escribe al menos ${MIN_CARACTERES} letras.`;
+      return;
+    }
     try {
       resultados = await api.buscarJugadores(q);
       if (input.value.trim() !== q || elegido) return;
@@ -109,6 +113,7 @@ export function BuscadorJugador({ onElegir, deshabilitado = false, probados = []
     if (!elegido) {
       if (!lista.hidden && resultados[activo]) autocompletar(resultados[activo]);
       else if (input.value.trim().length >= MIN_CARACTERES) aviso.textContent = 'Elige un jugador de la lista.';
+      else if (input.value.trim()) aviso.textContent = `Escribe al menos ${MIN_CARACTERES} letras.`;
       return;
     }
     const r = elegido;

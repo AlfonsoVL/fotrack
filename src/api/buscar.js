@@ -1,5 +1,5 @@
 // Cliente del autocompletado. Contrato (CLAUDE.md, límite de 60 peticiones/min/IP):
-// - nunca busca con menos de 2 caracteres;
+// - nunca busca con menos de 3 caracteres (con 2, entre 20.000 nombres, la lista casi nunca acierta);
 // - guarda en memoria las respuestas ya pedidas;
 // - cancela la petición anterior si llega una nueva (AbortController);
 // - ante un 429 deja de sugerir unos segundos sin bloquear el juego.
@@ -7,7 +7,7 @@
 
 import { ErrorJuego, errorDeRed } from './errores.js';
 
-export const MIN_CARACTERES = 2;
+export const MIN_CARACTERES = 3;
 export const ESPERA_MS = 300;
 const PAUSA_429_MS = 15000;
 
