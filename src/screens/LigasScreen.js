@@ -4,13 +4,15 @@ import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
 import { TopBar } from '../components/TopBar.js';
 import { EscudoEquipo } from '../components/EscudoEquipo.js';
-import { Escudo } from '../components/Escudo.js';
-import { tactica as tacticaDe } from '../logica/manager.js';
 import { abrirHoja } from '../components/Hoja.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
 import { compartir } from '../lib/share.js';
 import { BotonReglasLiga, TarjetaReglasLiga } from '../components/ReglasLiga.js';
+import { FilaPartido } from '../components/Partido.js';
+
+/** Lunes 'YYYY-MM-DD' de la semana → «6/12» (el domingo de la jornada). */
+const fechaJornada = (lunes) => { const f = new Date(Date.parse(`${lunes}T12:00:00Z`) + 6 * 86400000); return `${f.getUTCDate()}/${f.getUTCMonth() + 1}`; };
 
 function enlaceInvitacion(codigo) {
   let origen = 'https://fotrack.vercel.app';
@@ -100,29 +102,6 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
       TarjetaReglasLiga()));
   }
   cargar();
-}
-
-const escudoDe = (e, tamano) => (e.escudo ? Escudo(e.escudo, { tamano, etiqueta: `Escudo de ${e.nombre}` }) : EscudoEquipo(e.nombre, { tamano }));
-
-function Partido(p, { grande = false } = {}) {
-  const l = p.equipos.local; const v = p.equipos.visitante;
-  const tl = p.tacticas?.local; const tv = p.tacticas?.visitante;
-  return h('article', { class: ['partido', grande && 'partido--grande', p.mio && 'is-mio'] },
-    h('div', { class: 'partido__marcador' },
-      h('div', { class: 'partido__equipo' }, escudoDe(l, grande ? 'lg' : 'sm'), h('span', {}, p.mio === 'local' ? 'Mi equipo' : l.nombre)),
-      h('strong', { class: 'partido__goles', 'aria-label': `${p.golesLocal} a ${p.golesVisitante}` }, `${p.golesLocal} - ${p.golesVisitante}`),
-      h('div', { class: 'partido__equipo' }, escudoDe(v, grande ? 'lg' : 'sm'), h('span', {}, p.mio === 'visitante' ? 'Mi equipo' : v.nombre))),
-    grande && (tl || tv) ? h('p', { class: 'partido__tacticas' },
-      h('span', {}, icon(tacticaDe(tl).icono, { size: 16 }), tacticaDe(tl).nombre), h('span', { class: 'texto-suave' }, 'vs'),
-      h('span', {}, icon(tacticaDe(tv).icono, { size: 16 }), tacticaDe(tv).nombre)) : null,
-    grande ? h('section', { class: 'cronica' },
-      h('h3', {}, icon('list-ordered', { size: 18 }), 'Crónica'),
-      h('p', {}, p.resumen),
-      p.goles.length ? h('ol', { class: 'cronica__goles' }, p.goles.map((g) => h('li', {},
-        icon('goal', { size: 16 }), h('span', { class: 'cronica__minuto' }, `${g.minuto}'`), h('strong', {}, g.marcador),
-        h('span', {}, `Gol de ${g.autor} (${g.equipo === 'local' ? l.nombre : v.nombre})`)))) : h('p', { class: 'texto-suave' }, 'Sin goles.')) : null,
-    grande && p.mvp ? h('section', { class: 'mvp' }, h('h3', {}, 'MVP del partido'),
-      h('p', {}, icon('star', { size: 18, fill: true, className: 'icono-oro' }), h('strong', {}, p.mvp.nombre), p.mvp.pos ? ` · ${p.mvp.pos}${p.mvp.media ? ` · Media ${p.mvp.media}` : ''}` : '')) : null);
 }
 
 export function LigaScreen({ contenedor, id, onVolver }) {
@@ -254,20 +233,20 @@ export function LigaScreen({ contenedor, id, onVolver }) {
   function Jornadas() {
     if (!d.jornadas.length) {
       return h('section', { class: 'sin-jornadas' }, icon('calendar-days', { size: 40 }),
-        h('p', {}, d.estado === 'inscripcion' ? 'La temporada aún no ha empezado.' : 'La primera jornada se jugará el domingo a las 20:00. Monta tu equipo de la semana con los cromos que consigas en los retos.'));
+        h('p', {}, d.estado === 'inscripcion' ? 'La temporada aún no ha empezado.' : 'La primera jornada se jugará el domingo a las 20:00. Monta tu equipo de la semana con los cromos que consigas en los retos.'),
+        d.estado === 'jugando' ? h('p', { class: 'texto-suave' }, 'Cuando se juegue verás aquí el resultado de cada partido. Toca uno para ver lo que pasó y las alineaciones.') : null);
     }
     const j = d.jornadas[jornadaVista];
     const mio = j.partidos.find((p) => p.mio);
-    const resto = j.partidos.filter((p) => p !== mio);
+    const partidos = mio ? [mio, ...j.partidos.filter((p) => p !== mio)] : j.partidos;
     return h('div', { class: 'jornada' },
       h('div', { class: 'jornada__selector' },
         h('button', { class: 'icono-btn', type: 'button', 'aria-label': 'Jornada anterior', disabled: jornadaVista === 0, onclick: () => { jornadaVista -= 1; pintar(); } }, icon('chevron-left', { size: 22 })),
         h('span', {}, `Jornada ${j.numero} de ${j.total || d.total}`),
         h('button', { class: 'icono-btn', type: 'button', 'aria-label': 'Jornada siguiente', disabled: jornadaVista === d.jornadas.length - 1, onclick: () => { jornadaVista += 1; pintar(); } }, icon('chevron-right', { size: 22 }))),
-      mio ? Partido(mio, { grande: true }) : h('p', { class: 'texto-suave texto-centro' }, j.descansa === d.miEquipo ? 'Esta jornada tu equipo descansó.' : 'Tu equipo no jugó esta jornada.'),
-      resto.length ? h('h3', { class: 'jornada__titulo' }, 'Resto de la jornada') : null,
-      resto.map((p) => Partido(p)),
-      j.descansa && j.descansa !== d.miEquipo ? h('p', { class: 'texto-suave texto-centro' }, `Descansa: ${j.descansa}`) : null);
+      h('p', { class: 'jornada__fecha texto-suave' }, `Domingo ${fechaJornada(j.semana)} · toca un partido para verlo`),
+      h('div', { class: 'jornada__partidos' }, partidos.map((p) => FilaPartido(p, { jornada: j.numero }))),
+      j.descansa ? h('p', { class: 'texto-suave texto-centro' }, j.descansa === d.miEquipo ? 'Esta jornada tu equipo descansó.' : `Descansa: ${j.descansa}`) : null);
   }
 
   function pintar() {

@@ -14,7 +14,7 @@
 
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista } from './album.js';
 import {
-  FORMACIONES, FORMACION_INICIAL, semanaActual, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, calcularEquipo, alinearAutomatico, candidatos,
+  FORMACIONES, FORMACION_INICIAL, CANTERANOS, semanaActual, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, calcularEquipo, alinearAutomatico, candidatos,
   lunesDe, semanasEntre, semanaAnterior,
 } from './equipo.js';
 import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada } from './liga.js';
@@ -133,7 +133,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           escudo: entrenador.creado ? { siglas: entrenador.siglas, colores: entrenador.colores, patron: entrenador.patron, nombre: m.equipo } : null,
           jugadores: equipo.casillas.map((c) => (c.cromo
             ? { nombre: c.cromo.nombre, pos: c.pos, ataque: c.cromo.atributos.ataque, media: c.media, rareza: c.cromo.rareza, camiseta: c.cromo.camiseta }
-            : { nombre: 'Canterano', pos: c.pos, ataque: 45, media: c.media })),
+            : { nombre: CANTERANOS[c.indice % CANTERANOS.length], cantera: true, pos: c.pos, ataque: 45, media: c.media })),
         };
       }
       const vista = (f) => ({ nombre: f.nombre, formacion: f.formacion, puntuacion: f.puntuacion, tactica: f.tactica, escudo: f.escudo, jugadores: f.jugadores });

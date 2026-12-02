@@ -5,6 +5,8 @@ import { atributosCromo, POS_CORTA } from './atributos.js';
 import { mejoresCromos, cromoVista } from './album.js';
 
 export const CIERRE_HORA = 20;
+/** Chavales inventados de la cantera, uno por sitio de la alineación (para la crónica y las alineaciones de la liga). */
+export const CANTERANOS = ['Dani Robles', 'Hugo Navas', 'Unai Ortega', 'Adri Lozano', 'Iván Crespo', 'Marcos Peral', 'Rubén Sastre'];
 export const MEDIA_CANTERANO = 60;
 
 // Posiciones de cada formación con su sitio en el campo (x, y en %; el portero abajo).

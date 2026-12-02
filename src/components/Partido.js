@@ -1,0 +1,135 @@
+// Partidos de la liga: la fila de resultado de la jornada y la ficha del partido (hoja inferior) con el
+// marcador, las estadísticas, lo que pasó minuto a minuto, la crónica, el MVP y las dos alineaciones.
+// Las jornadas anteriores al 2 dic no traen `hechos` ni `estadisticas`: entonces solo se ven los goles.
+import { h } from '../lib/dom.js';
+import { icon } from '../lib/icons.js';
+import { abrirHoja } from './Hoja.js';
+import { Escudo } from './Escudo.js';
+import { EscudoEquipo } from './EscudoEquipo.js';
+import { tactica as tacticaDe } from '../logica/manager.js';
+import { FORMACIONES, FORMACION_INICIAL } from '../logica/equipo.js';
+
+const escudoDe = (e, tamano) => (e.escudo ? Escudo(e.escudo, { tamano, etiqueta: `Escudo de ${e.nombre}` }) : EscudoEquipo(e.nombre, { tamano }));
+const nombreDe = (p, lado) => (p.mio === lado ? `${p.equipos[lado].nombre} (tú)` : p.equipos[lado].nombre);
+
+/** Fila de la jornada: escudos, nombres y marcador. Toda la fila abre el partido. */
+export function FilaPartido(p, { jornada } = {}) {
+  const l = p.equipos.local; const v = p.equipos.visitante;
+  const gana = p.golesLocal > p.golesVisitante ? 'local' : p.golesVisitante > p.golesLocal ? 'visitante' : null;
+  return h('button', {
+    class: ['fila-partido', p.mio && 'is-mio'], type: 'button', onclick: () => abrirPartido(p, { jornada }),
+    'aria-label': `${l.nombre} ${p.golesLocal}, ${v.nombre} ${p.golesVisitante}. Ver el partido`,
+  },
+    p.mio ? h('span', { class: 'fila-partido__mio' }, 'Tu partido') : null,
+    h('span', { class: ['fila-partido__equipo', gana === 'local' && 'is-gana'] }, escudoDe(l, 'sm'), h('span', {}, nombreDe(p, 'local'))),
+    h('span', { class: 'fila-partido__marcador' }, `${p.golesLocal} - ${p.golesVisitante}`),
+    h('span', { class: ['fila-partido__equipo', 'fila-partido__equipo--visitante', gana === 'visitante' && 'is-gana'] }, h('span', {}, nombreDe(p, 'visitante')), escudoDe(v, 'sm')),
+    icon('chevron-right', { size: 18 }));
+}
+
+const TIPO = {
+  gol: { icono: 'goal', texto: (x) => `¡Gol de ${x.autor}! (${x.marcador})` },
+  parada: { icono: 'hand', texto: (x) => `Paradón de ${x.portero} a un tiro de ${x.autor}` },
+  palo: { icono: 'target', texto: (x) => `${x.autor} la estrella en el palo` },
+  fuera: { icono: 'x', texto: (x) => `${x.autor} la manda fuera` },
+  amarilla: { icono: null, texto: (x) => `Amarilla para ${x.autor}` },
+  roja: { icono: null, texto: (x) => `¡Roja directa a ${x.autor}!` },
+};
+
+function Cronologia(p) {
+  const todos = [
+    ...p.goles.map((g) => ({ ...g, tipo: 'gol' })),
+    ...(p.hechos || []),
+  ].sort((a, b) => a.minuto - b.minuto);
+  if (!todos.length) return h('p', { class: 'texto-suave' }, 'Un partido sin ocasiones claras.');
+  const filas = [];
+  let descanso = false;
+  for (const x of todos) {
+    if (!descanso && x.minuto > 45) { filas.push(h('li', { class: 'hecho hecho--descanso' }, h('span', {}, 'Descanso'))); descanso = true; }
+    const t = TIPO[x.tipo] || TIPO.fuera;
+    filas.push(h('li', { class: ['hecho', `hecho--${x.tipo}`, `hecho--${x.equipo}`] },
+      h('span', { class: 'hecho__minuto' }, `${x.minuto}'`),
+      h('span', { class: 'hecho__icono', 'aria-hidden': 'true' }, t.icono ? icon(t.icono, { size: 16 }) : h('span', { class: `tarjeta tarjeta--${x.tipo}` })),
+      h('span', { class: 'hecho__texto' }, t.texto(x), h('small', {}, nombreDe(p, x.equipo)))));
+  }
+  return h('ol', { class: 'cronologia' }, filas, h('li', { class: 'hecho hecho--descanso' }, h('span', {}, 'Final')));
+}
+
+function Estadisticas(p) {
+  const e = p.estadisticas;
+  if (!e) return null;
+  const fila = (titulo, [a, b], sufijo = '') => {
+    const total = Math.max(1, a + b);
+    return h('div', { class: 'estadistica' },
+      h('div', { class: 'estadistica__cifras' }, h('b', {}, `${a}${sufijo}`), h('span', {}, titulo), h('b', {}, `${b}${sufijo}`)),
+      h('div', { class: 'estadistica__barra', 'aria-hidden': 'true' },
+        h('span', { class: 'is-local', style: { width: `${(a / total) * 100}%` } }), h('span', { class: 'is-visitante', style: { width: `${(b / total) * 100}%` } })));
+  };
+  return h('section', { class: 'partido-seccion' }, h('h3', {}, icon('chart-column', { size: 18 }), 'Estadísticas'),
+    fila('Posesión', e.posesion, ' %'), fila('Tiros', e.tiros), fila('A puerta', e.aPuerta), fila('Tarjetas', e.tarjetas));
+}
+
+/** Alineación de un equipo en un medio campo, con goles, tarjetas y MVP marcados. */
+function Alineacion(p, lado) {
+  const eq = p.equipos[lado];
+  const sitios = FORMACIONES[eq.formacion] || FORMACIONES[FORMACION_INICIAL];
+  const deLado = (tipo) => [...(tipo === 'gol' ? p.goles : (p.hechos || []).filter((x) => x.tipo === tipo))].filter((x) => x.equipo === lado);
+  const cuenta = (lista, nombre) => lista.filter((x) => x.autor === nombre).length;
+  const goles = deLado('gol'); const amarillas = deLado('amarilla'); const rojas = deLado('roja');
+  const mvpAqui = p.mvp && (eq.jugadores || []).some((j) => j.nombre === p.mvp.nombre) && (p.mvp.equipo ? p.mvp.equipo === lado : true);
+  return h('div', { class: 'alineacion' },
+    h('p', { class: 'alineacion__cabecera' }, escudoDe(eq, 'sm'), h('strong', {}, nombreDe(p, lado)),
+      h('span', {}, `${eq.formacion || FORMACION_INICIAL}${eq.tactica ? ` · ${tacticaDe(eq.tactica).nombre}` : ''}`)),
+    h('div', { class: 'alineacion__campo', role: 'list', 'aria-label': `Alineación de ${eq.nombre}` },
+      (eq.jugadores || []).map((j, i) => {
+        const s = sitios[i] || { x: 50, y: 50 };
+        const g = cuenta(goles, j.nombre); const am = cuenta(amarillas, j.nombre); const ro = cuenta(rojas, j.nombre);
+        const esMvp = mvpAqui && p.mvp.nombre === j.nombre;
+        const cantera = j.cantera || j.nombre === 'Canterano';
+        return h('div', { class: ['alineado', cantera && 'is-cantera', j.rareza && `rareza-${j.rareza}`], role: 'listitem', style: { left: `${s.x}%`, top: `${s.y}%` } },
+          h('span', { class: 'alineado__ficha' }, h('b', {}, j.pos || s.pos), j.media ? h('small', {}, String(j.media)) : null,
+            esMvp ? h('span', { class: 'alineado__mvp', title: 'MVP' }, icon('star', { size: 10, fill: true })) : null),
+          h('span', { class: 'alineado__nombre' }, j.nombre === 'Canterano' ? 'Canterano' : j.nombre.split(' ').slice(-1)[0],
+            g ? h('span', { class: 'alineado__goles', title: `${g} ${g === 1 ? 'gol' : 'goles'}` }, icon('goal', { size: 10 }), g > 1 ? String(g) : '') : null,
+            am ? h('span', { class: 'tarjeta tarjeta--amarilla', title: 'Amarilla' }) : null,
+            ro ? h('span', { class: 'tarjeta tarjeta--roja', title: 'Roja' }) : null),
+          h('span', { class: 'visually-hidden' }, `${j.nombre}${cantera ? ' (canterano)' : ''}, ${j.pos}${g ? `, ${g} ${g === 1 ? 'gol' : 'goles'}` : ''}${am ? ', amarilla' : ''}${ro ? ', roja' : ''}${esMvp ? ', MVP' : ''}`));
+      })));
+}
+
+function Alineaciones(p) {
+  let lado = p.mio || 'local';
+  const caja = h('div', {});
+  const tab = (l) => h('button', { class: ['tab', lado === l && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': lado === l ? 'true' : 'false', onclick: () => { lado = l; pintar(); } },
+    p.equipos[l].nombre);
+  const pintar = () => caja.replaceChildren(h('div', { class: 'tabs tabs--2', role: 'tablist' }, tab('local'), tab('visitante')), Alineacion(p, lado));
+  pintar();
+  return h('section', { class: 'partido-seccion' }, h('h3', {}, icon('shirt', { size: 18 }), 'Alineaciones'), caja);
+}
+
+export function abrirPartido(p, { jornada } = {}) {
+  const l = p.equipos.local; const v = p.equipos.visitante;
+  const goleadores = (lado) => h('ul', { class: 'marcador-final__goleadores' },
+    p.goles.filter((g) => g.equipo === lado).map((g) => h('li', {}, `${g.autor.split(' ').slice(-1)[0]} ${g.minuto}'`)));
+  const tl = p.tacticas?.local; const tv = p.tacticas?.visitante;
+  abrirHoja({
+    titulo: jornada ? `Jornada ${jornada}` : 'Partido',
+    clase: 'hoja--partido',
+    contenido: h('div', { class: 'ficha-partido' },
+      h('section', { class: ['marcador-final', p.mio && 'is-mio'] },
+        h('div', { class: 'marcador-final__equipo' }, escudoDe(l, 'lg'), h('strong', {}, nombreDe(p, 'local')), goleadores('local')),
+        h('div', { class: 'marcador-final__centro' },
+          h('span', { class: 'marcador-final__goles', 'aria-label': `${p.golesLocal} a ${p.golesVisitante}` }, `${p.golesLocal} - ${p.golesVisitante}`),
+          h('small', {}, 'Final')),
+        h('div', { class: 'marcador-final__equipo' }, escudoDe(v, 'lg'), h('strong', {}, nombreDe(p, 'visitante')), goleadores('visitante'))),
+      tl || tv ? h('p', { class: 'partido__tacticas' },
+        h('span', {}, icon(tacticaDe(tl).icono, { size: 16 }), tacticaDe(tl).nombre), h('span', { class: 'texto-suave' }, 'vs'),
+        h('span', {}, icon(tacticaDe(tv).icono, { size: 16 }), tacticaDe(tv).nombre)) : null,
+      h('section', { class: 'partido-seccion' }, h('h3', {}, icon('list-ordered', { size: 18 }), 'Lo que pasó'), Cronologia(p)),
+      Estadisticas(p),
+      h('section', { class: 'partido-seccion' }, h('h3', {}, icon('book-open', { size: 18 }), 'Crónica'), h('p', { class: 'cronica__texto' }, p.resumen),
+        p.mvp ? h('p', { class: 'cronica__mvp' }, icon('star', { size: 18, fill: true, className: 'icono-oro' }), 'MVP: ', h('strong', {}, p.mvp.nombre),
+          p.mvp.pos ? ` · ${p.mvp.pos}${p.mvp.media ? ` · media ${p.mvp.media}` : ''}` : '') : null),
+      Alineaciones(p)),
+  });
+}
