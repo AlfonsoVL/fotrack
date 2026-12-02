@@ -15,7 +15,7 @@ async function catalogo() {
     sql.query('select id, nombre, posicion, nivel, pais, bandera, nacimiento, seleccion_pais, seleccion_partidos, ataque, creacion, defensa, porteria, avatar from futrack.futbolistas f where f.verificado or exists (select 1 from futrack.retos r where r.futbolista_id = f.id)'),
     sql.query(`select t.futbolista_id, t.club_id, t.desde, t.hasta, t.cedido from futrack.trayectorias t join futrack.futbolistas f on f.id = t.futbolista_id
       where f.verificado or exists (select 1 from futrack.retos r where r.futbolista_id = f.id) order by t.futbolista_id, t.orden`),
-    sql.query('select id, nombre, siglas, color1, color2, patron, escudo_url, pais from futrack.clubes'),
+    sql.query('select id, nombre, siglas, color1, color2, color3, camiseta, patron, escudo_url, pais from futrack.clubes'),
   ]);
   const f = {};
   for (const x of futbolistas) {
@@ -30,7 +30,7 @@ async function catalogo() {
     };
   }
   for (const t of tramos) f[t.futbolista_id]?.trayectoria.push({ club: t.club_id, desde: t.desde, hasta: t.hasta, cedido: t.cedido });
-  const c = Object.fromEntries(clubes.map((x) => [x.id, { nombre: x.nombre, siglas: x.siglas, colores: [x.color1, x.color2], patron: x.patron, url: x.escudo_url, pais: x.pais }]));
+  const c = Object.fromEntries(clubes.map((x) => [x.id, { nombre: x.nombre, siglas: x.siglas, colores: x.color3 ? [x.color1, x.color2, x.color3] : [x.color1, x.color2], camiseta: x.camiseta || null, patron: x.patron, url: x.escudo_url, pais: x.pais }]));
   cache = { futbolistas: f, clubes: c };
   cacheHasta = Date.now() + 5 * 60 * 1000;
   return cache;

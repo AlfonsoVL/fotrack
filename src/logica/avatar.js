@@ -21,6 +21,8 @@ const PATRON_CAMISETA = { liso: 'lisa', rayas: 'rayas', mitad: 'mitad', banda: '
 const CAMISETA_RETRATO = { liso: 'lisa', rayas: 'rayas-anchas', mitad: 'mitades', banda: 'banda', franja: 'franja-pecho', cuadros: 'lisa' };
 const PELO_RETRATO = { 'largo-coleta': 'coleta', calvo: null };
 const CARAS = ['a', 'b', 'c', 'd', 'e', 'f'];
+// Las leyendas de antes de los años 70 llevan la camiseta lisa de su club en versión retro (cuello de polo)
+const retro = (camiseta, nacimiento) => (camiseta === 'lisa' && Number(nacimiento) && Number(nacimiento) < 1955 ? 'retro' : camiseta);
 // Porteros: sudadera de portero con colores de portero (no los del club), fijos para cada futbolista
 const COLORES_PORTERO = [
   ['#1a1a1a', '#3a3a3a', '#ffd400'], ['#ffd400', '#1d2a6b', '#1d2a6b'], ['#2e8b57', '#0b3d22', '#ffffff'],
@@ -73,7 +75,7 @@ export function avatarDe(futbolista, club) {
     pelo: peinado in PELO_RETRATO ? PELO_RETRATO[peinado] : peinado,
     colorPelo: colorPelo[0],
     barba: barba === 'ninguna' ? null : barba,
-    camiseta: portero ? 'portero' : (a.camiseta || club?.camiseta || CAMISETA_RETRATO[club?.patron] || 'lisa'),
+    camiseta: portero ? 'portero' : retro(a.camiseta || club?.camiseta || CAMISETA_RETRATO[club?.patron] || 'lisa', futbolista.nacimiento),
     colores: portero ? elegir(COLORES_PORTERO, s, 'portero') : [c1, c2, club?.colores?.[2] || c2],
     escudo: club?.url || null,
   };
