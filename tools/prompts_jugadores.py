@@ -11,7 +11,8 @@ import json
 
 ESTILO = (
     "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, "
-    "sombreado por planos (cel shading) con luces cálidas y una luz de borde verde suave en el contorno, "
+    "sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza "
+    "(el brillo verde lo añade el juego y el verde se reserva para el fondo croma), "
     "líneas limpias, rasgos marcados, gesto serio y decidido. Personaje inventado, no es una persona real."
 )
 ENCUADRE = (
