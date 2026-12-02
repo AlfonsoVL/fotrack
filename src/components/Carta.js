@@ -7,7 +7,9 @@ import { h } from '../lib/dom.js';
 import { Avatar } from './Avatar.js';
 
 /** Rarezas que ya tienen marco ilustrado; las demás siguen con el cromo dibujado en CSS. */
-export const MARCOS = new Set(['bronce']);
+export const MARCOS = new Set(['bronce', 'plata']);
+// Diferencias de cada marco respecto al de bronce (en px del marco): la plata tiene las barras 6 px más arriba y más bajas
+const AJUSTE = { plata: { filas: -6, tramo: 29 } };
 
 const W = 1024;
 const H = 1536;
@@ -28,6 +30,7 @@ export function Carta(c, { onClick = null, etiqueta = null } = {}) {
   const nombre = c.nombre || '';
   const calidad = c.calidad || 1;
   const yPunto = PUNTO[c.pos] ?? PUNTO.MC;
+  const aj = { filas: 0, tramo: 32, ...AJUSTE[c.rareza] };
 
   const contenido = [
     h('span', { class: 'carta__escena', style: { '--silueta': `url(/cromos/silueta-${c.rareza}.png)` } },
@@ -50,11 +53,12 @@ export function Carta(c, { onClick = null, etiqueta = null } = {}) {
       c.nacionalidad?.pais || ''),
     h('span', { class: 'carta__posicion', style: caja(560, 945, 400, 74) }, c.posicion || ''),
 
-    ...FILAS.flatMap(([k, texto, y]) => {
+    ...FILAS.flatMap(([k, texto, y0]) => {
+      const y = y0 + aj.filas;
       const llenos = tramosLlenos(a[k]);
       return [
         h('span', { class: 'carta__atributo', style: caja(212, y - 30, 210, 60) }, texto),
-        ...TRAMOS.slice(0, llenos).map((x) => h('span', { class: 'carta__tramo', style: caja(x, y - 16, 49, 32) })),
+        ...TRAMOS.slice(0, llenos).map((x) => h('span', { class: 'carta__tramo', style: caja(x, y - aj.tramo / 2, 49, aj.tramo) })),
         h('span', { class: 'carta__valor', style: caja(872, y - 32, 96, 64) }, String(a[k] ?? '')),
       ];
     }),
