@@ -90,7 +90,22 @@ def mascara_piel(a):
     return (alfa_croma(a) > 0.5) & ((mx - mn) / np.maximum(mx, 1) > 0.25)
 
 
-def encajar_silueta(pieza, referencia, filas):
+def solo_piel(a):
+    """Piel: tonos anaranjados (fuera los colores puros de una camiseta dibujada con la pieza)."""
+    hsv = np.asarray(Image.fromarray(a.astype(np.uint8)).convert('HSV')).astype(np.float32)
+    tono = hsv[..., 0] * 360 / 255
+    return mascara_piel(a) & (tono > 6) & (tono < 48) & (hsv[..., 1] < 235)
+
+
+def tela_pura(a):
+    """Camiseta dibujada con la pieza (rojo, azul, amarillo o magenta puros), algo ensanchada."""
+    hsv = np.asarray(Image.fromarray(a.astype(np.uint8)).convert('HSV')).astype(np.float32)
+    tono = hsv[..., 0] * 360 / 255
+    pura = (hsv[..., 1] > 200) & (hsv[..., 2] > 120) & ((tono < 6) | (tono > 280) | ((tono > 50) & (tono < 70)) | ((tono > 200) & (tono < 260)))
+    return ndimage.binary_dilation(pura, iterations=5)
+
+
+def encajar_silueta(pieza, referencia, filas, mascara=None):
     """Encaje por silueta, para piezas cuya cara no es la de la plantilla (caras nuevas, pelos dibujados sobre
     otra cabeza) o que no tienen cara (camisetas): escala y desplazamiento que más coinciden la máscara de la
     pieza con la de referencia en las filas dadas (en las caras, de los ojos al cuello: fuera el cráneo y el pelo)."""
@@ -98,7 +113,7 @@ def encajar_silueta(pieza, referencia, filas):
     ref = np.asarray(Image.fromarray(referencia.astype(np.uint8) * 255).resize((N // k, N // k), Image.BILINEAR)) > 127
     y0, y1 = filas[0] // k, filas[1] // k
     t = np.where(ref[y0:y1], 1.0, -1.0)
-    m = mascara_piel(pieza)
+    m = (mascara or mascara_piel)(pieza)
     mejor = (-1e9, 1.0, 0, 0)
     for escala in np.arange(0.75, 1.26, 0.01):
         lado = round(N * escala / k)
@@ -175,11 +190,17 @@ def pelo_o_barba(a, plantilla, nombre, tipo):
     # Grado de «pelo»: cuanto menos saturado respecto a la piel, más pelo (la sombra de barba es semitransparente)
     pelo = np.clip((115 - sat) / 70, 0, 1) * alfa
     pelo *= np.clip((dif - 8) / 20, 0, 1)  # lo que ya estaba en la plantilla (cejas, ojos, contornos) no cuenta
+    pelo *= ~tela_pura(a)  # contornos de una camiseta dibujada con la pieza
+    # Cejas de otra cabeza (piezas no dibujadas sobre la plantilla): trazo casi negro dentro de la piel de la
+    # plantilla justo por encima del corte del cuero cabelludo; el pelo gris de esa franja es más claro
+    pelo *= ~ndimage.binary_dilation(piel_plantilla & (yy > 230) & (gris(a) < 50), iterations=2)
     if tipo == 'barba':
         pelo *= (yy > 380) & (yy < 720)       # de la nariz al cuello
         pelo *= ndimage.binary_erosion(piel_plantilla, iterations=10)  # sin los contornos de cuello y orejas
     else:
-        pelo *= (yy < 300) | ~piel_plantilla   # cuero cabelludo y lo que cae fuera de la cabeza (melenas)
+        xx = np.arange(N)[None, :] * np.ones((N, 1))
+        # cuero cabelludo, sienes (pelo de los lados hasta las orejas: semicalvo, mullet…) y lo que cae fuera de la cabeza
+        pelo *= (yy < 300) | ~piel_plantilla | ((yy < 430) & (np.abs(xx - 512) > 150))
         pelo *= yy < 820
     forma = ndimage.gaussian_filter(pelo, 0.8)
     etiquetas, n = ndimage.label(forma > 0.35)
@@ -188,7 +209,15 @@ def pelo_o_barba(a, plantilla, nombre, tipo):
         # Fuera los trazos sueltos (contornos de la cara sobre la que se dibujó la pieza): en el pelo solo
         # quedan las masas grandes; la barba sí puede tener trozos pequeños (bigote, perilla)
         minimo = max(250, tam.max() * 0.04) if tipo == 'pelo' else 250
-        grandes = np.isin(etiquetas, np.nonzero(tam > minimo)[0] + 1)
+        validos = tam > minimo
+        if tipo == 'pelo':
+            # y fuera las líneas finas sueltas (contorno del cuello de la cabeza sobre la que se dibujó)
+            cajas = ndimage.find_objects(etiquetas)
+            alto = np.array([sl[0].stop - sl[0].start for sl in cajas])
+            ancho = np.array([sl[1].stop - sl[1].start for sl in cajas])
+            fina = (tam / np.maximum(alto, 1) < 8) | ((ancho < 16) & (alto > 3 * ancho))
+            validos &= ~(fina & (tam < tam.max() * 0.2))
+        grandes = np.isin(etiquetas, np.nonzero(validos)[0] + 1)
         forma *= ndimage.binary_dilation(grandes, iterations=3)
     sombra_y_brillo(a, forma, nombre)
 
@@ -279,7 +308,7 @@ def main():
         else:
             b, ajuste = encajar(a, plantilla)
             if ajuste[0] < 0.75 and tipo in ('rostro', 'pelo'):  # la cara no es la de la plantilla
-                b, ajuste = encajar_silueta(a, piel_plantilla, (380, 860))
+                b, ajuste = encajar_silueta(a, piel_plantilla, (380, 860), solo_piel)
             a = b
         print(ruta.name, ajuste)
         if tipo == 'rostro':

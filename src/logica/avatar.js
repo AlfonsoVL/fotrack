@@ -11,7 +11,10 @@ export const COLORES_PELO = {
   negro: ['#17191e', '#555b65'], 'castano-oscuro': ['#34251f', '#75523f'], castano: ['#70452e', '#b17b50'],
   rubio: ['#c49a43', '#f0d47a'], pelirrojo: ['#9b4e2d', '#d98552'], canoso: ['#9da4aa', '#e0e4e7'],
 };
-export const PEINADOS = ['rapado', 'corto', 'tupe', 'rizado', 'afro', 'largo-coleta', 'melena', 'cresta', 'calvo', 'trenzas'];
+export const PEINADOS = ['rapado', 'corto', 'tupe', 'rizado', 'afro', 'largo-coleta', 'melena', 'cresta', 'calvo', 'trenzas',
+  'entradas', 'semicalvo', 'engominado', 'media-melena', 'mullet', 'rastas', 'mono', 'flequillo'];
+// Peinados que solo tiene el retrato ilustrado: en el avatar SVG (reserva) se usa el más parecido
+const PELO_SVG = { entradas: 'corto', semicalvo: 'calvo', engominado: 'corto', 'media-melena': 'melena', mullet: 'melena', rastas: 'trenzas', mono: 'largo-coleta', flequillo: 'corto' };
 export const BARBAS = ['ninguna', 'sombra', 'perilla', 'corta', 'poblada', 'bigote'];
 const PATRON_CAMISETA = { liso: 'lisa', rayas: 'rayas', mitad: 'mitad', banda: 'banda', franja: 'franja', cuadros: 'cuadros' };
 // Retrato ilustrado (components/Retrato.js): modelo de camiseta según el patrón del club y peinados sin pieza propia
@@ -34,7 +37,7 @@ const elegir = (lista, semilla, sal) => lista[hash(`${semilla}|${sal}`) % lista.
 
 /** Colores de pelo más habituales para un avatar por defecto (se puede fijar a mano). */
 const PELO_POR_DEFECTO = ['negro', 'negro', 'castano-oscuro', 'castano-oscuro', 'castano', 'rubio'];
-const PEINADO_POR_DEFECTO = ['rapado', 'corto', 'corto', 'tupe', 'rizado', 'melena', 'cresta', 'calvo'];
+const PEINADO_POR_DEFECTO = ['rapado', 'corto', 'corto', 'tupe', 'rizado', 'melena', 'cresta', 'calvo', 'entradas', 'flequillo', 'media-melena', 'mono'];
 const BARBA_POR_DEFECTO = ['ninguna', 'ninguna', 'sombra', 'sombra', 'perilla', 'corta', 'poblada', 'bigote'];
 
 /**
@@ -59,7 +62,7 @@ export function avatarDe(futbolista, club) {
     `av-nariz-${1 + (hash(`${s}|nariz`) % 3)}`,
     `av-boca-${1 + (hash(`${s}|boca`) % 3)}`,
     `av-barba-${barba}`,
-    `av-pelo-${peinado}`,
+    `av-pelo-${PELO_SVG[peinado] || peinado}`,
   ];
   // Retrato ilustrado: misma piel, peinado, color y barba; una de las 6 caras; camiseta del club con su escudo
   // (los porteros, sudadera de portero)
