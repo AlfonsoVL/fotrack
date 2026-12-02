@@ -36,7 +36,7 @@ export function abrirReglasLiga() {
         Calendario()),
       Regla('layers-cromos', 'Tu equipo, con los cromos de la semana',
         h('p', {}, h('strong', {}, 'Tus cromos no se pierden nunca'), ': se quedan para siempre en tu álbum.'),
-        h('p', {}, 'Pero en el equipo de la semana (7 jugadores) solo puedes alinear los que consigas ', h('strong', {}, 'esa semana'), ', de lunes a domingo. Así cada semana cuenta y nadie se queda con un equipo invencible para siempre.'),
+        h('p', {}, 'En el equipo de la semana (7 jugadores) alineas los que consigas ', h('strong', {}, 'esa semana'), ', de lunes a domingo, y ', h('strong', {}, 'como mucho 2 de semanas anteriores'), ' (llevan el icono ', icon('repeat', { size: 14 }), '). Así cada semana cuenta, nadie se queda con un equipo invencible para siempre y, si un día no puedes jugar, no te quedas sin equipo.'),
         h('p', {}, 'Cada acierto da dos cromos (el del reto y el del sobre): acertando toda la semana llegas a 14, el doble de lo que necesitas. Si te falta alguno, el hueco lo tapa un canterano (media 60).')),
       Regla('chart-line', 'Qué hace fuerte a un equipo',
         h('ul', {},
@@ -68,6 +68,6 @@ export function BotonReglasLiga() {
 export function TarjetaReglasLiga() {
   return h('button', { class: 'reglas-tarjeta', type: 'button', onclick: abrirReglasLiga },
     icon('info', { size: 22 }),
-    h('span', {}, h('strong', {}, '¿Cómo funciona la liga?'), h('small', {}, `Una jornada cada domingo a las ${CIERRE_HORA}:00 · equipo con los cromos de la semana`)),
+    h('span', {}, h('strong', {}, '¿Cómo funciona la liga?'), h('small', {}, `Una jornada cada domingo a las ${CIERRE_HORA}:00 · equipo con los cromos de la semana y hasta 2 anteriores`)),
     icon('chevron-right', { size: 20 }));
 }

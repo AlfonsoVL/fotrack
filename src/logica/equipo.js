@@ -53,10 +53,35 @@ export function semanaActual(ahora = new Date()) {
 export function semanaAnterior(lunes) { return sumar(lunes, -7); }
 export function semanasEntre(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / (7 * 86400000)); }
 
-/** Cromos que valen para el equipo de esa semana (conseguidos de lunes a domingo). */
+/** Cromos conseguidos esa semana (de lunes a domingo). */
 export function cromosDeSemana(cromos, lunes) {
   const domingo = sumar(lunes, 6);
   return cromos.filter((c) => String(c.fecha).slice(0, 10) >= lunes && String(c.fecha).slice(0, 10) <= domingo);
+}
+
+/** Cromos de semanas anteriores que se pueden alinear a la vez (para que quien no juega todos los días no se quede sin equipo). */
+export const MAX_VETERANOS = 2;
+
+/**
+ * Plantilla de una semana: los cromos de esa semana y, como «veteranos», los de semanas anteriores de
+ * futbolistas que no tienen cromo esa semana (nunca los de semanas posteriores). En el equipo caben como
+ * mucho MAX_VETERANOS veteranos. → { cromos, veteranos: Set(futbolistaId) }
+ */
+export function plantillaSemana(cromos, lunes) {
+  const semana = cromosDeSemana(cromos, lunes);
+  const deSemana = new Set(semana.map((c) => c.jugador));
+  const antes = cromos.filter((c) => String(c.fecha).slice(0, 10) < lunes && !deSemana.has(c.jugador));
+  return { cromos: [...semana, ...antes], veteranos: new Set(antes.map((c) => c.jugador)) };
+}
+
+/** Deja como mucho MAX_VETERANOS veteranos en una alineación (los que sobran, a null), en orden. */
+export function limitarVeteranos(alineacion, veteranos) {
+  let n = 0;
+  return alineacion.map((id) => {
+    if (!id || !veteranos?.has(id)) return id;
+    n += 1;
+    return n <= MAX_VETERANOS ? id : null;
+  });
 }
 
 // ── Química ──
@@ -90,16 +115,20 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
   const mejor = mejoresCromos(cromosSemana);
   const hab = opciones.habilidades || {};
   const formaDe = opciones.forma || (() => 0);
+  const veteranos = opciones.veteranos || new Set();
   const usados = new Set();
+  let nVeteranos = 0;
   const casillas = sitios.map((s, i) => {
     const id = alineacion[i];
-    if (id && mejor[id] && !usados.has(id) && catalogo.futbolistas[id]) {
+    const veterano = veteranos.has(id);
+    if (id && mejor[id] && !usados.has(id) && catalogo.futbolistas[id] && (!veterano || nVeteranos < MAX_VETERANOS)) {
       usados.add(id);
+      if (veterano) nVeteranos += 1;
       const vista = cromoVista(catalogo, mejor[id]);
       const fuera = vista.pos !== s.pos;
       const forma = formaDe(id);
       const base = fuera ? vista.atributos.media - 10 : vista.atributos.media;
-      return { ...s, indice: i, cromo: vista, fueraDePosicion: fuera, forma, media: Math.max(1, Math.min(99, base + forma)) };
+      return { ...s, indice: i, cromo: vista, fueraDePosicion: fuera, forma, media: Math.max(1, Math.min(99, base + forma)), ...(veterano ? { veterano: true } : {}) };
     }
     return { ...s, indice: i, cromo: null, canterano: true, forma: 0, media: MEDIA_CANTERANO + 2 * (hab.cantera || 0) };
   });
@@ -133,6 +162,7 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
   return {
     formacion, casillas, vinculos, quimica, media, puntuacion: media + quimica,
     canteranos: casillas.filter((c) => !c.cromo).length, capitan: capitan ? capitan.cromo.jugador : null,
+    veteranos: nVeteranos, maxVeteranos: MAX_VETERANOS,
   };
 }
 
@@ -142,21 +172,30 @@ export function alinearAutomatico(catalogo, cromosSemana, formacion, opciones = 
   const mejor = mejoresCromos(cromosSemana);
   const formaDe = opciones.forma || (() => 0);
   const canterano = MEDIA_CANTERANO + 2 * (opciones.habilidades?.cantera || 0);
+  const veteranos = opciones.veteranos || new Set();
   const disponibles = Object.values(mejor).map((c) => {
     const f = catalogo.futbolistas[c.jugador];
-    return f ? { id: f.id, pos: POS_CORTA[f.posicion], media: atributosCromo(f, c).media + formaDe(f.id) } : null;
-  }).filter(Boolean).sort((a, b) => b.media - a.media);
+    return f ? { id: f.id, pos: POS_CORTA[f.posicion], media: atributosCromo(f, c).media + formaDe(f.id), veterano: veteranos.has(f.id) } : null;
+  }).filter(Boolean).sort((a, b) => b.media - a.media || Number(a.veterano) - Number(b.veterano));
   const usados = new Set();
+  let nVeteranos = 0;
+  const vale = (d) => !usados.has(d.id) && (!d.veterano || nVeteranos < MAX_VETERANOS);
+  const usar = (d) => { usados.add(d.id); if (d.veterano) nVeteranos += 1; return d.id; };
+  // Primero los de la semana en su posición; después, los veteranos (como mucho MAX_VETERANOS) donde aún haya hueco.
   const alineacion = sitios.map((s) => {
-    const x = disponibles.find((d) => !usados.has(d.id) && d.pos === s.pos);
-    if (x) usados.add(x.id);
-    return x ? x.id : null;
+    const x = disponibles.find((d) => !d.veterano && vale(d) && d.pos === s.pos);
+    return x ? usar(x) : null;
+  });
+  alineacion.forEach((v, i) => {
+    if (v) return;
+    const x = disponibles.find((d) => vale(d) && d.pos === sitios[i].pos);
+    if (x) alineacion[i] = usar(x);
   });
   // Huecos libres: se rellenan con lo que quede aunque juegue fuera de su posición si mejora al canterano.
   alineacion.forEach((v, i) => {
     if (v) return;
-    const x = disponibles.find((d) => !usados.has(d.id) && d.media - 10 > canterano);
-    if (x) { usados.add(x.id); alineacion[i] = x.id; }
+    const x = disponibles.find((d) => vale(d) && d.media - 10 > canterano);
+    if (x) alineacion[i] = usar(x);
   });
   return alineacion;
 }
@@ -165,7 +204,10 @@ export function alinearAutomatico(catalogo, cromosSemana, formacion, opciones = 
 export function candidatos(catalogo, cromosSemana, formacion, alineacion, indice, opciones = {}) {
   const sitios = FORMACIONES[formacion] || FORMACIONES[FORMACION_INICIAL];
   const mejor = mejoresCromos(cromosSemana);
+  const veteranos = opciones.veteranos || new Set();
   const base = calcularEquipo(catalogo, cromosSemana, formacion, alineacion, opciones);
+  // Veteranos ya alineados en otros sitios (el de este sitio se iría al cambiarlo).
+  const otrosVeteranos = alineacion.filter((id, i) => i !== indice && id && veteranos.has(id)).length;
   return Object.values(mejor).filter((c) => catalogo.futbolistas[c.jugador]).map((c) => {
     const prueba = [...alineacion];
     const antes = prueba.indexOf(c.jugador);
@@ -173,6 +215,10 @@ export function candidatos(catalogo, cromosSemana, formacion, alineacion, indice
     prueba[indice] = c.jugador;
     const r = calcularEquipo(catalogo, cromosSemana, formacion, prueba, opciones);
     const vista = cromoVista(catalogo, c);
-    return { cromo: vista, forma: (opciones.forma || (() => 0))(c.jugador), enSuPosicion: vista.pos === sitios[indice].pos, quimica: r.quimica - base.quimica, alineado: antes >= 0, puntuacion: r.puntuacion };
-  }).sort((a, b) => Number(b.enSuPosicion) - Number(a.enSuPosicion) || b.puntuacion - a.puntuacion);
+    const veterano = veteranos.has(c.jugador);
+    return {
+      cromo: vista, forma: (opciones.forma || (() => 0))(c.jugador), enSuPosicion: vista.pos === sitios[indice].pos, quimica: r.quimica - base.quimica,
+      alineado: antes >= 0, puntuacion: r.puntuacion, veterano, bloqueado: veterano && antes < 0 && otrosVeteranos >= MAX_VETERANOS,
+    };
+  }).sort((a, b) => Number(a.bloqueado) - Number(b.bloqueado) || Number(b.enSuPosicion) - Number(a.enSuPosicion) || b.puntuacion - a.puntuacion);
 }

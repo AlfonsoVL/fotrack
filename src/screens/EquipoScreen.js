@@ -73,10 +73,11 @@ export function Campo(e, { onCasilla = null, compacto = false, club = null, escu
       const etiqueta = h('span', { class: ['casilla__pos', c.fueraDePosicion && 'is-fuera'] }, `${c.pos} ${c.media}`,
         c.forma ? h('span', { class: ['casilla__forma', c.forma > 0 ? 'is-buena' : 'is-mala'], 'aria-label': `forma ${c.forma > 0 ? '+' : ''}${c.forma}` }, icon(c.forma > 0 ? 'trending-up' : 'trending-down', { size: 11 }), `${c.forma > 0 ? '+' : ''}${c.forma}`) : null);
       const capitan = c.capitan ? h('span', { class: 'casilla__capitan', title: 'Capitán', 'aria-label': 'capitán' }, 'C') : null;
+      const veterano = c.veterano ? h('span', { class: 'casilla__veterano', title: 'De una semana anterior', 'aria-label': 'de una semana anterior' }, icon('repeat', { size: 11 })) : null;
       const props = { class: ['casilla', c.cromo ? 'casilla--cromo' : 'casilla--vacia'], style: { left: `${c.x}%`, top: `${c.y}%` } };
       return onCasilla
-        ? h('button', { ...props, type: 'button', onclick: () => onCasilla(c.indice), 'aria-label': `Cambiar ${NOMBRE_POS[c.pos]}` }, contenido, capitan, etiqueta)
-        : h('div', props, contenido, capitan, etiqueta);
+        ? h('button', { ...props, type: 'button', onclick: () => onCasilla(c.indice), 'aria-label': `Cambiar ${NOMBRE_POS[c.pos]}` }, contenido, capitan, veterano, etiqueta)
+        : h('div', props, contenido, capitan, veterano, etiqueta);
     }));
 }
 
@@ -137,24 +138,26 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
       titulo: 'Elegir jugador',
       clase: 'hoja--elegir',
       contenido: ({ cerrar }) => {
-        const filas = lista.map((c) => h('label', { class: ['candidato', !c.enSuPosicion && 'is-fuera'] },
-          h('input', { type: 'radio', name: 'candidato', value: c.cromo.jugador, checked: c.cromo.jugador === elegido, onchange: () => { elegido = c.cromo.jugador; } }),
+        const fila = (c) => h('label', { class: ['candidato', !c.enSuPosicion && 'is-fuera', c.bloqueado && 'is-bloqueado'] },
+          h('input', { type: 'radio', name: 'candidato', value: c.cromo.jugador, disabled: c.bloqueado, checked: c.cromo.jugador === elegido, onchange: () => { elegido = c.cromo.jugador; } }),
           Cromo(c.cromo, { tamano: 'mini' }),
           h('span', { class: 'candidato__datos' },
             h('strong', {}, c.cromo.nombre),
             h('span', {}, `${c.cromo.pos} · Media ${c.cromo.atributos.media}${c.forma ? ` · forma ${c.forma > 0 ? '+' : ''}${c.forma}` : ''}${c.enSuPosicion ? '' : ' · fuera de posición'}`),
-            h('span', { class: ['candidato__quimica', c.quimica < 0 && 'is-negativa'] }, `${c.quimica >= 0 ? '+' : ''}${c.quimica} química`)),
-          h('span', { class: 'candidato__marca', 'aria-hidden': 'true' })));
+            c.bloqueado ? h('span', { class: 'candidato__limite' }, icon('lock', { size: 12 }), `Ya tienes ${d.maxVeteranos} de semanas anteriores`)
+              : h('span', { class: ['candidato__quimica', c.quimica < 0 && 'is-negativa'] }, `${c.quimica >= 0 ? '+' : ''}${c.quimica} química`)),
+          h('span', { class: 'candidato__marca', 'aria-hidden': 'true' }));
+        const deSemana = lista.filter((c) => !c.veterano);
+        const veteranos = lista.filter((c) => c.veterano);
+        const filas = [...deSemana, ...veteranos];
         return h('div', { class: 'elegir' },
           h('p', { class: 'elegir__posicion' }, `Posición: ${NOMBRE_POS[sitio.pos]} (${sitio.pos})`),
           h('h3', { class: 'elegir__titulo' }, 'Mis cromos de la semana'),
-          filas.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Mis cromos de la semana' }, filas) : h('p', { class: 'texto-suave' }, 'Esta semana aún no tienes cromos. Juega los retos diarios para conseguirlos.'),
-          d.noDisponibles.length ? h('h3', { class: 'elegir__titulo' }, 'No disponibles esta semana') : null,
-          d.noDisponibles.length ? h('ul', { class: 'no-disponibles' }, d.noDisponibles.slice(0, 12).map((c) => h('li', {},
-            Cromo(c, { tamano: 'mini' }), h('span', {}, h('strong', {}, c.nombre), h('span', {}, `${c.pos} · Media ${c.atributos.media}`), h('small', {}, '(conseguido otra semana)')),
-            icon('lock', { size: 18 })))) : null,
+          deSemana.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Mis cromos de la semana' }, deSemana.map(fila)) : h('p', { class: 'texto-suave' }, 'Esta semana aún no tienes cromos. Juega los retos diarios para conseguirlos.'),
+          veteranos.length ? h('h3', { class: 'elegir__titulo elegir__titulo--veteranos' }, icon('repeat', { size: 16 }), `De semanas anteriores · máximo ${d.maxVeteranos} en el equipo`) : null,
+          veteranos.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Cromos de semanas anteriores' }, veteranos.map(fila)) : null,
           h('div', { class: 'elegir__acciones' },
-            filas.length ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => {
+            filas.some((c) => !c.bloqueado) ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => {
               const l = alineacion(); const antes = l.indexOf(elegido);
               if (antes >= 0) l[antes] = l[indice];
               l[indice] = elegido; cerrar(); guardar(d.equipo.formacion, l);
@@ -202,7 +205,8 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
         : h('button', { class: 'crear-club', type: 'button', onclick: () => abrirFormClub(d.entrenador, () => cargar()) },
           icon('shield', { size: 28 }), h('span', {}, h('strong', {}, 'Crea tu club'), h('span', {}, 'Ponle nombre, escudo y empieza a ganar puntos de habilidad')), icon('chevron-right', { size: 20 })),
       pocos ? h('p', { class: 'aviso-equipo', role: 'status' }, icon('info', { size: 20 }),
-        d.cromosSemana ? `Esta semana tienes ${d.cromosSemana} ${d.cromosSemana === 1 ? 'cromo' : 'cromos'}: los huecos los cubren canteranos.` : 'Esta semana aún no tienes cromos: juega los retos diarios para reforzar tu equipo.') : null,
+        `${d.cromosSemana ? `Esta semana tienes ${d.cromosSemana} ${d.cromosSemana === 1 ? 'cromo' : 'cromos'}.` : 'Esta semana aún no tienes cromos.'} `
+        + (d.veteranosDisponibles ? `Puedes alinear hasta ${d.maxVeteranos} de semanas anteriores (llevas ${e.veteranos || 0}); el resto de huecos, canteranos.` : 'Los huecos los cubren canteranos: juega los retos diarios para reforzar tu equipo.')) : null,
       Metricas(e),
       h('label', { class: 'selector selector--formacion' },
         h('span', {}, 'Formación:'),

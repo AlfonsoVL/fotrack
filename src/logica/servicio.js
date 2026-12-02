@@ -14,7 +14,7 @@
 
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista } from './album.js';
 import {
-  FORMACIONES, FORMACION_INICIAL, semanaActual, cromosDeSemana, calcularEquipo, alinearAutomatico, candidatos,
+  FORMACIONES, FORMACION_INICIAL, semanaActual, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, calcularEquipo, alinearAutomatico, candidatos,
   lunesDe, semanasEntre, semanaAnterior,
 } from './equipo.js';
 import { emparejar, simularPartido, clasificacion, codigoLiga } from './liga.js';
@@ -50,17 +50,19 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     habilidades, capitan, forma: (id) => formaDe(jugador, id, lunes, habilidades.vestuario || 0),
   });
 
+  // La plantilla de una semana son sus cromos más, como veteranos, los de semanas anteriores (máximo MAX_VETERANOS alineados).
   async function equipoDe(jugador, lunes, catalogo) {
     const todos = await almacen.cromos(jugador);
     const semana = cromosDeSemana(todos, lunes);
+    const plantilla = plantillaSemana(todos, lunes);
     const guardado = await almacen.equipoGuardado(jugador, lunes);
     const ent = await entrenadorDe(jugador, todos);
     const formacion = FORMACIONES[guardado?.formacion] ? guardado.formacion : FORMACION_INICIAL;
-    const opciones = opcionesDe(jugador, lunes, ent.habilidades, guardado?.capitan || null);
-    const alineacion = guardado?.alineacion?.length ? guardado.alineacion : alinearAutomatico(catalogo, semana, formacion, opciones);
-    const equipo = calcularEquipo(catalogo, semana, formacion, alineacion, opciones);
+    const opciones = { ...opcionesDe(jugador, lunes, ent.habilidades, guardado?.capitan || null), veteranos: plantilla.veteranos };
+    const alineacion = guardado?.alineacion?.length ? guardado.alineacion : alinearAutomatico(catalogo, plantilla.cromos, formacion, opciones);
+    const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, alineacion, opciones);
     equipo.tactica = tacticaDe(guardado?.tactica).id;
-    return { equipo, semana, todos, guardado: !!guardado, alineacion, entrenador: ent, opciones };
+    return { equipo, semana, plantilla, todos, guardado: !!guardado, alineacion, entrenador: ent, opciones };
   }
 
   const sumarSemanas = (lunes, n) => new Date(Date.parse(lunes) + n * 7 * 86400000).toISOString().slice(0, 10);
@@ -179,11 +181,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     async equipo(jugador) {
       const catalogo = await almacen.catalogo();
       const s = semanaAhora();
-      const { equipo, semana, todos, guardado, entrenador } = await equipoDe(jugador, s.lunes, catalogo);
-      const deSemana = new Set(semana.map((c) => c.jugador));
-      const otros = Object.values(mejoresCromos(todos)).filter((c) => !deSemana.has(c.jugador) && catalogo.futbolistas[c.jugador]).map((c) => cromoVista(catalogo, c));
+      const { equipo, semana, plantilla, guardado, entrenador } = await equipoDe(jugador, s.lunes, catalogo);
+      const veteranos = [...plantilla.veteranos].filter((id) => catalogo.futbolistas[id]).length;
       return {
-        semana: s, equipo, guardado, cromosSemana: Object.keys(mejoresCromos(semana)).length, noDisponibles: otros, formaciones: Object.keys(FORMACIONES),
+        semana: s, equipo, guardado, cromosSemana: Object.keys(mejoresCromos(semana)).length, veteranosDisponibles: veteranos, maxVeteranos: MAX_VETERANOS,
+        noDisponibles: [], formaciones: Object.keys(FORMACIONES),
         entrenador, tacticas: TACTICAS, rivales: await rivalesDe(jugador, s.lunes),
       };
     },
@@ -191,12 +193,13 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const catalogo = await almacen.catalogo();
       const s = semanaAhora();
       const todos = await almacen.cromos(jugador);
-      const semana = cromosDeSemana(todos, s.lunes);
+      const plantilla = plantillaSemana(todos, s.lunes);
       const i = Number(indice);
       if (!FORMACIONES[formacion] || !(i >= 0 && i < 7)) throw new ErrorServicio('Sitio no válido');
       const ent = await entrenadorDe(jugador, todos);
       const guardado = await almacen.equipoGuardado(jugador, s.lunes);
-      return candidatos(catalogo, semana, formacion, Array.isArray(alineacion) ? alineacion.slice(0, 7) : [], i, opcionesDe(jugador, s.lunes, ent.habilidades, guardado?.capitan || null));
+      return candidatos(catalogo, plantilla.cromos, formacion, Array.isArray(alineacion) ? alineacion.slice(0, 7) : [], i,
+        { ...opcionesDe(jugador, s.lunes, ent.habilidades, guardado?.capitan || null), veteranos: plantilla.veteranos });
     },
     async guardarEquipo(jugador, { formacion, alineacion, tactica, capitan }) {
       const s = semanaAhora();
@@ -204,18 +207,18 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (!FORMACIONES[formacion]) throw new ErrorServicio('Formación no válida');
       const catalogo = await almacen.catalogo();
       const todos = await almacen.cromos(jugador);
-      const semana = cromosDeSemana(todos, s.lunes);
-      const validos = new Set(Object.keys(mejoresCromos(semana)));
+      const plantilla = plantillaSemana(todos, s.lunes);
+      const validos = new Set(Object.keys(mejoresCromos(plantilla.cromos)));
       const lista = (Array.isArray(alineacion) ? alineacion : []).slice(0, 7).map((x) => (validos.has(x) ? x : null));
       while (lista.length < 7) lista.push(null);
-      const sinDuplicados = lista.map((x, i) => (x && lista.indexOf(x) === i ? x : null));
+      const sinDuplicados = limitarVeteranos(lista.map((x, i) => (x && lista.indexOf(x) === i ? x : null)), plantilla.veteranos);
       const anterior = await almacen.equipoGuardado(jugador, s.lunes);
       const t = TACTICAS.some((x) => x.id === tactica) ? tactica : tacticaDe(anterior?.tactica).id;
       const pedido = capitan === undefined ? anterior?.capitan : capitan;
       const cap = pedido && sinDuplicados.includes(pedido) ? pedido : null;
       await almacen.guardarEquipo(jugador, s.lunes, formacion, sinDuplicados, t, cap);
       const ent = await entrenadorDe(jugador, todos);
-      const equipo = calcularEquipo(catalogo, semana, formacion, sinDuplicados, opcionesDe(jugador, s.lunes, ent.habilidades, cap));
+      const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, sinDuplicados, { ...opcionesDe(jugador, s.lunes, ent.habilidades, cap), veteranos: plantilla.veteranos });
       equipo.tactica = t;
       return equipo;
     },
