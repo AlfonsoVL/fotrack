@@ -279,11 +279,10 @@ button.cromo:active { transform: scale(0.97); }
 .casilla .cromo--mini { width: 58px; height: 78px; }
 .casilla__pos { padding: 0 6px; border-radius: 4px; background: rgba(4, 16, 28, 0.85); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-xs); white-space: nowrap; }
 .casilla__pos.is-fuera { background: var(--c-error-2); }
-.canterano { position: relative; display: grid; grid-template-rows: 1fr auto; width: 58px; height: 78px; filter: grayscale(0.7); overflow: hidden; border-radius: var(--r-md); border: 2px solid #8b9bab; background: linear-gradient(180deg, #6b7b8c, #3a4756); }
-.canterano__foto { display: grid; place-items: end center; }
-.canterano__foto .avatar { width: 100%; height: 100%; }
-.canterano__texto { background: rgba(0, 0, 0, 0.6); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-xs); text-align: center; }
-.canterano__media { position: absolute; top: 3px; right: 3px; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-sm); }
+/* Canterano: cromo mini de la rareza «cantera» (EquipoScreen.js, Canterano) */
+.cromo.rareza-cantera { --rz-1: #d6efe0; --rz-2: #6f9a84; --rz-3: #2f4d3d; --rz-txt: #e9fff1; }
+.cromo.rareza-cantera .cromo__escena { background: radial-gradient(90% 45% at 50% 100%, rgba(120, 200, 150, 0.35), transparent 70%), linear-gradient(180deg, #2a3b48 0%, #1a2731 60%, #14261d 100%); }
+.cromo.rareza-cantera .cromo__rareza { color: #10241a; }
 .campo--compacto { aspect-ratio: 1 / 1.1; }
 .campo--compacto .casilla .cromo--mini, .campo--compacto .canterano { width: 34px; height: 46px; }
 .campo--compacto .cromo__rareza, .campo--compacto .cromo__media, .campo--compacto .cromo__calidad, .campo--compacto .casilla__pos { display: none; }

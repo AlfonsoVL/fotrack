@@ -5,8 +5,7 @@ import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
 import { TopBar } from '../components/TopBar.js';
 import { Cromo } from '../components/Cromo.js';
-import { Avatar } from '../components/Avatar.js';
-import { AVATAR_CANTERANO } from '../logica/avatar.js';
+import { Retrato } from '../components/Retrato.js';
 import { abrirHoja } from '../components/Hoja.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
@@ -26,11 +25,33 @@ function Metricas(e) {
   return h('div', { class: 'metricas' }, m('Media', String(e.media)), m('Química', `${e.quimica >= 0 ? '+' : ''}${e.quimica}`, 'metrica--quimica'), m('Puntuación', String(e.puntuacion)));
 }
 
+// Canterano: cromo mini como el de los jugadores, de la rareza «cantera» (verde pizarra, icono de brote), con un
+// chaval inventado distinto en cada hueco y la camiseta del club del míster (o gris si aún no lo ha creado).
+const CANTERA = [
+  { cara: 'b', piel: 1, pelo: 'corto', colorPelo: '#34251f' }, { cara: 'b', piel: 3, pelo: 'rapado', colorPelo: '#17191e' },
+  { cara: 'a', piel: 0, pelo: 'flequillo', colorPelo: '#c49a43' }, { cara: 'c', piel: 2, pelo: 'tupe', colorPelo: '#17191e' },
+  { cara: 'b', piel: 5, pelo: 'afro', colorPelo: '#17191e' }, { cara: 'e', piel: 1, pelo: 'rizado', colorPelo: '#70452e' },
+  { cara: 'f', piel: 0, pelo: 'media-melena', colorPelo: '#70452e' },
+];
+function Canterano(c, i, club) {
+  const [c1, c2] = club?.length === 2 ? club : ['#5a6b7d', '#8b9bab'];
+  const chaval = CANTERA[i % CANTERA.length];
+  const retrato = { ...chaval, barba: null, camiseta: c.pos === 'POR' ? 'portero' : 'lisa',
+    colores: c.pos === 'POR' ? ['#3a3a3a', '#1a1a1a', c1] : [c1, c2, c2], escudo: null };
+  return h('span', { class: ['cromo', 'cromo--mini', 'rareza-cantera', 'canterano'], role: 'img', 'aria-label': `${NOMBRE_POS[c.pos]}: canterano, media ${c.media}` },
+    h('span', { class: 'cromo__marco' },
+      h('span', { class: 'cromo__escena' },
+        Retrato(retrato, { clase: 'cromo__retrato' }),
+        h('span', { class: 'cromo__rareza' }, icon('sprout', { size: 10 })),
+        h('span', { class: 'cromo__media' }, String(c.media))),
+      h('span', { class: 'cromo__pos' }, 'CANT')));
+}
+
 /** Campo visto desde arriba con las 7 posiciones y las líneas de química.
  * Cada línea es un tubo de neón del color de su vínculo: halo difuso + núcleo brillante, que se dibuja al aparecer.
  * Fuerte (compañeros de verdad): verde, late y lleva chispas que corren por la línea. Medio (selección): dorado,
  * con chispas más lentas. Débil (mismo club en otra época): blanco tenue que parpadea de vez en cuando. */
-export function Campo(e, { onCasilla = null, compacto = false } = {}) {
+export function Campo(e, { onCasilla = null, compacto = false, club = null } = {}) {
   // Coordenadas con la proporción del campo (3:4, o 1:1,1 en compacto) para que grosores y chispas no se deformen
   const alto = compacto ? 330 : 400;
   const lineas = e.vinculos.map((v, i) => {
@@ -43,11 +64,10 @@ export function Campo(e, { onCasilla = null, compacto = false } = {}) {
   }).join('');
   return h('div', { class: ['campo', compacto && 'campo--compacto'], role: 'group', 'aria-label': `Alineación ${e.formacion}` },
     h('div', { class: 'campo__lineas', 'aria-hidden': 'true', html: `<svg viewBox="0 0 300 ${alto}" preserveAspectRatio="none">${lineas}</svg>` }),
-    e.casillas.map((c) => {
+    e.casillas.map((c, i) => {
       const contenido = c.cromo
         ? Cromo(c.cromo, { tamano: 'mini', etiqueta: `${NOMBRE_POS[c.pos]}: ${c.cromo.nombre}, media ${c.media}${c.fueraDePosicion ? ', fuera de su posición' : ''}` })
-        : h('span', { class: 'canterano', 'aria-label': `${NOMBRE_POS[c.pos]}: canterano, media ${c.media}` },
-          h('span', { class: 'canterano__foto' }, Avatar(AVATAR_CANTERANO)), h('span', { class: 'canterano__texto' }, 'CANT'), h('span', { class: 'canterano__media' }, String(c.media)));
+        : Canterano(c, i, club);
       const etiqueta = h('span', { class: ['casilla__pos', c.fueraDePosicion && 'is-fuera'] }, `${c.pos} ${c.media}`,
         c.forma ? h('span', { class: ['casilla__forma', c.forma > 0 ? 'is-buena' : 'is-mala'], 'aria-label': `forma ${c.forma > 0 ? '+' : ''}${c.forma}` }, icon(c.forma > 0 ? 'trending-up' : 'trending-down', { size: 11 }), `${c.forma > 0 ? '+' : ''}${c.forma}`) : null);
       const capitan = c.capitan ? h('span', { class: 'casilla__capitan', title: 'Capitán', 'aria-label': 'capitán' }, 'C') : null;
@@ -186,7 +206,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
         h('span', {}, 'Formación:'),
         h('select', { onchange: (ev) => cambiarFormacion(ev.target.value) }, d.formaciones.map((f) => h('option', { value: f, selected: f === e.formacion }, f))),
         icon('chevron-down', { size: 18 })),
-      Campo(e, { onCasilla: elegir }),
+      Campo(e, { onCasilla: elegir, club: d.entrenador?.creado ? d.entrenador.colores : null }),
       Tacticas(),
       Rivales(),
       h('p', { class: 'cierre' }, icon('clock', { size: 18 }), `Se cierra en ${duracionCorta(d.semana.segundosParaCierre)} (domingo a las 20:00)`),
