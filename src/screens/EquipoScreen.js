@@ -26,14 +26,23 @@ function Metricas(e) {
   return h('div', { class: 'metricas' }, m('Media', String(e.media)), m('Química', `${e.quimica >= 0 ? '+' : ''}${e.quimica}`, 'metrica--quimica'), m('Puntuación', String(e.puntuacion)));
 }
 
-/** Campo visto desde arriba con las 7 posiciones y las líneas de química. */
+/** Campo visto desde arriba con las 7 posiciones y las líneas de química.
+ * Cada línea es un tubo de neón del color de su vínculo: halo difuso + núcleo brillante, que se dibuja al aparecer.
+ * Fuerte (compañeros de verdad): verde, late y lleva chispas que corren por la línea. Medio (selección): dorado,
+ * con chispas más lentas. Débil (mismo club en otra época): blanco tenue que parpadea de vez en cuando. */
 export function Campo(e, { onCasilla = null, compacto = false } = {}) {
-  const lineas = e.vinculos.map((v) => {
+  // Coordenadas con la proporción del campo (3:4, o 1:1,1 en compacto) para que grosores y chispas no se deformen
+  const alto = compacto ? 330 : 400;
+  const lineas = e.vinculos.map((v, i) => {
     const a = e.casillas[v.a]; const b = e.casillas[v.b];
-    return `<line class="linea-quimica linea-quimica--${v.tipo}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
+    const xy = `x1="${a.x * 3}" y1="${(a.y * alto) / 100}" x2="${b.x * 3}" y2="${(b.y * alto) / 100}" pathLength="100"`;
+    return `<g class="linea-quimica linea-quimica--${v.tipo}" style="--i:${i}">`
+      + `<line class="neon__halo" ${xy}/><line class="neon__nucleo" ${xy}/>`
+      + (v.tipo === 'debil' ? '' : `<line class="neon__chispas" ${xy}/>`)
+      + '</g>';
   }).join('');
   return h('div', { class: ['campo', compacto && 'campo--compacto'], role: 'group', 'aria-label': `Alineación ${e.formacion}` },
-    h('div', { class: 'campo__lineas', 'aria-hidden': 'true', html: `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${lineas}</svg>` }),
+    h('div', { class: 'campo__lineas', 'aria-hidden': 'true', html: `<svg viewBox="0 0 300 ${alto}" preserveAspectRatio="none">${lineas}</svg>` }),
     e.casillas.map((c) => {
       const contenido = c.cromo
         ? Cromo(c.cromo, { tamano: 'mini', etiqueta: `${NOMBRE_POS[c.pos]}: ${c.cromo.nombre}, media ${c.media}${c.fueraDePosicion ? ', fuera de su posición' : ''}` })

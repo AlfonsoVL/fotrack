@@ -242,10 +242,39 @@ button.cromo:active { transform: scale(0.97); }
 .campo::after { content: ''; position: absolute; left: 25%; right: 25%; top: 0; height: 15%; border: 2px solid rgba(255, 255, 255, 0.55); border-top: 0; }
 .campo__lineas { position: absolute; inset: 0; z-index: 1; }
 .campo__lineas svg { width: 100%; height: 100%; }
-.linea-quimica { stroke-width: 0.9; vector-effect: non-scaling-stroke; stroke-linecap: round; }
-.linea-quimica--fuerte { stroke: #2ee66b; stroke-width: 4; filter: drop-shadow(0 0 3px rgba(46, 230, 107, 0.8)); }
-.linea-quimica--medio { stroke: #ffd23f; stroke-width: 3; stroke-dasharray: 8 6; }
-.linea-quimica--debil { stroke: #ffffff; stroke-width: 2.5; stroke-dasharray: 2 6; opacity: 0.85; }
+/* Líneas de química en neón (Campo en EquipoScreen.js): --neon = color del tubo. Unidades del SVG ≈ px. */
+.campo__lineas svg { overflow: visible; }
+.linea-quimica { --neon: #ffffff; fill: none; }
+.linea-quimica line { stroke-linecap: round; }
+.linea-quimica--fuerte { --neon: #39ff7a; }
+.linea-quimica--medio { --neon: #ffc21a; }
+.linea-quimica--debil { --neon: #8fd3ff; }
+/* Sombra oscura debajo para que el neón destaque sobre el césped */
+.neon__halo { stroke: var(--neon); stroke-width: 16; opacity: 0.55; filter: blur(5px); }
+.neon__nucleo { stroke: color-mix(in srgb, var(--neon) 45%, #fff); stroke-width: 4.5;
+  filter: drop-shadow(0 0 1.5px var(--neon)) drop-shadow(0 0 5px var(--neon)) drop-shadow(0 1px 2px rgba(0, 20, 10, 0.6));
+  stroke-dasharray: 100; stroke-dashoffset: 100; animation: trazar-neon 700ms var(--ease) calc(var(--i) * 90ms) forwards; }
+.linea-quimica--fuerte .neon__halo { stroke-width: 20; animation: latir-neon 1.8s ease-in-out infinite; }
+.linea-quimica--fuerte .neon__nucleo { stroke-width: 5; }
+.linea-quimica--debil .neon__halo { stroke-width: 12; opacity: 0.4; }
+.linea-quimica--debil .neon__nucleo { stroke-width: 3; }
+.linea-quimica--debil { animation: parpadeo-neon 5s steps(1) calc(var(--i) * 0.7s) infinite; }
+/* Chispas: puntos blancos que corren por el tubo (más rápidas y seguidas en los vínculos fuertes) */
+.neon__chispas { stroke: #fff; stroke-width: 6; stroke-dasharray: 0 25; filter: drop-shadow(0 0 4px var(--neon)) drop-shadow(0 0 2px #fff); opacity: 0;
+  animation: correr-chispas 1.4s linear calc(700ms + var(--i) * 90ms) infinite; }
+.linea-quimica--medio .neon__chispas { stroke-width: 5; stroke-dasharray: 0 50; animation-name: correr-chispas-medio; animation-duration: 2.6s; }
+.campo--compacto .neon__halo { stroke-width: 9; }
+.campo--compacto .neon__nucleo { stroke-width: 2.5; }
+.campo--compacto .neon__chispas { display: none; }
+@keyframes trazar-neon { to { stroke-dashoffset: 0; } }
+@keyframes latir-neon { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.85; } }
+@keyframes correr-chispas { from { stroke-dashoffset: 25; opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes correr-chispas-medio { from { stroke-dashoffset: 50; opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes parpadeo-neon { 0%, 100% { opacity: 1; } 91% { opacity: 0.35; } 93% { opacity: 1; } 95% { opacity: 0.5; } 96% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .neon__nucleo { stroke-dashoffset: 0; }
+  .neon__chispas { display: none; }
+}
 .casilla { position: absolute; z-index: 2; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: #fff; }
 .casilla .cromo--mini { width: 58px; height: 78px; }
 .casilla__pos { padding: 0 6px; border-radius: 4px; background: rgba(4, 16, 28, 0.85); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-xs); white-space: nowrap; }
