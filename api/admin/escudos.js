@@ -35,7 +35,7 @@ function elegir(equipos, club) {
   const lista = club.pais ? futbol.filter((e) => delMismoPais(e, club.pais)) : futbol;
   // Preferir el que no sea filial, femenino ni juvenil
   // (salvo que la propia búsqueda lo lleve, como «Willem II»)
-  const FILIAL = /(women|femen|feminino|\bb\b|\bii\b|u19|u21|u23|youth|reserves)/i;
+  const FILIAL = /(women|wfc|ladies|femen|feminino|\bb\b|\bii\b|u19|u21|u23|youth|reserves)/i;
   const limpio = lista.find((e) => !FILIAL.test(e.strTeam || '') || FILIAL.test(club.busqueda || ''));
   return limpio || null;
 }
