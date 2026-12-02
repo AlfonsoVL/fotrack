@@ -488,7 +488,7 @@ button.carta:active { transform: scale(0.97); }
 .carta__rareza, .carta__pos, .carta__media, .carta__nombre, .carta__pais, .carta__posicion, .carta__atributo, .carta__valor, .carta__calidad {
   display: flex; align-items: center; justify-content: center; font-family: var(--font-ui); line-height: 1; white-space: nowrap;
 }
-.carta__rareza { font-weight: 900; font-style: italic; font-size: calc(var(--u) * 48); letter-spacing: 0.04em; color: #ffd9b8;
+.carta__rareza { font-weight: 900; font-style: italic; font-size: calc(var(--u) * 50); letter-spacing: 0.04em; color: #ffd9b8;
   text-shadow: 0 calc(var(--u) * 3) 0 rgba(0, 0, 0, 0.6); }
 .carta__calidad { gap: calc(var(--u) * 8); font-size: calc(var(--u) * 30); }
 .carta__estrella { color: rgba(255, 255, 255, 0.28); text-shadow: 0 calc(var(--u) * 2) 0 rgba(0, 0, 0, 0.6); }

@@ -38,14 +38,16 @@ export function Carta(c, { onClick = null, etiqueta = null } = {}) {
       Avatar(c.avatar, { clase: 'carta__avatar' })),
     h('img', { class: 'carta__marco', src: `/cromos/marco-${c.rareza}.webp`, alt: '', draggable: 'false', decoding: 'async' }),
 
-    h('span', { class: 'carta__rareza', style: caja(700, 178, 236, 50) }, NOMBRE_RAREZA[c.rareza] || ''),
-    h('span', { class: 'carta__calidad', style: caja(740, 232, 156, 34) },
+    h('span', { class: 'carta__rareza', style: caja(700, 190, 236, 60) }, NOMBRE_RAREZA[c.rareza] || ''),
+    // Estrellas de calidad (intentos que costó acertarlo) dentro del escudo de la media, porque suman a la media;
+    // en la placa de la rareza se leían como el rango de la carta
+    h('span', { class: 'carta__calidad', style: caja(760, 572, 156, 36) },
       [1, 2, 3].map((i) => h('span', { class: ['carta__estrella', i <= calidad && 'is-llena'] }, '★'))),
 
     h('span', { class: 'carta__pos', style: caja(56, 356, 168, 74) }, c.pos || ''),
     h('span', { class: 'carta__punto', style: { left: `${(143 / W) * 100}%`, top: `${(yPunto / H) * 100}%` } }),
 
-    h('span', { class: 'carta__media', style: caja(730, 360, 216, 250) },
+    h('span', { class: 'carta__media', style: caja(730, 350, 216, 230) },
       h('small', {}, 'MEDIA'), h('b', {}, String(a.media ?? ''))),
 
     h('span', { class: 'carta__nombre', style: { ...caja(80, 800, 860, 110), '--largo': Math.max(nombre.length, 10) } }, nombre),
