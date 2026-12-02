@@ -486,6 +486,9 @@ const almacen = {
     const ligas = ligasDemo(); const l = ligas.find((x) => x.id === ligaId);
     l.miembros.push({ jugador, equipo, unido: hoyMadrid(), ...(ventaja ? { ventaja } : {}) }); guardar('demo.ligas', ligas);
   },
+  renombrarEquipo: async (jugador, nombre) => {
+    const ligas = ligasDemo(); ligas.forEach((l) => l.miembros.forEach((m) => { if (m.jugador === jugador) m.equipo = nombre; })); guardar('demo.ligas', ligas);
+  },
   quitarMiembro: async (ligaId, jugador) => {
     const ligas = ligasDemo(); const l = ligas.find((x) => x.id === ligaId);
     if (l) { l.miembros = l.miembros.filter((m) => m.jugador !== jugador); guardar('demo.ligas', ligas); }

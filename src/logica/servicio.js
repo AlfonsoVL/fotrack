@@ -8,7 +8,7 @@
 //   guardarEquipo(jugador, lunes, formacion, alineacion, tactica, capitan),
 //   ligasDe(jugador), ligaPorCodigo(codigo), liga(id) → { id, codigo, nombre, creada, creador, estado, temporada, inicio, total, palmares },
 //   crearLiga(jugador, nombre, codigo, equipo), actualizarLiga(id, cambios), borrarVentajas(ligaId),
-//   unirse(ligaId, jugador, equipo, ventaja), quitarMiembro(ligaId, jugador), miembros(ligaId) → [{ jugador, equipo, unido, ventaja }],
+//   unirse(ligaId, jugador, equipo, ventaja), quitarMiembro(ligaId, jugador), renombrarEquipo(jugador, nombre), miembros(ligaId) → [{ jugador, equipo, unido, ventaja }],
 //   jornadas(ligaId), guardarJornada(ligaId, semana, datos)
 // }
 
@@ -58,6 +58,18 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   });
 
   // La plantilla de una semana son sus cromos más, como veteranos, los de semanas anteriores (máximo MAX_VETERANOS alineados).
+  // En las ligas, el equipo de quien ha creado su club es su club: nombre y escudo (el nombre guardado en
+  // liga_miembros queda de reserva para quien no lo ha creado). Así «Mi equipo» y la liga siempre coinciden.
+  const clubDe = async (jugador) => { const e = await almacen.entrenador(jugador); return e && e.nombre && e.club ? e.club : ''; };
+  async function miembrosDe(ligaId) {
+    const miembros = await almacen.miembros(ligaId);
+    return Promise.all(miembros.map(async (m) => {
+      const e = await almacen.entrenador(m.jugador);
+      if (!(e && e.nombre && e.club)) return { ...m, escudo: null };
+      return { ...m, equipo: e.club, escudo: { siglas: siglasDe(e.club), colores: e.colores, patron: e.patron || 'liso', nombre: e.club } };
+    }));
+  }
+
   async function equipoDe(jugador, lunes, catalogo) {
     const todos = await almacen.cromos(jugador);
     const semana = cromosDeSemana(todos, lunes);
@@ -86,7 +98,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (l.estado !== 'jugando' || !l.inicio) continue;
       const k = semanasEntre(l.inicio, lunes);
       if (k < 0 || k >= l.total) continue;
-      const miembros = await almacen.miembros(l.id);
+      const miembros = await miembrosDe(l.id);
       const presentes = miembros.filter((m) => String(m.unido).slice(0, 10) <= domingoDe(lunes));
       if (presentes.length < 2) continue;
       const { partidos } = emparejar(presentes.map((m) => m.jugador), k);
@@ -116,7 +128,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const ahora = semanaAhora();
     const hechas = new Set(jugadas.map((j) => j.semana));
     const ultima = ahora.cerrada ? ahora.lunes : semanaAnterior(ahora.lunes);
-    const miembros = await almacen.miembros(liga.id);
+    const miembros = await miembrosDe(liga.id);
     for (let k = 0; k < liga.total; k += 1) {
       const w = sumarSemanas(liga.inicio, k);
       if (w > ultima) break;
@@ -130,7 +142,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         fichas[m.jugador] = {
           id: m.jugador, nombre: m.equipo, puntuacion: equipo.puntuacion, formacion: equipo.formacion,
           tactica: equipo.tactica, habilidades: entrenador.habilidades,
-          escudo: entrenador.creado ? { siglas: entrenador.siglas, colores: entrenador.colores, patron: entrenador.patron, nombre: m.equipo } : null,
+          escudo: m.escudo,
           jugadores: equipo.casillas.map((c) => (c.cromo
             ? { nombre: c.cromo.nombre, pos: c.pos, ataque: c.cromo.atributos.ataque, media: c.media, rareza: c.cromo.rareza, camiseta: c.cromo.camiseta }
             : { nombre: CANTERANOS[c.indice % CANTERANOS.length], cantera: true, pos: c.pos, ataque: 45, media: c.media })),
@@ -244,6 +256,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (p.club.length < 2) throw new ErrorServicio('Ponle nombre a tu club (mínimo 2 letras)', 'vacio');
       const e = await almacen.entrenador(jugador);
       await almacen.guardarEntrenador(jugador, { ...p, habilidades: habilidadesLimpias(e?.habilidades) });
+      await almacen.renombrarEquipo(jugador, p.club); // el equipo de sus ligas pasa a llamarse como el club
       return vistaEntrenador(jugador);
     },
     async mejorarHabilidad(jugador, { habilidad }) {
@@ -261,7 +274,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const out = [];
       for (const l0 of await almacen.ligasDe(jugador)) {
         const { liga: l, jornadas } = await ponerAlDia(l0);
-        const miembros = await almacen.miembros(l.id);
+        const miembros = await miembrosDe(l.id);
         const { tabla, deEsta } = tablaTemporada(l, miembros, jornadas);
         const yo = tabla.find((x) => x.id === jugador);
         out.push({
@@ -272,7 +285,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       return out;
     },
     async crearLiga(jugador, { nombre, equipo }) {
-      const n = limpio(nombre, 30); const e = limpio(equipo) || (await almacen.entrenador(jugador))?.club || '';
+      const n = limpio(nombre, 30); const e = (await clubDe(jugador)) || limpio(equipo);
       if (n.length < 3) throw new ErrorServicio('Ponle un nombre a la liga (mínimo 3 letras)', 'vacio');
       if (e.length < 2) throw new ErrorServicio('Ponle un nombre a tu equipo', 'vacio');
       for (let i = 0; i < 5; i += 1) {
@@ -283,11 +296,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     },
     async unirseLiga(jugador, { codigo, equipo }) {
       const c = String(codigo || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-      const e = limpio(equipo) || (await almacen.entrenador(jugador))?.club || '';
+      const e = (await clubDe(jugador)) || limpio(equipo);
       if (e.length < 2) throw new ErrorServicio('Ponle un nombre a tu equipo', 'vacio');
       const liga0 = await almacen.ligaPorCodigo(c);
       if (!liga0) throw new ErrorServicio('No hay ninguna liga con ese código', 'sin_reto', 404);
-      const miembros = await almacen.miembros(liga0.id);
+      const miembros = await miembrosDe(liga0.id);
       if (miembros.some((m) => m.jugador === jugador)) return liga0;
       if (miembros.length >= 20) throw new ErrorServicio('Esa liga ya está llena (20 equipos)', 'limite', 409);
       // Con la temporada empezada se entra con el balance del último (puntos, partidos, goles…).
@@ -307,7 +320,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (liga0.creador !== jugador) throw new ErrorServicio('Solo quien creó la liga puede empezar la temporada', 'limite', 403);
       const { liga } = await ponerAlDia(liga0);
       if (liga.estado === 'jugando') throw new ErrorServicio('La temporada ya está en juego', 'terminada', 409);
-      const miembros = await almacen.miembros(liga.id);
+      const miembros = await miembrosDe(liga.id);
       if (miembros.length < 2) throw new ErrorServicio('Hacen falta al menos 2 equipos', 'limite', 409);
       const s = semanaAhora();
       const inicio = s.cerrada ? sumarSemanas(s.lunes, 1) : s.lunes;
@@ -321,7 +334,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const liga = await almacen.liga(id);
       if (!liga) throw new ErrorServicio('No existe esa liga', 'sin_reto', 404);
       if (liga.creador !== jugador) throw new ErrorServicio('Solo quien creó la liga puede quitar equipos', 'limite', 403);
-      const miembros = await almacen.miembros(liga.id);
+      const miembros = await miembrosDe(liga.id);
       const m = miembros.find((x) => refMiembro(liga.id, x.jugador) === String(ref || ''));
       if (!m) throw new ErrorServicio('Ese equipo ya no está en la liga', 'sin_reto', 404);
       if (m.jugador === jugador) throw new ErrorServicio('No puedes quitar tu propio equipo', 'limite', 409);
@@ -330,10 +343,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     },
     async liga(jugador, { id }) {
       const liga0 = await almacen.liga(id);
-      const miembros = liga0 ? await almacen.miembros(liga0.id) : [];
+      const miembros = liga0 ? await miembrosDe(liga0.id) : [];
       if (!liga0 || !miembros.some((m) => m.jugador === jugador)) throw new ErrorServicio('No perteneces a esa liga', 'sin_reto', 404);
       const { liga, jornadas } = await ponerAlDia(liga0);
       const { tabla, deEsta, nombres, ventajas } = tablaTemporada(liga, miembros, jornadas);
+      const escudos = Object.fromEntries(miembros.map((m) => [m.jugador, m.escudo]));
       const anonimo = (j) => ({
         semana: j.semana, numero: j.numero, total: j.total || liga.total, temporada: temporadaDe(j),
         descansa: j.descansa ? nombres[j.descansa] || null : null,
@@ -353,7 +367,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           return tr ? { goleador: vista(tr.goleador), defensa: vista(tr.defensa), racha: vista(tr.racha) } : null;
         })(),
         clasificacion: tabla.map((x) => ({
-          ...x, soyYo: x.id === jugador, entroTarde: !!ventajas[x.id], id: undefined,
+          ...x, soyYo: x.id === jugador, entroTarde: !!ventajas[x.id], id: undefined, escudo: escudos[x.id] || null,
           ...(liga.creador === jugador && x.id !== jugador ? { ref: refMiembro(liga.id, x.id) } : {}),
         })),
         jornadas: deEsta.map(anonimo), semana: s,

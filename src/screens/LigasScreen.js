@@ -4,6 +4,7 @@ import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
 import { TopBar } from '../components/TopBar.js';
 import { EscudoEquipo } from '../components/EscudoEquipo.js';
+import { Escudo } from '../components/Escudo.js';
 import { abrirHoja } from '../components/Hoja.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
@@ -38,14 +39,14 @@ function formulario({ titulo, campos, boton, onEnviar }) {
     contenido: ({ cerrar }) => {
       const aviso = h('p', { class: 'form__aviso', 'aria-live': 'polite' });
       const inputs = campos.map((c) => h('input', { class: 'campo-texto', name: c.nombre, placeholder: c.placeholder, value: c.valor || '', maxlength: c.max || 30,
-        autocomplete: 'off', autocapitalize: c.mayusculas ? 'characters' : 'words', required: true, 'aria-label': c.etiqueta }));
+        autocomplete: 'off', autocapitalize: c.mayusculas ? 'characters' : 'words', required: true, 'aria-label': c.etiqueta, readonly: !!c.fijo }));
       return h('form', { class: 'form', onsubmit: async (e) => {
         e.preventDefault();
         const datos = Object.fromEntries(inputs.map((i) => [i.name, i.value.trim()]));
         aviso.textContent = '';
         try { await onEnviar(datos, cerrar); } catch (err) { aviso.textContent = err?.message || 'No se ha podido completar.'; }
       } },
-      campos.map((c, i) => h('label', { class: 'form__campo' }, h('span', {}, c.etiqueta), inputs[i])),
+      campos.map((c, i) => h('label', { class: 'form__campo' }, h('span', {}, c.etiqueta), inputs[i], c.fijo ? h('small', { class: 'form__nota' }, c.fijo) : null)),
       aviso,
       h('button', { class: 'btn btn--primario', type: 'submit' }, boton));
     },
@@ -53,12 +54,12 @@ function formulario({ titulo, campos, boton, onEnviar }) {
 }
 
 export async function abrirUnirse(codigo = '', onHecho) {
-  const club = await api.entrenador().then((e) => e?.club || '').catch(() => '');
+  const club = await api.entrenador().then((e) => (e?.creado ? e.club : '')).catch(() => '');
   formulario({
     titulo: 'Unirse con código',
     campos: [
       { nombre: 'codigo', etiqueta: 'Código de la liga', placeholder: 'A7F3KD', valor: codigo, max: 6, mayusculas: true },
-      { nombre: 'equipo', etiqueta: 'Nombre de tu equipo', placeholder: 'Rayo de mi pueblo', valor: club, max: 24 },
+      { nombre: 'equipo', etiqueta: club ? 'Tu equipo' : 'Nombre de tu equipo', placeholder: 'Rayo de mi pueblo', valor: club, max: 24, fijo: club ? 'Es el nombre de tu club: en la liga juegas con él y con su escudo.' : null },
     ],
     boton: 'Unirme a la liga',
     onEnviar: async ({ codigo: c, equipo }, cerrar) => {
@@ -73,12 +74,12 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
     render(contenedor, LoadingState());
     let ligas;
     let club = '';
-    try { [ligas, club] = await Promise.all([api.ligas(), api.entrenador().then((e) => e?.club || '').catch(() => '')]); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio })); return; }
+    try { [ligas, club] = await Promise.all([api.ligas(), api.entrenador().then((e) => (e?.creado ? e.club : '')).catch(() => '')]); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio })); return; }
     const crear = () => formulario({
       titulo: 'Crear liga',
       campos: [
         { nombre: 'nombre', etiqueta: 'Nombre de la liga', placeholder: 'Liga de Amigos', max: 30 },
-        { nombre: 'equipo', etiqueta: 'Nombre de tu equipo', placeholder: 'Rayo de mi pueblo', valor: club, max: 24 },
+        { nombre: 'equipo', etiqueta: club ? 'Tu equipo' : 'Nombre de tu equipo', placeholder: 'Rayo de mi pueblo', valor: club, max: 24, fijo: club ? 'Es el nombre de tu club: en la liga juegas con él y con su escudo.' : null },
       ],
       boton: 'Crear liga',
       onEnviar: async ({ nombre, equipo }, cerrar) => {
@@ -114,7 +115,7 @@ export function LigaScreen({ contenedor, id, onVolver }) {
       h('thead', {}, h('tr', {}, ['#', 'Equipo', 'Pts', 'PJ', 'G', 'E', 'P', 'DG'].map((t) => h('th', { scope: 'col' }, t)))),
       h('tbody', {}, d.clasificacion.map((x) => h('tr', { class: x.soyYo ? 'is-yo' : null },
         h('td', {}, String(x.posicion)),
-        h('td', { class: 'tabla__equipo' }, EscudoEquipo(x.equipo, { tamano: 'sm' }), h('span', {}, x.soyYo ? `${x.equipo} (tú)` : x.equipo, x.entroTarde ? h('sup', { class: 'tabla__tarde', title: 'Entró con la temporada empezada' }, '*') : null)),
+        h('td', { class: 'tabla__equipo' }, x.escudo ? Escudo(x.escudo, { tamano: 'sm', etiqueta: `Escudo de ${x.equipo}` }) : EscudoEquipo(x.equipo, { tamano: 'sm' }), h('span', {}, x.soyYo ? `${x.equipo} (tú)` : x.equipo, x.entroTarde ? h('sup', { class: 'tabla__tarde', title: 'Entró con la temporada empezada' }, '*') : null)),
         h('td', { class: 'tabla__pts' }, String(x.pts)), h('td', {}, String(x.pj)), h('td', {}, String(x.g)), h('td', {}, String(x.e)), h('td', {}, String(x.p)),
         h('td', {}, `${x.dg > 0 ? '+' : ''}${x.dg}`))))),
       d.clasificacion.some((x) => x.entroTarde) ? h('p', { class: 'texto-suave tabla__nota' }, '* Entró con la temporada empezada: empieza con los puntos, partidos y goles del último en ese momento.') : null);
@@ -203,7 +204,7 @@ export function LigaScreen({ contenedor, id, onVolver }) {
           cuerpo.replaceChildren(
             h('p', { class: 'texto-suave' }, 'Como creador de la liga puedes sacar a un equipo. Podrá volver a entrar solo si le pasas otra vez el código.'),
             h('ul', { class: 'quitar__lista' }, otros.map((x) => h('li', {},
-              EscudoEquipo(x.equipo, { tamano: 'sm' }),
+              x.escudo ? Escudo(x.escudo, { tamano: 'sm' }) : EscudoEquipo(x.equipo, { tamano: 'sm' }),
               h('span', { class: 'quitar__equipo' }, h('strong', {}, x.equipo), d.estado === 'jugando' ? h('small', {}, `${x.posicion}.º · ${x.pts} pts`) : null),
               h('button', { class: 'btn btn--peligro btn--compacto', type: 'button', onclick: () => confirmar(x) }, icon('x', { size: 16 }), 'Quitar')))),
             h('button', { class: 'btn btn--secundario', type: 'button', onclick: cerrar }, 'Cerrar'));
@@ -211,7 +212,7 @@ export function LigaScreen({ contenedor, id, onVolver }) {
         const confirmar = (x) => {
           const aviso = h('p', { class: 'form__aviso', 'aria-live': 'polite' });
           cuerpo.replaceChildren(
-            h('div', { class: 'quitar__confirmar' }, EscudoEquipo(x.equipo, { tamano: 'lg' }), h('h3', {}, `¿Quitar a «${x.equipo}»?`)),
+            h('div', { class: 'quitar__confirmar' }, x.escudo ? Escudo(x.escudo, { tamano: 'lg' }) : EscudoEquipo(x.equipo, { tamano: 'lg' }), h('h3', {}, `¿Quitar a «${x.equipo}»?`)),
             h('p', {}, d.estado === 'jugando'
               ? 'Sale de la liga ahora mismo. Sus partidos de esta temporada se anulan: los puntos que se jugaron contra él desaparecen de la clasificación de todos, y desde la próxima jornada el calendario se reparte entre los que quedan.'
               : 'Sale de la liga ahora mismo. Como la temporada no está en juego, no afecta a ningún resultado.'),
