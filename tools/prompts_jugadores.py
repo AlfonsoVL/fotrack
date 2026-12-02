@@ -5,7 +5,7 @@ Uso: python3 tools/prompts_jugadores.py > tools/prompts_jugadores.json
 Capas (todas en 1024×1024, mismo encuadre, fondo verde croma #00FF00 que luego se quita):
   rostro (cabeza + cuello, por tono de piel)  →  pelo (gris neutro, se tiñe)  →  barba (gris, se tiñe)
   →  camiseta (zonas en rojo y azul puros, se cambian por los colores del club).
-Con 34 imágenes salen 12 rostros × 10 peinados × 6 colores de pelo × 6 barbas × 8 camisetas × cualquier color.
+Con 38 imágenes salen 12 rostros × 10 peinados × 6 colores de pelo × 6 barbas × 8 camisetas × cualquier color.
 """
 import json
 
@@ -50,16 +50,21 @@ BARBAS = {
     "poblada": "barba poblada y densa",
     "bigote": "solo bigote espeso, sin barba",
 }
-# Mismos nombres que PATRON_CAMISETA de avatar.js; rojo = color principal del club, azul = secundario
+# Modelos de camiseta imitando los diseños clásicos (el juego los colorea con los de cada club):
+# ROJO = color principal, AZUL = secundario, AMARILLO = cuello y ribetes, MAGENTA = hueco del escudo
 CAMISETAS = {
-    "lisa": "camiseta lisa de color ROJO, cuello de pico y ribetes de las mangas de color AZUL",
-    "rayas": "camiseta de rayas verticales anchas alternas ROJO y AZUL (5 rayas a la vista), cuello de pico AZUL",
-    "franja": "camiseta ROJA con una franja horizontal ancha AZUL a la altura del pecho, cuello de pico AZUL",
-    "mitad": "camiseta partida en dos mitades verticales: la mitad izquierda ROJA y la derecha AZUL, cuello de pico AZUL",
-    "banda": "camiseta ROJA con una banda diagonal ancha AZUL del hombro derecho a la cadera izquierda, cuello de pico AZUL",
-    "cuadros": "camiseta de cuadros grandes alternos ROJO y AZUL (como un tablero), cuello de pico AZUL",
-    "retro": "camiseta retro de algodón grueso ROJA con cuello de polo y tres botones de color AZUL, estilo años 70",
-    "portero": "sudadera de portero de manga larga ROJA con paneles AZULES en hombros y costados, cuello redondo AZUL",
+    "lisa": "camiseta lisa: cuerpo y mangas ROJO, cuello de pico AMARILLO y ribetes de las mangas AMARILLO (como el Real Madrid)",
+    "mangas": "cuerpo ROJO y mangas enteras AZUL, cuello de pico AMARILLO (como el Arsenal)",
+    "rayas-anchas": "rayas verticales anchas alternas ROJO y AZUL, 5 rayas a la vista en el pecho, mangas ROJO, cuello de pico AMARILLO (como el Atlético de Madrid o el Barcelona)",
+    "rayas-finas": "rayas verticales finas alternas ROJO y AZUL, unas 11 rayas a la vista, mangas ROJO, cuello redondo AMARILLO (como la Juventus o el Inter)",
+    "franja-central": "cuerpo ROJO con una única franja vertical ancha AZUL por el centro del pecho, de arriba abajo, mangas ROJO, cuello redondo AMARILLO (como el Ajax)",
+    "franjas-horizontales": "franjas horizontales anchas alternas ROJO y AZUL en el cuerpo, mangas ROJO, cuello redondo AMARILLO (como el Celtic)",
+    "franja-pecho": "cuerpo ROJO con una franja horizontal ancha AZUL a la altura del pecho que cruza de lado a lado, mangas ROJO, cuello de pico AMARILLO (como Boca Juniors)",
+    "banda": "cuerpo ROJO con una banda diagonal ancha AZUL desde el hombro derecho del jugador (a la izquierda de la imagen) hasta la cadera contraria, mangas ROJO, cuello de pico AMARILLO (como River Plate o el Rayo Vallecano)",
+    "v-pecho": "cuerpo ROJO con una V grande AZUL en el pecho que baja desde los hombros hasta el centro, mangas ROJO, cuello de pico AMARILLO (como Vélez Sarsfield)",
+    "mitades": "camiseta partida en dos mitades verticales: la mitad izquierda de la imagen ROJO y la derecha AZUL, cada manga del color de su mitad, cuello de pico AMARILLO (como el Blackburn Rovers)",
+    "retro": "camiseta retro de algodón grueso ROJO, cuello de polo con tres botones AMARILLO y puños AMARILLO, sin cuello de pico, estilo años 60-70",
+    "portero": "sudadera de portero de manga larga ROJO con paneles AZUL en hombros y costados, cuello redondo AMARILLO",
 }
 
 
@@ -69,15 +74,16 @@ def main():
         "como_funciona": [
             "El juego apila: rostro → pelo → barba → camiseta, todas con el mismo encuadre de 1024×1024.",
             "El pelo y la barba se dibujan en gris y el juego los tiñe (negro, castaño oscuro, castaño, rubio, pelirrojo, canoso).",
-            "La camiseta se dibuja con ROJO puro (#FF0000) para el color principal y AZUL puro (#0000FF) para el secundario; "
-            "el juego cambia esos dos colores por los del club conservando las sombras.",
+            "La camiseta se dibuja con ROJO puro (#FF0000) para el color principal, AZUL puro (#0000FF) para el secundario, "
+            "AMARILLO puro (#FFFF00) para el cuello y los ribetes y un hueco MAGENTA (#FF00FF) para el escudo; el juego cambia "
+            "esos colores por los del club conservando las sombras y pone el escudo en el hueco.",
             "El fondo verde croma #00FF00 lo quita el juego. Si algo sale verde dentro de la pieza, repítela.",
         ],
         "pasos": [
             "1. Genera primero 'rostro-piel-4-a' (adjunta la carta de referencia). Revisa que cumpla el encuadre: será la plantilla de todo lo demás.",
             "2. Resto de rostros: adjunta la carta de referencia y 'rostro-piel-4-a'.",
             "3. Pelos y barbas: adjunta 'rostro-piel-4-a' (se dibujan sobre esa cabeza).",
-            "4. Camisetas: adjunta la carta de referencia y 'rostro-piel-4-a' (para que el cuello encaje).",
+            "4. Camisetas: adjunta 'rostro-piel-4-a' (para que los hombros y el cuello encajen).",
             "5. Guarda cada imagen con su 'id' como nombre (p. ej. pelo-tupe.png) y pásamelas en un zip.",
         ],
         "total_imagenes": len(PIELES) * len(CARAS) + len(PEINADOS) + len(BARBAS) + len(CAMISETAS),
@@ -124,15 +130,18 @@ def main():
     for k, desc in CAMISETAS.items():
         datos["camisetas"].append({
             "id": f"camiseta-{k}",
-            "adjuntar": ["carta de referencia", "rostro-piel-4-a"],
+            "adjuntar": ["rostro-piel-4-a"],
             "prompt": (
-                f"{ESTILO} Dibuja solo la camiseta de fútbol puesta en un busto invisible (sin cabeza, sin cuello, sin brazos a la vista): {desc}. "
-                "Usa exactamente ROJO puro #FF0000 y AZUL puro #0000FF como colores de la tela, con pliegues, luces y sombras del mismo estilo "
-                "(más claros y más oscuros, pero siempre del mismo tono rojo o azul; nada blanco, negro ni de otro color). "
-                "Sin escudo, sin marcas, sin patrocinador, sin dorsal. "
-                "Hombros, caída y abertura del cuello exactamente donde están en la imagen 'rostro-piel-4-a' adjunta: la abertura del cuello "
-                "queda vacía y se ve el fondo verde croma #00FF00 a través de ella. "
-                f"{ENCUADRE} {SIN_TEXTO}"
+                f"{ESTILO} Usa la imagen adjunta como plantilla de posición. Dibuja solo la camiseta de fútbol puesta en un busto "
+                f"invisible (sin cabeza, sin cuello, sin brazos a la vista): {desc}. "
+                "Colores de la tela EXACTOS y planos, solo estos cuatro: ROJO puro #FF0000 (color principal), AZUL puro #0000FF "
+                "(color secundario), AMARILLO puro #FFFF00 (cuello y ribetes) y un pequeño escudo liso MAGENTA puro #FF00FF "
+                "(un cuadrado de esquinas redondeadas de unos 90 px, sin ningún dibujo dentro) en el lado izquierdo del pecho del "
+                "jugador, a la derecha de la imagen, a la altura del corazón. Pliegues, luces y sombras del mismo estilo, pero siempre "
+                "dentro del mismo tono de cada color (más claro o más oscuro, nunca blanco, negro, gris ni de otro color). "
+                "Sin marca de ropa, sin patrocinador, sin dorsal ni números. Hombros, caída y abertura del cuello exactamente donde "
+                "están en la imagen adjunta: la abertura del cuello coincide con la V de piel y queda vacía, mostrando el fondo verde "
+                f"croma #00FF00. {ENCUADRE} {SIN_TEXTO}"
             ),
         })
     print(json.dumps(datos, ensure_ascii=False, indent=2))
