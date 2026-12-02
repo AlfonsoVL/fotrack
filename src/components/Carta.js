@@ -25,8 +25,10 @@ const H = 1536;
 const caja = (x, y, w, hh) => ({ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, width: `${(w / W) * 100}%`, height: `${(hh / H) * 100}%` });
 
 const NOMBRE_RAREZA = { bronce: 'BRONCE', plata: 'PLATA', oro: 'ORO', leyenda: 'LEYENDA' };
-// Punto del minicampo (ficha de posición, x 78-208, y 440-565): de la portería propia a la contraria
-const PUNTO = { POR: 548, DFC: 523, LAT: 523, MC: 503, MCD: 515, MCO: 480, EXT: 470, DC: 458 };
+// Punto del minicampo (ficha de posición, x 78-208, y 440-565): de la portería propia (abajo) a la contraria.
+// Las claves son las de POS_CORTA (logica/atributos.js): POR, DEF, MC, DEL. Una posición sin entrada
+// no se pinta, para no poner nunca el punto en un sitio que contradiga el rótulo.
+const PUNTO = { POR: 548, DEF: 522, MC: 503, DEL: 460 };
 // Filas de estadísticas: centro vertical de cada fila de tramos y x de los 10 tramos
 const FILAS = [['ataque', 'Ataque', 1088], ['creacion', 'Creación', 1165], ['defensa', 'Defensa', 1242], ['porteria', 'Portería', 1319]];
 const TRAMOS = [428, 471, 514, 557, 601, 644, 687, 731, 774, 817];
@@ -38,7 +40,7 @@ export function Carta(c, { onClick = null, etiqueta = null } = {}) {
   const a = c.atributos || {};
   const nombre = c.nombre || '';
   const calidad = c.calidad || 1;
-  const yPunto = PUNTO[c.pos] ?? PUNTO.MC;
+  const yPunto = PUNTO[c.pos];
   const aj = { filas: 0, tramo: 32, valor: 0, rareza: 0, rarezaY: 0, calidadY: 0, vacios: false, ...AJUSTE[c.rareza] };
 
   const contenido = [
@@ -53,7 +55,7 @@ export function Carta(c, { onClick = null, etiqueta = null } = {}) {
       [1, 2, 3].map((i) => h('span', { class: ['carta__estrella', i <= calidad && 'is-llena'] }, '★'))),
 
     h('span', { class: 'carta__pos', style: caja(56, 356, 168, 74) }, c.pos || ''),
-    h('span', { class: 'carta__punto', style: { left: `${(143 / W) * 100}%`, top: `${(yPunto / H) * 100}%` } }),
+    yPunto ? h('span', { class: 'carta__punto', style: { left: `${(143 / W) * 100}%`, top: `${(yPunto / H) * 100}%` } }) : null,
 
     h('span', { class: 'carta__media', style: caja(730, 350, 216, 230) },
       h('small', {}, 'MEDIA'), h('b', {}, String(a.media ?? ''))),
