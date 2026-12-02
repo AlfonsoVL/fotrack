@@ -124,6 +124,25 @@ img.escudo { object-fit: contain; }
   border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie-2);
   font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-xl); font-variant-numeric: tabular-nums;
 }
+/* Orden: rótulo, número en cada escudo y flechas en la línea */
+.trayectoria__guia { display: flex; align-items: center; justify-content: center; gap: var(--sp-1); margin: 0 0 var(--sp-2);
+  font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-acento); }
+.tramo__num, .leyenda__actual > .tramo__num {
+  position: absolute; top: -6px; left: -8px; z-index: 2; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: var(--r-pill); background: var(--c-acento); color: var(--c-acento-texto); box-shadow: 0 0 0 2px var(--c-superficie), 0 0 8px rgba(46, 230, 107, 0.5);
+  font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 12px; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.tramo:not(:last-child) .tramo__nodo::before {
+  content: ''; position: absolute; left: 50%; top: calc(100% + var(--sp-2) / 2 + 2px); z-index: 1; width: 8px; height: 8px;
+  border-right: 3px solid var(--c-acento); border-bottom: 3px solid var(--c-acento); transform: translateX(-50%) rotate(45deg);
+  filter: drop-shadow(0 0 3px rgba(46, 230, 107, 0.6));
+}
+.leyenda__anteriores li { display: flex; align-items: center; gap: var(--sp-1); }
+.leyenda__nodo { position: relative; display: inline-grid; }
+.leyenda__nodo .tramo__num { top: -7px; left: -7px; min-width: 18px; height: 18px; font-size: 11px; }
+.leyenda__flecha { color: var(--c-acento); display: inline-grid; }
+.leyenda__actual { position: relative; }
+.leyenda__actual > .tramo__num { top: 0; left: -4px; min-width: 26px; height: 26px; font-size: 15px; }
 /* Fácil: filas separadas por una línea fina */
 .trayectoria--facil .tramo + .tramo { border-top: 1px solid var(--c-borde); }
 /* Difícil: columna centrada; «Cedido» flota a la derecha del escudo */
