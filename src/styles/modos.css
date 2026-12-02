@@ -499,7 +499,7 @@ button.carta:active { transform: scale(0.97); }
 .carta__media { flex-direction: column; gap: calc(var(--u) * 10); }
 .carta__media small { font-weight: 800; font-size: calc(var(--u) * 40); letter-spacing: 0.04em; }
 .carta__media b { font-weight: 900; font-size: calc(var(--u) * 150); letter-spacing: -0.02em; text-shadow: 0 calc(var(--u) * 5) 0 rgba(0, 0, 0, 0.55); }
-.carta__nombre { font-weight: 800; font-style: italic; font-size: min(calc(var(--u) * 84), calc(var(--u) * 1420 / var(--largo)));
+.carta__nombre { font-weight: 800; font-style: italic; font-size: min(calc(var(--u) * 64), calc(var(--u) * 1180 / var(--largo)));
   text-shadow: 0 calc(var(--u) * 4) 0 rgba(0, 0, 0, 0.6); }
 .carta__pais, .carta__posicion { gap: calc(var(--u) * 16); font-weight: 600; font-size: calc(var(--u) * 44); }
 .carta__bandera { font-size: calc(var(--u) * 52); }
