@@ -9,8 +9,9 @@ import { Avatar } from './Avatar.js';
 /** Rarezas que ya tienen marco ilustrado; las demás siguen con el cromo dibujado en CSS. */
 export const MARCOS = new Set(['bronce', 'plata', 'oro']);
 // Diferencias de cada marco respecto al de bronce (en px del marco): la plata tiene las barras 6 px más arriba
-// y más bajas; el oro tiene el borde derecho más grueso y los números de las filas van más a la izquierda
-const AJUSTE = { plata: { filas: -6, tramo: 29 }, oro: { valor: -18 } };
+// y más bajas; el oro tiene el borde derecho más grueso (los números de las filas van más a la izquierda) y la
+// corona 20 px más a la derecha que la estrella del bronce (el rótulo de la rareza se centra bajo ella)
+const AJUSTE = { plata: { filas: -6, tramo: 29 }, oro: { valor: -18, rareza: 20 } };
 
 const W = 1024;
 const H = 1536;
@@ -31,14 +32,14 @@ export function Carta(c, { onClick = null, etiqueta = null } = {}) {
   const nombre = c.nombre || '';
   const calidad = c.calidad || 1;
   const yPunto = PUNTO[c.pos] ?? PUNTO.MC;
-  const aj = { filas: 0, tramo: 32, valor: 0, ...AJUSTE[c.rareza] };
+  const aj = { filas: 0, tramo: 32, valor: 0, rareza: 0, ...AJUSTE[c.rareza] };
 
   const contenido = [
     h('span', { class: 'carta__escena', style: { '--silueta': `url(/cromos/silueta-${c.rareza}.png)` } },
       Avatar(c.avatar, { clase: 'carta__avatar' })),
     h('img', { class: 'carta__marco', src: `/cromos/marco-${c.rareza}.webp`, alt: '', draggable: 'false', decoding: 'async' }),
 
-    h('span', { class: 'carta__rareza', style: caja(700, 190, 236, 60) }, NOMBRE_RAREZA[c.rareza] || ''),
+    h('span', { class: 'carta__rareza', style: caja(700 + aj.rareza, 190, 236, 60) }, NOMBRE_RAREZA[c.rareza] || ''),
     // Estrellas de calidad (intentos que costó acertarlo) dentro del escudo de la media, porque suman a la media;
     // en la placa de la rareza se leían como el rango de la carta
     h('span', { class: 'carta__calidad', style: caja(760, 572, 156, 36) },
