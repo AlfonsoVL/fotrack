@@ -7,11 +7,17 @@ import { h } from '../lib/dom.js';
 import { Avatar } from './Avatar.js';
 
 /** Rarezas que ya tienen marco ilustrado; las demás siguen con el cromo dibujado en CSS. */
-export const MARCOS = new Set(['bronce', 'plata', 'oro']);
+export const MARCOS = new Set(['bronce', 'plata', 'oro', 'leyenda']);
 // Diferencias de cada marco respecto al de bronce (en px del marco): la plata tiene las barras 6 px más arriba
 // y más bajas; el oro tiene el borde derecho más grueso (los números de las filas van algo más a la izquierda) y la
 // corona 20 px más a la derecha que la estrella del bronce (el rótulo de la rareza se centra bajo ella)
-const AJUSTE = { plata: { filas: -6, tramo: 29 }, oro: { valor: -4, rareza: 20 } };
+// Leyenda: la placa con alas tiene el hueco más arriba (rótulo 35 px más arriba y 12 a la derecha) y su marco
+// traía 11 tramos: tools/recortar_marco.py --borrar-tramos los tapó y aquí se pintan también los vacíos.
+const AJUSTE = {
+  plata: { filas: -6, tramo: 29 },
+  oro: { valor: -4, rareza: 20 },
+  leyenda: { filas: -6, tramo: 29, rareza: 12, rarezaY: -35, calidadY: -14, vacios: true },
+};
 
 const W = 1024;
 const H = 1536;
@@ -32,17 +38,17 @@ export function Carta(c, { onClick = null, etiqueta = null } = {}) {
   const nombre = c.nombre || '';
   const calidad = c.calidad || 1;
   const yPunto = PUNTO[c.pos] ?? PUNTO.MC;
-  const aj = { filas: 0, tramo: 32, valor: 0, rareza: 0, ...AJUSTE[c.rareza] };
+  const aj = { filas: 0, tramo: 32, valor: 0, rareza: 0, rarezaY: 0, calidadY: 0, vacios: false, ...AJUSTE[c.rareza] };
 
   const contenido = [
     h('span', { class: 'carta__escena', style: { '--silueta': `url(/cromos/silueta-${c.rareza}.png)` } },
       Avatar(c.avatar, { clase: 'carta__avatar' })),
     h('img', { class: 'carta__marco', src: `/cromos/marco-${c.rareza}.webp`, alt: '', draggable: 'false', decoding: 'async' }),
 
-    h('span', { class: 'carta__rareza', style: caja(700 + aj.rareza, 190, 236, 60) }, NOMBRE_RAREZA[c.rareza] || ''),
+    h('span', { class: 'carta__rareza', style: caja(700 + aj.rareza, 190 + aj.rarezaY, 236, 60) }, NOMBRE_RAREZA[c.rareza] || ''),
     // Estrellas de calidad (intentos que costó acertarlo) dentro del escudo de la media, porque suman a la media;
     // en la placa de la rareza se leían como el rango de la carta
-    h('span', { class: 'carta__calidad', style: caja(760, 572, 156, 36) },
+    h('span', { class: 'carta__calidad', style: caja(760, 572 + aj.calidadY, 156, 36) },
       [1, 2, 3].map((i) => h('span', { class: ['carta__estrella', i <= calidad && 'is-llena'] }, '★'))),
 
     h('span', { class: 'carta__pos', style: caja(56, 356, 168, 74) }, c.pos || ''),
@@ -62,7 +68,9 @@ export function Carta(c, { onClick = null, etiqueta = null } = {}) {
       const llenos = tramosLlenos(a[k]);
       return [
         h('span', { class: 'carta__atributo', style: caja(212, y - 30, 210, 60) }, texto),
-        ...TRAMOS.slice(0, llenos).map((x) => h('span', { class: 'carta__tramo', style: caja(x, y - aj.tramo / 2, 49, aj.tramo) })),
+        ...(aj.vacios ? TRAMOS : TRAMOS.slice(0, llenos)).map((x, i) => h('span', {
+          class: ['carta__tramo', i >= llenos && 'is-vacio'], style: caja(x, y - aj.tramo / 2, 49, aj.tramo),
+        })),
         h('span', { class: 'carta__valor', style: caja(874 + aj.valor, y - 32, 70, 64) }, String(a[k] ?? '')),
       ];
     }),

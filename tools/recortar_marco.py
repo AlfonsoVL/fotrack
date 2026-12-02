@@ -1,6 +1,10 @@
 """Prepara un marco de cromo generado por IA para el juego.
 
-Uso: python3 -I tools/recortar_marco.py <plantilla.png> <rareza>
+Uso: python3 -I tools/recortar_marco.py <plantilla.png> <rareza> [--borrar-punto] [--borrar-tramos]
+  --borrar-punto   la IA pintó el punto verde en el minicampo: se borra y se redibujan la línea de medio
+                   campo y el círculo central (el punto lo coloca el juego según la posición).
+  --borrar-tramos  los tramos de las barras no son 10 o no están donde los del bronce: se tapan con el fondo
+                   de cada fila y el juego dibuja los 10 suyos (vacíos y llenos) en el sitio del bronce.
 Escribe public/cromos/marco-<rareza>.webp (marco con el centro transparente) y
 public/cromos/silueta-<rareza>.png (forma de la carta, para recortar el estadio y el avatar).
 
@@ -41,6 +45,76 @@ def recortar(entrada):
     return Image.fromarray(np.dstack([im.astype(np.uint8), alfa.astype(np.uint8)]), 'RGBA')
 
 
+def borrar_punto(marco):
+    """Quita el punto verde pintado en el minicampo (x 60-220, y 420-580) y redibuja lo que tapaba."""
+    a = np.asarray(marco).astype(np.int16)
+    zona = a[420:580, 60:220]
+    verde = (zona[..., 1] > 180) & (zona[..., 0] < 170) & (zona[..., 2] < 140)
+    if verde.sum() < 30:
+        return marco
+    ys, xs = np.nonzero(verde)
+    cx, cy = int(xs.mean()) + 60, int(ys.mean()) + 420
+    r = int(max(np.ptp(xs), np.ptp(ys)) / 2) + 10  # con su sombra y su brillo
+    linea = (a[..., 1] > 110) & (a[..., 2] > 100) & (a[..., 0] < 160)
+    # Línea de medio campo: la fila con más turquesa cerca del punto; bordes del campo en esa fila
+    filas = [(linea[y, 60:220].sum(), y) for y in range(cy - r, cy + r)]
+    medio = max(filas)[1]
+    xs_l = np.nonzero(linea[medio, 60:220])[0] + 60
+    izq, der = xs_l.min(), xs_l[xs_l < 205].max()
+    en_ficha = np.zeros(linea.shape, bool)
+    en_ficha[420:580, 60:220] = True
+    turquesa = linea & en_ficha & (a[..., 1] > 180)  # solo las líneas del minicampo, no los grises de la carta
+    color_linea = tuple(int(v) for v in np.median(a[turquesa][:, :3], axis=0))
+    anillo = np.zeros(a.shape[:2], bool)
+    yy, xx = np.ogrid[:a.shape[0], :a.shape[1]]
+    disco = (yy - cy) ** 2 + (xx - cx) ** 2 <= r ** 2
+    anillo = ((yy - cy) ** 2 + (xx - cx) ** 2 <= (r + 6) ** 2) & ~disco & ~linea
+    fondo = tuple(int(v) for v in np.median(a[anillo][:, :3], axis=0))
+    salida = np.asarray(marco).copy()
+    salida[disco, :3] = fondo
+    # Redibujar a 4× para que salga suave
+    k = 4
+    capa = Image.new('RGBA', (marco.width * k, marco.height * k), (0, 0, 0, 0))
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(capa)
+    centro = ((izq + der) / 2) * k
+    radio = (der - izq) * 0.17 * k
+    d.line([(izq * k, medio * k), (der * k, medio * k)], fill=color_linea + (255,), width=3 * k)
+    d.ellipse([centro - radio, medio * k - radio, centro + radio, medio * k + radio], outline=color_linea + (255,), width=3 * k)
+    capa = capa.resize(marco.size, Image.LANCZOS)
+    base = Image.fromarray(salida, 'RGBA')
+    recorte = Image.new('L', marco.size, 0)
+    recorte.paste(Image.fromarray((disco * 255).astype(np.uint8), 'L'))
+    base.paste(capa, (0, 0), Image.fromarray((np.asarray(capa)[..., 3] * disco).astype(np.uint8), 'L'))
+    return base
+
+
+def borrar_tramos(marco):
+    """Tapa los tramos grises pintados de las cuatro barras con el fondo de su fila."""
+    a = np.asarray(marco).astype(np.int16)
+    r, g, b, al = (a[..., i] for i in range(4))
+    gris = (r > 85) & (r < 185) & (g > 95) & (g < 190) & (b > 100) & (b < 200) & (abs(r - g) < 25) & (abs(g - b) < 30) & (al > 200)
+    etiquetas, _ = ndimage.label(gris)
+    filas = {}
+    for sl in ndimage.find_objects(etiquetas):
+        alto, ancho = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        if 14 <= alto <= 45 and 20 <= ancho <= 70 and sl[0].start > 1000:
+            filas.setdefault(round((sl[0].start + sl[0].stop) / 40), []).append(sl)
+    salida = np.asarray(marco).copy().astype(np.float32)
+    for tramos in filas.values():
+        if len(tramos) < 5:
+            continue
+        y0 = min(t[0].start for t in tramos) - 5
+        y1 = max(t[0].stop for t in tramos) + 5
+        x0 = min(t[1].start for t in tramos) - 8
+        x1 = max(t[1].stop for t in tramos) + 8
+        izq = salida[y0:y1, x0 - 6:x0, :3].mean(axis=1)
+        der = salida[y0:y1, x1:x1 + 6, :3].mean(axis=1)
+        t = np.linspace(0, 1, x1 - x0)[None, :, None]
+        salida[y0:y1, x0:x1, :3] = izq[:, None, :] * (1 - t) + der[:, None, :] * t
+    return Image.fromarray(salida.astype(np.uint8), 'RGBA')
+
+
 def silueta(marco):
     """Forma exterior de la carta: lo que no es transparente conectado con el borde de la imagen."""
     a = np.asarray(marco)[..., 3]
@@ -56,6 +130,10 @@ def silueta(marco):
 if __name__ == '__main__':
     entrada, rareza = sys.argv[1], sys.argv[2]
     marco = recortar(entrada)
+    if '--borrar-punto' in sys.argv:
+        marco = borrar_punto(marco)
+    if '--borrar-tramos' in sys.argv:
+        marco = borrar_tramos(marco)
     DESTINO.mkdir(parents=True, exist_ok=True)
     marco.save(DESTINO / f'marco-{rareza}.webp', 'WEBP', quality=88, method=6)
     silueta(marco).save(DESTINO / f'silueta-{rareza}.png', optimize=True)
