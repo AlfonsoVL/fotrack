@@ -483,6 +483,10 @@ const almacen = {
     const ligas = ligasDemo(); const l = ligas.find((x) => x.id === ligaId);
     l.miembros.push({ jugador, equipo, unido: hoyMadrid(), ...(ventaja ? { ventaja } : {}) }); guardar('demo.ligas', ligas);
   },
+  quitarMiembro: async (ligaId, jugador) => {
+    const ligas = ligasDemo(); const l = ligas.find((x) => x.id === ligaId);
+    if (l) { l.miembros = l.miembros.filter((m) => m.jugador !== jugador); guardar('demo.ligas', ligas); }
+  },
   miembros: async (ligaId) => ligasDemo().find((l) => l.id === ligaId)?.miembros || [],
   jornadas: async (ligaId) => [...(ligasDemo().find((l) => l.id === ligaId)?.jornadas || [])],
   guardarJornada: async (ligaId, semana, datos) => {
@@ -515,6 +519,7 @@ export const entrenador = conEspera(servicio.entrenador);
 export const guardarEntrenador = conEspera(servicio.guardarEntrenador);
 export const mejorarHabilidad = conEspera(servicio.mejorarHabilidad);
 export const empezarTemporada = conEspera(servicio.empezarTemporada);
+export const quitarEquipo = conEspera(servicio.quitarEquipo);
 
 /** Solo para pruebas: días anteriores con un estado, para ver rachas en la demo. */
 export function _sembrar(dias = 3) {

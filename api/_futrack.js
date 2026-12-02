@@ -91,6 +91,9 @@ const almacen = {
     await db().query('insert into futrack.liga_miembros (liga_id, jugador_id, equipo, ventaja) values ($1, $2, $3, $4::jsonb) on conflict do nothing',
       [ligaId, jugador, equipo, ventaja ? JSON.stringify(ventaja) : null]);
   },
+  async quitarMiembro(ligaId, jugador) {
+    await db().query('delete from futrack.liga_miembros where liga_id = $1 and jugador_id = $2', [ligaId, jugador]);
+  },
   async miembros(ligaId) {
     return db().query(`select jugador_id::text as jugador, equipo, ${fecha('unido_at')} as unido, ventaja from futrack.liga_miembros where liga_id = $1 order by unido_at`, [ligaId]);
   },

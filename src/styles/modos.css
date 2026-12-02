@@ -685,3 +685,16 @@ button.carta:active { transform: scale(0.97); }
 .elegir__titulo--veteranos { display: flex; align-items: center; gap: 6px; }
 .candidato.is-bloqueado { opacity: 0.5; cursor: not-allowed; }
 .candidato__limite { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--c-texto-suave); }
+
+/* Quitar un equipo (solo el creador de la liga) */
+.btn--peligro { background: linear-gradient(180deg, var(--c-error), var(--c-error-2)); color: #fff; border-color: transparent; box-shadow: 0 0 12px rgba(239, 59, 74, 0.3); }
+.liga__quitar { align-self: center; color: var(--c-texto-suave); }
+.quitar { display: flex; flex-direction: column; gap: var(--sp-3); }
+.quitar__lista { display: flex; flex-direction: column; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.quitar__lista li { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--c-borde); border-radius: var(--r-lg); background: var(--c-superficie); }
+.quitar__equipo { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.quitar__equipo strong { font-family: var(--font-ui); font-size: var(--fs-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quitar__equipo small { color: var(--c-texto-suave); }
+.quitar__confirmar { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); text-align: center; }
+.quitar__confirmar h3 { font-family: var(--font-ui); font-size: var(--fs-2xl); font-weight: var(--fw-black); }
+.quitar__lista .btn { flex: none; width: auto; min-height: 38px; padding: var(--sp-1) var(--sp-3); }

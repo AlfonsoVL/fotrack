@@ -8,7 +8,7 @@
 //   guardarEquipo(jugador, lunes, formacion, alineacion, tactica, capitan),
 //   ligasDe(jugador), ligaPorCodigo(codigo), liga(id) → { id, codigo, nombre, creada, creador, estado, temporada, inicio, total, palmares },
 //   crearLiga(jugador, nombre, codigo, equipo), actualizarLiga(id, cambios), borrarVentajas(ligaId),
-//   unirse(ligaId, jugador, equipo, ventaja), miembros(ligaId) → [{ jugador, equipo, unido, ventaja }],
+//   unirse(ligaId, jugador, equipo, ventaja), quitarMiembro(ligaId, jugador), miembros(ligaId) → [{ jugador, equipo, unido, ventaja }],
 //   jornadas(ligaId), guardarJornada(ligaId, semana, datos)
 // }
 
@@ -22,6 +22,13 @@ import {
   HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias,
   puntosDeRacha, formaDe, perfilLimpio, siglasDe,
 } from './manager.js';
+
+/** Referencia opaca de un miembro para el navegador (al navegador no llegan los ids de los demás jugadores). */
+function refMiembro(ligaId, jugadorId) {
+  let x = 0x811c9dc5;
+  for (const ch of `${ligaId}|${jugadorId}|futrack`) { x ^= ch.charCodeAt(0); x = Math.imul(x, 0x01000193) >>> 0; }
+  return x.toString(36);
+}
 
 export class ErrorServicio extends Error {
   constructor(mensaje, tipo = 'servidor', estado = 400) { super(mensaje); this.tipo = tipo; this.estado = estado; }
@@ -302,6 +309,18 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       await almacen.borrarVentajas(liga.id);
       return { ok: true, ...cambios };
     },
+    /** Solo el creador: saca a un equipo de la liga (`ref` viene de la clasificación). Con la temporada en juego, sus partidos se anulan. */
+    async quitarEquipo(jugador, { id, ref }) {
+      const liga = await almacen.liga(id);
+      if (!liga) throw new ErrorServicio('No existe esa liga', 'sin_reto', 404);
+      if (liga.creador !== jugador) throw new ErrorServicio('Solo quien creó la liga puede quitar equipos', 'limite', 403);
+      const miembros = await almacen.miembros(liga.id);
+      const m = miembros.find((x) => refMiembro(liga.id, x.jugador) === String(ref || ''));
+      if (!m) throw new ErrorServicio('Ese equipo ya no está en la liga', 'sin_reto', 404);
+      if (m.jugador === jugador) throw new ErrorServicio('No puedes quitar tu propio equipo', 'limite', 409);
+      await almacen.quitarMiembro(liga.id, m.jugador);
+      return { ok: true, equipo: m.equipo };
+    },
     async liga(jugador, { id }) {
       const liga0 = await almacen.liga(id);
       const miembros = liga0 ? await almacen.miembros(liga0.id) : [];
@@ -321,7 +340,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         totalSiEmpieza: jornadasDeTemporada(miembros.length), empiezaEsta: !s.cerrada,
         proximaJornada: proxima ? domingoDe(proxima) : null,
         soyCreador: liga.creador === jugador, palmares: liga.palmares || [],
-        clasificacion: tabla.map((x) => ({ ...x, soyYo: x.id === jugador, entroTarde: !!ventajas[x.id], id: undefined })),
+        clasificacion: tabla.map((x) => ({
+          ...x, soyYo: x.id === jugador, entroTarde: !!ventajas[x.id], id: undefined,
+          ...(liga.creador === jugador && x.id !== jugador ? { ref: refMiembro(liga.id, x.id) } : {}),
+        })),
         jornadas: deEsta.map(anonimo), semana: s,
       };
     },

@@ -186,6 +186,45 @@ export function LigaScreen({ contenedor, id, onVolver }) {
     });
   }
 
+  /** Solo el creador: lista de equipos con «Quitar» y confirmación en la misma hoja. */
+  function quitarEquipos() {
+    const hoja = abrirHoja({
+      titulo: 'Quitar un equipo',
+      clase: 'hoja--quitar',
+      contenido: ({ cerrar }) => {
+        const cuerpo = h('div', { class: 'quitar' });
+        const lista = () => {
+          const otros = d.clasificacion.filter((x) => x.ref);
+          cuerpo.replaceChildren(
+            h('p', { class: 'texto-suave' }, 'Como creador de la liga puedes sacar a un equipo. Podrá volver a entrar solo si le pasas otra vez el código.'),
+            h('ul', { class: 'quitar__lista' }, otros.map((x) => h('li', {},
+              EscudoEquipo(x.equipo, { tamano: 'sm' }),
+              h('span', { class: 'quitar__equipo' }, h('strong', {}, x.equipo), d.estado === 'jugando' ? h('small', {}, `${x.posicion}.º · ${x.pts} pts`) : null),
+              h('button', { class: 'btn btn--peligro btn--compacto', type: 'button', onclick: () => confirmar(x) }, icon('x', { size: 16 }), 'Quitar')))),
+            h('button', { class: 'btn btn--secundario', type: 'button', onclick: cerrar }, 'Cerrar'));
+        };
+        const confirmar = (x) => {
+          const aviso = h('p', { class: 'form__aviso', 'aria-live': 'polite' });
+          cuerpo.replaceChildren(
+            h('div', { class: 'quitar__confirmar' }, EscudoEquipo(x.equipo, { tamano: 'lg' }), h('h3', {}, `¿Quitar a «${x.equipo}»?`)),
+            h('p', {}, d.estado === 'jugando'
+              ? 'Sale de la liga ahora mismo. Sus partidos de esta temporada se anulan: los puntos que se jugaron contra él desaparecen de la clasificación de todos, y desde la próxima jornada el calendario se reparte entre los que quedan.'
+              : 'Sale de la liga ahora mismo. Como la temporada no está en juego, no afecta a ningún resultado.'),
+            aviso,
+            h('button', { class: 'btn btn--peligro', type: 'button', onclick: async (ev) => {
+              ev.currentTarget.disabled = true;
+              try { await api.quitarEquipo(d.id, x.ref); cerrar(); Toast(`«${x.equipo}» ya no está en la liga.`); cargar(); }
+              catch (e) { aviso.textContent = e?.message || 'No se ha podido quitar.'; ev.currentTarget.disabled = false; }
+            } }, icon('x', { size: 18 }), 'Sí, quitar equipo'),
+            h('button', { class: 'btn btn--secundario', type: 'button', onclick: lista }, 'No, volver'));
+        };
+        lista();
+        return cuerpo;
+      },
+    });
+    return hoja;
+  }
+
   function Jornadas() {
     if (!d.jornadas.length) {
       return h('section', { class: 'sin-jornadas' }, icon('calendar-days', { size: 40 }),
@@ -214,6 +253,9 @@ export function LigaScreen({ contenedor, id, onVolver }) {
       pestana === 'clasificacion' ? Clasificacion() : Jornadas(),
       Palmares(),
       TarjetaCodigo(d),
+      d.soyCreador && d.clasificacion.some((x) => x.ref)
+        ? h('button', { class: 'btn btn--secundario btn--compacto liga__quitar', type: 'button', onclick: quitarEquipos }, icon('users', { size: 18 }), 'Quitar un equipo')
+        : null,
       TarjetaReglasLiga()));
   }
 
