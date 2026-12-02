@@ -1,7 +1,8 @@
-// GET /api/admin/nombres?clave=<ADMIN_CLAVE>&min=<n>[&max=<n>][&guardar=1]
+// GET /api/admin/nombres?clave=<ADMIN_CLAVE>&min=<n>[&max=<n>][&paises=Q29,Q414][&guardar=1]
 // Carga en el buscador (futrack.nombres_buscador) los futbolistas de Wikidata con entre `min` y `max` artículos en
 // Wikipedia (sitelinks = medida de fama): así se pueden escribir jugadores que no están en el juego (p. ej. Van Bommel).
 // Nombre en español de Wikidata (o en inglés si no lo tiene); `fama` = sitelinks, para ordenar las sugerencias.
+// `paises` (QIDs de nacionalidad, P27) parte la consulta: sin ella, por debajo de 40 sitelinks pasa de 60 s.
 // Sin guardar=1 solo cuenta y enseña una muestra. Hombres (P21 = Q6581097), como los retos. Solo para el administrador.
 import { db, enviar } from '../_comun.js';
 import { timingSafeEqual } from 'node:crypto';
@@ -18,7 +19,8 @@ function claveValida(dada) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-const consulta = (min, max) => `SELECT ?p ?es ?en ?s WHERE {
+const consulta = (min, max, paises) => `SELECT DISTINCT ?p ?es ?en ?s WHERE {
+  ${paises.length ? `VALUES ?pais { ${paises.map((q) => `wd:${q}`).join(' ')} } ?p wdt:P27 ?pais .` : ''}
   ?p wdt:P106 wd:Q937857 ; wikibase:sitelinks ?s .
   FILTER(?s >= ${min} && ?s <= ${max})
   ?p wdt:P21 wd:Q6581097 .
@@ -35,11 +37,12 @@ export default async function handler(req, res) {
   const min = Math.max(5, Number(url.searchParams.get('min')) || 40);
   const max = Math.max(min, Number(url.searchParams.get('max')) || 9999);
   const guardar = url.searchParams.get('guardar') === '1';
+  const paises = (url.searchParams.get('paises') || '').split(',').map((q) => q.trim()).filter((q) => /^Q\d+$/.test(q)).slice(0, 12);
 
   const t0 = Date.now();
   let datos;
   try {
-    const r = await fetch(`${SPARQL}?query=${encodeURIComponent(consulta(min, max))}`, {
+    const r = await fetch(`${SPARQL}?query=${encodeURIComponent(consulta(min, max, paises))}`, {
       headers: { 'user-agent': UA, accept: 'application/sparql-results+json' }, signal: AbortSignal.timeout(55000),
     });
     if (!r.ok) return enviar(res, 502, { error: `wikidata ${r.status}`, ms: Date.now() - t0 });
@@ -58,7 +61,7 @@ export default async function handler(req, res) {
   }
   const nombres = [...porNombre.keys()];
   const famas = nombres.map((n) => porNombre.get(n));
-  const resumen = { min, max, filas: datos.results.bindings.length, nombres: nombres.length, ms: Date.now() - t0,
+  const resumen = { min, max, paises, filas: datos.results.bindings.length, nombres: nombres.length, ms: Date.now() - t0,
     muestra: nombres.slice(0, 15) };
   if (!guardar) return enviar(res, 200, resumen);
 
