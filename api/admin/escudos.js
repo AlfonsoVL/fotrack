@@ -32,6 +32,14 @@ const PAISES = {
   france: ['france', 'monaco'],
   england: ['england', 'wales'],
   wales: ['wales', 'england'],
+  canada: ['canada', 'united states', 'usa'],
+  "people's republic of china": ['china', 'china pr', "people's republic of china"],
+  china: ['china', 'china pr'],
+  turkey: ['turkey', 'turkiye'],
+  'bosnia and herzegovina': ['bosnia and herzegovina', 'bosnia-herzegovina', 'bosnia'],
+  'united arab emirates': ['united arab emirates', 'uae'],
+  russia: ['russia', 'russian federation'],
+  'south korea': ['south korea', 'korea republic', 'korea'],
 };
 const delMismoPais = (e, pais) => (PAISES[norm(pais)] || [norm(pais)]).includes(norm(e.strCountry));
 
