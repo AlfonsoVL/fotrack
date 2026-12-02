@@ -717,3 +717,14 @@ button.carta:active { transform: scale(0.97); }
 .palmares li { flex-wrap: wrap; }
 .palmares__trofeos { display: flex; flex-wrap: wrap; gap: 4px 12px; width: 100%; padding-left: 22px; color: var(--c-texto-suave); font-size: var(--fs-sm); }
 .palmares__trofeos > span { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Selector: jugadores que ya están en el campo */
+.candidato.is-alineado { background: var(--c-superficie-hundida); border-style: dashed; }
+.candidato.is-alineado .cromo--mini { opacity: 0.75; }
+.candidato__alineado {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-bottom: 2px; padding: 1px 8px; border-radius: var(--r-pill);
+  background: rgba(242, 182, 50, 0.16); color: var(--nivel-leyenda); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-xs);
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+.candidato__alineado.is-este { background: var(--c-acento-suave); color: var(--c-acento); }
+.elegir__nota { margin: calc(-1 * var(--sp-1)) 0 var(--sp-1); color: var(--c-texto-suave); font-size: var(--fs-sm); }

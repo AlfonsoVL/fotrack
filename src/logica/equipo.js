@@ -218,9 +218,12 @@ export function candidatos(catalogo, cromosSemana, formacion, alineacion, indice
     const veterano = veteranos.has(c.jugador);
     return {
       cromo: vista, forma: (opciones.forma || (() => 0))(c.jugador), enSuPosicion: vista.pos === sitios[indice].pos, quimica: r.quimica - base.quimica,
-      alineado: antes >= 0, puntuacion: r.puntuacion, veterano, bloqueado: veterano && antes < 0 && otrosVeteranos >= MAX_VETERANOS,
+      alineado: antes >= 0, enSitio: antes >= 0 ? sitios[antes].pos : null, esteSitio: antes === indice,
+      puntuacion: r.puntuacion, veterano, bloqueado: veterano && antes < 0 && otrosVeteranos >= MAX_VETERANOS,
     };
-  }).sort((a, b) => Number(a.bloqueado) - Number(b.bloqueado) || Number(b.enSuPosicion) - Number(a.enSuPosicion) || b.puntuacion - a.puntuacion);
+  // Primero el que ya ocupa este sitio, luego los libres y al final los que ya juegan en otro sitio (se intercambiarían).
+  }).sort((a, b) => Number(b.esteSitio) - Number(a.esteSitio) || Number(a.alineado) - Number(b.alineado) || Number(a.bloqueado) - Number(b.bloqueado)
+    || Number(b.enSuPosicion) - Number(a.enSuPosicion) || b.puntuacion - a.puntuacion);
 }
 
 /**

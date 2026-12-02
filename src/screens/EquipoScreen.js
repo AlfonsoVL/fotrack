@@ -138,10 +138,12 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
       titulo: 'Elegir jugador',
       clase: 'hoja--elegir',
       contenido: ({ cerrar }) => {
-        const fila = (c) => h('label', { class: ['candidato', !c.enSuPosicion && 'is-fuera', c.bloqueado && 'is-bloqueado'] },
+        const fila = (c) => h('label', { class: ['candidato', !c.enSuPosicion && 'is-fuera', c.bloqueado && 'is-bloqueado', c.alineado && 'is-alineado'] },
           h('input', { type: 'radio', name: 'candidato', value: c.cromo.jugador, disabled: c.bloqueado, checked: c.cromo.jugador === elegido, onchange: () => { elegido = c.cromo.jugador; } }),
           Cromo(c.cromo, { tamano: 'mini' }),
           h('span', { class: 'candidato__datos' },
+            c.alineado ? h('span', { class: ['candidato__alineado', c.esteSitio && 'is-este'] }, icon(c.esteSitio ? 'check' : 'shirt', { size: 12 }),
+              c.esteSitio ? 'En este sitio ahora' : `Ya juega de ${c.enSitio}`) : null,
             h('strong', {}, c.cromo.nombre),
             h('span', {}, `${c.cromo.pos} · Media ${c.cromo.atributos.media}${c.forma ? ` · forma ${c.forma > 0 ? '+' : ''}${c.forma}` : ''}${c.enSuPosicion ? '' : ' · fuera de posición'}`),
             c.bloqueado ? h('span', { class: 'candidato__limite' }, icon('lock', { size: 12 }), `Ya tienes ${d.maxVeteranos} de semanas anteriores`)
@@ -153,6 +155,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
         return h('div', { class: 'elegir' },
           h('p', { class: 'elegir__posicion' }, `Posición: ${NOMBRE_POS[sitio.pos]} (${sitio.pos})`),
           h('h3', { class: 'elegir__titulo' }, 'Mis cromos de la semana'),
+          lista.some((c) => c.alineado && !c.esteSitio) ? h('p', { class: 'elegir__nota' }, 'Los que ya juegan van al final. Si eliges uno, se cambia de sitio con el de aquí.') : null,
           deSemana.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Mis cromos de la semana' }, deSemana.map(fila)) : h('p', { class: 'texto-suave' }, 'Esta semana aún no tienes cromos. Juega los retos diarios para conseguirlos.'),
           veteranos.length ? h('h3', { class: 'elegir__titulo elegir__titulo--veteranos' }, icon('repeat', { size: 16 }), `De semanas anteriores · máximo ${d.maxVeteranos} en el equipo`) : null,
           veteranos.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Cromos de semanas anteriores' }, veteranos.map(fila)) : null,
