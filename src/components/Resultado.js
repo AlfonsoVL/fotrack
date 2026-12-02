@@ -20,6 +20,14 @@ function Confeti() {
     } })));
 }
 
+// Rótulo del resultado al estilo marcador de estadio: placa oscura con borde de neón, icono en un círculo y
+// texto en cursiva con brillo; un destello la cruza al aparecer. Verde al acertar, rojo al fallar.
+function Veredicto(texto, icono) {
+  return h('h2', { class: 'resultado__cinta' },
+    h('span', { class: 'resultado__icono', 'aria-hidden': 'true' }, icon(icono, { size: 26 })),
+    h('span', { class: 'resultado__texto' }, texto));
+}
+
 function ListaTrayectoria(trayectoria) {
   return h('ul', { class: 'ficha__trayectoria' }, trayectoria.map((t) => h('li', {},
     Escudo(t.escudo, { tamano: 'sm' }),
@@ -42,7 +50,7 @@ export function Resultado(estado, { onInicio, onRuta = null }) {
   const { jugador, dato } = estado.final;
   if (estado.estado !== 'ganado') {
     return h('section', { class: 'resultado resultado--perdido', 'aria-live': 'polite' },
-      h('h2', { class: 'resultado__cinta' }, '¡Reto fallado!'),
+      Veredicto('¡Reto fallado!', 'x'),
       h('p', { class: 'resultado__sub' }, 'El jugador era:'),
       h('p', { class: 'resultado__nombre' }, jugador.nombre),
       h('div', { class: 'resultado__foto' }, Silueta({ tamano: 'redonda', avatar: jugador.avatar })),
@@ -56,7 +64,7 @@ export function Resultado(estado, { onInicio, onRuta = null }) {
   }
   return h('section', { class: 'resultado resultado--ganado', 'aria-live': 'polite' },
     Confeti(),
-    h('h2', { class: 'resultado__cinta' }, '¡Correcto!'),
+    Veredicto('¡Correcto!', 'check'),
     h('p', { class: 'resultado__era' }, `Era ${jugador.nombre}`),
     h('article', { class: 'ficha' },
       h('div', { class: 'ficha__cabecera' },
