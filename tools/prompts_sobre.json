@@ -1,0 +1,28 @@
+{
+  "descripcion": "Ilustraciones de la apertura del sobre de regalo (components/AbrirSobre.js).",
+  "hechas": [
+    "sobre (2 dic)",
+    "reverso (2 dic)"
+  ],
+  "pasos": [
+    "Adjuntar la carta de oro solo como referencia de estilo.",
+    "Pasarlas con: python3 -I tools/preparar_sobre.py <sobre.png> <reverso.png> (escribe public/cromos/sobre.webp y reverso.webp).",
+    "Si cambia el dibujo: ajustar CORTE (línea de rasgado, % de alto) en AbrirSobre.js y el sitio del logotipo en .abrir-sobre__papel.is-ilustrado .abrir-sobre__logo y .abrir-sobre__dorso.is-ilustrado .abrir-sobre__logo (modos.css)."
+  ],
+  "piezas": [
+    {
+      "id": "sobre",
+      "adjuntar": [
+        "carta de oro (solo estilo)"
+      ],
+      "prompt": "Usa la imagen adjunta SOLO como referencia de estilo de ilustración (no copies la carta ni el jugador). Ilustración de un sobre de cromos de fútbol cerrado, de frente y perfectamente recto (sin inclinar ni en perspectiva), estilo digital semirrealista de cromo de fútbol con acabado metalizado: envoltorio de papel de aluminio azul marino muy oscuro (#06121f a #123358) con destellos y reflejos dorados (#ffd34d, #e6b02e), arrugas suaves del plástico y brillos diagonales. Arriba y abajo, el cierre sellado con borde dentado en zigzag, del mismo azul con brillo dorado; el cierre de arriba ocupa la franja entre 140 y 220 px desde el borde superior y tiene una muesca pequeña en el lado derecho para rasgarlo. En el centro, un emblema vacío: un escudo dorado liso con un borde fino, de unos 520 px de ancho, sin nada dentro (relleno azul marino liso; ahí irá el logotipo). Debajo del emblema, una silueta dorada de un balón de fútbol clásico y unas líneas de velocidad. Encuadre: lienzo vertical 1024×1536, el sobre centrado ocupando de 140 a 884 px en horizontal y de 60 a 1476 px en vertical. Fondo liso verde croma #00FF00, sin sombras ni degradado; ningún tono verde en el sobre. Sin texto, sin letras, sin números, sin logotipos, sin marcas, sin patrocinadores, sin marcas de agua."
+    },
+    {
+      "id": "reverso",
+      "adjuntar": [
+        "carta de oro (solo estilo)"
+      ],
+      "prompt": "Usa la imagen adjunta SOLO como referencia de estilo (no copies la carta). Diseño del reverso de un cromo de fútbol, plano y de frente, que llena todo el lienzo de borde a borde (sin marco exterior, sin esquinas redondeadas, sin fondo alrededor): fondo azul marino muy oscuro (#06121f a #123358) con un dibujo geométrico sutil de líneas de un campo de fútbol visto desde arriba (círculo central, áreas) en azul un poco más claro, y un degradado de luz radial suave en el centro. En el centro, un escudo dorado metalizado (#ffd34d, #e6b02e) de unos 460 px de ancho con borde fino y relleno azul marino liso, vacío (ahí irá el logotipo). Alrededor del escudo, un anillo fino de pequeñas estrellas doradas. Un filete dorado fino recorre el contorno a 60 px de los bordes. Simétrico en horizontal y en vertical. Lienzo vertical 1024×1536. Sin texto, sin letras, sin números, sin logotipos, sin marcas, sin marcas de agua."
+    }
+  ]
+}

@@ -1,7 +1,9 @@
-// «¡Nuevo cromo!» tras acertar un reto: el sobre se abre, aparece el cromo y las páginas donde se pega.
+// «¡Nuevo cromo!» tras acertar un reto: aparece el cromo y las páginas donde se pega. El sobre de regalo
+// se abre antes con su animación (components/AbrirSobre.js) y el resto aparece al quedar el cromo de frente.
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { Cromo } from './Cromo.js';
+import { AbrirSobre } from './AbrirSobre.js';
 import { Escudo } from './Escudo.js';
 
 const CALIDAD = {
@@ -12,14 +14,26 @@ const CALIDAD = {
 
 export function NuevoCromo(d, { onSeguir, sobre = false, haySobre = false }) {
   const boton = h('button', { class: 'btn btn--primario', type: 'button', onclick: onSeguir }, haySobre ? 'Abrir sobre de regalo' : '¡Genial!');
-  const el = h('section', { class: ['nuevo-cromo', sobre && 'nuevo-cromo--sobre'], 'aria-live': 'polite' },
-    h('h2', { class: 'nuevo-cromo__titulo' }, sobre ? '¡Sobre de regalo!' : '¡Nuevo cromo!'),
-    h('p', { class: 'nuevo-cromo__calidad' }, sobre ? [icon('package', { size: 18 }), ' Un cromo al azar, distinto para cada entrenador'] : CALIDAD[d.calidad] || ''),
-    h('div', { class: 'nuevo-cromo__carta' }, h('span', { class: 'nuevo-cromo__rayos', 'aria-hidden': 'true' }), Cromo(d, { tamano: 'grande' })),
+  const resto = [
     h('p', { class: 'nuevo-cromo__texto' }, 'Se ha pegado en', h('br'), h('strong', {}, `${d.paginas.length} ${d.paginas.length === 1 ? 'página' : 'páginas'}`)),
     h('ul', { class: 'nuevo-cromo__paginas' }, d.paginas.map((p) => h('li', {}, Escudo(p.escudo, { tamano: 'sm' }), p.nombre))),
     d.copias > 1 ? h('p', { class: 'nuevo-cromo__repetido' }, icon('repeat', { size: 16 }), 'Ya lo tenías: va a tus repetidos') : null,
-    boton);
-  el.enfocar = () => boton.focus();
+    boton,
+  ].filter(Boolean);
+  let abierto = !sobre;
+  const apertura = sobre ? AbrirSobre(d, {
+    onAbierto: () => {
+      abierto = true;
+      resto.forEach((r) => { r.hidden = false; r.classList.add('anim-fade'); });
+      boton.focus({ preventScroll: true });
+    },
+  }) : null;
+  if (sobre) resto.forEach((r) => { r.hidden = true; });
+  const el = h('section', { class: ['nuevo-cromo', sobre && 'nuevo-cromo--sobre'] },
+    h('h2', { class: 'nuevo-cromo__titulo' }, sobre ? '¡Sobre de regalo!' : '¡Nuevo cromo!'),
+    h('p', { class: 'nuevo-cromo__calidad' }, sobre ? [icon('package', { size: 18 }), ' Un cromo al azar, distinto para cada entrenador'] : CALIDAD[d.calidad] || ''),
+    apertura || h('div', { class: 'nuevo-cromo__carta', 'aria-live': 'polite' }, h('span', { class: 'nuevo-cromo__rayos', 'aria-hidden': 'true' }), Cromo(d, { tamano: 'grande' })),
+    ...resto);
+  el.enfocar = () => (abierto ? boton.focus() : apertura.enfocar());
   return el;
 }

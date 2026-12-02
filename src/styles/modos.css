@@ -524,3 +524,77 @@ button.carta:active { transform: scale(0.97); }
 .cromo--mini .cromo__retrato { bottom: auto; top: -4%; width: 150%; }
 .cromo--medio .cromo__calidad { left: 6px; transform: none; } /* que las estrellas no tapen el escudo del pecho */
 .carta__retrato { position: absolute; left: 6%; top: 2%; width: 88%; filter: drop-shadow(0 0 calc(var(--u) * 18) rgba(46, 230, 107, 0.3)); }
+
+/* ── Apertura del sobre de regalo (components/AbrirSobre.js) ── */
+.abrir-sobre { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); }
+.abrir-sobre__escenario { position: relative; width: min(270px, 78vw); aspect-ratio: 2 / 3; }
+.abrir-sobre__escenario > * { position: absolute; }
+.abrir-sobre .confeti { inset: -40px -30px auto; }
+.abrir-sobre__ayuda { display: inline-flex; align-items: center; gap: var(--sp-1); margin: 0; font-family: var(--font-ui); font-weight: var(--fw-bold); color: var(--c-texto-suave); animation: latido 1.6s var(--ease) infinite alternate; }
+.abrir-sobre__saltar { min-height: var(--tactil); padding: 0 var(--sp-4); border: 0; background: none; color: var(--c-texto-suave); font-family: var(--font-ui); font-weight: var(--fw-semibold); text-decoration: underline; cursor: pointer; }
+
+/* El sobre: un solo papel repetido en la tira y el cuerpo, cada uno recortado por la línea dentada */
+.abrir-sobre__paquete { inset: 0; z-index: 3; padding: 0; border: 0; background: none; cursor: pointer; animation: temblor 2.4s ease-in-out infinite; filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.6)); }
+.abrir-sobre__paquete:focus-visible { outline: 3px solid var(--c-acento); outline-offset: 6px; border-radius: 12px; }
+.abrir-sobre__tira, .abrir-sobre__cuerpo { position: absolute; inset: 0; display: block; transition: transform 380ms var(--ease), opacity 380ms; }
+.abrir-sobre__papel { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border-radius: 10px;
+  background:
+    linear-gradient(115deg, transparent 30%, rgba(255, 236, 170, 0.28) 42%, transparent 52%),
+    repeating-linear-gradient(90deg, rgba(255, 211, 77, 0.55) 0 3px, rgba(6, 18, 31, 0.6) 3px 7px) top / 100% 7% no-repeat,
+    repeating-linear-gradient(90deg, rgba(255, 211, 77, 0.55) 0 3px, rgba(6, 18, 31, 0.6) 3px 7px) bottom / 100% 7% no-repeat,
+    radial-gradient(80% 50% at 50% 45%, #1d4a7a 0%, #0f2a4a 55%, #06121f 100%);
+  box-shadow: inset 0 0 0 2px rgba(255, 211, 77, 0.55), inset 0 0 30px rgba(0, 0, 0, 0.5); }
+.abrir-sobre__papel::after { content: ''; position: absolute; left: 50%; top: 45%; width: 68%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+  border: 3px solid #e6b02e; box-shadow: 0 0 0 6px rgba(6, 18, 31, 0.8), 0 0 0 8px rgba(255, 211, 77, 0.5), inset 0 0 24px rgba(255, 211, 77, 0.25); }
+.abrir-sobre__papel.is-ilustrado { background: center / 100% 100% no-repeat; box-shadow: none; border-radius: 0; }
+.abrir-sobre__papel.is-ilustrado::after, .abrir-sobre__papel.is-ilustrado .abrir-sobre__balon { display: none; }
+.abrir-sobre__papel.is-ilustrado .abrir-sobre__logo { top: 37%; width: 52%; } /* dentro del escudo vacío del sobre */
+.abrir-sobre__logo { position: absolute; left: 50%; top: 45%; width: 56%; transform: translate(-50%, -50%); z-index: 1; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6)); }
+.abrir-sobre__balon { position: absolute; left: 50%; top: 74%; transform: translateX(-50%); color: #ffd34d; opacity: 0.85; }
+.is-rasgado .abrir-sobre__paquete, .is-luz .abrir-sobre__paquete, .is-saliendo .abrir-sobre__paquete { animation: none; }
+.is-rasgado .abrir-sobre__tira, .is-luz .abrir-sobre__tira, .is-saliendo .abrir-sobre__tira { transform: translate(38%, -70%) rotate(24deg); opacity: 0; }
+.is-luz .abrir-sobre__cuerpo { animation: sacudir 500ms both; }
+.is-saliendo .abrir-sobre__cuerpo { transform: translateY(70%) scale(0.92); opacity: 0; transition-duration: 650ms; }
+
+/* Suspense: luz del color de la rareza que sale por la abertura */
+.abrir-sobre__luz { left: 50%; top: var(--corte); z-index: 4; width: 160%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%) scale(0); opacity: 0; pointer-events: none;
+  background: radial-gradient(closest-side, #fff 0%, var(--luz) 25%, color-mix(in srgb, var(--luz) 40%, transparent) 55%, transparent 100%); mix-blend-mode: screen; transition: transform 700ms var(--ease), opacity 500ms, top 700ms var(--ease); }
+.is-luz .abrir-sobre__luz { transform: translate(-50%, -50%) scale(1); opacity: 1; animation: pulso-luz 600ms ease-in-out infinite alternate; }
+.is-saliendo .abrir-sobre__luz { top: 50%; transform: translate(-50%, -50%) scale(1.2); opacity: 0; transition-duration: 900ms; }
+.rareza-leyenda .abrir-sobre__luz { background: radial-gradient(closest-side, #fff 0%, #ffe08a 20%, #c79bff 45%, rgba(111, 216, 255, 0.35) 70%, transparent 100%); }
+.abrir-sobre__chispas { left: 50%; top: var(--corte); z-index: 4; width: 0; height: 0; pointer-events: none; }
+.abrir-sobre__chispas span { position: absolute; width: 4px; height: 16px; border-radius: 2px; background: linear-gradient(#fff, var(--luz)); opacity: 0; transform: rotate(var(--a)) translateY(0); }
+.is-luz .abrir-sobre__chispas span { animation: chispa 700ms ease-out var(--d) infinite; }
+
+/* El cromo: sube boca abajo (se ve el reverso), gira y queda de frente */
+.abrir-sobre__salida { inset: 0; z-index: 1; perspective: 1200px; transform: translateY(18%) scale(0.7); opacity: 0; }
+.abrir-sobre__giro { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(180deg); }
+.is-saliendo .abrir-sobre__salida { animation: sacar-cromo 950ms var(--ease) both; }
+.is-saliendo .abrir-sobre__giro { animation: girar-cromo 950ms var(--ease) both; }
+.is-abierto .abrir-sobre__salida, .is-abierto .abrir-sobre__giro { transform: none; opacity: 1; }
+.abrir-sobre__cara { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.abrir-sobre__frente .carta, .abrir-sobre__frente .cromo { width: 100%; height: 100%; }
+.abrir-sobre__dorso { transform: rotateY(180deg); display: grid; place-items: center;
+  -webkit-mask: var(--silueta) center / 100% 100% no-repeat; mask: var(--silueta) center / 100% 100% no-repeat;
+  background:
+    radial-gradient(closest-side, transparent 0 96%, rgba(120, 170, 230, 0.35) 97% 99%, transparent 100%) center / 46% 31% no-repeat,
+    linear-gradient(rgba(120, 170, 230, 0.35), rgba(120, 170, 230, 0.35)) center / 100% 2px no-repeat,
+    radial-gradient(60% 40% at 50% 50%, #1d4a7a 0%, #0f2a4a 60%, #06121f 100%);
+  box-shadow: inset 0 0 0 calc(min(270px, 78vw) * 0.045) #0a1a2c, inset 0 0 0 calc(min(270px, 78vw) * 0.055) #e6b02e; }
+.abrir-sobre__dorso.is-ilustrado { background: center / 100% 100% no-repeat; box-shadow: none; }
+.abrir-sobre__dorso.is-ilustrado .abrir-sobre__logo { top: 45.5%; width: 44%; } /* dentro del escudo del reverso */
+.abrir-sobre__dorso .abrir-sobre__logo { top: 50%; width: 60%; }
+.abrir-sobre__rayos { z-index: 0; opacity: 0; transition: opacity 600ms; }
+.is-abierto .abrir-sobre__rayos { opacity: 1; }
+.rareza-leyenda .abrir-sobre__rayos { background: repeating-conic-gradient(from 0deg, rgba(199, 155, 255, 0.5) 0 8deg, transparent 8deg 22deg); }
+
+@keyframes temblor { 0%, 72%, 100% { transform: none; } 76% { transform: rotate(-3deg); } 80% { transform: rotate(3deg); } 84% { transform: rotate(-2deg); } 88% { transform: rotate(1deg); } }
+@keyframes pulso-luz { to { filter: brightness(1.25); } }
+@keyframes chispa { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-150px); } }
+@keyframes sacar-cromo {
+  0% { transform: translateY(18%) scale(0.7); opacity: 0; }
+  30% { transform: translateY(-6%) scale(0.85); opacity: 1; }
+  75% { transform: translateY(0) scale(1.06); }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes girar-cromo { 0%, 30% { transform: rotateY(180deg); } 75% { transform: rotateY(-12deg); } 100% { transform: none; } }
