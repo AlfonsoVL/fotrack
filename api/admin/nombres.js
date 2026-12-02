@@ -1,0 +1,77 @@
+// GET /api/admin/nombres?clave=<ADMIN_CLAVE>&min=<n>[&max=<n>][&guardar=1]
+// Carga en el buscador (futrack.nombres_buscador) los futbolistas de Wikidata con entre `min` y `max` artículos en
+// Wikipedia (sitelinks = medida de fama): así se pueden escribir jugadores que no están en el juego (p. ej. Van Bommel).
+// Nombre en español de Wikidata (o en inglés si no lo tiene); `fama` = sitelinks, para ordenar las sugerencias.
+// Sin guardar=1 solo cuenta y enseña una muestra. Hombres (P21 = Q6581097), como los retos. Solo para el administrador.
+import { db, enviar } from '../_comun.js';
+import { timingSafeEqual } from 'node:crypto';
+
+export const config = { maxDuration: 60 };
+
+const UA = 'Futrack/1.0 (https://fotrack.vercel.app; juego diario de futbol) node-fetch';
+const SPARQL = 'https://query.wikidata.org/sparql';
+
+function claveValida(dada) {
+  const buena = process.env.ADMIN_CLAVE || '';
+  if (!buena || !dada) return false;
+  const a = Buffer.from(String(dada)); const b = Buffer.from(buena);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+const consulta = (min, max) => `SELECT ?p ?es ?en ?s WHERE {
+  ?p wdt:P106 wd:Q937857 ; wikibase:sitelinks ?s .
+  FILTER(?s >= ${min} && ?s <= ${max})
+  ?p wdt:P21 wd:Q6581097 .
+  OPTIONAL { ?p rdfs:label ?es FILTER(lang(?es) = "es") }
+  OPTIONAL { ?p rdfs:label ?en FILTER(lang(?en) = "en") }
+}`;
+
+// Nombres que no sirven para el buscador: con paréntesis, comas, cifras o demasiado largos
+const valido = (n) => n && n.length >= 3 && n.length <= 40 && !/[(),\d]/.test(n);
+
+export default async function handler(req, res) {
+  const url = new URL(req.url, 'http://x');
+  if (!claveValida(url.searchParams.get('clave'))) return enviar(res, 403, { error: 'clave' });
+  const min = Math.max(5, Number(url.searchParams.get('min')) || 40);
+  const max = Math.max(min, Number(url.searchParams.get('max')) || 9999);
+  const guardar = url.searchParams.get('guardar') === '1';
+
+  const t0 = Date.now();
+  let datos;
+  try {
+    const r = await fetch(`${SPARQL}?query=${encodeURIComponent(consulta(min, max))}`, {
+      headers: { 'user-agent': UA, accept: 'application/sparql-results+json' }, signal: AbortSignal.timeout(55000),
+    });
+    if (!r.ok) return enviar(res, 502, { error: `wikidata ${r.status}`, ms: Date.now() - t0 });
+    datos = await r.json();
+  } catch (e) {
+    return enviar(res, 504, { error: String(e?.message || e), ms: Date.now() - t0 });
+  }
+
+  // Un nombre por entidad (español, si no inglés); si dos entidades dan el mismo nombre, se queda la más famosa
+  const porNombre = new Map();
+  for (const b of datos.results.bindings) {
+    const nombre = (b.es?.value || b.en?.value || '').trim();
+    if (!valido(nombre)) continue;
+    const fama = Number(b.s.value);
+    if ((porNombre.get(nombre) || 0) < fama) porNombre.set(nombre, fama);
+  }
+  const nombres = [...porNombre.keys()];
+  const famas = nombres.map((n) => porNombre.get(n));
+  const resumen = { min, max, filas: datos.results.bindings.length, nombres: nombres.length, ms: Date.now() - t0,
+    muestra: nombres.slice(0, 15) };
+  if (!guardar) return enviar(res, 200, resumen);
+
+  // Los que ya estaban (por nombre o por clave normalizada) solo suben su fama; los nuevos se añaden
+  const [r] = await db().query(`with v as (select n, f from unnest($1::text[], $2::int[]) as t(n, f)),
+    sube as (update futrack.nombres_buscador nb set fama = greatest(nb.fama, v.f) from v
+      where nb.clave = futrack.normalizar(v.n) returning 1),
+    nuevos as (insert into futrack.nombres_buscador (nombre, clave, fama)
+      select distinct on (futrack.normalizar(v.n)) v.n, futrack.normalizar(v.n), v.f from v
+      where not exists (select 1 from futrack.nombres_buscador nb where nb.clave = futrack.normalizar(v.n))
+      order by futrack.normalizar(v.n), v.f desc
+      on conflict (nombre) do nothing returning 1)
+    select (select count(*) from sube) as actualizados, (select count(*) from nuevos) as nuevos,
+      (select count(*) from futrack.nombres_buscador) as total`, [nombres, famas]);
+  return enviar(res, 200, { ...resumen, ...r });
+}
