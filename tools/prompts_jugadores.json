@@ -117,6 +117,70 @@
         "rostro-piel-4-a"
       ],
       "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el brillo verde lo añade el juego y el verde se reserva para el fondo croma), líneas limpias, rasgos marcados, gesto serio y decidido. Personaje inventado, no es una persona real. Sobre la cabeza calva de la imagen adjunta, dibuja este peinado: trenzas pegadas al cráneo de delante hacia atrás. Solo el pelo de la cabeza: sin barba, sin bigote ni sombra de barba. El pelo en GRIS NEUTRO (de gris oscuro a gris claro, sin ningún color ni tono cálido), con mechones, brillos y sombras del mismo estilo. No cambies nada más: misma cara, misma piel, mismo encuadre y posición exactos que la imagen adjunta, mismo fondo verde croma. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    },
+    {
+      "id": "pelo-entradas",
+      "adjuntar": [
+        "rostro-piel-4-a"
+      ],
+      "tanda": "2 dic (2)",
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el brillo verde lo añade el juego y el verde se reserva para el fondo croma), líneas limpias, rasgos marcados, gesto serio y decidido. Personaje inventado, no es una persona real. Sobre la cabeza calva de la imagen adjunta, dibuja este peinado: pelo corto con entradas muy marcadas en la frente (sienes despejadas) y algo ralo en la parte de arriba. Solo el pelo de la cabeza: sin barba, sin bigote ni sombra de barba. El pelo en GRIS NEUTRO (de gris oscuro a gris claro, sin ningún color ni tono cálido), con mechones, brillos y sombras del mismo estilo. No cambies nada más: misma cara, misma piel, mismo encuadre y posición exactos que la imagen adjunta, mismo fondo verde croma. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    },
+    {
+      "id": "pelo-semicalvo",
+      "adjuntar": [
+        "rostro-piel-4-a"
+      ],
+      "tanda": "2 dic (2)",
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el brillo verde lo añade el juego y el verde se reserva para el fondo croma), líneas limpias, rasgos marcados, gesto serio y decidido. Personaje inventado, no es una persona real. Sobre la cabeza calva de la imagen adjunta, dibuja este peinado: calvo en la parte de arriba y en la coronilla, con una corona de pelo muy corto solo en los lados y la nuca. Solo el pelo de la cabeza: sin barba, sin bigote ni sombra de barba. El pelo en GRIS NEUTRO (de gris oscuro a gris claro, sin ningún color ni tono cálido), con mechones, brillos y sombras del mismo estilo. No cambies nada más: misma cara, misma piel, mismo encuadre y posición exactos que la imagen adjunta, mismo fondo verde croma. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    },
+    {
+      "id": "pelo-engominado",
+      "adjuntar": [
+        "rostro-piel-4-a"
+      ],
+      "tanda": "2 dic (2)",
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el brillo verde lo añade el juego y el verde se reserva para el fondo croma), líneas limpias, rasgos marcados, gesto serio y decidido. Personaje inventado, no es una persona real. Sobre la cabeza calva de la imagen adjunta, dibuja este peinado: pelo corto engominado hacia atrás, pegado a la cabeza y con brillo, peinado clásico de los años 60. Solo el pelo de la cabeza: sin barba, sin bigote ni sombra de barba. El pelo en GRIS NEUTRO (de gris oscuro a gris claro, sin ningún color ni tono cálido), con mechones, brillos y sombras del mismo estilo. No cambies nada más: misma cara, misma piel, mismo encuadre y posición exactos que la imagen adjunta, mismo fondo verde croma. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    },
+    {
+      "id": "pelo-media-melena",
+      "adjuntar": [
+        "rostro-piel-4-a"
+      ],
+      "tanda": "2 dic (2)",
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el brillo verde lo añade el juego y el verde se reserva para el fondo croma), líneas limpias, rasgos marcados, gesto serio y decidido. Personaje inventado, no es una persona real. Sobre la cabeza calva de la imagen adjunta, dibuja este peinado: media melena lisa hasta la mandíbula, con raya en medio y mechones a los lados de la cara, sin tapar los ojos. Solo el pelo de la cabeza: sin barba, sin bigote ni sombra de barba. El pelo en GRIS NEUTRO (de gris oscuro a gris claro, sin ningún color ni tono cálido), con mechones, brillos y sombras del mismo estilo. No cambies nada más: misma cara, misma piel, mismo encuadre y posición exactos que la imagen adjunta, mismo fondo verde croma. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    },
+    {
+      "id": "pelo-mullet",
+      "adjuntar": [
+        "rostro-piel-4-a"
+      ],
+      "tanda": "2 dic (2)",
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el brillo verde lo añade el juego y el verde se reserva para el fondo croma), líneas limpias, rasgos marcados, gesto serio y decidido. Personaje inventado, no es una persona real. Sobre la cabeza calva de la imagen adjunta, dibuja este peinado: corto y de punta arriba y en los lados, y largo y ondulado por detrás, cayendo sobre la nuca (estilo años 80). Solo el pelo de la cabeza: sin barba, sin bigote ni sombra de barba. El pelo en GRIS NEUTRO (de gris oscuro a gris claro, sin ningún color ni tono cálido), con mechones, brillos y sombras del mismo estilo. No cambies nada más: misma cara, misma piel, mismo encuadre y posición exactos que la imagen adjunta, mismo fondo verde croma. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    },
+    {
+      "id": "pelo-rastas",
+      "adjuntar": [
+        "rostro-piel-4-a"
+      ],
+      "tanda": "2 dic (2)",
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el brillo verde lo añade el juego y el verde se reserva para el fondo croma), líneas limpias, rasgos marcados, gesto serio y decidido. Personaje inventado, no es una persona real. Sobre la cabeza calva de la imagen adjunta, dibuja este peinado: rastas medianas que caen hasta los hombros, alguna sobre la frente sin tapar los ojos. Solo el pelo de la cabeza: sin barba, sin bigote ni sombra de barba. El pelo en GRIS NEUTRO (de gris oscuro a gris claro, sin ningún color ni tono cálido), con mechones, brillos y sombras del mismo estilo. No cambies nada más: misma cara, misma piel, mismo encuadre y posición exactos que la imagen adjunta, mismo fondo verde croma. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    },
+    {
+      "id": "pelo-mono",
+      "adjuntar": [
+        "rostro-piel-4-a"
+      ],
+      "tanda": "2 dic (2)",
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el brillo verde lo añade el juego y el verde se reserva para el fondo croma), líneas limpias, rasgos marcados, gesto serio y decidido. Personaje inventado, no es una persona real. Sobre la cabeza calva de la imagen adjunta, dibuja este peinado: lados rapados con degradado y el pelo largo de arriba recogido en un moño alto en la coronilla. Solo el pelo de la cabeza: sin barba, sin bigote ni sombra de barba. El pelo en GRIS NEUTRO (de gris oscuro a gris claro, sin ningún color ni tono cálido), con mechones, brillos y sombras del mismo estilo. No cambies nada más: misma cara, misma piel, mismo encuadre y posición exactos que la imagen adjunta, mismo fondo verde croma. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    },
+    {
+      "id": "pelo-flequillo",
+      "adjuntar": [
+        "rostro-piel-4-a"
+      ],
+      "tanda": "2 dic (2)",
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el brillo verde lo añade el juego y el verde se reserva para el fondo croma), líneas limpias, rasgos marcados, gesto serio y decidido. Personaje inventado, no es una persona real. Sobre la cabeza calva de la imagen adjunta, dibuja este peinado: pelo corto con flequillo recto sobre la frente (estilo César), sin tapar las cejas. Solo el pelo de la cabeza: sin barba, sin bigote ni sombra de barba. El pelo en GRIS NEUTRO (de gris oscuro a gris claro, sin ningún color ni tono cálido), con mechones, brillos y sombras del mismo estilo. No cambies nada más: misma cara, misma piel, mismo encuadre y posición exactos que la imagen adjunta, mismo fondo verde croma. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
     }
   ],
   "barbas": [
