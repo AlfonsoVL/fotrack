@@ -231,15 +231,23 @@ button.cromo:active { transform: scale(0.97); }
 .metrica__valor { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-3xl); line-height: 1; }
 .metrica--quimica .metrica__valor { color: var(--c-acento); }
 .campo {
-  position: relative; width: 100%; aspect-ratio: 3 / 4; border-radius: var(--r-lg); overflow: hidden; border: 2px solid rgba(255, 255, 255, 0.5);
+  /* Campo ilustrado (public/cromos/campo.webp, 1024×1536, del usuario del 2 dic) con focos y viñeta por encima.
+     En 2:3, la proporción de la imagen: el área grande acaba al 18 % y el círculo central está en el 50 %. */
+  position: relative; width: 100%; aspect-ratio: 2 / 3; border-radius: var(--r-lg); overflow: hidden; border: 2px solid rgba(255, 255, 255, 0.35);
   background:
-    linear-gradient(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.55)) 50% 50% / 100% 2px no-repeat,
-    radial-gradient(circle at 50% 50%, transparent 15%, rgba(255, 255, 255, 0.55) 15.3%, rgba(255, 255, 255, 0.55) 16%, transparent 16.3%),
-    linear-gradient(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.55)) 50% 100% / 50% 2px no-repeat,
-    repeating-linear-gradient(180deg, var(--c-cesped) 0 12.5%, var(--c-cesped-2) 12.5% 25%);
+    radial-gradient(55% 35% at 0% 0%, rgba(255, 236, 190, 0.22), transparent 70%),
+    radial-gradient(55% 35% at 100% 0%, rgba(255, 236, 190, 0.22), transparent 70%),
+    radial-gradient(60% 30% at 50% 100%, rgba(255, 236, 190, 0.14), transparent 70%),
+    radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.45) 100%),
+    url(/cromos/campo.webp) center / cover no-repeat,
+    var(--c-cesped-2);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
 }
-.campo::before { content: ''; position: absolute; left: 25%; right: 25%; bottom: 0; height: 15%; border: 2px solid rgba(255, 255, 255, 0.55); border-bottom: 0; }
-.campo::after { content: ''; position: absolute; left: 25%; right: 25%; top: 0; height: 15%; border: 2px solid rgba(255, 255, 255, 0.55); border-top: 0; }
+/* Escudo del club del míster como marca de agua en el círculo central */
+.campo__escudo { position: absolute; left: 50%; top: 50%; z-index: 0; width: 17%; transform: translate(-50%, -50%); opacity: 0.28; filter: saturate(0.8); pointer-events: none; }
+.campo__escudo .escudo { width: 100%; height: auto; }
+/* Sombra de los cromos sobre el césped */
+.casilla .cromo--mini { box-shadow: 0 6px 10px rgba(0, 0, 0, 0.45); }
 .campo__lineas { position: absolute; inset: 0; z-index: 1; }
 .campo__lineas svg { width: 100%; height: 100%; }
 /* Líneas de química en neón (Campo en EquipoScreen.js): --neon = color del tubo. Unidades del SVG ≈ px. */
@@ -283,7 +291,7 @@ button.cromo:active { transform: scale(0.97); }
 .cromo.rareza-cantera { --rz-1: #d6efe0; --rz-2: #6f9a84; --rz-3: #2f4d3d; --rz-txt: #e9fff1; }
 .cromo.rareza-cantera .cromo__escena { background: radial-gradient(90% 45% at 50% 100%, rgba(120, 200, 150, 0.35), transparent 70%), linear-gradient(180deg, #2a3b48 0%, #1a2731 60%, #14261d 100%); }
 .cromo.rareza-cantera .cromo__rareza { color: #10241a; }
-.campo--compacto { aspect-ratio: 1 / 1.1; }
+.campo--compacto { aspect-ratio: 1 / 1.1; } /* aquí la imagen se recorta por arriba y por abajo (cover) */
 .campo--compacto .casilla .cromo--mini, .campo--compacto .canterano { width: 34px; height: 46px; }
 .campo--compacto .cromo__rareza, .campo--compacto .cromo__media, .campo--compacto .cromo__calidad, .campo--compacto .casilla__pos { display: none; }
 .cierre { display: flex; align-items: center; justify-content: center; gap: var(--sp-2); font-family: var(--font-ui); font-weight: var(--fw-bold); color: var(--c-texto-suave); }

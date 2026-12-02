@@ -10,7 +10,8 @@ import { abrirHoja } from '../components/Hoja.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
 import { duracionCorta } from '../lib/format.js';
-import { CabeceraClub, abrirFormClub } from './MiClubScreen.js';
+import { CabeceraClub, abrirFormClub, escudoPropio } from './MiClubScreen.js';
+import { Escudo } from '../components/Escudo.js';
 import { tactica as tacticaDe } from '../logica/manager.js';
 
 const NOMBRE_POS = { POR: 'Portero', DEF: 'Defensa', MC: 'Centrocampista', DEL: 'Delantero' };
@@ -51,9 +52,9 @@ function Canterano(c, i, club) {
  * Cada línea es un tubo de neón del color de su vínculo: halo difuso + núcleo brillante, que se dibuja al aparecer.
  * Fuerte (compañeros de verdad): verde, late y lleva chispas que corren por la línea. Medio (selección): dorado,
  * con chispas más lentas. Débil (mismo club en otra época): blanco tenue que parpadea de vez en cuando. */
-export function Campo(e, { onCasilla = null, compacto = false, club = null } = {}) {
-  // Coordenadas con la proporción del campo (3:4, o 1:1,1 en compacto) para que grosores y chispas no se deformen
-  const alto = compacto ? 330 : 400;
+export function Campo(e, { onCasilla = null, compacto = false, club = null, escudo = null } = {}) {
+  // Coordenadas con la proporción del campo (2:3, o 1:1,1 en compacto) para que grosores y chispas no se deformen
+  const alto = compacto ? 330 : 450;
   const lineas = e.vinculos.map((v, i) => {
     const a = e.casillas[v.a]; const b = e.casillas[v.b];
     const xy = `x1="${a.x * 3}" y1="${(a.y * alto) / 100}" x2="${b.x * 3}" y2="${(b.y * alto) / 100}" pathLength="100"`;
@@ -63,6 +64,7 @@ export function Campo(e, { onCasilla = null, compacto = false, club = null } = {
       + '</g>';
   }).join('');
   return h('div', { class: ['campo', compacto && 'campo--compacto'], role: 'group', 'aria-label': `Alineación ${e.formacion}` },
+    escudo ? h('div', { class: 'campo__escudo', 'aria-hidden': 'true' }, Escudo(escudo, { tamano: 'lg' })) : null,
     h('div', { class: 'campo__lineas', 'aria-hidden': 'true', html: `<svg viewBox="0 0 300 ${alto}" preserveAspectRatio="none">${lineas}</svg>` }),
     e.casillas.map((c, i) => {
       const contenido = c.cromo
@@ -206,7 +208,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
         h('span', {}, 'Formación:'),
         h('select', { onchange: (ev) => cambiarFormacion(ev.target.value) }, d.formaciones.map((f) => h('option', { value: f, selected: f === e.formacion }, f))),
         icon('chevron-down', { size: 18 })),
-      Campo(e, { onCasilla: elegir, club: d.entrenador?.creado ? d.entrenador.colores : null }),
+      Campo(e, { onCasilla: elegir, club: d.entrenador?.creado ? d.entrenador.colores : null, escudo: d.entrenador?.creado ? escudoPropio(d.entrenador) : null }),
       Tacticas(),
       Rivales(),
       h('p', { class: 'cierre' }, icon('clock', { size: 18 }), `Se cierra en ${duracionCorta(d.semana.segundosParaCierre)} (domingo a las 20:00)`),
