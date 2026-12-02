@@ -23,14 +23,16 @@ ENCUADRE = (
 )
 SIN_TEXTO = "Sin texto, sin logotipos, sin marcos, sin marcas de agua."
 
-PIELES = [
-    ("piel-1", "muy clara", "#f2d2b8"), ("piel-2", "clara", "#e7b995"), ("piel-3", "morena clara", "#c68a5a"),
-    ("piel-4", "morena", "#a96d45"), ("piel-5", "oscura", "#75452f"), ("piel-6", "muy oscura", "#4d3028"),
-]
-CARAS = [
-    ("a", "cara angulosa de adulto, mandíbula marcada, pómulos altos, cejas rectas y espesas"),
-    ("b", "cara algo más redonda y joven, mandíbula suave, cejas arqueadas"),
-]
+# La piel la pone el juego recoloreando cada cara (6 tonos), así que solo hacen falta caras distintas.
+# Se piden SIN adjuntar ningún rostro (si se adjunta, la IA lo copia) y el juego las encaja con la plantilla.
+CARAS = {
+    "rostro-piel-4-a": None,  # la plantilla, ya hecha (cara angulosa de adulto)
+    "rostro-b": None,         # ya hecha (cara redonda y joven)
+    "rostro-c": "cara alargada y delgada, pómulos marcados, mentón estrecho, nariz larga y recta, cejas rectas",
+    "rostro-d": "cara ancha y cuadrada de veterano de unos 34 años, mandíbula muy ancha, nariz algo torcida de boxeador, arrugas de expresión en la frente",
+    "rostro-e": "cara ovalada, labios gruesos, nariz ancha, ojos almendrados, cejas espesas y rectas",
+    "rostro-f": "cara en forma de corazón, frente ancha y barbilla fina, ojos claros algo hundidos, nariz aguileña, expresión fría",
+}
 # Mismos nombres que PEINADOS y BARBAS de src/logica/avatar.js ('calvo' y 'ninguna' no llevan capa)
 PEINADOS = {
     "rapado": "pelo rapado muy corto, una sombra fina pegada al cráneo",
@@ -73,44 +75,46 @@ def main():
         "descripcion": "Piezas del jugador por capas para montar los avatares de los cromos de Futrack.",
         "como_funciona": [
             "El juego apila: rostro → pelo → barba → camiseta, todas con el mismo encuadre de 1024×1024.",
+            "La piel la pone el juego: recolorea cada cara en 6 tonos (de muy clara a muy oscura) conservando las sombras. No hace falta pedir rostros por tono de piel.",
+            "Las caras nuevas se piden SIN adjuntar ningún rostro y en una conversación nueva (si no, la IA copia la anterior); el juego las escala y coloca para que encajen con 'rostro-piel-4-a'.",
             "El pelo y la barba se dibujan en gris y el juego los tiñe (negro, castaño oscuro, castaño, rubio, pelirrojo, canoso).",
             "La camiseta se dibuja con ROJO puro (#FF0000) para el color principal, AZUL puro (#0000FF) para el secundario, "
             "AMARILLO puro (#FFFF00) para el cuello y los ribetes y un hueco MAGENTA (#FF00FF) para el escudo; el juego cambia "
             "esos colores por los del club conservando las sombras y pone el escudo en el hueco.",
             "El fondo verde croma #00FF00 lo quita el juego. Si algo sale verde dentro de la pieza, repítela.",
         ],
+        "hechas": ["rostro-piel-4-a (plantilla)", "rostro-b (cara redonda y joven)", "pelo-rapado"],
         "pasos": [
-            "1. Genera primero 'rostro-piel-4-a' (adjunta la carta de referencia). Revisa que cumpla el encuadre: será la plantilla de todo lo demás.",
-            "2. Resto de rostros: adjunta la carta de referencia y 'rostro-piel-4-a'.",
+            "1. 'rostro-piel-4-a' ya está hecho: es la plantilla de todo lo demás.",
+            "2. Caras nuevas (rostro-c a rostro-f): cada una en una conversación nueva, adjuntando solo la carta de oro como referencia de estilo, nunca un rostro.",
             "3. Pelos y barbas: adjunta 'rostro-piel-4-a' (se dibujan sobre esa cabeza).",
             "4. Camisetas: adjunta 'rostro-piel-4-a' (para que los hombros y el cuello encajen).",
             "5. Guarda cada imagen con su 'id' como nombre (p. ej. pelo-tupe.png) y pásamelas en un zip.",
         ],
-        "total_imagenes": len(PIELES) * len(CARAS) + len(PEINADOS) + len(BARBAS) + len(CAMISETAS),
+        "total_imagenes": len(CARAS) + len(PEINADOS) + len(BARBAS) + len(CAMISETAS),
         "rostros": [], "pelos": [], "barbas": [], "camisetas": [],
     }
-    for pid, nombre, hexa in PIELES:
-        for cid, cara in CARAS:
-            datos["rostros"].append({
-                "id": f"rostro-{pid}-{cid}",
-                "adjuntar": ["carta de referencia"] + ([] if (pid, cid) == ("piel-4", "a") else ["rostro-piel-4-a"]),
-                "prompt": (
-                    f"{ESTILO} Dibuja solo la cabeza y el cuello de un futbolista: {cara}, piel {nombre} (tono base {hexa}), "
-                    "cabeza completamente calva y lisa (sin pelo, sin barba ni sombra de barba; el pelo y la barba van en otras capas), "
-                    "orejas visibles, cejas oscuras naturales. El cuello baja hasta el borde inferior y se ve el arranque del pecho en forma de V "
-                    "con piel hasta 820 px; el resto del torso y los hombros llevan una camiseta lisa del mismo verde croma #00FF00 que el fondo "
-                    "(se tapará con la capa de camiseta). "
-                    + ("Mismo encuadre, tamaño de cabeza y posición exactos que la imagen 'rostro-piel-4-a' adjunta; solo cambian la piel y la forma de la cara. "
-                       if (pid, cid) != ("piel-4", "a") else "")
-                    + f"{ENCUADRE} {SIN_TEXTO}"
-                ),
-            })
+    for cid, rasgos in CARAS.items():
+        if not rasgos:
+            continue
+        datos["rostros"].append({
+            "id": cid,
+            "adjuntar": ["carta de referencia (solo estilo)"],
+            "prompt": (
+                "Usa la imagen adjunta SOLO como referencia de estilo de ilustración (no copies la cara). Retrato de un futbolista "
+                "inventado (no es una persona real), de frente y simétrico, mirando a cámara, cabeza completamente calva y lisa, "
+                f"sin barba, sin bigote ni sombra de barba: {rasgos}. Piel de tono medio. Se ven el cuello y el arranque del pecho en V; "
+                "los hombros llevan una camiseta lisa verde croma #00FF00 igual que el fondo. Encuadre: lienzo cuadrado 1024×1024, "
+                "la cabeza ocupa el centro, coronilla cerca de 100 px del borde superior y barbilla hacia 560 px. Estilo semirrealista "
+                "con sombreado por planos, líneas limpias, sin luz verde en la piel. Fondo liso verde croma #00FF00. Sin texto."
+            ),
+        })
     for k, desc in PEINADOS.items():
         datos["pelos"].append({
             "id": f"pelo-{k}",
             "adjuntar": ["rostro-piel-4-a"],
             "prompt": (
-                f"{ESTILO} Sobre la cabeza calva de la imagen adjunta, dibuja este peinado: {desc}. El pelo en GRIS NEUTRO "
+                f"{ESTILO} Sobre la cabeza calva de la imagen adjunta, dibuja este peinado: {desc}. Solo el pelo de la cabeza: sin barba, sin bigote ni sombra de barba. El pelo en GRIS NEUTRO "
                 "(de gris oscuro a gris claro, sin ningún color ni tono cálido), con mechones, brillos y sombras del mismo estilo. "
                 "No cambies nada más: misma cara, misma piel, mismo encuadre y posición exactos que la imagen adjunta, mismo fondo verde croma. "
                 f"{SIN_TEXTO}"
