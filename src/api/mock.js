@@ -7,7 +7,7 @@ import { club } from '../data/clubes.js';
 import { LOGROS } from './logros-catalogo.js';
 import { CLUBES } from '../data/clubes.js';
 import { crearServicio } from '../logica/servicio.js';
-import { lunesDe } from '../logica/equipo.js';
+import { lunesDe, cromosDeSemana, sobreRellenaHuecos } from '../logica/equipo.js';
 import { avatarDe, clubPrincipal } from '../logica/avatar.js';
 import { ErrorJuego } from './errores.js';
 import { hoyMadrid, normalizar, horaMadrid } from '../lib/format.js';
@@ -190,7 +190,8 @@ function guardarCromo(j, nivel, fecha, intentos) {
   const cromos = leer('demo.cromos', []);
   const reto = clave(fecha, nivel);
   cromos.push({ id: `c${Date.now()}${cromos.length}`, jugador: j.id, rareza: RAREZA[nivel], aLaPrimera: intentos === 1, intentos, fecha, origen: 'reto', reto });
-  // Sobre de regalo: un cromo al azar de un reto ya pasado o ya terminado (nunca de uno por jugar).
+  // Sobre de regalo: un cromo al azar de un reto ya pasado o ya terminado (nunca de uno por jugar),
+  // con más probabilidad de portero o defensa si esa semana faltan (sobreRellenaHuecos).
   const hoy = hoyMadrid();
   const hechas = partidas();
   const pool = new Set();
@@ -202,7 +203,9 @@ function guardarCromo(j, nivel, fecha, intentos) {
   if (lista.length) {
     const x = Math.random();
     const rareza = x < 0.55 ? 'bronce' : x < 0.85 ? 'plata' : x < 0.97 ? 'oro' : 'leyenda';
-    cromos.push({ id: `s${Date.now()}${cromos.length}`, jugador: lista[Math.floor(Math.random() * lista.length)], rareza, aLaPrimera: false, fecha, origen: 'sobre', reto });
+    const posicionDe = (id) => JUGADORES.find((x) => x.id === id)?.posicion;
+    const elegido = sobreRellenaHuecos(lista, posicionDe, cromosDeSemana(cromos, lunesDe(fecha)));
+    cromos.push({ id: `s${Date.now()}${cromos.length}`, jugador: elegido, rareza, aLaPrimera: false, fecha, origen: 'sobre', reto });
   }
   guardar('demo.cromos', cromos);
 }

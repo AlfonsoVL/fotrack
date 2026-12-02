@@ -222,3 +222,21 @@ export function candidatos(catalogo, cromosSemana, formacion, alineacion, indice
     };
   }).sort((a, b) => Number(a.bloqueado) - Number(b.bloqueado) || Number(b.enSuPosicion) - Number(a.enSuPosicion) || b.puntuacion - a.puntuacion);
 }
+
+/**
+ * Sobre que «rellena huecos»: elige el futbolista del sobre de regalo con el triple de probabilidad si es
+ * portero y esa semana no hay ninguno, o defensa y hay menos de 3 (la misma regla que futrack.responder).
+ * candidatos = [futbolistaId], posicionDe(id) → 'Portero' | 'Defensa' | …, deSemana = cromos de la semana.
+ */
+export const PESO_HUECO = 3;
+export function sobreRellenaHuecos(candidatos, posicionDe, deSemana, azar = Math.random) {
+  if (!candidatos.length) return null;
+  const distintos = (pos) => new Set(deSemana.filter((c) => posicionDe(c.jugador) === pos).map((c) => c.jugador)).size;
+  const faltaPortero = distintos('Portero') === 0;
+  const faltanDefensas = distintos('Defensa') < 3;
+  const peso = (id) => ((posicionDe(id) === 'Portero' && faltaPortero) || (posicionDe(id) === 'Defensa' && faltanDefensas) ? PESO_HUECO : 1);
+  const total = candidatos.reduce((t, id) => t + peso(id), 0);
+  let x = azar() * total;
+  for (const id of candidatos) { x -= peso(id); if (x < 0) return id; }
+  return candidatos[candidatos.length - 1];
+}
