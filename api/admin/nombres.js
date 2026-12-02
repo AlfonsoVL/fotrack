@@ -87,16 +87,30 @@ async function famaDelJuego(res, t0) {
   const filas = await sql.query("select nombre, wikidata from futrack.futbolistas where wikidata ~ '^Q[0-9]+$'");
   const qids = [...new Set(filas.map((f) => f.wikidata))];
   const fama = {};
+  const etiquetas = {};
   for (let i = 0; i < qids.length; i += 200) {
-    const q = `SELECT ?p ?s WHERE { VALUES ?p { ${qids.slice(i, i + 200).map((x) => `wd:${x}`).join(' ')} } ?p wikibase:sitelinks ?s }`;
+    const q = `SELECT ?p ?s ?es ?en WHERE { VALUES ?p { ${qids.slice(i, i + 200).map((x) => `wd:${x}`).join(' ')} } ?p wikibase:sitelinks ?s .
+      OPTIONAL { ?p rdfs:label ?es FILTER(lang(?es) = "es") } OPTIONAL { ?p rdfs:label ?en FILTER(lang(?en) = "en") } }`;
     const r = await fetch(`${SPARQL}?query=${encodeURIComponent(q)}`, { headers: { 'user-agent': UA, accept: 'application/sparql-results+json' }, signal: AbortSignal.timeout(25000) });
     if (!r.ok) return enviar(res, 502, { error: `wikidata ${r.status}` });
-    for (const b of (await r.json()).results.bindings) fama[b.p.value.split('/').pop()] = Number(b.s.value);
+    for (const b of (await r.json()).results.bindings) {
+      const q2 = b.p.value.split('/').pop();
+      fama[q2] = Number(b.s.value);
+      etiquetas[q2] = [b.es?.value, b.en?.value].filter(Boolean);
+    }
   }
   const nombres = filas.filter((f) => fama[f.wikidata]).map((f) => f.nombre);
   const famas = filas.filter((f) => fama[f.wikidata]).map((f) => fama[f.wikidata]);
   const [r] = await sql.query(`with v as (select n, f from unnest($1::text[], $2::int[]) as t(n, f))
     , sube as (update futrack.nombres_buscador nb set fama = greatest(nb.fama, v.f) from v where nb.clave = futrack.normalizar(v.n) returning 1)
     select (select count(*) from sube) as actualizados`, [nombres, famas]);
-  return enviar(res, 200, { futbolistas: filas.length, con_fama: nombres.length, ms: Date.now() - t0, ...r });
+  // Sus nombres de Wikidata (que ahora salen en el buscador) cuentan como acierto: se añaden a sus alias si faltan
+  const ids = []; const alias = [];
+  for (const f of filas) for (const e of etiquetas[f.wikidata] || []) { ids.push(f.wikidata); alias.push(e); }
+  const nuevos = await sql.query(`with v as (select q, a from unnest($1::text[], $2::text[]) as t(q, a))
+    update futrack.futbolistas fu set alias = coalesce(fu.alias, '{}') || array[v.a] from v
+    where fu.wikidata = v.q and futrack.normalizar(v.a) <> futrack.normalizar(fu.nombre)
+      and not exists (select 1 from unnest(coalesce(fu.alias, '{}')) x where futrack.normalizar(x) = futrack.normalizar(v.a))
+    returning fu.id, v.a`, [ids, alias]);
+  return enviar(res, 200, { futbolistas: filas.length, con_fama: nombres.length, ms: Date.now() - t0, ...r, alias_nuevos: nuevos });
 }
