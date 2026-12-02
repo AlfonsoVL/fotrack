@@ -4,6 +4,7 @@
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { Avatar } from './Avatar.js';
+import { Carta, MARCOS } from './Carta.js';
 
 export const RAREZA = {
   bronce: { nombre: 'Bronce', icono: 'goal' },
@@ -21,6 +22,8 @@ export function Estrellas(n, mini = false) {
 }
 
 export function Cromo(c, { tamano = 'medio', onClick = null, etiqueta = null } = {}) {
+  // En grande, las rarezas con marco ilustrado usan la carta nueva (components/Carta.js)
+  if (tamano === 'grande' && MARCOS.has(c.rareza)) return Carta(c, { onClick, etiqueta });
   const r = RAREZA[c.rareza] || RAREZA.bronce;
   const mini = tamano === 'mini';
   const contenido = h('span', { class: 'cromo__marco' },

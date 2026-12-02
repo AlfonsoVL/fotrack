@@ -1,0 +1,71 @@
+// Cromo grande con marco ilustrado (public/cromos/marco-<rareza>.webp, 1024×1536 con el centro transparente).
+// Capas, de abajo arriba: estadio + avatar (recortados con la silueta del marco), el marco y, encima,
+// todo lo que cambia de un cromo a otro (rareza, estrellas, posición, media, nombre, país y barras),
+// pintado por el juego para que los números y los tramos sean siempre exactos.
+// Las coordenadas son las del marco (1024×1536) y se pasan a porcentaje.
+import { h } from '../lib/dom.js';
+import { Avatar } from './Avatar.js';
+
+/** Rarezas que ya tienen marco ilustrado; las demás siguen con el cromo dibujado en CSS. */
+export const MARCOS = new Set(['bronce']);
+
+const W = 1024;
+const H = 1536;
+const caja = (x, y, w, hh) => ({ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, width: `${(w / W) * 100}%`, height: `${(hh / H) * 100}%` });
+
+const NOMBRE_RAREZA = { bronce: 'BRONCE', plata: 'PLATA', oro: 'ORO', leyenda: 'LEYENDA' };
+// Punto del minicampo (ficha de posición, x 78-208, y 440-565): de la portería propia a la contraria
+const PUNTO = { POR: 548, DFC: 523, LAT: 523, MC: 503, MCD: 515, MCO: 480, EXT: 470, DC: 458 };
+// Filas de estadísticas: centro vertical de cada fila de tramos y x de los 10 tramos
+const FILAS = [['ataque', 'Ataque', 1088], ['creacion', 'Creación', 1165], ['defensa', 'Defensa', 1242], ['porteria', 'Portería', 1319]];
+const TRAMOS = [428, 471, 514, 557, 601, 644, 687, 731, 774, 817];
+
+/** Tramos llenos de una barra de 10 (un tramo por cada 10 puntos, redondeando). */
+export const tramosLlenos = (v) => Math.max(0, Math.min(10, Math.round((Number(v) || 0) / 10)));
+
+export function Carta(c, { onClick = null, etiqueta = null } = {}) {
+  const a = c.atributos || {};
+  const nombre = c.nombre || '';
+  const calidad = c.calidad || 1;
+  const yPunto = PUNTO[c.pos] ?? PUNTO.MC;
+
+  const contenido = [
+    h('span', { class: 'carta__escena', style: { '--silueta': `url(/cromos/silueta-${c.rareza}.png)` } },
+      Avatar(c.avatar, { clase: 'carta__avatar' })),
+    h('img', { class: 'carta__marco', src: `/cromos/marco-${c.rareza}.webp`, alt: '', draggable: 'false', decoding: 'async' }),
+
+    h('span', { class: 'carta__rareza', style: caja(700, 178, 236, 50) }, NOMBRE_RAREZA[c.rareza] || ''),
+    h('span', { class: 'carta__calidad', style: caja(740, 232, 156, 34) },
+      [1, 2, 3].map((i) => h('span', { class: ['carta__estrella', i <= calidad && 'is-llena'] }, '★'))),
+
+    h('span', { class: 'carta__pos', style: caja(56, 356, 168, 74) }, c.pos || ''),
+    h('span', { class: 'carta__punto', style: { left: `${(143 / W) * 100}%`, top: `${(yPunto / H) * 100}%` } }),
+
+    h('span', { class: 'carta__media', style: caja(730, 360, 216, 250) },
+      h('small', {}, 'MEDIA'), h('b', {}, String(a.media ?? ''))),
+
+    h('span', { class: 'carta__nombre', style: { ...caja(80, 800, 860, 110), '--largo': Math.max(nombre.length, 10) } }, nombre),
+    h('span', { class: 'carta__pais', style: caja(90, 945, 440, 74) },
+      c.nacionalidad?.bandera ? h('span', { class: 'carta__bandera', 'aria-hidden': 'true' }, c.nacionalidad.bandera) : null,
+      c.nacionalidad?.pais || ''),
+    h('span', { class: 'carta__posicion', style: caja(560, 945, 400, 74) }, c.posicion || ''),
+
+    ...FILAS.flatMap(([k, texto, y]) => {
+      const llenos = tramosLlenos(a[k]);
+      return [
+        h('span', { class: 'carta__atributo', style: caja(212, y - 30, 210, 60) }, texto),
+        ...TRAMOS.slice(0, llenos).map((x) => h('span', { class: 'carta__tramo', style: caja(x, y - 16, 49, 32) })),
+        h('span', { class: 'carta__valor', style: caja(872, y - 32, 96, 64) }, String(a[k] ?? '')),
+      ];
+    }),
+  ];
+
+  const props = {
+    class: ['carta', `rareza-${c.rareza}`],
+    'aria-label': etiqueta || `${nombre}, ${c.posicion}, cromo ${NOMBRE_RAREZA[c.rareza]?.toLowerCase()} de ${calidad} ${calidad === 1 ? 'estrella' : 'estrellas'}, media ${a.media}. `
+      + `Ataque ${a.ataque}, creación ${a.creacion}, defensa ${a.defensa}, portería ${a.porteria}.`,
+  };
+  return onClick
+    ? h('button', { ...props, type: 'button', onclick: onClick }, ...contenido)
+    : h('div', { ...props, role: 'img' }, ...contenido);
+}
