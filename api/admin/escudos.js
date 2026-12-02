@@ -7,6 +7,13 @@ import { timingSafeEqual } from 'node:crypto';
 export const config = { maxDuration: 60 };
 
 const API = 'https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=';
+// `busqueda` = «id:133720» busca el equipo por su número de TheSportsDB (cuando la búsqueda por nombre
+// devuelve otro deporte o el filial, como Nottingham Forest o el Deportivo)
+const POR_ID = 'https://www.thesportsdb.com/api/v1/json/123/lookupteam.php?id=';
+const urlDe = (busqueda) => {
+  const m = /^id:(\d+)$/.exec(String(busqueda).trim());
+  return m ? POR_ID + m[1] : API + encodeURIComponent(busqueda);
+};
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const norm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -55,10 +62,10 @@ export default async function handler(req, res) {
   const resultados = [];
   for (const club of clubes) {
     try {
-      let r = await fetch(API + encodeURIComponent(club.busqueda), { headers: { accept: 'application/json' } });
+      let r = await fetch(urlDe(club.busqueda), { headers: { accept: 'application/json' } });
       if (r.status === 429) {
         await espera(Math.min(20, Number(r.headers.get('retry-after')) || 15) * 1000);
-        r = await fetch(API + encodeURIComponent(club.busqueda), { headers: { accept: 'application/json' } });
+        r = await fetch(urlDe(club.busqueda), { headers: { accept: 'application/json' } });
       }
       if (r.status === 429) { resultados.push({ id: club.id, error: 'límite de TheSportsDB, prueba en unos minutos' }); break; }
       const datos = await r.json().catch(() => ({}));
