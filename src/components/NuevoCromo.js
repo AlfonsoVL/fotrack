@@ -3,7 +3,7 @@
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { Cromo } from './Cromo.js';
-import { AbrirSobre } from './AbrirSobre.js';
+import { AbrirSobre, precargarSobre } from './AbrirSobre.js';
 import { Escudo } from './Escudo.js';
 
 const CALIDAD = {
@@ -13,7 +13,16 @@ const CALIDAD = {
 };
 
 export function NuevoCromo(d, { onSeguir, sobre = false, haySobre = false }) {
-  const boton = h('button', { class: 'btn btn--primario', type: 'button', onclick: onSeguir }, haySobre ? 'Abrir sobre de regalo' : '¡Genial!');
+  // El siguiente paso puede tardar (pedir el cromo del sobre y sus imágenes): el botón lo dice con una rueda
+  const boton = h('button', { class: 'btn btn--primario', type: 'button', onclick: async () => {
+    if (boton.classList.contains('is-cargando')) return;
+    boton.classList.add('is-cargando'); boton.setAttribute('aria-busy', 'true');
+    boton.replaceChildren(h('span', { class: 'btn__rueda', 'aria-hidden': 'true' }), haySobre ? 'Preparando el sobre…' : 'Un momento…');
+    try { await onSeguir?.(); } finally {
+      if (boton.isConnected) { boton.classList.remove('is-cargando'); boton.removeAttribute('aria-busy'); boton.replaceChildren(haySobre ? 'Abrir sobre de regalo' : '¡Genial!'); }
+    }
+  } }, haySobre ? 'Abrir sobre de regalo' : '¡Genial!');
+  if (haySobre) precargarSobre();  // mientras se mira el cromo ganado, el sobre ya se va descargando
   const resto = [
     h('p', { class: 'nuevo-cromo__texto' }, 'Se ha pegado en', h('br'), h('strong', {}, `${d.paginas.length} ${d.paginas.length === 1 ? 'página' : 'páginas'}`)),
     h('ul', { class: 'nuevo-cromo__paginas' }, d.paginas.map((p) => h('li', {}, Escudo(p.escudo, { tamano: 'sm' }), p.nombre))),

@@ -13,6 +13,7 @@ import { Historial } from '../components/Historial.js';
 import { Resultado } from '../components/Resultado.js';
 import { Fallo } from '../components/FalloScreen.js';
 import { NuevoCromo } from '../components/NuevoCromo.js';
+import { precargarSobre } from '../components/AbrirSobre.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast, ToastMedalla } from '../components/Toast.js';
 
@@ -70,12 +71,14 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
     let d = null;
     try { d = await api.cromo(futbolista); } catch { /* sin detalle: directo al resultado */ }
     if (!d) { pintar(); return; }
+    // El sobre se pinta con sus imágenes ya descargadas (como mucho 4 s de espera; el botón muestra la rueda)
+    if (sobre) await precargarSobre(d.rareza, 4000);
     const siguiente = !sobre && estado.final?.sobre?.jugador;
     const el = NuevoCromo(d, {
       sobre,
       haySobre: !!siguiente,
-      onSeguir: () => {
-        if (siguiente) { mostrarCromo(siguiente, { sobre: true }); return; }
+      onSeguir: async () => {
+        if (siguiente) { await mostrarCromo(siguiente, { sobre: true }); return; }
         pintar(); window.scrollTo({ top: 0 });
       },
     });

@@ -266,6 +266,9 @@ img.escudo { object-fit: contain; }
   border: 2px solid var(--c-borde-fuerte);
 }
 .silueta .avatar { width: 100%; height: 100%; }
+.silueta--retrato { position: relative; }
+.silueta__retrato { position: absolute; left: 50%; bottom: -4%; width: 118%; transform: translateX(-50%); }
+.silueta--redonda .silueta__retrato { width: 112%; bottom: -8%; }
 .silueta--lg { width: 104px; height: 120px; }
 .silueta--md { width: 64px; height: 72px; }
 .silueta--redonda { width: 132px; height: 132px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: var(--sombra-2); }
@@ -358,3 +361,7 @@ img.escudo { object-fit: contain; }
 .medalla__nombre { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-lg); line-height: var(--lh-tight); }
 .medalla.is-bloqueada .medalla__nombre { color: var(--c-texto-suave); }
 .medalla__progreso { margin-top: calc(-1 * var(--sp-1)); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-xs); color: var(--c-acento); }
+
+/* Botón esperando al servidor: rueda girando a la izquierda del texto */
+.btn.is-cargando { pointer-events: none; opacity: 0.85; }
+.btn__rueda { width: 1.1em; height: 1.1em; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; animation: girar 700ms linear infinite; flex: none; }

@@ -627,3 +627,4 @@ button.carta:active { transform: scale(0.97); }
   100% { transform: none; opacity: 1; }
 }
 @keyframes girar-cromo { 0%, 30% { transform: rotateY(180deg); } 75% { transform: rotateY(-12deg); } 100% { transform: none; } }
+.abrir-sobre__paquete:active { transform: scale(0.97); }

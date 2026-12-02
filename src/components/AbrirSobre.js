@@ -14,6 +14,27 @@ import { Cromo, RAREZA } from './Cromo.js';
 
 export const ILUSTRACIONES = { sobre: '/cromos/sobre.webp', reverso: '/cromos/reverso.webp' };
 
+// Precarga de las imágenes del sobre (y, si se pasa, del marco del cromo): así el sobre ya está dibujado al
+// abrir la pantalla. Se resuelve aunque alguna falle; con `espera` (ms) no espera más de eso.
+const cargadas = new Map();
+export function precargar(urls, espera = 0) {
+  const todas = Promise.all(urls.filter(Boolean).map((u) => {
+    if (!cargadas.has(u)) {
+      cargadas.set(u, new Promise((ok) => {
+        const im = new Image();
+        im.onload = im.onerror = () => (im.decode ? im.decode().catch(() => {}).then(ok) : ok());
+        im.src = u;
+      }));
+    }
+    return cargadas.get(u);
+  }));
+  return espera ? Promise.race([todas, new Promise((ok) => setTimeout(ok, espera))]) : todas;
+}
+export const precargarSobre = (rareza = null, espera = 0) => precargar([
+  ILUSTRACIONES.sobre, ILUSTRACIONES.reverso, '/logo-futrack.webp',
+  rareza && `/cromos/marco-${rareza}.webp`, rareza && `/cromos/silueta-${rareza}.png`, rareza && '/cromos/fondo.webp',
+], espera);
+
 // Luz del suspense por rareza: color y duración (ms)
 const LUZ = {
   bronce: { color: '#e0954f', ms: 700 },
