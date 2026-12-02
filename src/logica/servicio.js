@@ -12,7 +12,7 @@
 //   jornadas(ligaId), guardarJornada(ligaId, semana, datos)
 // }
 
-import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista } from './album.js';
+import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista, coleccion } from './album.js';
 import {
   FORMACIONES, FORMACION_INICIAL, CANTERANOS, semanaActual, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, calcularEquipo, alinearAutomatico, candidatos,
   lunesDe, semanasEntre, semanaAnterior,
@@ -173,6 +173,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   return {
     async album(jugador) {
       return portadaAlbum(await almacen.catalogo(), await almacen.cromos(jugador));
+    },
+    /** «Mis cromos»: el mejor cromo de cada futbolista conseguido, con fechas y copias. */
+    async coleccion(jugador) {
+      return coleccion(await almacen.catalogo(), await almacen.cromos(jugador));
     },
     async paginaClub(jugador, { club }) {
       const p = paginaClub(await almacen.catalogo(), await almacen.cromos(jugador), String(club || ''));

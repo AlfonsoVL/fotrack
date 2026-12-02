@@ -71,12 +71,36 @@ export function cromoVista(catalogo, cromo, clubId = null) {
   };
 }
 
+/** Cuándo se consiguió cada futbolista: { id: { desde, ultima, orden, copias } } (orden = posición del cromo más reciente en la lista, que va por orden de llegada). */
+function llegadas(cromos) {
+  const t = {};
+  cromos.forEach((c, i) => {
+    const x = t[c.jugador] ||= { desde: c.fecha, ultima: c.fecha, orden: i, copias: 0 };
+    x.copias += 1;
+    if (String(c.fecha) < String(x.desde)) x.desde = c.fecha;
+    if (String(c.fecha) >= String(x.ultima)) { x.ultima = c.fecha; x.orden = i; }
+  });
+  return t;
+}
+
+/** Todos los cromos conseguidos (el mejor de cada futbolista), con fechas de llegada y copias, para «Mis cromos». */
+export function coleccion(catalogo, cromos) {
+  const mejor = mejoresCromos(cromos);
+  const ll = llegadas(cromos);
+  return Object.values(mejor).filter((c) => catalogo.futbolistas[c.jugador]).map((c) => ({
+    ...cromoVista(catalogo, c), desde: ll[c.jugador].desde, ultima: ll[c.jugador].ultima, orden: ll[c.jugador].orden, copias: ll[c.jugador].copias,
+  }));
+}
+
 export function portadaAlbum(catalogo, cromos) {
   const porClub = huecos(catalogo);
   const mejor = mejoresCromos(cromos);
+  const ll = llegadas(cromos);
   const clubes = Object.entries(porClub).map(([id, lista]) => {
     const conseguidos = lista.filter((x) => mejor[x.futbolista]).length;
-    return { id, ...escudoDe(catalogo, id), pais: catalogo.clubes[id]?.pais || null, total: lista.length, conseguidos, completo: conseguidos === lista.length };
+    // El cromo más reciente pegado en esta página (para ordenar por «Más recientes»).
+    const reciente = Math.max(-1, ...lista.filter((x) => ll[x.futbolista]).map((x) => ll[x.futbolista].orden));
+    return { id, ...escudoDe(catalogo, id), pais: catalogo.clubes[id]?.pais || null, total: lista.length, conseguidos, completo: conseguidos === lista.length, reciente };
   });
   const total = clubes.reduce((s, c) => s + c.total, 0);
   const conseguidos = clubes.reduce((s, c) => s + c.conseguidos, 0);

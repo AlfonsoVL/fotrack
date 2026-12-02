@@ -66,6 +66,7 @@ export const segundosBusquedaEnPausa = () => buscador.segundosEnPausa();
 
 // Álbum de cromos
 export const album = () => a().album();
+export const coleccion = () => a().coleccion();
 export const paginaClub = (club) => a().paginaClub({ club });
 export const cromo = (futbolista) => a().cromo({ futbolista });
 export const repetidos = () => a().repetidos();

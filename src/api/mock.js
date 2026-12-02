@@ -508,6 +508,7 @@ const servicio = crearServicio(almacen, { reloj });
 const conEspera = (fn) => async (datos) => { await espera(90); return fn(YO, datos || {}); };
 
 export const album = conEspera(servicio.album);
+export const coleccion = conEspera(servicio.coleccion);
 export const paginaClub = conEspera(servicio.paginaClub);
 export const cromo = conEspera(servicio.cromo);
 export const repetidos = conEspera(servicio.repetidos);

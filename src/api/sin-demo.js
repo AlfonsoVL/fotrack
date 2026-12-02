@@ -11,6 +11,7 @@ export const misCromos = no;
 export const buscarFuente = no;
 export function reiniciarDemo() { /* sin demo */ }
 export const album = no;
+export const coleccion = no;
 export const paginaClub = no;
 export const cromo = no;
 export const repetidos = no;

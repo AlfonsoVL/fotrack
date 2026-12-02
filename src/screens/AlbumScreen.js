@@ -8,6 +8,8 @@ import { Cromo } from '../components/Cromo.js';
 import { abrirCromo } from '../components/CromoDetalle.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
+import { normalizar } from '../lib/format.js';
+import { leer, guardar } from '../lib/storage.js';
 
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
@@ -26,35 +28,50 @@ function Vacio(onRuta) {
     h('button', { class: 'btn btn--primario', type: 'button', onclick: () => onRuta('reto') }, 'Jugar el reto del día'));
 }
 
+const RAREZAS = [['', 'Rareza'], ['leyenda', 'Leyenda'], ['oro', 'Oro'], ['plata', 'Plata'], ['bronce', 'Bronce']];
+const ORDEN_RAREZA = { bronce: 1, plata: 2, oro: 3, leyenda: 4 };
+const POSICIONES = [['', 'Posición'], ['POR', 'Porteros'], ['DEF', 'Defensas'], ['MC', 'Centrocampistas'], ['DEL', 'Delanteros']];
+
+/** «1 dic» a partir de 'YYYY-MM-DD'. */
+function diaCorto(iso) {
+  if (!iso) return '';
+  const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
+  return new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d, 12))).replace('.', '');
+}
+
+const selector = (etiqueta, valor, opciones, onCambio) => h('label', { class: 'selector' },
+  h('span', { class: 'visually-hidden' }, etiqueta),
+  h('select', { onchange: (e) => onCambio(e.target.value) }, opciones.map(([v, t]) => h('option', { value: v, selected: v === valor }, t))),
+  icon('chevron-down', { size: 18 }));
+
+function Buscador(placeholder, valor, onCambio) {
+  const input = h('input', {
+    type: 'search', class: 'album-buscador__caja', placeholder, value: valor, autocomplete: 'off', enterkeyhint: 'search', 'aria-label': placeholder,
+    oninput: (e) => { onCambio(e.target.value); limpiar.hidden = !e.target.value; },
+  });
+  const limpiar = h('button', { class: 'album-buscador__limpiar', type: 'button', 'aria-label': 'Borrar búsqueda', hidden: !valor,
+    onclick: () => { input.value = ''; limpiar.hidden = true; onCambio(''); input.focus(); } }, icon('x', { size: 16 }));
+  return h('div', { class: 'album-buscador' }, icon('search', { size: 18 }), input, limpiar);
+}
+
+// Portada del álbum con dos vistas: «Por clubes» (páginas) y «Mis cromos» (todos los conseguidos).
+// Cada una con buscador, filtros y orden; la lista se repinta sola para no perder el foco del buscador.
 export function AlbumScreen({ contenedor, onInicio, onRuta }) {
   let datos = null;
-  let pais = '';
-  let orden = 'progreso';
+  let cromos = null;
+  let vista = leer('album.vista', 'clubes') === 'cromos' ? 'cromos' : 'clubes';
+  const f = { texto: '', pais: '', estado: '', orden: 'progreso', textoC: '', rareza: '', pos: '', ordenC: 'recientes' };
+  const resultados = h('div', { class: 'album-resultados', 'aria-live': 'polite' });
 
-  function pintar() {
-    if (!datos.conseguidos && !datos.cromosDistintos) {
-      render(contenedor, h('div', { class: 'pantalla pantalla--album' }, TopBar({ titulo: 'Álbum de cromos', onVolver: onInicio }), Vacio(onRuta)));
-      return;
-    }
-    const paises = [...new Set(datos.clubes.map((c) => c.pais).filter(Boolean))].sort();
-    let clubes = datos.clubes.filter((c) => !pais || c.pais === pais);
-    if (orden === 'alfabetico') clubes = [...clubes].sort((a, b) => a.nombre.localeCompare(b.nombre));
-    const selector = (etiqueta, valor, opciones, onCambio) => h('label', { class: 'selector' },
-      h('span', { class: 'visually-hidden' }, etiqueta),
-      h('select', { onchange: (e) => onCambio(e.target.value) }, opciones.map(([v, t]) => h('option', { value: v, selected: v === valor }, t))),
-      icon('chevron-down', { size: 18 }));
-    render(contenedor, h('div', { class: 'pantalla pantalla--album' },
-      TopBar({ titulo: 'Álbum de cromos', onVolver: onInicio }),
-      h('section', { class: 'coleccion' },
-        icon('layers-cromos', { size: 44, className: 'coleccion__icono' }),
-        h('div', { class: 'coleccion__datos' },
-          h('p', { class: 'coleccion__titulo' }, 'Mi colección'),
-          h('p', { class: 'coleccion__valor' }, `${datos.conseguidos} de ${datos.total}`),
-          Progreso(datos.conseguidos, datos.total, { grande: true }))),
-      h('div', { class: 'filtros' },
-        selector('País', pais, [['', 'Todos los países'], ...paises.map((p) => [p, p])], (v) => { pais = v; pintar(); }),
-        selector('Orden', orden, [['progreso', 'Más completos'], ['alfabetico', 'De la A a la Z']], (v) => { orden = v; pintar(); })),
-      h('a', { class: 'enlace-repetidos', href: '#/album/repetidos' }, icon('repeat', { size: 18 }), 'Cromos repetidos', icon('chevron-right', { size: 18 })),
+  function listaClubes() {
+    const q = normalizar(f.texto);
+    let clubes = datos.clubes.filter((c) => (!f.pais || c.pais === f.pais)
+      && (!q || normalizar(c.nombre).includes(q))
+      && (!f.estado || (f.estado === 'completos' ? c.completo : f.estado === 'empezados' ? c.conseguidos > 0 : c.conseguidos === 0)));
+    if (f.orden === 'alfabetico') clubes = [...clubes].sort((a, b) => a.nombre.localeCompare(b.nombre));
+    else if (f.orden === 'recientes') clubes = [...clubes].sort((a, b) => (b.reciente ?? -1) - (a.reciente ?? -1) || a.nombre.localeCompare(b.nombre));
+    if (!clubes.length) return h('p', { class: 'album-sin-resultados' }, 'Ningún club coincide con la búsqueda.');
+    return [h('p', { class: 'album-cuenta' }, `${clubes.length} ${clubes.length === 1 ? 'club' : 'clubes'}`),
       h('ul', { class: 'clubes' }, clubes.map((c) => h('li', {},
         h('a', { class: ['club-card', c.completo && 'is-completo', !c.conseguidos && 'is-vacio'], href: `#/album/${c.id}`,
           'aria-label': `${c.nombre}: ${c.conseguidos} de ${c.total}${c.completo ? ', completado' : ''}` },
@@ -63,12 +80,80 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
         h('span', { class: 'club-card__nombre' }, c.nombre),
         h('span', { class: 'club-card__cuenta' }, `${c.conseguidos} / ${c.total}`),
         Progreso(c.conseguidos, c.total),
-        h('span', { class: 'club-card__pct' }, `${pct(c.conseguidos, c.total)}%`)))))));
+        h('span', { class: 'club-card__pct' }, `${pct(c.conseguidos, c.total)}%`)))))];
+  }
+
+  function listaCromos() {
+    if (!cromos) return LoadingState('Ordenando tus cromos…');
+    const q = normalizar(f.textoC);
+    let lista = cromos.filter((c) => (!q || normalizar(c.nombre).includes(q)) && (!f.rareza || c.rareza === f.rareza) && (!f.pos || c.pos === f.pos));
+    const az = (a, b) => a.nombre.localeCompare(b.nombre);
+    const orden = {
+      recientes: (a, b) => String(b.ultima).localeCompare(String(a.ultima)) || b.orden - a.orden,
+      antiguos: (a, b) => String(a.desde).localeCompare(String(b.desde)) || a.orden - b.orden,
+      alfabetico: az,
+      media: (a, b) => b.atributos.media - a.atributos.media || az(a, b),
+      rareza: (a, b) => ORDEN_RAREZA[b.rareza] - ORDEN_RAREZA[a.rareza] || b.calidad - a.calidad || az(a, b),
+    }[f.ordenC];
+    lista = [...lista].sort(orden);
+    if (!lista.length) return h('p', { class: 'album-sin-resultados' }, cromos.length ? 'Ningún cromo coincide con la búsqueda.' : 'Todavía no tienes cromos.');
+    const fecha = (c) => (f.ordenC === 'antiguos' ? diaCorto(c.desde) : diaCorto(c.ultima));
+    return [h('p', { class: 'album-cuenta' }, `${lista.length} ${lista.length === 1 ? 'cromo' : 'cromos'}`),
+      h('ul', { class: 'mis-cromos' }, lista.map((c) => h('li', {},
+        h('button', { class: 'mi-cromo', type: 'button', onclick: () => abrirCromo(c.jugador), 'aria-label': `${c.nombre}, ${c.rareza}, media ${c.atributos.media}, conseguido el ${fecha(c)}` },
+          Cromo(c, { tamano: 'mini' }),
+          c.copias > 1 ? h('span', { class: 'mi-cromo__copias', 'aria-hidden': 'true' }, `×${c.copias}`) : null,
+          h('span', { class: 'mi-cromo__nombre', 'aria-hidden': 'true' }, c.nombre),
+          h('span', { class: 'mi-cromo__fecha', 'aria-hidden': 'true' }, fecha(c))))))];
+  }
+
+  const repintar = () => resultados.replaceChildren(...[].concat(vista === 'clubes' ? listaClubes() : listaCromos()));
+
+  function pintar() {
+    if (!datos.conseguidos && !datos.cromosDistintos) {
+      render(contenedor, h('div', { class: 'pantalla pantalla--album' }, TopBar({ titulo: 'Álbum de cromos', onVolver: onInicio }), Vacio(onRuta)));
+      return;
+    }
+    const paises = [...new Set(datos.clubes.map((c) => c.pais).filter(Boolean))].sort();
+    const tab = (id, texto) => h('button', { class: ['tab', vista === id && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': vista === id ? 'true' : 'false',
+      onclick: () => { vista = id; guardar('album.vista', id); pintar(); if (id === 'cromos' && !cromos) cargarCromos(); } }, texto);
+    const controles = vista === 'clubes'
+      ? h('div', { class: 'album-controles' },
+        Buscador('Buscar club', f.texto, (v) => { f.texto = v; repintar(); }),
+        h('div', { class: 'filtros filtros--3' },
+          selector('País', f.pais, [['', 'País'], ...paises.map((x) => [x, x])], (v) => { f.pais = v; repintar(); }),
+          selector('Estado', f.estado, [['', 'Estado'], ['empezados', 'Con cromos'], ['completos', 'Completos'], ['vacios', 'Sin empezar']], (v) => { f.estado = v; repintar(); }),
+          selector('Orden', f.orden, [['progreso', 'Progreso'], ['recientes', 'Recientes'], ['alfabetico', 'A-Z']], (v) => { f.orden = v; repintar(); })))
+      : h('div', { class: 'album-controles' },
+        Buscador('Buscar jugador', f.textoC, (v) => { f.textoC = v; repintar(); }),
+        h('div', { class: 'filtros filtros--3' },
+          selector('Rareza', f.rareza, RAREZAS, (v) => { f.rareza = v; repintar(); }),
+          selector('Posición', f.pos, POSICIONES, (v) => { f.pos = v; repintar(); }),
+          selector('Orden', f.ordenC, [['recientes', 'Recientes'], ['antiguos', 'Antiguos'], ['alfabetico', 'A-Z'], ['media', 'Media'], ['rareza', 'Rareza']],
+            (v) => { f.ordenC = v; repintar(); })));
+    render(contenedor, h('div', { class: 'pantalla pantalla--album' },
+      TopBar({ titulo: 'Álbum de cromos', onVolver: onInicio }),
+      h('section', { class: 'coleccion' },
+        icon('layers-cromos', { size: 44, className: 'coleccion__icono' }),
+        h('div', { class: 'coleccion__datos' },
+          h('p', { class: 'coleccion__titulo' }, 'Mi colección'),
+          h('p', { class: 'coleccion__valor' }, `${datos.conseguidos} de ${datos.total}`),
+          Progreso(datos.conseguidos, datos.total, { grande: true }))),
+      h('div', { class: 'tabs tabs--2', role: 'tablist', 'aria-label': 'Ver el álbum' }, tab('clubes', 'Por clubes'), tab('cromos', `Mis cromos (${datos.cromosDistintos})`)),
+      controles,
+      h('a', { class: 'enlace-repetidos', href: '#/album/repetidos' }, icon('repeat', { size: 18 }), 'Cromos repetidos', icon('chevron-right', { size: 18 })),
+      resultados));
+    repintar();
+  }
+
+  async function cargarCromos() {
+    try { cromos = await api.coleccion(); } catch { cromos = []; Toast('No se han podido cargar tus cromos.', { tipo: 'error' }); }
+    if (vista === 'cromos') repintar();
   }
 
   async function cargar() {
     render(contenedor, LoadingState('Abriendo el álbum…'));
-    try { datos = await api.album(); pintar(); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio })); }
+    try { datos = await api.album(); pintar(); if (vista === 'cromos') cargarCromos(); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio })); }
   }
   cargar();
 }

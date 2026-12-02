@@ -46,6 +46,7 @@ export function reiniciarDemo() { /* solo en la demo */ }
 
 // Álbum, equipo de la semana y ligas
 export const album = () => llamar('album');
+export const coleccion = () => llamar('coleccion');
 export const paginaClub = (d) => llamar('pagina', d);
 export const cromo = (d) => llamar('cromo', d);
 export const repetidos = () => llamar('repetidos');
