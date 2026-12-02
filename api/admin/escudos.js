@@ -17,13 +17,27 @@ function claveValida(dada) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+// Nombres de país que TheSportsDB escribe distinto (o clubes que juegan en la liga de otro país)
+const PAISES = {
+  netherlands: ['the netherlands', 'netherlands'],
+  usa: ['united states', 'usa'],
+  'united states': ['united states', 'usa'],
+  france: ['france', 'monaco'],
+  england: ['england', 'wales'],
+  wales: ['wales', 'england'],
+};
+const delMismoPais = (e, pais) => (PAISES[norm(pais)] || [norm(pais)]).includes(norm(e.strCountry));
+
 function elegir(equipos, club) {
   const futbol = (equipos || []).filter((e) => (e.strSport || 'Soccer') === 'Soccer');
-  const delPais = futbol.filter((e) => !club.pais || norm(e.strCountry) === norm(club.pais));
-  const lista = delPais.length ? delPais : futbol;
+  // Con país conocido, nunca se coge un equipo de otro país (el 2 dic «Hebar» devolvió otro club búlgaro y
+  // antes cogía cualquiera): mejor el escudo genérico que uno equivocado.
+  const lista = club.pais ? futbol.filter((e) => delMismoPais(e, club.pais)) : futbol;
   // Preferir el que no sea filial, femenino ni juvenil
-  const limpio = lista.find((e) => !/(women|femen|feminino|\bb\b|ii|u19|u21|u23|youth|reserves)/i.test(e.strTeam || ''));
-  return limpio || lista[0] || null;
+  // (salvo que la propia búsqueda lo lleve, como «Willem II»)
+  const FILIAL = /(women|femen|feminino|\bb\b|\bii\b|u19|u21|u23|youth|reserves)/i;
+  const limpio = lista.find((e) => !FILIAL.test(e.strTeam || '') || FILIAL.test(club.busqueda || ''));
+  return limpio || null;
 }
 
 export default async function handler(req, res) {
@@ -54,7 +68,9 @@ export default async function handler(req, res) {
         await sql.query('update futrack.clubes set escudo_url = $2, escudo_equipo = $3 where id = $1',
           [club.id, `${url}/small`, `${e.strTeam} (${e.strCountry || '?'})`]);
       }
-      resultados.push({ id: club.id, buscado: club.busqueda, encontrado: e ? `${e.strTeam} · ${e.strCountry}` : null, url });
+      // Si no se eligió ninguno, qué devolvió TheSportsDB (para corregir `busqueda` o `pais`)
+      const otros = e ? undefined : (datos.teams || []).slice(0, 4).map((t) => `${t.strTeam} · ${t.strCountry}`);
+      resultados.push({ id: club.id, buscado: club.busqueda, encontrado: e ? `${e.strTeam} · ${e.strCountry}` : null, url, otros });
     } catch (err) {
       resultados.push({ id: club.id, error: String(err?.message || err) });
     }
