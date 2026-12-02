@@ -1,4 +1,4 @@
-// Futrack · arranque y enrutado por hash: #/, #/reto/<nivel>, #/estadisticas, #/medallas.
+// Futrack · arranque y enrutado por hash: #/, #/reto/<nivel>, #/estadisticas, #/logros.
 // Las hojas de estilo se enlazan en index.html (Vite las empaqueta igual).
 
 import { h, render } from './lib/dom.js';
@@ -14,7 +14,7 @@ import { LoadingState, ErrorState } from './components/Estados.js';
 import { HomeScreen } from './screens/HomeScreen.js';
 import { RetoScreen } from './screens/RetoScreen.js';
 import { EstadisticasScreen } from './screens/EstadisticasScreen.js';
-import { MedallasScreen } from './screens/MedallasScreen.js';
+import { LogrosScreen } from './screens/LogrosScreen.js';
 import { NOMBRE_NIVEL } from './lib/format.js';
 
 aplicarTemaGuardado();
@@ -56,9 +56,9 @@ async function enrutar() {
   } else if (ruta === 'estadisticas') {
     document.title = 'Estadísticas · Futrack';
     EstadisticasScreen({ contenedor, onInicio: inicio, onRuta: ir });
-  } else if (ruta === 'medallas') {
-    document.title = 'Medallas · Futrack';
-    MedallasScreen({ contenedor, onInicio: inicio });
+  } else if (ruta === 'logros' || ruta === 'medallas') {
+    document.title = 'Logros · Futrack';
+    LogrosScreen({ contenedor, onInicio: inicio });
   } else if (ruta === 'album') {
     document.title = 'Álbum de cromos · Futrack';
     AlbumScreen({ contenedor, onInicio: inicio, onRuta: ir });

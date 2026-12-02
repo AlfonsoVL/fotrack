@@ -23,9 +23,9 @@ out.push(`insert into futrack.trayectorias (futbolista_id, orden, club_id, desde
 
 out.push(`insert into futrack.nombres_buscador (nombre, clave) select n, futrack.normalizar(n) from unnest(${arr([...new Set(NOMBRES_BUSCADOR)])}) n on conflict (nombre) do nothing;`);
 
-out.push(`insert into futrack.logros (id, nombre, descripcion, metrica, umbral, icono, secreta, orden) values ${LOGROS
-  .map((l, i) => `(${[l.id, l.nombre, l.descripcion, l.metrica, l.umbral, l.icono, !!l.secreta, i + 1].map(q).join(',')})`).join(',')}
- on conflict (id) do update set nombre = excluded.nombre, descripcion = excluded.descripcion, metrica = excluded.metrica, umbral = excluded.umbral, icono = excluded.icono, secreta = excluded.secreta, orden = excluded.orden;`);
+out.push(`insert into futrack.logros (id, nombre, descripcion, metrica, umbral, icono, secreta, orden, categoria, grado) values ${LOGROS
+  .map((l, i) => `(${[l.id, l.nombre, l.descripcion, l.metrica, l.umbral, l.icono, !!l.secreta, i + 1, l.categoria, l.grado].map(q).join(',')})`).join(',')}
+ on conflict (id) do update set nombre = excluded.nombre, descripcion = excluded.descripcion, metrica = excluded.metrica, umbral = excluded.umbral, icono = excluded.icono, secreta = excluded.secreta, orden = excluded.orden, categoria = excluded.categoria, grado = excluded.grado;`);
 
 out.push(`select futrack.programar_retos(date '2026-11-30', 120);`);
 

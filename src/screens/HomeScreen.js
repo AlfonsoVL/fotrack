@@ -50,5 +50,5 @@ export function HomeScreen({ stats, estados, album, onNivel, onRuta, onReiniciar
         h('span', {}, h('strong', {}, 'Álbum de cromos'), h('small', {}, album ? `Mi colección (${album.conseguidos}/${album.total})` : 'Mi colección')))),
     h('div', { class: 'inicio__accesos' },
       h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => onRuta('estadisticas') }, icon('chart-column', { size: 18 }), 'Estadísticas'),
-      h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => onRuta('medallas') }, icon('trophy', { size: 18, className: 'icono-oro' }), 'Medallas')));
+      h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => onRuta('logros') }, icon('trophy', { size: 18, className: 'icono-oro' }), 'Logros', stats?.medallas ? h('span', { class: 'btn__cuenta' }, String(stats.medallas)) : null)));
 }

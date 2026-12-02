@@ -1,16 +1,61 @@
-// Catálogo de medallas (nombres gamberros de fútbol). `metrica` debe existir en las métricas del
-// adaptador (mock: calcularStats()._metricas; servidor: misma lista).
+// Catálogo de logros (nombres gamberros de fútbol). `metrica` debe existir en las métricas del
+// adaptador (mock: metricas() de mock.js; servidor: futrack._metricas + las del álbum que añade la API).
+// `categoria` agrupa la vitrina y `grado` (bronce · plata · oro · leyenda) da el color del escudo, como los cromos.
+// El orden de la lista es el de la vitrina. Para añadir uno: una línea aquí y su fila en futrack.logros.
+
+export const CATEGORIAS = [
+  { id: 'retos', nombre: 'Retos diarios', icono: 'goal' },
+  { id: 'rachas', nombre: 'Rachas', icono: 'flame' },
+  { id: 'album', nombre: 'Álbum de cromos', icono: 'layers-cromos' },
+  { id: 'club', nombre: 'Mi club y ligas', icono: 'shirt' },
+  { id: 'secretas', nombre: 'Secretas', icono: 'sparkle' },
+];
+
+export const GRADOS = { bronce: 'Bronce', plata: 'Plata', oro: 'Oro', leyenda: 'Leyenda' };
+
+const L = (categoria, grado, id, nombre, descripcion, metrica, umbral, icono, secreta = false) => ({
+  id, nombre, descripcion, metrica, umbral, icono, categoria, grado, ...(secreta ? { secreta: true } : {}),
+});
+
 export const LOGROS = [
-  { id: 'debut', nombre: 'Debut con gol', descripcion: 'Acierta tu primer reto.', metrica: 'aciertos', umbral: 1, icono: 'goal' },
-  { id: 'racha_3', nombre: 'Calentando en la banda', descripcion: 'Acierta tres días seguidos.', metrica: 'mejor_racha', umbral: 3, icono: 'flame' },
-  { id: 'racha_7', nombre: 'Imbatible en casa', descripcion: 'Acierta siete días seguidos.', metrica: 'mejor_racha', umbral: 7, icono: 'flame' },
-  { id: 'racha_14', nombre: 'Quincena de oro', descripcion: 'Acierta catorce días seguidos.', metrica: 'mejor_racha', umbral: 14, icono: 'flame' },
-  { id: 'racha_30', nombre: 'Mes de Pichichi', descripcion: 'Acierta treinta días seguidos.', metrica: 'mejor_racha', umbral: 30, icono: 'trophy' },
-  { id: 'primera', nombre: 'Ojo de ojeador', descripcion: 'Acierta un reto al primer intento.', metrica: 'a_la_primera', umbral: 1, icono: 'target' },
-  { id: 'descuento', nombre: 'Gol en el descuento', descripcion: 'Acierta en el último intento.', metrica: 'en_el_descuento', umbral: 1, icono: 'clock' },
-  { id: 'hat_trick', nombre: 'Hat-trick de leyendas', descripcion: 'Acierta tres retos Leyenda.', metrica: 'aciertos_leyenda', umbral: 3, icono: 'goal' },
-  { id: 'poker', nombre: 'Póker de ases', descripcion: 'Acierta al menos un reto de cada nivel.', metrica: 'niveles_acertados', umbral: 4, icono: 'crown' },
-  { id: 'dificil', nombre: 'Ratón de hemeroteca', descripcion: 'Acierta un reto Difícil.', metrica: 'aciertos_dificil', umbral: 1, icono: 'trophy' },
-  { id: 'leyenda', nombre: 'Memoria de Teletexto', descripcion: 'Acierta un reto Leyenda.', metrica: 'aciertos_leyenda', umbral: 1, icono: 'crown' },
-  { id: 'madrugada', nombre: 'Partido de madrugada', descripcion: 'Acierta un reto entre las 0:00 y las 6:00.', metrica: 'de_madrugada', umbral: 1, icono: 'moon', secreta: true },
+  L('retos', 'bronce', 'debut', 'Debut con gol', 'Acierta tu primer reto.', 'aciertos', 1, 'goal'),
+  L('retos', 'bronce', 'descuento', 'Gol en el descuento', 'Acierta en el último intento.', 'en_el_descuento', 1, 'clock'),
+  L('retos', 'plata', 'primera', 'Ojo de ojeador', 'Acierta un reto al primer intento.', 'a_la_primera', 1, 'target'),
+  L('retos', 'plata', 'dificil', 'Ratón de hemeroteca', 'Acierta un reto Difícil.', 'aciertos_dificil', 1, 'book-open'),
+  L('retos', 'plata', 'aciertos_10', 'Fijo en el once', 'Acierta 10 retos.', 'aciertos', 10, 'shirt'),
+  L('retos', 'plata', 'jugadas_25', 'Abonado de temporada', 'Juega 25 retos, aciertes o no.', 'partidas_jugadas', 25, 'calendar-check'),
+  L('retos', 'oro', 'leyenda', 'Memoria de Teletexto', 'Acierta un reto Leyenda.', 'aciertos_leyenda', 1, 'crown'),
+  L('retos', 'oro', 'poker', 'Póker de ases', 'Acierta al menos un reto de cada nivel.', 'niveles_acertados', 4, 'star'),
+  L('retos', 'oro', 'primera_5', 'Ojo de halcón', 'Acierta 5 retos al primer intento.', 'a_la_primera', 5, 'target'),
+  L('retos', 'oro', 'aciertos_50', 'Bota de oro', 'Acierta 50 retos.', 'aciertos', 50, 'boot'),
+  L('retos', 'leyenda', 'hat_trick', 'Hat-trick de leyendas', 'Acierta tres retos Leyenda.', 'aciertos_leyenda', 3, 'crown'),
+  L('retos', 'leyenda', 'aciertos_100', 'Centenario', 'Acierta 100 retos.', 'aciertos', 100, 'trophy'),
+
+  L('rachas', 'bronce', 'racha_3', 'Calentando en la banda', 'Acierta tres días seguidos.', 'mejor_racha', 3, 'flame'),
+  L('rachas', 'plata', 'racha_7', 'Imbatible en casa', 'Acierta siete días seguidos.', 'mejor_racha', 7, 'flame'),
+  L('rachas', 'oro', 'racha_14', 'Quincena de oro', 'Acierta catorce días seguidos.', 'mejor_racha', 14, 'flame'),
+  L('rachas', 'oro', 'racha_30', 'Mes de Pichichi', 'Acierta treinta días seguidos.', 'mejor_racha', 30, 'trophy'),
+  L('rachas', 'leyenda', 'racha_100', 'Cien partidos invicto', 'Acierta cien días seguidos.', 'mejor_racha', 100, 'zap'),
+
+  L('album', 'bronce', 'cromo_1', 'Mi primer cromo', 'Consigue tu primer cromo.', 'cromos_distintos', 1, 'layers-cromos'),
+  L('album', 'bronce', 'sobre_1', 'Huele a sobre nuevo', 'Abre tu primer sobre sorpresa.', 'sobres', 1, 'package'),
+  L('album', 'plata', 'cromos_25', 'Coleccionista de barrio', 'Consigue 25 cromos distintos.', 'cromos_distintos', 25, 'layers-cromos'),
+  L('album', 'plata', 'repes_10', '¡Sile, nole!', 'Junta 10 cromos repetidos para cambiar.', 'repetidos', 10, 'repeat'),
+  L('album', 'plata', 'pagina_1', 'Página completa', 'Completa la página de un club en el álbum.', 'paginas_completas', 1, 'book-open'),
+  L('album', 'plata', 'sobres_10', 'Cliente del quiosco', 'Abre 10 sobres sorpresa.', 'sobres', 10, 'package'),
+  L('album', 'oro', 'cromo_leyenda', 'Joya de la colección', 'Consigue un cromo Leyenda.', 'cromos_leyenda', 1, 'sparkle'),
+  L('album', 'oro', 'cromos_100', 'Álbum gordo', 'Consigue 100 cromos distintos.', 'cromos_distintos', 100, 'medal'),
+  L('album', 'leyenda', 'paginas_5', 'Plantillas de memoria', 'Completa 5 páginas del álbum.', 'paginas_completas', 5, 'book-open'),
+
+  L('club', 'bronce', 'club', 'Presidente fundador', 'Crea tu propio club.', 'club_creado', 1, 'shield'),
+  L('club', 'bronce', 'equipo_1', 'Pizarra táctica', 'Alinea tu primer equipo de la semana.', 'equipos_guardados', 1, 'clipboard'),
+  L('club', 'bronce', 'liga_unida', 'Pachanga de los jueves', 'Únete a una liga con amigos.', 'ligas_unidas', 1, 'users'),
+  L('club', 'plata', 'liga_creada', 'Tú pones el balón', 'Crea una liga para tus amigos.', 'ligas_creadas', 1, 'flag'),
+  L('club', 'plata', 'equipo_8', 'Míster de la casa', 'Alinea tu equipo 8 semanas distintas.', 'equipos_guardados', 8, 'clipboard'),
+  L('club', 'oro', 'titulo_1', '¡Alirón!', 'Gana una temporada de liga con tus amigos.', 'titulos', 1, 'trophy'),
+  L('club', 'leyenda', 'titulo_3', 'Dinastía', 'Gana tres temporadas de liga.', 'titulos', 3, 'crown'),
+
+  L('secretas', 'plata', 'madrugada', 'Partido de madrugada', 'Acierta un reto entre las 0:00 y las 6:00.', 'de_madrugada', 1, 'moon', true),
+  L('secretas', 'plata', 'fiestas', 'Turrón y fútbol', 'Acierta el reto de Nochebuena, Navidad, Nochevieja, Año Nuevo o Reyes.', 'de_fiesta', 1, 'star', true),
+  L('secretas', 'oro', 'rarezas', 'Del bronce a la leyenda', 'Ten un cromo de cada rareza: bronce, plata, oro y leyenda.', 'rarezas_distintas', 4, 'medal', true),
 ];

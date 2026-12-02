@@ -300,6 +300,9 @@ function calcularStats() {
         const h = Number(String(i[i.length - 1]?.hora || '12').slice(0, 2));
         return h < 6;
       }).length,
+      de_fiesta: claves.filter((k) => todas[k].estado === 'ganado' && FIESTAS.includes(k.slice(5, 10))).length,
+      partidas_jugadas: jugadas,
+      ...metricasColeccion(),
     },
   };
 }
@@ -322,8 +325,37 @@ export async function estadosDeHoy() {
 }
 
 // ── Medallas ──
-function evaluarLogros() {
-  const { _metricas: m } = calcularStats();
+const FIESTAS = ['12-24', '12-25', '12-31', '01-01', '01-06'];
+
+/** Métricas del álbum, el club y las ligas (las mismas que futrack._metricas en el servidor). */
+function metricasColeccion() {
+  const cromos = leer('demo.cromos', []);
+  const distintos = (lista) => new Set(lista.map((c) => c.jugador)).size;
+  const ent = leer('demo.entrenador', null);
+  const ligas = ligasDemo().filter((l) => (l.miembros || []).some((m) => m.jugador === YO));
+  const mio = (l) => l.miembros.find((m) => m.jugador === YO)?.equipo;
+  return {
+    cromos_distintos: distintos(cromos),
+    cromos_leyenda: distintos(cromos.filter((c) => c.rareza === 'leyenda')),
+    rarezas_distintas: new Set(cromos.map((c) => c.rareza)).size,
+    sobres: cromos.filter((c) => c.origen === 'sobre').length,
+    repetidos: cromos.length - distintos(cromos),
+    equipos_guardados: Object.values(leer('demo.equipos', {})).filter((e) => (e?.alineacion || []).some(Boolean)).length,
+    club_creado: ent?.nombre && ent?.club ? 1 : 0,
+    ligas_unidas: ligas.length,
+    ligas_creadas: ligas.filter((l) => l.creador === YO).length,
+    titulos: ligas.reduce((n, l) => n + (l.palmares || []).filter((x) => x.campeon === mio(l)).length, 0),
+  };
+}
+
+/** Páginas del álbum completas (necesitan el catálogo: en el servidor las cuenta la API). */
+async function metricasExtra() {
+  const album = await servicio.album(YO).catch(() => null);
+  return { paginas_completas: (album?.clubes || []).filter((c) => c.completo).length };
+}
+
+function evaluarLogros(extra = {}) {
+  const m = { ...calcularStats()._metricas, ...extra };
   const tengo = leer('demo.logros', []);
   const ids = new Set(tengo.map((l) => l.id));
   const nuevos = [];
@@ -339,16 +371,19 @@ function evaluarLogros() {
   return nuevos;
 }
 
+/** Vitrina: concede lo que no depende de un reto (álbum, club, ligas) y marca las recién ganadas con `nueva`. */
 export async function misLogros() {
   await espera(60);
-  const { _metricas: m } = calcularStats();
+  const extra = await metricasExtra();
+  const nuevas = new Set(evaluarLogros(extra).map((l) => l.id));
+  const m = { ...calcularStats()._metricas, ...extra };
   const tengo = Object.fromEntries(leer('demo.logros', []).map((l) => [l.id, l.conseguido_at]));
   return LOGROS.map((l) => {
     const conseguido = tengo[l.id] || null;
     if (l.secreta && !conseguido) {
-      return { id: l.id, nombre: '???', descripcion: 'Medalla secreta', icono: 'circle-help', secreta: true, conseguido_at: null };
+      return { id: l.id, nombre: '???', descripcion: 'Medalla secreta', icono: 'circle-help', secreta: true, categoria: l.categoria, grado: l.grado, conseguido_at: null };
     }
-    return { ...l, progreso: Math.min(m[l.metrica] || 0, l.umbral), conseguido_at: conseguido };
+    return { ...l, progreso: Math.min(m[l.metrica] || 0, l.umbral), conseguido_at: conseguido, ...(nuevas.has(l.id) ? { nueva: true } : {}) };
   });
 }
 

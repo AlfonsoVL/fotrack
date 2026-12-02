@@ -385,26 +385,61 @@ img.escudo { object-fit: contain; }
 .distribucion__etiqueta { font-family: var(--font-ui); font-weight: var(--fw-bold); color: var(--c-texto-suave); }
 .distribucion__barra { display: block; width: calc(10% + var(--v) * 90%); padding: 0 var(--sp-2); border-radius: 4px; background: color-mix(in srgb, var(--n) 75%, #000); color: #fff; text-align: right; font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); }
 
-/* ── Medallas: escudo dorado con icono y nombre ── */
-.medallas { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-5) var(--sp-3); }
-.medalla { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); text-align: center; }
+/* ── Medallas: escudo del color de su grado (bronce, plata, oro, leyenda) con icono y nombre ── */
+.medallas { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4) var(--sp-2); }
+.medalla { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.medalla__boton {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); width: 100%;
+  padding: var(--sp-2) var(--sp-1); border: 0; border-radius: var(--r-md); background: none; color: inherit; font: inherit;
+  transition: transform var(--t-rapida) var(--ease), background var(--t-rapida);
+}
+.medalla__boton:hover { background: var(--c-superficie); }
+.medalla__boton:active { transform: scale(0.96); }
 .medalla__escudo {
-  display: grid; place-items: center; width: 92px; height: 104px;
-  clip-path: polygon(50% 0, 100% 13%, 100% 56%, 50% 100%, 0 56%, 0 13%);
-  background: linear-gradient(160deg, #ffe08a, var(--nivel-leyenda) 45%, var(--nivel-leyenda-2));
+  --g1: #ffe08a; --g2: var(--nivel-leyenda); --g3: var(--nivel-leyenda-2); --brillo: rgba(242, 182, 50, 0.35);
+  position: relative; display: grid; place-items: center; width: 72px; height: 82px; flex: none;
 }
-.medalla.is-conseguida { filter: drop-shadow(0 4px 8px rgba(242, 182, 50, 0.25)); }
+.medalla__escudo::before {
+  content: ''; position: absolute; inset: 0;
+  clip-path: polygon(50% 0, 100% 13%, 100% 56%, 50% 100%, 0 56%, 0 13%);
+  background: linear-gradient(160deg, var(--g1), var(--g2) 45%, var(--g3));
+}
+.medalla__escudo.grado-bronce { --g1: #f3b98a; --g2: var(--rareza-bronce); --g3: #7a4320; --brillo: rgba(201, 119, 63, 0.35); }
+.medalla__escudo.grado-plata { --g1: #ffffff; --g2: var(--rareza-plata); --g3: #6d7c8b; --brillo: rgba(197, 206, 216, 0.3); }
+.medalla__escudo.grado-leyenda { --g1: #ffe08a; --g2: var(--rareza-leyenda); --g3: #4b23a8; --brillo: rgba(176, 124, 255, 0.45); }
+.medalla__escudo.grado-leyenda::before { background: conic-gradient(from 200deg at 50% 45%, #ffe08a, #b07cff, #47d7ff, #b07cff, #ffe08a, #f2b632, #ffe08a); }
 .medalla__interior {
-  display: grid; place-items: center; width: 74px; height: 86px;
+  position: relative; display: grid; place-items: center; width: 58px; height: 67px;
   clip-path: polygon(50% 0, 100% 13%, 100% 56%, 50% 100%, 0 56%, 0 13%);
-  background: linear-gradient(180deg, #1b3550, #0b1c2e); color: #ffd25e;
+  background: radial-gradient(circle at 50% 30%, #234667, #0b1c2e 75%); color: var(--g1);
 }
-.medalla__interior .icon-flame { color: #ff7a1a; }
-.medalla.is-bloqueada .medalla__escudo { background: linear-gradient(160deg, #6f8296, #3c4f63); }
-.medalla.is-bloqueada .medalla__interior, .medalla.is-bloqueada .medalla__interior .icon-flame { color: #7f93a8; }
-.medalla__nombre { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-lg); line-height: var(--lh-tight); }
+.medalla__interior .icon-flame { color: var(--c-fuego); }
+.medalla.is-conseguida .medalla__escudo { filter: drop-shadow(0 4px 10px var(--brillo)); }
+.medalla.is-bloqueada .medalla__escudo::before { background: linear-gradient(160deg, #6f8296, #3c4f63); }
+.medalla.is-bloqueada .medalla__interior, .medalla.is-bloqueada .medalla__interior .icon-flame { color: #7f93a8; background: #13263a; }
+.medalla__candado {
+  position: absolute; right: 2px; bottom: 6px; display: grid; place-items: center; width: 22px; height: 22px;
+  border-radius: var(--r-pill); background: var(--c-fondo-2); border: 2px solid #3c4f63; color: var(--c-texto-suave);
+}
+.medalla__nombre { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-md); line-height: var(--lh-tight); margin-top: var(--sp-1); }
 .medalla.is-bloqueada .medalla__nombre { color: var(--c-texto-suave); }
-.medalla__progreso { margin-top: calc(-1 * var(--sp-1)); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-xs); color: var(--c-acento); }
+.medalla__fecha { font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-xs); color: var(--c-texto-tenue); text-transform: uppercase; letter-spacing: 0.04em; }
+.medalla__pie { display: flex; align-items: center; gap: var(--sp-1); width: 100%; padding: 0 var(--sp-1); }
+.medalla__pie small { font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-xs); color: var(--c-acento); }
+.medalla__barra { flex: 1; display: block; height: 6px; border-radius: var(--r-pill); background: var(--c-superficie-hundida); border: 1px solid var(--c-borde); overflow: hidden; }
+.medalla__barra > span { display: block; width: var(--p); height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--c-acento-2), var(--c-acento)); box-shadow: 0 0 8px var(--c-acento); }
+.medalla__nueva {
+  position: absolute; top: 0; left: 50%; z-index: 1; transform: translate(-50%, -30%) rotate(-4deg);
+  padding: 2px 8px; border-radius: var(--r-pill); background: var(--c-acento); color: var(--c-acento-texto);
+  font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.06em;
+  box-shadow: 0 0 12px var(--c-acento);
+}
+.medalla.is-nueva .medalla__escudo { animation: medalla-nueva 1.6s var(--ease) 0.3s 2 both; }
+@keyframes medalla-nueva { 0%, 100% { transform: none; } 30% { transform: scale(1.12) rotate(-4deg); } 60% { transform: scale(1) rotate(3deg); } }
+.medalla--grande .medalla__escudo { width: 128px; height: 146px; }
+.medalla--grande .medalla__interior { width: 104px; height: 119px; }
+.medalla--grande .medalla__candado { width: 34px; height: 34px; right: 6px; bottom: 12px; }
+.medalla--grande .medalla__candado .icon { width: 18px; height: 18px; }
 
 /* Botón esperando al servidor: rueda girando a la izquierda del texto */
 .btn.is-cargando { pointer-events: none; opacity: 0.85; }

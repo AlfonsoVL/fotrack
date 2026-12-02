@@ -56,7 +56,7 @@ export function EstadisticasScreen({ contenedor, onInicio, onRuta }) {
     render(contenedor, h('div', { class: 'pantalla pantalla--stats' },
       TopBar({ titulo: 'Estadísticas', onVolver: onInicio }),
       h('div', { class: 'tabs', role: 'tablist' }, tab('general', 'General'), tab('nivel', 'Por nivel'),
-        h('button', { class: 'tab', type: 'button', onclick: () => onRuta('medallas') }, 'Medallas')),
+        h('button', { class: 'tab', type: 'button', onclick: () => onRuta('logros') }, 'Logros')),
       pestana === 'general' ? General(stats) : PorNivel(stats)));
   }
   async function cargar() {
