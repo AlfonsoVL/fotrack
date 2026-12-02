@@ -635,3 +635,39 @@ button.carta:active { transform: scale(0.97); }
 }
 @keyframes girar-cromo { 0%, 30% { transform: rotateY(180deg); } 75% { transform: rotateY(-12deg); } 100% { transform: none; } }
 .abrir-sobre__paquete:active { transform: scale(0.97); }
+
+/* ── Reglas de la liga (botón «i» de la barra y hoja «Cómo funciona la liga») ── */
+.topbar__info { width: var(--tactil); height: var(--tactil); display: grid; place-items: center; border: 0; border-radius: var(--r-pill); background: none; color: var(--c-texto-suave); }
+.topbar__info:hover { color: var(--c-acento); background: var(--c-superficie); }
+.reglas-tarjeta {
+  display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-3) var(--sp-4); text-align: left;
+  border: 1px solid var(--c-borde); border-radius: var(--r-lg); background: var(--c-superficie); color: var(--c-texto); font: inherit;
+}
+.reglas-tarjeta > .icon:first-child { flex: none; color: var(--c-acento); }
+.reglas-tarjeta > .icon:last-child { flex: none; color: var(--c-texto-suave); }
+.reglas-tarjeta span { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.reglas-tarjeta strong { font-family: var(--font-ui); font-size: var(--fs-lg); font-weight: var(--fw-black); }
+.reglas-tarjeta small { color: var(--c-texto-suave); font-size: var(--fs-sm); }
+.reglas { display: flex; flex-direction: column; gap: var(--sp-5); }
+.regla { display: grid; grid-template-columns: 36px 1fr; gap: var(--sp-3); align-items: start; }
+.regla__icono { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-md); background: var(--c-acento-suave); color: var(--c-acento); }
+.regla h3 { font-family: var(--font-ui); font-size: var(--fs-xl); font-weight: var(--fw-black); line-height: 1.1; margin-bottom: var(--sp-1); }
+.regla p, .regla li { color: var(--c-texto-suave); font-size: var(--fs-md); line-height: var(--lh-normal); }
+.regla p + p { margin-top: var(--sp-2); }
+.regla strong { color: var(--c-texto); }
+.regla ul { display: flex; flex-direction: column; gap: var(--sp-1); padding-left: 1.1em; margin: 0; list-style: disc; }
+.regla li { display: list-item; }
+.regla li::marker { color: var(--c-acento); }
+.regla-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: var(--sp-3) 0 0; padding: 0; list-style: none; }
+.regla-semana li {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: var(--sp-2) 0; border-radius: var(--r-sm);
+  background: var(--c-superficie); border: 1px solid var(--c-borde); color: var(--c-texto-suave);
+}
+.regla-semana b { font-family: var(--font-ui); font-size: var(--fs-md); color: var(--c-texto); }
+.regla-semana li.is-jornada { background: linear-gradient(180deg, rgba(242, 182, 50, 0.25), rgba(242, 182, 50, 0.08)); border-color: var(--nivel-leyenda); color: var(--nivel-leyenda); }
+.regla-tacticas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: var(--sp-2) !important; }
+.regla-tacticas > span:not(.regla-tacticas__gana) {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: var(--r-pill);
+  background: var(--c-superficie); border: 1px solid var(--c-borde); color: var(--c-texto); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm);
+}
+.regla-tacticas__gana { color: var(--c-acento); font-weight: var(--fw-black); }

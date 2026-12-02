@@ -10,6 +10,7 @@ import { abrirHoja } from '../components/Hoja.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
 import { compartir } from '../lib/share.js';
+import { BotonReglasLiga, TarjetaReglasLiga } from '../components/ReglasLiga.js';
 
 function enlaceInvitacion(codigo) {
   let origen = 'https://fotrack.vercel.app';
@@ -84,7 +85,7 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
       },
     });
     render(contenedor, h('div', { class: 'pantalla pantalla--ligas' },
-      TopBar({ titulo: 'Mis ligas', onVolver: onInicio }),
+      TopBar({ titulo: 'Mis ligas', onVolver: onInicio, derecha: BotonReglasLiga() }),
       ligas.length ? h('ul', { class: 'ligas' }, ligas.map((l) => h('li', {},
         h('a', { class: 'liga-card', href: `#/liga/${l.id}` },
           h('span', { class: 'liga-card__icono' }, icon('users', { size: 26 })),
@@ -96,7 +97,7 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
         icon('users', { size: 48 }), h('p', {}, 'Todavía no estás en ninguna liga. Crea una y comparte el código con tus amigos, o únete a la suya.')),
       h('button', { class: 'btn btn--primario', type: 'button', onclick: crear }, 'Crear liga'),
       h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => abrirUnirse('', (liga) => onRuta(`liga/${liga.id}`)) }, 'Unirse con código'),
-      h('p', { class: 'texto-suave texto-centro' }, 'Quien crea la liga empieza la temporada cuando estéis todos. Cada domingo a las 20:00 hay jornada, a ida y vuelta.')));
+      TarjetaReglasLiga()));
   }
   cargar();
 }
@@ -207,12 +208,13 @@ export function LigaScreen({ contenedor, id, onVolver }) {
   function pintar() {
     const tab = (clave, texto) => h('button', { class: ['tab', pestana === clave && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': pestana === clave ? 'true' : 'false', onclick: () => { pestana = clave; pintar(); } }, texto);
     render(contenedor, h('div', { class: 'pantalla pantalla--liga' },
-      TopBar({ titulo: d.nombre, onVolver }),
+      TopBar({ titulo: d.nombre, onVolver, derecha: BotonReglasLiga() }),
       Temporada(),
       h('div', { class: 'tabs tabs--2', role: 'tablist' }, tab('clasificacion', 'Clasificación'), tab('jornadas', 'Jornadas')),
       pestana === 'clasificacion' ? Clasificacion() : Jornadas(),
       Palmares(),
-      TarjetaCodigo(d)));
+      TarjetaCodigo(d),
+      TarjetaReglasLiga()));
   }
 
   async function cargar() {

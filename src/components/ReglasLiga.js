@@ -1,0 +1,72 @@
+// Reglas de las ligas en una hoja inferior: se abren con el botón «i» de la barra superior de
+// Mis ligas y de cada liga, y con la tarjeta «¿Cómo funciona la liga?». Si cambian las reglas
+// (cierre, tamaño del equipo, puntos, tácticas…), cambiarlas también aquí.
+import { h } from '../lib/dom.js';
+import { icon } from '../lib/icons.js';
+import { abrirHoja } from './Hoja.js';
+import { TACTICAS } from '../logica/manager.js';
+import { CIERRE_HORA } from '../logica/equipo.js';
+
+const Regla = (icono, titulo, ...texto) => h('section', { class: 'regla' },
+  h('span', { class: 'regla__icono', 'aria-hidden': 'true' }, icon(icono, { size: 20 })),
+  h('div', {}, h('h3', {}, titulo), ...texto));
+
+function Calendario() {
+  const dias = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  return h('ol', { class: 'regla-semana', 'aria-label': `De lunes a domingo consigues cromos; el domingo a las ${CIERRE_HORA}:00 se juega la jornada` },
+    dias.map((d, i) => h('li', { class: i === 6 && 'is-jornada' },
+      h('b', {}, d),
+      icon(i === 6 ? 'trophy' : 'layers-cromos', { size: 16 }))));
+}
+
+function CicloTacticas() {
+  return h('p', { class: 'regla-tacticas' }, TACTICAS.flatMap((t, i) => [
+    h('span', {}, icon(t.icono, { size: 14 }), t.nombre),
+    i < TACTICAS.length - 1 ? h('span', { class: 'regla-tacticas__gana', 'aria-label': 'gana a' }, '›') : null,
+  ]), h('span', { class: 'regla-tacticas__gana', 'aria-label': 'gana a' }, '›'), h('span', {}, icon(TACTICAS[0].icono, { size: 14 }), TACTICAS[0].nombre));
+}
+
+export function abrirReglasLiga() {
+  abrirHoja({
+    titulo: 'Reglas de la liga',
+    clase: 'hoja--reglas',
+    contenido: h('div', { class: 'reglas' },
+      Regla('calendar-days', 'Una jornada por semana',
+        h('p', {}, `Como la liga de verdad: de lunes a domingo consigues cromos y `, h('strong', {}, `el domingo a las ${CIERRE_HORA}:00`), ' se cierra la alineación y se juega la jornada.'),
+        Calendario()),
+      Regla('layers-cromos', 'Tu equipo, con los cromos de la semana',
+        h('p', {}, 'Juegas con 7 jugadores, y solo cuentan los cromos conseguidos ', h('strong', {}, 'esa semana'), '. Cada lunes se empieza de cero: nadie se queda con un equipo invencible para siempre.'),
+        h('p', {}, 'Cada acierto da dos cromos (el del reto y el del sobre): acertando toda la semana llegas a 14, el doble de lo que necesitas. Si te falta alguno, el hueco lo tapa un canterano (media 60).')),
+      Regla('chart-line', 'Qué hace fuerte a un equipo',
+        h('ul', {},
+          h('li', {}, h('strong', {}, 'Media'), ' de los cromos (la rareza y las estrellas suman).'),
+          h('li', {}, h('strong', {}, 'Química'), ': compañeros de equipo de verdad, de la misma selección o del mismo club en otra época.'),
+          h('li', {}, h('strong', {}, 'Posición'), ': fuera de su sitio, un jugador pierde 10 de media.'),
+          h('li', {}, h('strong', {}, 'Capitán'), ': su media cuenta doble.'),
+          h('li', {}, h('strong', {}, 'Forma'), ': cada semana cada cromo está algo mejor o peor (de −4 a +4).'))),
+      Regla('clipboard', 'La pizarra',
+        h('p', {}, 'Elige táctica cada semana. Funciona como piedra, papel o tijera: cada una gana a la siguiente.'),
+        CicloTacticas(),
+        h('p', {}, 'Puedes ver qué táctica usó tu rival la jornada pasada, nunca la de esta semana. Si no guardas alineación, se pone la mejor automática.')),
+      Regla('trophy', 'La temporada',
+        h('ul', {},
+          h('li', {}, 'Quien crea la liga la empieza cuando estéis todos (mínimo 2 equipos, máximo 20).'),
+          h('li', {}, 'Se juega a ida y vuelta: con 4 equipos son 6 jornadas. Si sois impares, cada jornada descansa uno.'),
+          h('li', {}, 'Victoria 3 puntos, empate 1. Si hay empate a puntos, manda la diferencia de goles y luego los goles a favor.'),
+          h('li', {}, 'Si entras con la temporada empezada, arrancas con los puntos del último (sale con asterisco) y juegas desde la jornada siguiente.'),
+          h('li', {}, 'Al acabar, el campeón entra en el palmarés y quien creó la liga puede empezar otra temporada.')))),
+  });
+}
+
+/** Botón «i» para la barra superior. */
+export function BotonReglasLiga() {
+  return h('button', { class: 'topbar__info', type: 'button', 'aria-label': 'Cómo funciona la liga', onclick: abrirReglasLiga }, icon('info', { size: 22 }));
+}
+
+/** Tarjeta para el pie de Mis ligas. */
+export function TarjetaReglasLiga() {
+  return h('button', { class: 'reglas-tarjeta', type: 'button', onclick: abrirReglasLiga },
+    icon('info', { size: 22 }),
+    h('span', {}, h('strong', {}, '¿Cómo funciona la liga?'), h('small', {}, `Una jornada cada domingo a las ${CIERRE_HORA}:00 · equipo con los cromos de la semana`)),
+    icon('chevron-right', { size: 20 }));
+}
