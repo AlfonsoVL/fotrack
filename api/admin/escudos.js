@@ -69,7 +69,7 @@ export default async function handler(req, res) {
           [club.id, `${url}/small`, `${e.strTeam} (${e.strCountry || '?'})`]);
       }
       // Si no se eligió ninguno, qué devolvió TheSportsDB (para corregir `busqueda` o `pais`)
-      const otros = e ? undefined : (datos.teams || []).slice(0, 4).map((t) => `${t.strTeam} · ${t.strCountry}`);
+      const otros = e ? undefined : (datos.teams || []).slice(0, 4).map((t) => `${t.strTeam} · ${t.strCountry} · ${t.strSport || "?"} · ${t.strGender || "?"}`);
       resultados.push({ id: club.id, buscado: club.busqueda, encontrado: e ? `${e.strTeam} · ${e.strCountry}` : null, url, otros });
     } catch (err) {
       resultados.push({ id: club.id, error: String(err?.message || err) });
