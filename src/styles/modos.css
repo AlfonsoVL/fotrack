@@ -257,7 +257,7 @@ button.cromo:active { transform: scale(0.97); }
 .canterano__media { position: absolute; top: 3px; right: 3px; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-sm); }
 .campo--compacto { aspect-ratio: 1 / 1.1; }
 .campo--compacto .casilla .cromo--mini, .campo--compacto .canterano { width: 34px; height: 46px; }
-.campo--compacto .cromo__rareza, .campo--compacto .cromo__media, .campo--compacto .casilla__pos { display: none; }
+.campo--compacto .cromo__rareza, .campo--compacto .cromo__media, .campo--compacto .cromo__calidad, .campo--compacto .casilla__pos { display: none; }
 .cierre { display: flex; align-items: center; justify-content: center; gap: var(--sp-2); font-family: var(--font-ui); font-weight: var(--fw-bold); color: var(--c-texto-suave); }
 .equipo__acciones { display: flex; flex-direction: column; gap: var(--sp-3); }
 .aviso-equipo { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-md); background: #fbe7b3; color: #4a3300; font-weight: var(--fw-semibold); font-size: var(--fs-sm); }
@@ -519,4 +519,8 @@ button.carta:active { transform: scale(0.97); }
 .retrato__tinte { -webkit-mask: var(--mascara) center / 100% 100% no-repeat; mask: var(--mascara) center / 100% 100% no-repeat; }
 .retrato__sombra { mix-blend-mode: multiply; }
 .retrato .retrato__escudo { inset: auto; height: auto; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+/* En los cromos: el mediano enseña el busto entero (con el escudo en el pecho); el mini, la cara (más cerca). */
+.cromo__retrato { position: absolute; left: 50%; bottom: -2%; width: 104%; transform: translateX(-50%); }
+.cromo--mini .cromo__retrato { bottom: auto; top: -4%; width: 150%; }
+.cromo--medio .cromo__calidad { left: 6px; transform: none; } /* que las estrellas no tapen el escudo del pecho */
 .carta__retrato { position: absolute; left: 6%; top: 2%; width: 88%; filter: drop-shadow(0 0 calc(var(--u) * 18) rgba(46, 230, 107, 0.3)); }

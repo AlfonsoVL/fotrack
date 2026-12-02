@@ -1,9 +1,10 @@
 // Cromo de futbolista en tres tamaños (mini, medio, grande), con el marco de su rareza.
-// La rareza no se distingue solo por el color: lleva icono y texto. Sin fotos: avatar dibujado por
-// capas (components/Avatar.js) con la camiseta del club.
+// La rareza no se distingue solo por el color: lleva icono y texto. Sin fotos: retrato ilustrado por capas
+// (components/Retrato.js) con la camiseta del club; el avatar SVG (components/Avatar.js) queda de reserva.
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { Avatar } from './Avatar.js';
+import { Retrato } from './Retrato.js';
 import { Carta, MARCOS } from './Carta.js';
 
 export const RAREZA = {
@@ -28,7 +29,7 @@ export function Cromo(c, { tamano = 'medio', onClick = null, etiqueta = null } =
   const mini = tamano === 'mini';
   const contenido = h('span', { class: 'cromo__marco' },
     h('span', { class: 'cromo__escena' },
-      Avatar(c.avatar, { clase: 'cromo__avatar' }),
+      c.avatar?.retrato ? Retrato(c.avatar.retrato, { clase: 'cromo__retrato' }) : Avatar(c.avatar, { clase: 'cromo__avatar' }),
       h('span', { class: 'cromo__rareza' }, icon(r.icono, { size: mini ? 10 : 14, fill: r.icono !== 'goal' }), mini ? null : r.nombre),
       h('span', { class: 'cromo__media' }, mini ? null : h('small', {}, 'Media'), String(c.atributos?.media ?? '')),
       Estrellas(c.calidad || (c.aLaPrimera ? 3 : 2), mini)),
