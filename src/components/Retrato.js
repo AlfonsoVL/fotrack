@@ -13,6 +13,15 @@ function capa(nombre, color) {
   return [tinte(color, `${nombre}.png`), img(`${nombre}.png`, 'retrato__sombra'), img(`${nombre}-brillo.png`, 'retrato__brillo')];
 }
 
+// Los peinados están dibujados sobre el cráneo de la cara a: en las demás se escalan y mueven para que lo cubran
+function ajustarPelo(capas, cara) {
+  const c = PIEZAS.craneo?.[cara];
+  if (!c || cara === 'a') return capas;
+  const estilo = { 'transform-origin': `50% ${c.origen}%`, transform: `translate(${c.dx}%, ${c.dy}%) scale(${c.escala})` };
+  capas.forEach((el) => Object.entries(estilo).forEach(([k, v]) => el.style.setProperty(k, v)));
+  return capas;
+}
+
 /** r = { cara, piel, pelo, colorPelo, barba, camiseta, colores: [c1, c2, c3], escudo } (de avatarDe) */
 export function Retrato(r, { clase = '' } = {}) {
   const cam = PIEZAS.camisetas[r.camiseta] ? r.camiseta : 'lisa';
@@ -33,6 +42,6 @@ export function Retrato(r, { clase = '' } = {}) {
     }));
   }
   if (r.barba && PIEZAS.barbas.includes(r.barba)) capas.push(...capa(`barba-${r.barba}`, r.colorPelo));
-  if (r.pelo && PIEZAS.pelos.includes(r.pelo)) capas.push(...capa(`pelo-${r.pelo}`, r.colorPelo));
+  if (r.pelo && PIEZAS.pelos.includes(r.pelo)) capas.push(...ajustarPelo(capa(`pelo-${r.pelo}`, r.colorPelo), r.cara));
   return h('span', { class: ['retrato', clase], 'aria-hidden': 'true' }, ...capas);
 }

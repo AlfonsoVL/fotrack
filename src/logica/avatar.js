@@ -16,7 +16,13 @@ export const BARBAS = ['ninguna', 'sombra', 'perilla', 'corta', 'poblada', 'bigo
 const PATRON_CAMISETA = { liso: 'lisa', rayas: 'rayas', mitad: 'mitad', banda: 'banda', franja: 'franja', cuadros: 'cuadros' };
 // Retrato ilustrado (components/Retrato.js): modelo de camiseta según el patrón del club y peinados sin pieza propia
 const CAMISETA_RETRATO = { liso: 'lisa', rayas: 'rayas-anchas', mitad: 'mitades', banda: 'banda', franja: 'franja-pecho', cuadros: 'lisa' };
-const PELO_RETRATO = { 'largo-coleta': 'melena', calvo: null };
+const PELO_RETRATO = { 'largo-coleta': 'coleta', calvo: null };
+const CARAS = ['a', 'b', 'c', 'd', 'e', 'f'];
+// Porteros: sudadera de portero con colores de portero (no los del club), fijos para cada futbolista
+const COLORES_PORTERO = [
+  ['#1a1a1a', '#3a3a3a', '#ffd400'], ['#ffd400', '#1d2a6b', '#1d2a6b'], ['#2e8b57', '#0b3d22', '#ffffff'],
+  ['#ff6a00', '#111111', '#111111'], ['#5b6670', '#2b3138', '#c8d0d8'], ['#6a2c91', '#2a1340', '#ffffff'], ['#00a3e0', '#00507a', '#ffffff'],
+];
 const CUELLOS = ['redondo', 'pico', 'polo'];
 
 function hash(t) {
@@ -55,15 +61,17 @@ export function avatarDe(futbolista, club) {
     `av-barba-${barba}`,
     `av-pelo-${peinado}`,
   ];
-  // Retrato ilustrado: misma piel, peinado, color y barba; cara a o b; camiseta del club con su escudo
+  // Retrato ilustrado: misma piel, peinado, color y barba; una de las 6 caras; camiseta del club con su escudo
+  // (los porteros, sudadera de portero)
+  const portero = futbolista.posicion === 'Portero' && !a.camiseta;
   const retrato = {
-    cara: ['a', 'b'].includes(a.cara) ? a.cara : (hash(`${s}|cara`) % 2 ? 'b' : 'a'),
+    cara: CARAS.includes(a.cara) ? a.cara : CARAS[hash(`${s}|cara`) % CARAS.length],
     piel: PIELES.indexOf(piel),
     pelo: peinado in PELO_RETRATO ? PELO_RETRATO[peinado] : peinado,
     colorPelo: colorPelo[0],
     barba: barba === 'ninguna' ? null : barba,
-    camiseta: a.camiseta || club?.camiseta || CAMISETA_RETRATO[club?.patron] || 'lisa',
-    colores: [c1, c2, club?.colores?.[2] || c2],
+    camiseta: portero ? 'portero' : (a.camiseta || club?.camiseta || CAMISETA_RETRATO[club?.patron] || 'lisa'),
+    colores: portero ? elegir(COLORES_PORTERO, s, 'portero') : [c1, c2, club?.colores?.[2] || c2],
     escudo: club?.url || null,
   };
   if (a.cinta) piezas.push('av-cinta-pelo');

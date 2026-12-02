@@ -1,6 +1,8 @@
 """Convierte las ilustraciones generadas con IA (fondo verde croma) en las capas del retrato de los cromos.
 
-Uso: python3 -I tools/piezas_jugador.py <carpeta con las piezas nombradas> <rostro-plantilla.png>
+Uso: python3 -I tools/piezas_jugador.py <carpeta con las piezas nombradas> <rostro-plantilla.png> [<camiseta-de-referencia.png>]
+(las piezas se añaden a las que ya hay en public/jugadores/piezas.json; la camiseta de referencia, una ya buena,
+sirve para encajar por su forma las camisetas nuevas, que no tienen cara)
 Nombres esperados en la carpeta: rostro-<id>.png, pelo-<id>.png, barba-<id>.png, camiseta-<id>.png.
 
 Escribe en public/jugadores/ (512×512, mismo encuadre que la plantilla):
@@ -82,6 +84,41 @@ def encajar(pieza, plantilla):
     return np.asarray(lienzo).astype(np.float32), (round(float(val), 3), round(float(escala), 2), int(dx), int(dy))
 
 
+def mascara_piel(a):
+    """Piel (o tela, en las camisetas): lo que no es fondo y tiene color (fuera pelo gris y contornos)."""
+    mx, mn = a.max(axis=2), a.min(axis=2)
+    return (alfa_croma(a) > 0.5) & ((mx - mn) / np.maximum(mx, 1) > 0.25)
+
+
+def encajar_silueta(pieza, referencia, filas):
+    """Encaje por silueta, para piezas cuya cara no es la de la plantilla (caras nuevas, pelos dibujados sobre
+    otra cabeza) o que no tienen cara (camisetas): escala y desplazamiento que más coinciden la máscara de la
+    pieza con la de referencia en las filas dadas (en las caras, de los ojos al cuello: fuera el cráneo y el pelo)."""
+    k = 2
+    ref = np.asarray(Image.fromarray(referencia.astype(np.uint8) * 255).resize((N // k, N // k), Image.BILINEAR)) > 127
+    y0, y1 = filas[0] // k, filas[1] // k
+    t = np.where(ref[y0:y1], 1.0, -1.0)
+    m = mascara_piel(pieza)
+    mejor = (-1e9, 1.0, 0, 0)
+    for escala in np.arange(0.75, 1.26, 0.01):
+        lado = round(N * escala / k)
+        im = np.asarray(Image.fromarray(m.astype(np.uint8) * 255).resize((lado, lado), Image.BILINEAR)) > 127
+        # Se rellena con «fondo» para poder desplazar en ambos sentidos
+        borde = N // k
+        lienzo = np.full((lado + 2 * borde, lado + 2 * borde), -1.0)
+        lienzo[borde:borde + lado, borde:borde + lado] = np.where(im, 1.0, -1.0)
+        acuerdo = fftconvolve(lienzo, t[::-1, ::-1], mode='valid')
+        y, x = np.unravel_index(np.argmax(acuerdo), acuerdo.shape)
+        if acuerdo[y, x] > mejor[0]:
+            mejor = (acuerdo[y, x], escala, (y0 - (y - borde)) * k, (0 - (x - borde)) * k)
+    val, escala, dy, dx = mejor
+    lado = round(N * escala)
+    im = Image.fromarray(pieza.astype(np.uint8)).resize((lado, lado), Image.LANCZOS)
+    lienzo = Image.new('RGB', (N, N), (0, 255, 0))
+    lienzo.paste(im, (int(dx), int(dy)))
+    return np.asarray(lienzo).astype(np.float32), ('silueta', round(float(val / t.size), 3), round(float(escala), 2), int(dx), int(dy))
+
+
 def guardar(arr, nombre, modo='RGBA'):
     DESTINO.mkdir(parents=True, exist_ok=True)
     im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), modo).resize((SALIDA, SALIDA), Image.LANCZOS)
@@ -143,7 +180,10 @@ def pelo_o_barba(a, plantilla, nombre, tipo):
     etiquetas, n = ndimage.label(forma > 0.35)
     if n:
         tam = ndimage.sum(forma > 0.35, etiquetas, range(1, n + 1))
-        grandes = np.isin(etiquetas, np.nonzero(tam > 250)[0] + 1)
+        # Fuera los trazos sueltos (contornos de la cara sobre la que se dibujó la pieza): en el pelo solo
+        # quedan las masas grandes; la barba sí puede tener trozos pequeños (bigote, perilla)
+        minimo = max(250, tam.max() * 0.04) if tipo == 'pelo' else 250
+        grandes = np.isin(etiquetas, np.nonzero(tam > minimo)[0] + 1)
         forma *= ndimage.binary_dilation(grandes, iterations=3)
     sombra_y_brillo(a, forma, nombre)
 
@@ -192,26 +232,60 @@ def camiseta(a, nombre):
     return escudo
 
 
+def medir_craneos(rostros):
+    """Los peinados se dibujaron sobre el cráneo de la plantilla (cara a). Para cada cara: escala y desplazamiento
+    (en % del lienzo) que llevan ese cráneo al suyo, midiendo la coronilla y el ancho de la cabeza a la altura de
+    la frente. El juego se los aplica a la capa del pelo."""
+    def medir(ident):
+        al = np.asarray(Image.open(DESTINO / f'rostro-{ident}-0.webp').convert('RGBA'))[..., 3] > 128
+        filas = np.nonzero(al.sum(axis=1) > 8)[0]
+        arriba = filas[0]
+        fila = arriba + round(al.shape[0] * 0.13)
+        xs = np.nonzero(al[fila])[0]
+        return arriba, xs.min(), xs.max(), al.shape[0]
+    ya, x0a, x1a, lado = medir('a')
+    salida = {}
+    for ident in rostros:
+        y, x0, x1, _ = medir(ident)
+        escala = (x1 - x0) / (x1a - x0a)
+        salida[ident] = {'escala': round(float(escala), 3), 'dx': round(float(((x0 + x1) - (x0a + x1a)) / 2 / lado * 100), 2),
+                         'dy': round(float((y - ya) / lado * 100), 2), 'origen': round(float(ya / lado * 100), 2)}
+    return salida
+
+
 def main():
     carpeta, ruta_plantilla = Path(sys.argv[1]), sys.argv[2]
+    camiseta_ref = sys.argv[3] if len(sys.argv) > 3 else None
     plantilla = cargar(ruta_plantilla)
-    piezas = {'rostros': [], 'pelos': [], 'barbas': [], 'camisetas': {}}
+    # Se añaden a las piezas que ya hay (así se puede pasar solo una tanda nueva)
+    previo = DESTINO / 'piezas.json'
+    piezas = json.loads(previo.read_text()) if previo.exists() else {'rostros': [], 'pelos': [], 'barbas': [], 'camisetas': {}}
+    piel_plantilla = mascara_piel(plantilla)
+    tela_ref = None
+    if camiseta_ref:  # una camiseta ya buena (encaja con la plantilla): su forma sirve de referencia
+        tela_ref = mascara_piel(encajar(cargar(camiseta_ref), plantilla)[0]) & (np.arange(N)[:, None] > 600)
     for ruta in sorted(carpeta.glob('*.png')):
         tipo, _, ident = ruta.stem.partition('-')
         a = cargar(ruta)
-        if ruta.resolve() != Path(ruta_plantilla).resolve():
-            a, ajuste = encajar(a, plantilla)
-        else:
+        if ruta.resolve() == Path(ruta_plantilla).resolve():
             ajuste = 'plantilla'
+        elif tipo == 'camiseta' and tela_ref is not None:
+            a, ajuste = encajar_silueta(a, tela_ref, (600, N))
+        else:
+            b, ajuste = encajar(a, plantilla)
+            if ajuste[0] < 0.75 and tipo in ('rostro', 'pelo'):  # la cara no es la de la plantilla
+                b, ajuste = encajar_silueta(a, piel_plantilla, (380, 860))
+            a = b
         print(ruta.name, ajuste)
         if tipo == 'rostro':
             rostro(a, ident, plantilla)
-            piezas['rostros'].append(ident)
+            piezas['rostros'] = sorted(set(piezas['rostros']) | {ident})
         elif tipo in ('pelo', 'barba'):
             pelo_o_barba(a, plantilla, ruta.stem, tipo)
-            piezas[f'{tipo}s'].append(ident)
+            piezas[f'{tipo}s'] = sorted(set(piezas[f'{tipo}s']) | {ident})
         elif tipo == 'camiseta':
             piezas['camisetas'][ident] = {'escudo': camiseta(a, ruta.stem)}
+    piezas['craneo'] = medir_craneos(piezas['rostros'])
     (DESTINO / 'piezas.json').write_text(json.dumps(piezas, ensure_ascii=False, indent=1))
     # Mismo catálogo como módulo JS (la app también corre sin Vite, que es quien sabría importar JSON)
     js = Path(__file__).resolve().parent.parent / 'src' / 'data' / 'piezas-jugador.js'

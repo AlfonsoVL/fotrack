@@ -1,10 +1,15 @@
 {
  "rostros": [
   "a",
-  "b"
+  "b",
+  "c",
+  "d",
+  "e",
+  "f"
  ],
  "pelos": [
   "afro",
+  "coleta",
   "corto",
   "cresta",
   "melena",
@@ -97,6 +102,51 @@
     "y": 90.07,
     "ancho": 9.47
    }
+  },
+  "portero": {
+   "escudo": {
+    "x": 66.17,
+    "y": 86.66,
+    "ancho": 8.79
+   }
+  }
+ },
+ "craneo": {
+  "a": {
+   "escala": 1.0,
+   "dx": 0.0,
+   "dy": 0.0,
+   "origen": 7.62
+  },
+  "b": {
+   "escala": 1.0,
+   "dx": 0.39,
+   "dy": -1.17,
+   "origen": 7.62
+  },
+  "c": {
+   "escala": 1.022,
+   "dx": 0.39,
+   "dy": -7.62,
+   "origen": 7.62
+  },
+  "d": {
+   "escala": 0.967,
+   "dx": 0.39,
+   "dy": 1.56,
+   "origen": 7.62
+  },
+  "e": {
+   "escala": 0.978,
+   "dx": 0.39,
+   "dy": 0.59,
+   "origen": 7.62
+  },
+  "f": {
+   "escala": 1.077,
+   "dx": 0.2,
+   "dy": -3.52,
+   "origen": 7.62
   }
  }
 }
