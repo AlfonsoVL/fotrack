@@ -166,10 +166,36 @@ export function LigaScreen({ contenedor, id, onVolver }) {
       d.proximaJornada ? h('p', { class: 'texto-suave' }, `Próxima jornada: domingo ${d.proximaJornada.slice(8, 10)}/${d.proximaJornada.slice(5, 7)} a las 20:00`) : null);
   }
 
+  /** Trofeos de equipo de la temporada en juego (o de la última terminada): goleador, defensa y racha. */
+  function Trofeos() {
+    const t = d.trofeos;
+    if (!t || !d.jornadas.length) return null;
+    const enJuego = d.estado === 'jugando';
+    const tarjeta = (x, icono, titulo, valor) => h('li', { class: ['trofeo', x.soyYo && 'is-mio'] },
+      h('span', { class: 'trofeo__icono', 'aria-hidden': 'true' }, icon(icono, { size: 22 })),
+      h('span', { class: 'trofeo__datos' },
+        h('small', {}, titulo),
+        h('strong', {}, x.soyYo ? `${x.equipo} (tú)` : x.equipo),
+        h('span', {}, valor)));
+    return h('section', { class: 'trofeos' },
+      h('h3', { class: 'seccion-titulo' }, enJuego ? `Trofeos · temporada ${d.temporada}` : `Trofeos de la temporada ${d.temporada}`,
+        enJuego ? h('span', { class: 'trofeos__vivo' }, 'en juego') : null),
+      h('ul', {},
+        tarjeta(t.goleador, 'goal', 'Equipo más goleador', `${t.goleador.valor} ${t.goleador.valor === 1 ? 'gol' : 'goles'} a favor`),
+        tarjeta(t.defensa, 'shield', 'Mejor defensa', `${t.defensa.valor} ${t.defensa.valor === 1 ? 'gol encajado' : 'goles encajados'}`),
+        tarjeta(t.racha, 'flame', 'Mejor racha', t.racha.valor === 1 ? '1 partido sin perder' : `${t.racha.valor} partidos seguidos sin perder`)));
+  }
+
   function Palmares() {
     if (!d.palmares.length) return null;
+    const trofeos = (x) => (x.trofeos ? h('span', { class: 'palmares__trofeos' },
+      x.trofeos.goleador ? h('span', {}, icon('goal', { size: 13 }), x.trofeos.goleador.equipo) : null,
+      x.trofeos.defensa ? h('span', {}, icon('shield', { size: 13 }), x.trofeos.defensa.equipo) : null,
+      x.trofeos.racha ? h('span', {}, icon('flame', { size: 13 }), x.trofeos.racha.equipo) : null) : null);
     return h('section', { class: 'palmares' }, h('h3', { class: 'seccion-titulo' }, 'Palmarés'),
-      h('ul', {}, [...d.palmares].reverse().map((x) => h('li', {}, icon('trophy', { size: 16, className: 'icono-oro' }), `Temporada ${x.temporada}: `, h('strong', {}, x.campeon || '—'), ` · ${x.puntos} pts`))));
+      h('ul', {}, [...d.palmares].reverse().map((x) => h('li', {},
+        h('span', {}, icon('trophy', { size: 16, className: 'icono-oro' }), `Temporada ${x.temporada}: `, h('strong', {}, x.campeon || '—'), ` · ${x.puntos} pts`),
+        trofeos(x)))));
   }
 
   function confirmarInicio() {
@@ -251,6 +277,7 @@ export function LigaScreen({ contenedor, id, onVolver }) {
       Temporada(),
       h('div', { class: 'tabs tabs--2', role: 'tablist' }, tab('clasificacion', 'Clasificación'), tab('jornadas', 'Jornadas')),
       pestana === 'clasificacion' ? Clasificacion() : Jornadas(),
+      Trofeos(),
       Palmares(),
       TarjetaCodigo(d),
       d.soyCreador && d.clasificacion.some((x) => x.ref)

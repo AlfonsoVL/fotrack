@@ -126,6 +126,34 @@ export function clasificacion(miembros, jornadas, nombres, ventajas = {}) {
     .map((x, i) => ({ ...x, posicion: i + 1 }));
 }
 
+/**
+ * Trofeos de equipo de una temporada (no hay premios individuales: las alineaciones cambian cada semana).
+ * goleador = más goles a favor, defensa = menos goles en contra (con el balance de la tabla, como los puntos),
+ * racha = más partidos seguidos sin perder (solo partidos jugados). A igualdad, el mejor clasificado.
+ * tabla = clasificacion(…) (con id); jornadas = las de esa temporada. → { goleador, defensa, racha } con { id, equipo, valor } o null.
+ */
+export function trofeosTemporada(tabla, jornadas) {
+  if (!tabla.length || !jornadas.length) return null;
+  const primero = (cmp) => [...tabla].sort((a, b) => cmp(a, b) || a.posicion - b.posicion)[0];
+  const goleador = primero((a, b) => b.gf - a.gf);
+  const defensa = primero((a, b) => a.gc - b.gc);
+  const ids = new Set(tabla.map((x) => x.id));
+  const actual = {};
+  const mejor = {};
+  for (const j of [...jornadas].sort((a, b) => String(a.semana).localeCompare(String(b.semana)))) {
+    for (const p of j.partidos || []) {
+      for (const [id, gf, gc] of [[p.local, p.golesLocal, p.golesVisitante], [p.visitante, p.golesVisitante, p.golesLocal]]) {
+        if (!ids.has(id)) continue;
+        actual[id] = gf >= gc ? (actual[id] || 0) + 1 : 0;
+        mejor[id] = Math.max(mejor[id] || 0, actual[id]);
+      }
+    }
+  }
+  const racha = primero((a, b) => (mejor[b.id] || 0) - (mejor[a.id] || 0));
+  const t = (x, valor) => ({ id: x.id, equipo: x.equipo, valor });
+  return { goleador: t(goleador, goleador.gf), defensa: t(defensa, defensa.gc), racha: t(racha, mejor[racha.id] || 0) };
+}
+
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function codigoLiga(rnd = Math.random) {
   let c = '';

@@ -17,7 +17,7 @@ import {
   FORMACIONES, FORMACION_INICIAL, semanaActual, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, calcularEquipo, alinearAutomatico, candidatos,
   lunesDe, semanasEntre, semanaAnterior,
 } from './equipo.js';
-import { emparejar, simularPartido, clasificacion, codigoLiga } from './liga.js';
+import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada } from './liga.js';
 import {
   HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias,
   puntosDeRacha, formaDe, perfilLimpio, siglasDe,
@@ -151,8 +151,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const nombres = Object.fromEntries(miembros.map((m) => [m.jugador, m.equipo]));
       const ventajas = Object.fromEntries(miembros.filter((m) => m.ventaja).map((m) => [m.jugador, m.ventaja]));
       const tabla = clasificacion(miembros.map((m) => m.jugador), deEsta, nombres, ventajas);
+      const tr = trofeosTemporada(tabla, deEsta);
+      const sinId = (x) => (x ? { equipo: x.equipo, valor: x.valor } : null);
       const palmares = [...(liga.palmares || []).filter((x) => x.temporada !== liga.temporada),
-        { temporada: liga.temporada, campeon: tabla[0]?.equipo || null, puntos: tabla[0]?.pts || 0 }];
+        { temporada: liga.temporada, campeon: tabla[0]?.equipo || null, puntos: tabla[0]?.pts || 0,
+          ...(tr ? { trofeos: { goleador: sinId(tr.goleador), defensa: sinId(tr.defensa), racha: sinId(tr.racha) } } : {}) }];
       liga = { ...liga, estado: 'terminada', palmares };
       await almacen.actualizarLiga(liga.id, { estado: 'terminada', palmares });
     }
@@ -340,6 +343,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         totalSiEmpieza: jornadasDeTemporada(miembros.length), empiezaEsta: !s.cerrada,
         proximaJornada: proxima ? domingoDe(proxima) : null,
         soyCreador: liga.creador === jugador, palmares: liga.palmares || [],
+        trofeos: (() => {
+          const tr = trofeosTemporada(tabla, deEsta);
+          const vista = (x) => ({ equipo: x.equipo, valor: x.valor, soyYo: x.id === jugador });
+          return tr ? { goleador: vista(tr.goleador), defensa: vista(tr.defensa), racha: vista(tr.racha) } : null;
+        })(),
         clasificacion: tabla.map((x) => ({
           ...x, soyYo: x.id === jugador, entroTarde: !!ventajas[x.id], id: undefined,
           ...(liga.creador === jugador && x.id !== jugador ? { ref: refMiembro(liga.id, x.id) } : {}),

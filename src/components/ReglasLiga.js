@@ -55,7 +55,8 @@ export function abrirReglasLiga() {
           h('li', {}, 'Se juega a ida y vuelta: con 4 equipos son 6 jornadas. Si sois impares, cada jornada descansa uno.'),
           h('li', {}, 'Victoria 3 puntos, empate 1. Si hay empate a puntos, manda la diferencia de goles y luego los goles a favor.'),
           h('li', {}, 'Si entras con la temporada empezada, arrancas con los puntos del último (sale con asterisco) y juegas desde la jornada siguiente.'),
-          h('li', {}, 'Al acabar, el campeón entra en el palmarés y quien creó la liga puede empezar otra temporada.')))),
+          h('li', {}, 'Además del campeón hay tres trofeos de equipo: el más goleador, la mejor defensa (menos goles encajados) y la mejor racha sin perder. No hay premios individuales tipo Pichichi o Zamora, porque las alineaciones cambian cada semana.'),
+          h('li', {}, 'Al acabar, el campeón y los trofeos entran en el palmarés y quien creó la liga puede empezar otra temporada.')))),
   });
 }
 

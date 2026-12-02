@@ -698,3 +698,22 @@ button.carta:active { transform: scale(0.97); }
 .quitar__confirmar { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); text-align: center; }
 .quitar__confirmar h3 { font-family: var(--font-ui); font-size: var(--fs-2xl); font-weight: var(--fw-black); }
 .quitar__lista .btn { flex: none; width: auto; min-height: 38px; padding: var(--sp-1) var(--sp-3); }
+
+/* Trofeos de equipo de la temporada y palmarés */
+.trofeos ul { display: flex; flex-direction: column; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.trofeos .seccion-titulo { display: flex; align-items: center; gap: var(--sp-2); }
+.trofeos__vivo { padding: 1px 8px; border-radius: var(--r-pill); background: var(--c-acento-suave); color: var(--c-acento); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.06em; }
+.trofeo { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--c-borde); background: var(--c-superficie); }
+.trofeo.is-mio { border-color: var(--c-acento); box-shadow: var(--brillo-acento); }
+.trofeo__icono {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-pill);
+  background: radial-gradient(circle at 35% 30%, #ffe08a, var(--nivel-leyenda) 55%, var(--nivel-leyenda-2)); color: #2a1a02;
+  box-shadow: 0 0 12px rgba(242, 182, 50, 0.35);
+}
+.trofeo__datos { display: flex; flex-direction: column; min-width: 0; }
+.trofeo__datos small { font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-xs); color: var(--nivel-leyenda); text-transform: uppercase; letter-spacing: 0.06em; }
+.trofeo__datos strong { font-family: var(--font-ui); font-size: var(--fs-lg); font-weight: var(--fw-black); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trofeo__datos > span { color: var(--c-texto-suave); font-size: var(--fs-sm); }
+.palmares li { flex-wrap: wrap; }
+.palmares__trofeos { display: flex; flex-wrap: wrap; gap: 4px 12px; width: 100%; padding-left: 22px; color: var(--c-texto-suave); font-size: var(--fs-sm); }
+.palmares__trofeos > span { display: inline-flex; align-items: center; gap: 4px; }
