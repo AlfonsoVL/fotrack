@@ -58,9 +58,9 @@ export function abrirReglasLiga() {
   });
 }
 
-/** Botón «i» para la barra superior. */
+/** Botón «?» para la barra superior: verde y relleno para que se vea sobre los focos del fondo. */
 export function BotonReglasLiga() {
-  return h('button', { class: 'topbar__info', type: 'button', 'aria-label': 'Cómo funciona la liga', onclick: abrirReglasLiga }, icon('info', { size: 22 }));
+  return h('button', { class: 'topbar__info', type: 'button', 'aria-label': 'Reglas de la liga', title: 'Reglas de la liga', onclick: abrirReglasLiga }, h('span', { 'aria-hidden': 'true' }, '?'));
 }
 
 /** Tarjeta para el pie de Mis ligas. */

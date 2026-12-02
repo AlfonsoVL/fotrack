@@ -637,8 +637,13 @@ button.carta:active { transform: scale(0.97); }
 .abrir-sobre__paquete:active { transform: scale(0.97); }
 
 /* ── Reglas de la liga (botón «i» de la barra y hoja «Cómo funciona la liga») ── */
-.topbar__info { width: var(--tactil); height: var(--tactil); display: grid; place-items: center; border: 0; border-radius: var(--r-pill); background: none; color: var(--c-texto-suave); }
-.topbar__info:hover { color: var(--c-acento); background: var(--c-superficie); }
+.topbar__info {
+  width: 40px; height: 40px; margin: 2px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-pill);
+  background: linear-gradient(180deg, var(--c-acento), var(--c-acento-2)); color: var(--c-acento-texto);
+  font-family: var(--font-ui); font-size: 26px; font-weight: var(--fw-black); line-height: 1;
+  box-shadow: 0 0 0 3px rgba(46, 230, 107, 0.22), 0 0 16px rgba(46, 230, 107, 0.45);
+}
+.topbar__info:active { transform: scale(0.94); }
 .reglas-tarjeta {
   display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-3) var(--sp-4); text-align: left;
   border: 1px solid var(--c-borde); border-radius: var(--r-lg); background: var(--c-superficie); color: var(--c-texto); font: inherit;
