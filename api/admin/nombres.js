@@ -3,6 +3,8 @@
 // Wikipedia (sitelinks = medida de fama): así se pueden escribir jugadores que no están en el juego (p. ej. Van Bommel).
 // Nombre en español de Wikidata (o en inglés si no lo tiene); `fama` = sitelinks, para ordenar las sugerencias.
 // `paises` (QIDs de nacionalidad, P27) parte la consulta: sin ella, por debajo de 40 sitelinks pasa de 60 s.
+// `juego=1`: solo pone su fama a los futbolistas del juego (por su QID en futbolistas.wikidata), cuyo nombre en el
+// juego no siempre es el de Wikidata («Ronaldo Nazário»), para que no queden detrás de otros menos conocidos.
 // Sin guardar=1 solo cuenta y enseña una muestra. Hombres (P21 = Q6581097), como los retos. Solo para el administrador.
 import { db, enviar } from '../_comun.js';
 import { timingSafeEqual } from 'node:crypto';
@@ -40,6 +42,7 @@ export default async function handler(req, res) {
   const paises = (url.searchParams.get('paises') || '').split(',').map((q) => q.trim()).filter((q) => /^Q\d+$/.test(q)).slice(0, 12);
 
   const t0 = Date.now();
+  if (url.searchParams.get('juego') === '1') return famaDelJuego(res, t0);
   let datos;
   try {
     const r = await fetch(`${SPARQL}?query=${encodeURIComponent(consulta(min, max, paises))}`, {
@@ -77,4 +80,23 @@ export default async function handler(req, res) {
     select (select count(*) from sube) as actualizados, (select count(*) from nuevos) as nuevos,
       (select count(*) from futrack.nombres_buscador) as total`, [nombres, famas]);
   return enviar(res, 200, { ...resumen, ...r });
+}
+
+async function famaDelJuego(res, t0) {
+  const sql = db();
+  const filas = await sql.query("select nombre, wikidata from futrack.futbolistas where wikidata ~ '^Q[0-9]+$'");
+  const qids = [...new Set(filas.map((f) => f.wikidata))];
+  const fama = {};
+  for (let i = 0; i < qids.length; i += 200) {
+    const q = `SELECT ?p ?s WHERE { VALUES ?p { ${qids.slice(i, i + 200).map((x) => `wd:${x}`).join(' ')} } ?p wikibase:sitelinks ?s }`;
+    const r = await fetch(`${SPARQL}?query=${encodeURIComponent(q)}`, { headers: { 'user-agent': UA, accept: 'application/sparql-results+json' }, signal: AbortSignal.timeout(25000) });
+    if (!r.ok) return enviar(res, 502, { error: `wikidata ${r.status}` });
+    for (const b of (await r.json()).results.bindings) fama[b.p.value.split('/').pop()] = Number(b.s.value);
+  }
+  const nombres = filas.filter((f) => fama[f.wikidata]).map((f) => f.nombre);
+  const famas = filas.filter((f) => fama[f.wikidata]).map((f) => fama[f.wikidata]);
+  const [r] = await sql.query(`with v as (select n, f from unnest($1::text[], $2::int[]) as t(n, f))
+    , sube as (update futrack.nombres_buscador nb set fama = greatest(nb.fama, v.f) from v where nb.clave = futrack.normalizar(v.n) returning 1)
+    select (select count(*) from sube) as actualizados`, [nombres, famas]);
+  return enviar(res, 200, { futbolistas: filas.length, con_fama: nombres.length, ms: Date.now() - t0, ...r });
 }
