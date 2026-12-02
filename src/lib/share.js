@@ -22,6 +22,16 @@ function origen() {
   }
 }
 
+const LETRA_NIVEL = { facil: 'f', normal: 'n', dificil: 'd', leyenda: 'l' };
+
+/** Enlace del resultado: /r/<nivel>/<número>/<intentos|x> (api/r.js). Al pegarlo en WhatsApp, X o Telegram sale la
+ * tarjeta con el nivel y las casillas (public/og/), y quien lo abre llega al juego. */
+export function enlaceResultado(estado) {
+  const { nivel, numero } = estado.reto;
+  const r = estado.estado === 'ganado' ? estado.intentos.length : 'x';
+  return LETRA_NIVEL[nivel] && numero ? `${origen()}/r/${LETRA_NIVEL[nivel]}/${numero}/${r}` : origen();
+}
+
 export function textoCompartir(estado) {
   const { nivel, numero } = estado.reto;
   const ganado = estado.estado === 'ganado';
@@ -30,7 +40,7 @@ export function textoCompartir(estado) {
     `FUTRACK #${numero} · ${EMOJI_NIVEL[nivel]} ${NOMBRE_NIVEL[nivel]} ${marcador}`,
     casillas(estado),
     estado.racha > 1 ? `🔥 Racha: ${estado.racha} días` : null,
-    origen(),
+    enlaceResultado(estado),
   ].filter(Boolean).join('\n');
 }
 
