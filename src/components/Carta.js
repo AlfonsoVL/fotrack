@@ -9,9 +9,9 @@ import { Avatar } from './Avatar.js';
 /** Rarezas que ya tienen marco ilustrado; las demás siguen con el cromo dibujado en CSS. */
 export const MARCOS = new Set(['bronce', 'plata', 'oro']);
 // Diferencias de cada marco respecto al de bronce (en px del marco): la plata tiene las barras 6 px más arriba
-// y más bajas; el oro tiene el borde derecho más grueso (los números de las filas van más a la izquierda) y la
+// y más bajas; el oro tiene el borde derecho más grueso (los números de las filas van algo más a la izquierda) y la
 // corona 20 px más a la derecha que la estrella del bronce (el rótulo de la rareza se centra bajo ella)
-const AJUSTE = { plata: { filas: -6, tramo: 29 }, oro: { valor: -18, rareza: 20 } };
+const AJUSTE = { plata: { filas: -6, tramo: 29 }, oro: { valor: -4, rareza: 20 } };
 
 const W = 1024;
 const H = 1536;
@@ -63,7 +63,7 @@ export function Carta(c, { onClick = null, etiqueta = null } = {}) {
       return [
         h('span', { class: 'carta__atributo', style: caja(212, y - 30, 210, 60) }, texto),
         ...TRAMOS.slice(0, llenos).map((x) => h('span', { class: 'carta__tramo', style: caja(x, y - aj.tramo / 2, 49, aj.tramo) })),
-        h('span', { class: 'carta__valor', style: caja(872 + aj.valor, y - 32, 96, 64) }, String(a[k] ?? '')),
+        h('span', { class: 'carta__valor', style: caja(874 + aj.valor, y - 32, 70, 64) }, String(a[k] ?? '')),
       ];
     }),
   ];
