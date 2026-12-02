@@ -138,6 +138,11 @@ def rostro(a, ident, plantilla):
         ap = alfa_croma(plantilla)
         a = np.where(abajo[..., None], plantilla, a)
         alfa = np.where(abajo, ap, alfa)
+        # Y al revés: si el cuello es más ancho que el de la plantilla, asoma por los lados del cuello de la
+        # camiseta. Desde debajo de la barbilla (rampa de 600 a 640) no puede salirse del de la plantilla
+        peso = np.clip((yy - 600) / 40, 0, 1)
+        tope = ndimage.binary_dilation(ap > 0.5, iterations=2).astype(np.float32)
+        alfa = alfa * (1 - peso) + np.minimum(alfa, tope) * peso
     lum = gris(a) / 255
     lo, hi = np.percentile(lum[alfa > 0.5], [2, 99.5])
     t = np.clip((lum - lo) / (hi - lo), 0, 1)
