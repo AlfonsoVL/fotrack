@@ -1,0 +1,224 @@
+"""Convierte las ilustraciones generadas con IA (fondo verde croma) en las capas del retrato de los cromos.
+
+Uso: python3 -I tools/piezas_jugador.py <carpeta con las piezas nombradas> <rostro-plantilla.png>
+Nombres esperados en la carpeta: rostro-<id>.png, pelo-<id>.png, barba-<id>.png, camiseta-<id>.png.
+
+Escribe en public/jugadores/ (512×512, mismo encuadre que la plantilla):
+- rostro-<id>-<0..5>.webp: la cara recoloreada en los 6 tonos de piel (mapa de degradado por luminancia).
+- pelo-<id>.png / barba-<id>.png: RGB = sombra (gris, se multiplica sobre el color), A = forma;
+  y <…>-brillo.png: blanco con alfa = brillos. El juego pinta el color con la forma como máscara.
+- camiseta-<id>-1/2/3.png: máscaras de las zonas de color principal / secundario / detalle,
+  camiseta-<id>.png (sombra + forma) y camiseta-<id>-brillo.png.
+- piezas.json: lista de piezas y el rectángulo del escudo de cada camiseta (en % del lienzo).
+
+Cada pieza se encaja con la plantilla buscando la escala y el desplazamiento que mejor casan la zona de
+ojos, nariz y boca (las piezas traen la cara redibujada, a veces más grande o desplazada).
+"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+from scipy.signal import fftconvolve
+
+N = 1024          # lienzo de trabajo
+SALIDA = 512      # lienzo de los archivos
+DESTINO = Path(__file__).resolve().parent.parent / 'public' / 'jugadores'
+ZONA_CARA = (slice(300, 600), slice(380, 650))  # ojos, nariz y boca en la plantilla (sin pelo ni barba arriba)
+
+# Tonos de piel (sombra profunda, sombra, medio, luz), de muy clara a muy oscura
+PIELES = [
+    [(40, 22, 16), (170, 120, 95), (242, 205, 180), (255, 240, 228)],
+    [(36, 20, 14), (160, 105, 75), (231, 185, 149), (252, 226, 205)],
+    [(30, 16, 10), (137, 86, 56), (198, 138, 90), (240, 196, 155)],
+    [(26, 14, 9), (116, 69, 47), (169, 109, 69), (222, 168, 124)],
+    [(18, 10, 7), (76, 43, 33), (117, 69, 47), (176, 124, 95)],
+    [(12, 7, 5), (46, 29, 26), (77, 48, 40), (140, 100, 82)],
+]
+
+
+def cargar(ruta):
+    return np.asarray(Image.open(ruta).convert('RGB').resize((N, N), Image.LANCZOS)).astype(np.float32)
+
+
+def alfa_croma(a):
+    """Opacidad: 0 donde domina el verde del fondo, 1 en la figura."""
+    return 1 - np.clip((a[..., 1] - np.maximum(a[..., 0], a[..., 2]) - 20) / 60, 0, 1)
+
+
+def gris(a):
+    return 0.3 * a[..., 0] + 0.59 * a[..., 1] + 0.11 * a[..., 2]
+
+
+def encajar(pieza, plantilla):
+    """Escala y desplaza la pieza para que su cara case con la de la plantilla (correlación normalizada).
+    Se busca a media resolución y la posición se pasa al lienzo completo."""
+    k = 2
+    def reducir(g, lado):
+        return np.asarray(Image.fromarray(g).resize((lado, lado), Image.BILINEAR))
+    t = reducir(gris(plantilla), N // k)[ZONA_CARA[0].start // k:ZONA_CARA[0].stop // k, ZONA_CARA[1].start // k:ZONA_CARA[1].stop // k]
+    t = (t - t.mean()) / (t.std() + 1e-6)
+    n = t.size
+    uno = np.ones_like(t)
+    g = gris(pieza)
+    mejor = (-1, 1.0, 0, 0)
+    for escala in np.arange(0.75, 1.26, 0.01):
+        im = reducir(g, round(N * escala / k))
+        num = fftconvolve(im, t[::-1, ::-1], mode='valid')
+        suma = fftconvolve(im, uno, mode='valid')
+        suma2 = fftconvolve(im ** 2, uno, mode='valid')
+        var = suma2 - suma ** 2 / n
+        ncc = np.where(var > n * 100, num / np.sqrt(np.maximum(var, 1)) / np.sqrt(n), -1)  # zonas lisas fuera
+        y, x = np.unravel_index(np.argmax(ncc), ncc.shape)
+        if ncc[y, x] > mejor[0]:
+            mejor = (ncc[y, x], escala, ZONA_CARA[0].start - y * k, ZONA_CARA[1].start - x * k)
+    val, escala, dy, dx = mejor
+    lado = round(N * escala)
+    im = Image.fromarray(pieza.astype(np.uint8)).resize((lado, lado), Image.LANCZOS)
+    lienzo = Image.new('RGB', (N, N), (0, 255, 0))
+    lienzo.paste(im, (int(dx), int(dy)))
+    return np.asarray(lienzo).astype(np.float32), (round(float(val), 3), round(float(escala), 2), int(dx), int(dy))
+
+
+def guardar(arr, nombre, modo='RGBA'):
+    DESTINO.mkdir(parents=True, exist_ok=True)
+    im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), modo).resize((SALIDA, SALIDA), Image.LANCZOS)
+    if nombre.endswith('.webp'):
+        im.save(DESTINO / nombre, 'WEBP', quality=86, method=6)
+    else:
+        im.save(DESTINO / nombre, optimize=True)
+
+
+def rostro(a, ident, plantilla):
+    alfa = alfa_croma(a)
+    if ident != 'a':
+        # El cuello y el pecho de cada cara se completan con los de la plantilla: las camisetas tienen la abertura
+        # del cuello de la plantilla y, si la cara nueva tiene la V más corta, se vería el fondo
+        yy = np.arange(N)[:, None]
+        abajo = (yy > 600) & (alfa < 0.5)
+        ap = alfa_croma(plantilla)
+        a = np.where(abajo[..., None], plantilla, a)
+        alfa = np.where(abajo, ap, alfa)
+    lum = gris(a) / 255
+    lo, hi = np.percentile(lum[alfa > 0.5], [2, 99.5])
+    t = np.clip((lum - lo) / (hi - lo), 0, 1)
+    pos = [0, 0.35, 0.7, 1.0]
+    for i, rampa in enumerate(PIELES):
+        r = np.array(rampa, np.float32)
+        rgb = np.stack([np.interp(t, pos, r[:, c]) for c in range(3)], -1)
+        guardar(np.dstack([rgb, alfa * 255]), f'rostro-{ident}-{i}.webp')
+
+
+def sombra_y_brillo(a, forma, nombre):
+    """Sombra (gris para multiplicar) y brillo (blanco con alfa) a partir de la luminancia de la pieza."""
+    lum = gris(a) / 255
+    dentro = forma > 0.5
+    medio = np.percentile(lum[dentro], 60) if dentro.any() else 0.5
+    sombra = np.clip(lum / max(medio, 1e-3), 0, 1) * 255
+    brillo = np.clip((lum - medio) / max(1 - medio, 1e-3), 0, 1) * 0.75 * forma
+    guardar(np.dstack([sombra, sombra, sombra, forma * 255]), f'{nombre}.png')
+    blanco = np.full(lum.shape, 255.0)
+    guardar(np.dstack([blanco, blanco, blanco, brillo * 255]), f'{nombre}-brillo.png')
+
+
+def pelo_o_barba(a, plantilla, nombre, tipo):
+    """Pelo o barba: lo gris (poco saturado) que no está en la plantilla, dentro de su zona."""
+    alfa = alfa_croma(a)
+    sat = a.max(axis=2) - a.min(axis=2)
+    dif = np.abs(a - plantilla).mean(axis=2)
+    yy = np.arange(N)[:, None] * np.ones((1, N))
+    piel_plantilla = alfa_croma(plantilla) > 0.5
+    # Grado de «pelo»: cuanto menos saturado respecto a la piel, más pelo (la sombra de barba es semitransparente)
+    pelo = np.clip((115 - sat) / 70, 0, 1) * alfa
+    pelo *= np.clip((dif - 8) / 20, 0, 1)  # lo que ya estaba en la plantilla (cejas, ojos, contornos) no cuenta
+    if tipo == 'barba':
+        pelo *= (yy > 380) & (yy < 720)       # de la nariz al cuello
+        pelo *= ndimage.binary_erosion(piel_plantilla, iterations=10)  # sin los contornos de cuello y orejas
+    else:
+        pelo *= (yy < 300) | ~piel_plantilla   # cuero cabelludo y lo que cae fuera de la cabeza (melenas)
+        pelo *= yy < 820
+    forma = ndimage.gaussian_filter(pelo, 0.8)
+    etiquetas, n = ndimage.label(forma > 0.35)
+    if n:
+        tam = ndimage.sum(forma > 0.35, etiquetas, range(1, n + 1))
+        grandes = np.isin(etiquetas, np.nonzero(tam > 250)[0] + 1)
+        forma *= ndimage.binary_dilation(grandes, iterations=3)
+    sombra_y_brillo(a, forma, nombre)
+
+
+def camiseta(a, nombre):
+    """Zonas de color por tono: rojo = principal, azul = secundario, amarillo = detalle, magenta = escudo."""
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    mx, mn = a.max(axis=2), a.min(axis=2)
+    sat = (mx - mn) / np.maximum(mx, 1)
+    hsv = np.asarray(Image.fromarray(a.astype(np.uint8)).convert('HSV')).astype(np.float32)
+    tono = hsv[..., 0] * 360 / 255
+    yy = np.arange(N)[:, None] * np.ones((1, N))
+    zona = (yy > 600) & (sat > 0.45)
+    rojo = zona & ((tono < 12) | (tono > 345)) & (g < 0.45 * r)
+    amarillo = zona & (tono > 40) & (tono < 75)
+    azul = zona & (tono > 200) & (tono < 265)
+    magenta = zona & (tono > 280) & (tono < 335)
+    claves = [rojo | magenta, azul, amarillo]
+    # Contornos oscuros dentro de la camiseta: a la zona más cercana
+    tela = rojo | azul | amarillo | magenta
+    contorno = (mx < 90) & (yy > 600) & ndimage.binary_dilation(tela, iterations=4) & ~tela
+    etiqueta = np.zeros(a.shape[:2], np.int8)
+    for i, m in enumerate(claves, 1):
+        etiqueta[m] = i
+    _, (iy, ix) = ndimage.distance_transform_edt(etiqueta == 0, return_indices=True)
+    cercana = etiqueta[iy, ix]
+    forma_total = ndimage.gaussian_filter((tela | contorno).astype(np.float32), 0.7)
+    for i in (1, 2, 3):
+        m = ((etiqueta == i) | (contorno & (cercana == i))).astype(np.float32)
+        m = ndimage.gaussian_filter(m, 0.7)
+        blanco = np.full(m.shape, 255.0)
+        guardar(np.dstack([blanco, blanco, blanco, m * 255]), f'{nombre}-{i}.png')
+    # Sombra: valor (máximo de los canales) respecto al de la tela; brillo: blancura (mínimo de los canales)
+    valor = mx / 255
+    medio = np.percentile(valor[tela], 55) if tela.any() else 1
+    sombra = np.clip(valor / medio, 0, 1) * 255
+    guardar(np.dstack([sombra, sombra, sombra, forma_total * 255]), f'{nombre}.png')
+    brillo = np.clip(mn / 255 - 0.05, 0, 1) * 0.9 * forma_total * (~contorno)
+    blanco = np.full(brillo.shape, 255.0)
+    guardar(np.dstack([blanco, blanco, blanco, brillo * 255]), f'{nombre}-brillo.png')
+    escudo = None
+    if magenta.sum() > 300:
+        ys, xs = np.nonzero(ndimage.binary_opening(magenta, iterations=2))
+        escudo = {'x': round(xs.mean() / N * 100, 2), 'y': round(ys.mean() / N * 100, 2),
+                  'ancho': round((np.ptp(xs) + 1) / N * 100, 2)}
+    return escudo
+
+
+def main():
+    carpeta, ruta_plantilla = Path(sys.argv[1]), sys.argv[2]
+    plantilla = cargar(ruta_plantilla)
+    piezas = {'rostros': [], 'pelos': [], 'barbas': [], 'camisetas': {}}
+    for ruta in sorted(carpeta.glob('*.png')):
+        tipo, _, ident = ruta.stem.partition('-')
+        a = cargar(ruta)
+        if ruta.resolve() != Path(ruta_plantilla).resolve():
+            a, ajuste = encajar(a, plantilla)
+        else:
+            ajuste = 'plantilla'
+        print(ruta.name, ajuste)
+        if tipo == 'rostro':
+            rostro(a, ident, plantilla)
+            piezas['rostros'].append(ident)
+        elif tipo in ('pelo', 'barba'):
+            pelo_o_barba(a, plantilla, ruta.stem, tipo)
+            piezas[f'{tipo}s'].append(ident)
+        elif tipo == 'camiseta':
+            piezas['camisetas'][ident] = {'escudo': camiseta(a, ruta.stem)}
+    (DESTINO / 'piezas.json').write_text(json.dumps(piezas, ensure_ascii=False, indent=1))
+    # Mismo catálogo como módulo JS (la app también corre sin Vite, que es quien sabría importar JSON)
+    js = Path(__file__).resolve().parent.parent / 'src' / 'data' / 'piezas-jugador.js'
+    js.write_text('// Generado por tools/piezas_jugador.py: piezas del retrato y rectángulo del escudo de cada camiseta (%).\n'
+                  f'export const PIEZAS = {json.dumps(piezas, ensure_ascii=False)};\n')
+    print(json.dumps(piezas, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()

@@ -5,6 +5,7 @@
 // Las coordenadas son las del marco (1024×1536) y se pasan a porcentaje.
 import { h } from '../lib/dom.js';
 import { Avatar } from './Avatar.js';
+import { Retrato } from './Retrato.js';
 
 /** Rarezas que ya tienen marco ilustrado; las demás siguen con el cromo dibujado en CSS. */
 export const MARCOS = new Set(['bronce', 'plata', 'oro', 'leyenda']);
@@ -42,7 +43,7 @@ export function Carta(c, { onClick = null, etiqueta = null } = {}) {
 
   const contenido = [
     h('span', { class: 'carta__escena', style: { '--silueta': `url(/cromos/silueta-${c.rareza}.png)` } },
-      Avatar(c.avatar, { clase: 'carta__avatar' })),
+      c.avatar?.retrato ? Retrato(c.avatar.retrato, { clase: 'carta__retrato' }) : Avatar(c.avatar, { clase: 'carta__avatar' })),
     h('img', { class: 'carta__marco', src: `/cromos/marco-${c.rareza}.webp`, alt: '', draggable: 'false', decoding: 'async' }),
 
     h('span', { class: 'carta__rareza', style: caja(700 + aj.rareza, 190 + aj.rarezaY, 236, 60) }, NOMBRE_RAREZA[c.rareza] || ''),

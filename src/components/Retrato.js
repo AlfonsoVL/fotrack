@@ -1,0 +1,38 @@
+// Retrato del futbolista por capas, a partir de las piezas ilustradas de public/jugadores/ (tools/piezas_jugador.py):
+// cara ya teñida en su tono de piel → camiseta → barba → pelo. Las tres últimas se colorean aquí: cada zona es una
+// capa del color que toca recortada con su máscara, encima va su sombra (se multiplica) y luego su brillo.
+// La camiseta lleva el escudo del club en el hueco que dejó la ilustración.
+import { h } from '../lib/dom.js';
+import { PIEZAS } from '../data/piezas-jugador.js';
+
+const URL = '/jugadores/';
+const tinte = (color, mascara) => h('span', { class: 'retrato__tinte', style: { background: color, '--mascara': `url(${URL}${mascara})` } });
+const img = (src, clase) => h('img', { class: clase, src: `${URL}${src}`, alt: '', draggable: 'false', decoding: 'async' });
+
+function capa(nombre, color) {
+  return [tinte(color, `${nombre}.png`), img(`${nombre}.png`, 'retrato__sombra'), img(`${nombre}-brillo.png`, 'retrato__brillo')];
+}
+
+/** r = { cara, piel, pelo, colorPelo, barba, camiseta, colores: [c1, c2, c3], escudo } (de avatarDe) */
+export function Retrato(r, { clase = '' } = {}) {
+  const cam = PIEZAS.camisetas[r.camiseta] ? r.camiseta : 'lisa';
+  const nombre = `camiseta-${cam}`;
+  const hueco = PIEZAS.camisetas[cam]?.escudo;
+  const capas = [
+    img(`rostro-${r.cara}-${r.piel}.webp`, 'retrato__rostro'),
+    ...r.colores.map((c, i) => tinte(c, `${nombre}-${i + 1}.png`)),
+    img(`${nombre}.png`, 'retrato__sombra'),
+    img(`${nombre}-brillo.png`, 'retrato__brillo'),
+  ];
+  if (r.escudo && hueco) {
+    const lado = hueco.ancho * 1.35;
+    capas.push(h('img', {
+      class: 'retrato__escudo', src: r.escudo, alt: '', draggable: 'false', decoding: 'async', referrerpolicy: 'no-referrer',
+      style: { left: `${hueco.x - lado / 2}%`, top: `${hueco.y - lado / 2}%`, width: `${lado}%` },
+      onerror: (e) => e.target.remove(),
+    }));
+  }
+  if (r.barba && PIEZAS.barbas.includes(r.barba)) capas.push(...capa(`barba-${r.barba}`, r.colorPelo));
+  if (r.pelo && PIEZAS.pelos.includes(r.pelo)) capas.push(...capa(`pelo-${r.pelo}`, r.colorPelo));
+  return h('span', { class: ['retrato', clase], 'aria-hidden': 'true' }, ...capas);
+}

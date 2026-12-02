@@ -512,3 +512,11 @@ button.carta:active { transform: scale(0.97); }
 .carta.rareza-leyenda .carta__rareza { color: #ffe9a8; font-size: calc(var(--u) * 40);
   text-shadow: 0 0 calc(var(--u) * 12) rgba(255, 200, 80, 0.7), 0 calc(var(--u) * 3) 0 rgba(0, 0, 0, 0.7); }
 .carta__tramo.is-vacio { background: rgba(160, 172, 186, 0.55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+
+/* ── Retrato por capas (components/Retrato.js) ── */
+.retrato { position: relative; display: block; aspect-ratio: 1; isolation: isolate; }
+.retrato > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.retrato__tinte { -webkit-mask: var(--mascara) center / 100% 100% no-repeat; mask: var(--mascara) center / 100% 100% no-repeat; }
+.retrato__sombra { mix-blend-mode: multiply; }
+.retrato .retrato__escudo { inset: auto; height: auto; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+.carta__retrato { position: absolute; left: 6%; top: 2%; width: 88%; filter: drop-shadow(0 0 calc(var(--u) * 18) rgba(46, 230, 107, 0.3)); }

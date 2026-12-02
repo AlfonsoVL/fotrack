@@ -14,6 +14,9 @@ export const COLORES_PELO = {
 export const PEINADOS = ['rapado', 'corto', 'tupe', 'rizado', 'afro', 'largo-coleta', 'melena', 'cresta', 'calvo', 'trenzas'];
 export const BARBAS = ['ninguna', 'sombra', 'perilla', 'corta', 'poblada', 'bigote'];
 const PATRON_CAMISETA = { liso: 'lisa', rayas: 'rayas', mitad: 'mitad', banda: 'banda', franja: 'franja', cuadros: 'cuadros' };
+// Retrato ilustrado (components/Retrato.js): modelo de camiseta según el patrón del club y peinados sin pieza propia
+const CAMISETA_RETRATO = { liso: 'lisa', rayas: 'rayas-anchas', mitad: 'mitades', banda: 'banda', franja: 'franja-pecho', cuadros: 'lisa' };
+const PELO_RETRATO = { 'largo-coleta': 'melena', calvo: null };
 const CUELLOS = ['redondo', 'pico', 'polo'];
 
 function hash(t) {
@@ -52,10 +55,22 @@ export function avatarDe(futbolista, club) {
     `av-barba-${barba}`,
     `av-pelo-${peinado}`,
   ];
+  // Retrato ilustrado: misma piel, peinado, color y barba; cara a o b; camiseta del club con su escudo
+  const retrato = {
+    cara: ['a', 'b'].includes(a.cara) ? a.cara : (hash(`${s}|cara`) % 2 ? 'b' : 'a'),
+    piel: PIELES.indexOf(piel),
+    pelo: peinado in PELO_RETRATO ? PELO_RETRATO[peinado] : peinado,
+    colorPelo: colorPelo[0],
+    barba: barba === 'ninguna' ? null : barba,
+    camiseta: a.camiseta || club?.camiseta || CAMISETA_RETRATO[club?.patron] || 'lisa',
+    colores: [c1, c2, club?.colores?.[2] || c2],
+    escudo: club?.url || null,
+  };
   if (a.cinta) piezas.push('av-cinta-pelo');
   if (futbolista.posicion === 'Portero') piezas.push('av-guantes-portero');
   return {
     piezas,
+    retrato,
     variables: {
       '--piel': piel[0], '--piel-sombra': piel[1], '--pelo': colorPelo[0], '--pelo-brillo': colorPelo[1], '--barba': colorPelo[0],
       '--ojos': '#202832', '--camiseta-1': c1, '--camiseta-2': c2, '--camiseta-detalle': c2,

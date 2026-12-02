@@ -1,0 +1,102 @@
+{
+ "rostros": [
+  "a",
+  "b"
+ ],
+ "pelos": [
+  "afro",
+  "corto",
+  "cresta",
+  "melena",
+  "rapado",
+  "rizado",
+  "trenzas",
+  "tupe"
+ ],
+ "barbas": [
+  "bigote",
+  "corta",
+  "perilla",
+  "poblada",
+  "sombra"
+ ],
+ "camisetas": {
+  "banda": {
+   "escudo": {
+    "x": 70.02,
+    "y": 90.04,
+    "ancho": 9.47
+   }
+  },
+  "franja-central": {
+   "escudo": {
+    "x": 70.03,
+    "y": 90.04,
+    "ancho": 9.47
+   }
+  },
+  "franja-pecho": {
+   "escudo": {
+    "x": 70.03,
+    "y": 91.01,
+    "ancho": 9.28
+   }
+  },
+  "franjas-horizontales": {
+   "escudo": {
+    "x": 70.02,
+    "y": 89.9,
+    "ancho": 9.47
+   }
+  },
+  "lisa": {
+   "escudo": {
+    "x": 70.0,
+    "y": 89.89,
+    "ancho": 9.38
+   }
+  },
+  "mangas": {
+   "escudo": {
+    "x": 70.02,
+    "y": 89.88,
+    "ancho": 9.47
+   }
+  },
+  "mitades": {
+   "escudo": {
+    "x": 70.06,
+    "y": 89.89,
+    "ancho": 9.38
+   }
+  },
+  "rayas-anchas": {
+   "escudo": {
+    "x": 69.99,
+    "y": 89.89,
+    "ancho": 9.38
+   }
+  },
+  "rayas-finas": {
+   "escudo": {
+    "x": 70.02,
+    "y": 89.89,
+    "ancho": 9.47
+   }
+  },
+  "retro": {
+   "escudo": {
+    "x": 70.03,
+    "y": 90.04,
+    "ancho": 9.47
+   }
+  },
+  "v-pecho": {
+   "escudo": {
+    "x": 70.07,
+    "y": 90.07,
+    "ancho": 9.47
+   }
+  }
+ }
+}
