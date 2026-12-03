@@ -191,10 +191,8 @@ export function abrirPartido(p, { jornada, onRepeticion = null } = {}) {
       h('section', { class: 'partido-seccion' }, h('h3', {}, icon('book-open', { size: 18 }), 'Crónica'), h('p', { class: 'cronica__texto' }, p.resumen),
         p.mvp ? h('p', { class: 'cronica__mvp' }, icon('star', { size: 18, fill: true, className: 'icono-oro' }), 'MVP: ', h('strong', {}, p.mvp.nombre),
           p.mvp.pos ? ` · ${p.mvp.pos}${p.mvp.media ? ` · media ${p.mvp.media}` : ''}` : '') : null),
-      // Estadísticas y alineación lado a lado; el banquillo, debajo y a lo ancho
-      (() => {
-        const a = Alineaciones(p, { compacta: true });
-        return [h('div', { class: 'partido-dos' }, Estadisticas(p), a.seccion), a.banquillo];
-      })()),
+      // Una sección debajo de otra (en el móvil no caben lado a lado): estadísticas, alineación y banquillo
+      Estadisticas(p),
+      Alineaciones(p)),
   });
 }
