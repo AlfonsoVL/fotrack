@@ -55,12 +55,29 @@ function Canterano(c, i, club) {
 export function Campo(e, { onCasilla = null, compacto = false, club = null, escudo = null } = {}) {
   // Coordenadas con la proporción del campo (2:3, o 1:1,1 en compacto) para que grosores y chispas no se deformen
   const alto = compacto ? 330 : 450;
-  const lineas = e.vinculos.map((v, i) => {
-    const a = e.casillas[v.a]; const b = e.casillas[v.b];
-    const xy = `x1="${a.x * 3}" y1="${(a.y * alto) / 100}" x2="${b.x * 3}" y2="${(b.y * alto) / 100}" pathLength="100"`;
+  const P = (c) => [c.x * 3, (c.y * alto) / 100];
+  // Si la recta pasa por detrás de otro cromo, se curva para que no parezca que llega a él.
+  const trazo = (a, b) => {
+    const [x1, y1] = P(a); const [x2, y2] = P(b);
+    const dx = x2 - x1; const dy = y2 - y1; const l2 = dx * dx + dy * dy || 1;
+    const tapa = e.casillas.filter((c) => c !== a && c !== b).map(P).find(([cx, cy]) => {
+      const t = ((cx - x1) * dx + (cy - y1) * dy) / l2;
+      if (t < 0.12 || t > 0.88) return false;
+      return Math.hypot(x1 + t * dx - cx, y1 + t * dy - cy) < 26;
+    });
+    if (!tapa) return `M${x1} ${y1} L${x2} ${y2}`;
+    const l = Math.sqrt(l2); let nx = -dy / l; let ny = dx / l;
+    const [cx, cy] = tapa; const mx = (x1 + x2) / 2; const my = (y1 + y2) / 2;
+    if ((cx - mx) * nx + (cy - my) * ny > 0) { nx = -nx; ny = -ny; }
+    const k = 2 * 46; // el punto de control al doble de la distancia: la curva se separa unos 46
+    return `M${x1} ${y1} Q${(mx + nx * k).toFixed(1)} ${(my + ny * k).toFixed(1)} ${x2} ${y2}`;
+  };
+  const otras = (e.relaciones || []).map((v) => `<path class="linea-relacion linea-relacion--${v.tipo}" d="${trazo(e.casillas[v.a], e.casillas[v.b])}"/>`).join('');
+  const lineas = otras + e.vinculos.map((v, i) => {
+    const d = `d="${trazo(e.casillas[v.a], e.casillas[v.b])}" pathLength="100"`;
     return `<g class="linea-quimica linea-quimica--${v.tipo}" style="--i:${i}">`
-      + `<line class="neon__halo" ${xy}/><line class="neon__nucleo" ${xy}/>`
-      + (v.tipo === 'debil' ? '' : `<line class="neon__chispas" ${xy}/>`)
+      + `<path class="neon__halo" ${d}/><path class="neon__nucleo" ${d}/>`
+      + (v.tipo === 'debil' ? '' : `<path class="neon__chispas" ${d}/>`)
       + '</g>';
   }).join('');
   return h('div', { class: ['campo', compacto && 'campo--compacto'], role: 'group', 'aria-label': `Alineación ${e.formacion}` },
@@ -94,6 +111,10 @@ function abrirQuimica(e) {
           h('strong', {}, `${TIPO[g.t].titulo} (${g.lista.length})`),
           g.lista.map((v) => h('p', {}, `${v.nombreA} y ${v.nombreB}: ${TIPO[g.t].texto(v)}`))),
         h('span', { class: 'vinculo__puntos' }, `+${g.lista.reduce((s, v) => s + v.puntos, 0)}`)))) : h('p', { class: 'texto-suave' }, 'Todavía no hay vínculos entre tus jugadores.'),
+      (e.relaciones || []).length ? h('div', { class: 'quimica__otras' },
+        h('h3', { class: 'quimica__titulo' }, `Otras relaciones (${e.relaciones.length}) · no suman`),
+        h('p', { class: 'texto-suave' }, 'Cada jugador aporta solo su vínculo más fuerte. Estas relaciones también existen (líneas finas discontinuas en el campo), pero esos jugadores ya suman con otro.'),
+        h('ul', {}, e.relaciones.map((v) => h('li', {}, `${v.nombreA} y ${v.nombreB}: ${TIPO[v.tipo].texto(v)}`)))) : null,
       e.casillas.some((c) => c.fueraDePosicion) ? h('p', { class: 'quimica__resta' }, `${e.casillas.filter((c) => c.fueraDePosicion).length} jugador(es) fuera de su posición: −1 cada uno.`) : null,
       h('aside', { class: 'consejo' }, icon('lightbulb', { size: 24 }),
         h('p', {}, h('strong', {}, 'Consejo'), h('br'), 'Sube la química alineando jugadores que hayan sido compañeros de verdad (+4), que compartan selección (+2) o que hayan pasado por el mismo club (+1).'))),
@@ -133,6 +154,8 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
     const sitio = d.equipo.casillas[indice];
     let lista;
     try { lista = await api.candidatos(d.equipo.formacion, alineacion(), indice); } catch { Toast('No se han podido cargar tus cromos.', { tipo: 'error' }); return; }
+    // Solo los de la posición del sitio (y el que ya lo ocupa, aunque juegue fuera de su sitio)
+    lista = lista.filter((c) => c.enSuPosicion || c.esteSitio);
     let elegido = sitio.cromo?.jugador || null;
     const hoja = abrirHoja({
       titulo: 'Elegir jugador',
@@ -155,8 +178,8 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
         return h('div', { class: 'elegir' },
           h('p', { class: 'elegir__posicion' }, `Posición: ${NOMBRE_POS[sitio.pos]} (${sitio.pos})`),
           h('h3', { class: 'elegir__titulo' }, 'Mis cromos de la semana'),
-          lista.some((c) => c.alineado && !c.esteSitio) ? h('p', { class: 'elegir__nota' }, 'Los que ya juegan van al final. Si eliges uno, se cambia de sitio con el de aquí.') : null,
-          deSemana.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Mis cromos de la semana' }, deSemana.map(fila)) : h('p', { class: 'texto-suave' }, 'Esta semana aún no tienes cromos. Juega los retos diarios para conseguirlos.'),
+          lista.some((c) => c.alineado && !c.esteSitio) ? h('p', { class: 'elegir__nota' }, `Solo salen ${NOMBRE_POS[sitio.pos].toLowerCase()}s. Los que ya juegan van al final: si eliges uno, se cambia de sitio con el de aquí.`) : null,
+          deSemana.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Mis cromos de la semana' }, deSemana.map(fila)) : h('p', { class: 'texto-suave' }, `Esta semana aún no tienes ningún ${NOMBRE_POS[sitio.pos].toLowerCase()}. Juega los retos diarios para conseguirlo${veteranos.length ? ' o alinea uno de semanas anteriores' : '; mientras, juega un canterano'}.`),
           veteranos.length ? h('h3', { class: 'elegir__titulo elegir__titulo--veteranos' }, icon('repeat', { size: 16 }), `De semanas anteriores · máximo ${d.maxVeteranos} en el equipo`) : null,
           veteranos.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Cromos de semanas anteriores' }, veteranos.map(fila)) : null,
           h('div', { class: 'elegir__acciones' },

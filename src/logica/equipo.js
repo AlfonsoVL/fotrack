@@ -159,6 +159,8 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
     conVinculo.add(v.a); conVinculo.add(v.b);
     vinculos.push(v);
   }
+  // Las demás relaciones (no suman porque esos jugadores ya aportan otro vínculo): se dibujan tenues.
+  const relaciones = posibles.filter((v) => !vinculos.includes(v));
   const penalizacion = casillas.filter((c) => c.fueraDePosicion).length;
   const quimicaBase = vinculos.reduce((s, v) => s + v.puntos, 0);
   const quimica = Math.round(quimicaBase * (1 + 0.15 * (hab.quimica || 0))) - penalizacion;
@@ -166,7 +168,7 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
   const suma = casillas.reduce((s, c) => s + c.media, 0) + (capitan ? capitan.media : 0);
   const media = Math.round(suma / (casillas.length + (capitan ? 1 : 0)));
   return {
-    formacion, casillas, vinculos, quimica, media, puntuacion: media + quimica,
+    formacion, casillas, vinculos, relaciones, quimica, media, puntuacion: media + quimica,
     canteranos: casillas.filter((c) => !c.cromo).length, capitan: capitan ? capitan.cromo.jugador : null,
     veteranos: nVeteranos, maxVeteranos: MAX_VETERANOS,
   };

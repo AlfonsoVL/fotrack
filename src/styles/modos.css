@@ -253,7 +253,7 @@ button.cromo:active { transform: scale(0.97); }
 /* Líneas de química en neón (Campo en EquipoScreen.js): --neon = color del tubo. Unidades del SVG ≈ px. */
 .campo__lineas svg { overflow: visible; }
 .linea-quimica { --neon: #ffffff; fill: none; }
-.linea-quimica line { stroke-linecap: round; }
+.linea-quimica path { stroke-linecap: round; fill: none; }
 .linea-quimica--fuerte { --neon: #39ff7a; }
 .linea-quimica--medio { --neon: #ffc21a; }
 .linea-quimica--debil { --neon: #8fd3ff; }
@@ -921,3 +921,11 @@ button.carta:active { transform: scale(0.97); }
 .propuesta__acciones { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
 .mercado__item > .btn { padding: var(--sp-2) var(--sp-3); gap: 4px; }
 .mercado__enviada { max-width: 84px; text-align: center; }
+
+/* Relaciones que no suman (el jugador ya aporta otro vínculo): finas y discontinuas */
+.linea-relacion { fill: none; stroke-width: 2; stroke-dasharray: 4 5; stroke-linecap: round; opacity: 0.45; }
+.linea-relacion--fuerte { stroke: #39ff7a; }
+.linea-relacion--medio { stroke: #ffc21a; }
+.linea-relacion--debil { stroke: #8fd3ff; }
+.campo--compacto .linea-relacion { stroke-width: 1.5; }
+.quimica__otras ul { margin: var(--sp-2) 0 0; padding-left: 1.1em; color: var(--c-texto-suave); font-size: var(--fs-sm); }
