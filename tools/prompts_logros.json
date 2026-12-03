@@ -1,0 +1,24 @@
+{
+  "descripcion": "Ilustraciones de las medallas de la página de logros (components/Medalla.js). Un marco por grado + símbolos en gris que el juego tiñe y monta encima.",
+  "hechas": [],
+  "pasos": [
+    "Adjuntar la carta de oro solo como referencia de estilo.",
+    "Marcos: una imagen por grado (bronce, plata, oro, leyenda), 1024×1024, con el mismo prompt cambiando solo el bloque del grado.",
+    "Símbolos: 4 hojas de 6 (3 columnas × 2 filas, 1536×1024, celdas de 512), en gris claro sobre verde croma.",
+    "Mandarlas en un zip; se recortan (quitar el verde, centrar en la celda) y se tiñen por grado."
+  ],
+  "marco": "Usa la imagen adjunta SOLO como referencia de estilo (no copies la carta ni el jugador). Ilustración de una medalla-escudo de fútbol vista de frente y perfectamente recta, sin perspectiva, centrada en un lienzo cuadrado de 1024×1024 px sobre fondo verde croma liso #00B140 (sin sombras ni degradados en el fondo, sin suelo). Estilo digital semirrealista de cromo de fútbol, acabado metálico con relieve, brillos suaves y un contorno oscuro fino para que se lea a tamaño pequeño. Forma: escudo heráldico redondeado (parte de arriba casi recta con dos hombros suaves, lados que bajan y terminan en punta redondeada), de 760 px de alto y 680 px de ancho, con un borde exterior grueso (unos 70 px) y un bisel interior. En el centro, un medallón circular de 420 px de diámetro COMPLETAMENTE VACÍO y liso, de color oscuro uniforme (#0B1B2E) con un ligero degradado radial, sin ningún dibujo, letra ni número: ahí irá el símbolo. Debajo del escudo, una cinta horizontal corta y vacía, sin texto. Nada de texto, números, logotipos, marcas ni estrellas en ninguna parte. GRADO: [pegar uno de los bloques de abajo].",
+  "grados": {
+    "bronce": "bronce envejecido cálido (#8C5A2B a #C98A4B), brillos cobrizos, laureles sencillos a los lados del escudo.",
+    "plata": "plata pulida fría (#9AA6B2 a #E6ECF2), brillos blancos nítidos, laureles sencillos a los lados.",
+    "oro": "oro brillante (#B8860B a #FFD34D), reflejos amarillos intensos, laureles más ricos y una pequeña corona encima del escudo.",
+    "leyenda": "metal tornasolado morado y dorado (#5B2A86, #9B5DE5, #FFD34D) con reflejos iridiscentes, laureles dorados grandes, corona con una gema verde esmeralda y pequeños destellos alrededor."
+  },
+  "simbolos": "Usa la imagen adjunta SOLO como referencia de estilo. Hoja de 6 iconos de fútbol en una cuadrícula de 3 columnas × 2 filas, lienzo de 1536×1024 px (celdas de 512×512), fondo verde croma liso #00B140 en toda la hoja, sin líneas de cuadrícula. Cada icono centrado en su celda, ocupando unos 300×300 px y separado de los bordes. Estilo: relieve metálico en GRIS CLARO NEUTRO (#D9D9D9 a #F5F5F5, sombras #8A8A8A), sin ningún otro color, con un contorno oscuro fino (#2A2A2A) y formas simples y gruesas que se lean a 40 px. Vistos de frente, sin perspectiva ni sombra proyectada. Nada de texto, números, logotipos, marcas comerciales ni escudos de clubes reales. Iconos, de izquierda a derecha y de arriba abajo: [pegar una de las hojas de abajo].",
+  "hojas": {
+    "1": "1) balón entrando en la red de una portería; 2) cronómetro de árbitro con la aguja casi al final; 3) diana con un balón en el centro; 4) libro abierto de recortes de prensa deportiva antigua; 5) camiseta de fútbol lisa con un número sin cifras (círculo vacío); 6) calendario con una marca de verificación.",
+    "2": "1) corona sencilla; 2) cuatro naipes en abanico con estrellas (sin letras); 3) bota de fútbol clásica sin marcas; 4) copa de campeón con dos asas (genérica, no la de ninguna competición real); 5) llama de fuego; 6) rayo.",
+    "3": "1) dos cromos superpuestos un poco girados; 2) sobre de cromos con el cierre dentado; 3) dos flechas en círculo (intercambio); 4) apretón de manos; 5) destello de cuatro puntas con chispas; 6) medalla redonda con cinta.",
+    "4": "1) escudo de club vacío; 2) pizarra táctica con círculos y flechas; 3) tres siluetas de jugadores juntos; 4) banderín de córner; 5) luna creciente con un balón pequeño; 6) signo de interrogación grueso (para las medallas secretas)."
+  }
+}
