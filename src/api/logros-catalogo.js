@@ -43,6 +43,7 @@ export const LOGROS = [
   L('album', 'plata', 'repes_10', '¡Sile, nole!', 'Junta 10 cromos repetidos para cambiar.', 'repetidos', 10, 'repeat'),
   L('album', 'plata', 'pagina_1', 'Página completa', 'Completa la página de un club en el álbum.', 'paginas_completas', 1, 'book-open'),
   L('album', 'plata', 'sobres_10', 'Cliente del quiosco', 'Abre 10 sobres sorpresa.', 'sobres', 10, 'package'),
+  L('album', 'plata', 'fichaje_1', 'Mercado de invierno', 'Cierra tu primer fichaje con un equipo de tu liga.', 'fichajes', 1, 'handshake'),
   L('album', 'oro', 'cromo_leyenda', 'Joya de la colección', 'Consigue un cromo Leyenda.', 'cromos_leyenda', 1, 'sparkle'),
   L('album', 'oro', 'cromos_100', 'Álbum gordo', 'Consigue 100 cromos distintos.', 'cromos_distintos', 100, 'medal'),
   L('album', 'leyenda', 'paginas_5', 'Plantillas de memoria', 'Completa 5 páginas del álbum.', 'paginas_completas', 5, 'book-open'),

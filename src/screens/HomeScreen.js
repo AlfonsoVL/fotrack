@@ -30,13 +30,18 @@ function confirmarNivel(nivel, onSi) {
   });
 }
 
-export function HomeScreen({ stats, estados, album, onNivel, onRuta, onReiniciarDemo }) {
+export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onReiniciarDemo }) {
   const elegido = NIVELES.find((n) => estados?.[n]) || null;
   const pulsar = (n) => (elegido ? onNivel(n) : confirmarNivel(n, () => onNivel(n)));
   return h('div', { class: 'pantalla pantalla--inicio' },
     h('div', { class: 'inicio__barra' }, Ajustes({ onReiniciarDemo })),
     h('h1', { class: 'inicio__logo' }, Logo()),
     RachaCards(stats || {}),
+    avisos?.fichajes ? h('button', { class: 'aviso-fichajes', type: 'button', onclick: () => onRuta('fichajes/propuestas') },
+      h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('handshake', { size: 22 })),
+      h('span', {}, h('strong', {}, avisos.fichajes === 1 ? 'Tienes 1 propuesta de fichaje' : `Tienes ${avisos.fichajes} propuestas de fichaje`),
+        h('small', {}, 'Acéptala o recházala antes de que caduque')),
+      icon('chevron-right', { size: 20 })) : null,
     h('section', { class: 'reto-diario' },
       h('p', { class: 'reto-diario__titulo' }, icon('calendar-check', { size: 18 }), 'Reto diario'),
       h('p', { class: 'reto-diario__texto' }, 'El fútbol está en tu memoria.', h('br'), 'Demuéstralo.'),

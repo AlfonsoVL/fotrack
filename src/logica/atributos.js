@@ -46,6 +46,7 @@ export function media(attrs, posicion) {
 // 1 intento = 3 estrellas · 2-3 intentos = 2 · 4-6 intentos = 1. Los cromos de sobre tienen 1.
 export const CALIDAD_EXTRA = { 1: 0, 2: 1, 3: 3 };
 export function calidadCromo(cromo) {
+  if (cromo?.calidadFija) return cromo.calidadFija; // fichajes: la calidad viaja con el cromo
   if (cromo?.origen === 'sobre') return 1;
   const n = Number(cromo?.intentos) || 0;
   if (n) return n === 1 ? 3 : n <= 3 ? 2 : 1;

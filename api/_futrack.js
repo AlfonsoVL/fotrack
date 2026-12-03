@@ -37,13 +37,15 @@ async function catalogo() {
 }
 
 const fecha = (col) => `to_char(${col} at time zone 'Europe/Madrid', 'YYYY-MM-DD')`;
+const instante = (col) => `to_char(${col} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
 
 const almacen = {
   catalogo,
   async cromos(jugador) {
     return (await db().query(`select c.id::text, c.futbolista_id as jugador, c.rareza, c.a_la_primera as "aLaPrimera",
-        to_char(r.fecha, 'YYYY-MM-DD') as fecha, c.origen,
-        case when c.origen = 'sobre' then null else
+        case when c.origen = 'fichaje' then to_char((c.fichado_at at time zone 'Europe/Madrid')::date, 'YYYY-MM-DD') else to_char(r.fecha, 'YYYY-MM-DD') end as fecha,
+        c.origen, c.calidad as "calidadFija",
+        case when c.origen <> 'reto' then null else
         (select count(*)::int from futrack.partidas pa join futrack.intentos i on i.partida_id = pa.id where pa.reto_id = c.reto_id and pa.jugador_id = c.jugador_id) end as intentos
       from futrack.cromos c join futrack.retos r on r.id = c.reto_id where c.jugador_id = $1 order by c.id`, [jugador]));
   },
@@ -90,6 +92,46 @@ const almacen = {
   async unirse(ligaId, jugador, equipo, ventaja = null) {
     await db().query('insert into futrack.liga_miembros (liga_id, jugador_id, equipo, ventaja) values ($1, $2, $3, $4::jsonb) on conflict do nothing',
       [ligaId, jugador, equipo, ventaja ? JSON.stringify(ventaja) : null]);
+  },
+  // ── Fichajes ──
+  async ofertas(jugadores) {
+    if (!jugadores.length) return [];
+    return db().query(`select id, jugador_id::text as jugador, futbolista_id as futbolista, ${instante('creada_at')} as creada
+      from futrack.fichajes_ofertas where jugador_id = any($1::uuid[]) order by creada_at desc`, [jugadores]);
+  },
+  async oferta(id) {
+    const n = Number.parseInt(id, 10);
+    if (!Number.isFinite(n)) return null;
+    const [x] = await db().query('select id, jugador_id::text as jugador, futbolista_id as futbolista from futrack.fichajes_ofertas where id = $1', [n]);
+    return x || null;
+  },
+  async ponerOferta(jugador, futbolista) {
+    await db().query('insert into futrack.fichajes_ofertas (jugador_id, futbolista_id) values ($1, $2) on conflict do nothing', [jugador, futbolista]);
+  },
+  async quitarOferta(jugador, futbolista) {
+    await db().query('delete from futrack.fichajes_ofertas where jugador_id = $1 and futbolista_id = $2', [jugador, futbolista]);
+  },
+  async propuestas(jugador) {
+    return db().query(`select id, de::text as de, para::text as para, liga_id as liga, pide, da, estado,
+        ${instante('creada_at')} as creada, ${instante('resuelta_at')} as resuelta
+      from futrack.fichajes_propuestas where de = $1 or para = $1 order by creada_at desc limit 200`, [jugador]);
+  },
+  async propuesta(id) {
+    const n = Number.parseInt(id, 10);
+    if (!Number.isFinite(n)) return null;
+    const [x] = await db().query(`select id, de::text as de, para::text as para, liga_id as liga, pide, da, estado,
+        ${instante('creada_at')} as creada, ${instante('resuelta_at')} as resuelta from futrack.fichajes_propuestas where id = $1`, [n]);
+    return x || null;
+  },
+  async crearPropuesta({ de, para, liga, pide, da }) {
+    const [x] = await db().query('insert into futrack.fichajes_propuestas (de, para, liga_id, pide, da) values ($1, $2, $3, $4, $5) returning id', [de, para, liga || null, pide, da]);
+    return x.id;
+  },
+  async marcarPropuesta(id, estado) {
+    await db().query("update futrack.fichajes_propuestas set estado = $2, resuelta_at = now() where id = $1 and estado = 'pendiente'", [id, estado]);
+  },
+  async ejecutarFichaje(id, { cromoPide, cromoDa, calidadPide, calidadDa }) {
+    await db().query('select futrack.fichaje_ejecutar($1, $2, $3, $4, $5)', [id, Number(cromoPide), Number(cromoDa), calidadPide, calidadDa]);
   },
   async renombrarEquipo(jugador, nombre) {
     await db().query('update futrack.liga_miembros set equipo = $2 where jugador_id = $1', [jugador, nombre]);

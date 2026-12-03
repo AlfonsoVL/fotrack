@@ -84,3 +84,9 @@ export const unirseLiga = (codigo, equipo) => a().unirseLiga({ codigo, equipo })
 export const liga = (id) => a().liga({ id });
 export const empezarTemporada = (id) => a().empezarTemporada({ id });
 export const quitarEquipo = (id, ref) => a().quitarEquipo({ id, ref });
+export const fichajes = () => a().fichajes();
+export const avisos = () => a().avisos();
+export const ofrecerCromo = (futbolista, ofrecer = true) => a().ofrecerCromo({ futbolista, ofrecer });
+export const proponerFichaje = (oferta, da) => a().proponerFichaje({ oferta, da });
+export const responderFichaje = (propuesta, acepta) => a().responderFichaje({ propuesta, acepta });
+export const cancelarFichaje = (propuesta) => a().cancelarFichaje({ propuesta });

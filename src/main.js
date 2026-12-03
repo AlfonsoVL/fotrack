@@ -15,6 +15,7 @@ import { HomeScreen } from './screens/HomeScreen.js';
 import { RetoScreen } from './screens/RetoScreen.js';
 import { EstadisticasScreen } from './screens/EstadisticasScreen.js';
 import { LogrosScreen } from './screens/LogrosScreen.js';
+import { FichajesScreen } from './screens/FichajesScreen.js';
 import { NOMBRE_NIVEL } from './lib/format.js';
 
 aplicarTemaGuardado();
@@ -74,6 +75,9 @@ async function enrutar() {
   } else if (ruta === 'club') {
     document.title = 'Mi club · Futrack';
     MiClubScreen({ contenedor, onVolver: () => ir('equipo'), onRuta: ir });
+  } else if (ruta === 'fichajes' || ruta.startsWith('fichajes/')) {
+    document.title = 'Fichajes · Futrack';
+    FichajesScreen({ contenedor, pestana: ruta.split('/')[1], onVolver: () => ir('ligas'), onRuta: ir });
   } else if (ruta === 'ligas') {
     document.title = 'Mis ligas · Futrack';
     LigasScreen({ contenedor, onInicio: inicio, onRuta: ir });
@@ -92,18 +96,27 @@ async function enrutar() {
     let estados = {};
     let album = null;
     try {
-      [stats, estados, album] = await Promise.all([api.misEstadisticas(), api.estadosDeHoy(), api.album().catch(() => null)]);
+      [stats, estados, album, avisos] = await Promise.all([api.misEstadisticas(), api.estadosDeHoy(), api.album().catch(() => null), api.avisos().catch(() => avisos)]);
     } catch { /* secundario: el inicio se pinta igual */ }
     if (!contenedor.isConnected) return;
     render(contenedor, HomeScreen({
-      stats, estados, album, onNivel: (n) => ir(`reto/${n}`), onRuta: ir,
+      stats, estados, album, avisos, onNivel: (n) => ir(`reto/${n}`), onRuta: ir,
       onReiniciarDemo: api.esDemo() ? () => { api.reiniciarDemo(); window.location.reload(); } : null,
     }));
   }
+  refrescarAvisos();
   if (enrutar.yaArrancado) main.focus({ preventScroll: true });
   enrutar.yaArrancado = true;
   window.scrollTo(0, 0);
 }
+
+/** Propuestas de fichaje sin contestar: globo en «Ligas» (y en el inicio, un aviso). */
+let avisos = { fichajes: 0 };
+async function refrescarAvisos() {
+  try { avisos = (await api.avisos()) || avisos; } catch { /* sin avisos: nada que marcar */ }
+  nav.aviso('ligas', avisos.fichajes || 0);
+}
+window.addEventListener('futrack:avisos', refrescarAvisos);
 
 async function arrancar() {
   render(raiz,

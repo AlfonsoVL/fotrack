@@ -44,7 +44,7 @@ export function habilidadesLimpias(h = {}) {
 
 /** Puntos de habilidad ganados: 1 por cada 7 días seguidos con algún acierto (según la fecha del reto). */
 export function puntosDeRacha(cromos, hoy) {
-  const dias = [...new Set(cromos.filter((c) => c.origen !== 'sobre').map((c) => String(c.fecha).slice(0, 10)))].sort();
+  const dias = [...new Set(cromos.filter((c) => !c.origen || c.origen === 'reto').map((c) => String(c.fecha).slice(0, 10)))].sort();
   let ganados = 0; let largo = 0; let anterior = null; let ultimoFin = null;
   for (const d of dias) {
     largo = anterior && Date.parse(d) - Date.parse(anterior) === 86400000 ? largo + 1 : 1;

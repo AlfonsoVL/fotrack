@@ -74,7 +74,8 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
     render(contenedor, LoadingState());
     let ligas;
     let club = '';
-    try { [ligas, club] = await Promise.all([api.ligas(), api.entrenador().then((e) => (e?.creado ? e.club : '')).catch(() => '')]); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio })); return; }
+    let avisos = null;
+    try { [ligas, club, avisos] = await Promise.all([api.ligas(), api.entrenador().then((e) => (e?.creado ? e.club : '')).catch(() => ''), api.avisos().catch(() => null)]); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio })); return; }
     const crear = () => formulario({
       titulo: 'Crear liga',
       campos: [
@@ -98,6 +99,11 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
             h('span', { class: 'liga-card__puesto' }, icon('trophy', { size: 16, className: 'icono-oro' }), l.posicion ? `${l.posicion}.º` : '—', h('span', {}, `${l.puntos} pts`))),
           icon('chevron-right', { size: 22 }))))) : h('section', { class: 'ligas-vacio' },
         icon('users', { size: 48 }), h('p', {}, 'Todavía no estás en ninguna liga. Crea una y comparte el código con tus amigos, o únete a la suya.')),
+      ligas.length ? h('a', { class: 'tarjeta-fichajes', href: '#/fichajes' },
+        h('span', { class: 'tarjeta-fichajes__icono', 'aria-hidden': 'true' }, icon('handshake', { size: 26 })),
+        h('span', {}, h('strong', {}, 'Mercado de fichajes'), h('small', {}, avisos?.fichajes ? `${avisos.fichajes} ${avisos.fichajes === 1 ? 'propuesta' : 'propuestas'} esperando respuesta` : 'Cambia tus repetidos con los equipos de tus ligas')),
+        avisos?.fichajes ? h('span', { class: 'nav__aviso nav__aviso--suelto' }, String(avisos.fichajes)) : null,
+        icon('chevron-right', { size: 20 })) : null,
       h('button', { class: 'btn btn--primario', type: 'button', onclick: crear }, 'Crear liga'),
       h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => abrirUnirse('', (liga) => onRuta(`liga/${liga.id}`)) }, 'Unirse con código'),
       TarjetaReglasLiga()));

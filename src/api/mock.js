@@ -8,6 +8,7 @@ import { LOGROS } from './logros-catalogo.js';
 import { CLUBES } from '../data/clubes.js';
 import { crearServicio } from '../logica/servicio.js';
 import { lunesDe, cromosDeSemana, sobreRellenaHuecos } from '../logica/equipo.js';
+import { copias } from '../logica/fichajes.js';
 import { avatarDe, clubPrincipal } from '../logica/avatar.js';
 import { ErrorJuego } from './errores.js';
 import { hoyMadrid, normalizar, horaMadrid } from '../lib/format.js';
@@ -348,6 +349,7 @@ function metricasColeccion() {
     ligas_unidas: ligas.length,
     ligas_creadas: ligas.filter((l) => l.creador === YO).length,
     titulos: ligas.reduce((n, l) => n + (l.palmares || []).filter((x) => x.campeon === mio(l)).length, 0),
+    fichajes: (leer('demo.fichajes', {}).propuestas || []).filter((p) => p.estado === 'aceptada').length,
   };
 }
 
@@ -405,7 +407,7 @@ export async function buscarFuente(q) {
 }
 
 export function reiniciarDemo() {
-  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador'].forEach(borrar);
+  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales'].forEach(borrar);
 }
 
 // ── Álbum, equipo de la semana y ligas (lógica común en src/logica/servicio.js) ──
@@ -445,6 +447,23 @@ function entrenadorRival(id) {
   return { nombre: `Míster ${nombreEquipo.split(' ')[0]}`, club: nombreEquipo, colores: ['#d6202a', '#ffffff'], patron: 'liso', habilidades };
 }
 
+const fichajesDemo = () => ({ ofertas: [], propuestas: [], seq: 1, ...leer('demo.fichajes', {}) });
+/** Cromos de un rival con los fichajes aplicados (los rivales no se guardan: se apuntan los cambios). */
+function cromosRivalConCambios(id) {
+  const c = leer('demo.fichajes.rivales', {})[id] || { quitar: [], dar: [] };
+  return [...cromosRival(id).filter((x) => !c.quitar.includes(String(x.id))), ...c.dar];
+}
+function quitarCromo(jugador, cromoId) {
+  if (jugador === YO) { guardar('demo.cromos', leer('demo.cromos', []).filter((x) => String(x.id) !== String(cromoId))); return; }
+  const t = leer('demo.fichajes.rivales', {}); const c = t[jugador] ||= { quitar: [], dar: [] };
+  if (c.dar.some((x) => String(x.id) === String(cromoId))) c.dar = c.dar.filter((x) => String(x.id) !== String(cromoId)); else c.quitar.push(String(cromoId));
+  guardar('demo.fichajes.rivales', t);
+}
+function darCromo(jugador, cromo) {
+  if (jugador === YO) { guardar('demo.cromos', [...leer('demo.cromos', []), cromo]); return; }
+  const t = leer('demo.fichajes.rivales', {}); (t[jugador] ||= { quitar: [], dar: [] }).dar.push(cromo); guardar('demo.fichajes.rivales', t);
+}
+
 /** Ligas de la demo; las de antes de las temporadas pasan a «temporada 1 en juego» desde su creación. */
 function ligasDemo() {
   return leer('demo.ligas', []).map((l) => (l.estado ? l : {
@@ -454,7 +473,7 @@ function ligasDemo() {
 }
 const almacen = {
   catalogo: async () => CATALOGO_DEMO,
-  cromos: async (jugador) => (jugador === YO ? leer('demo.cromos', []) : cromosRival(jugador)),
+  cromos: async (jugador) => (jugador === YO ? leer('demo.cromos', []) : cromosRivalConCambios(jugador)),
   entrenador: async (jugador) => (jugador === YO ? leer('demo.entrenador', null) : entrenadorRival(jugador)),
   guardarEntrenador: async (jugador, datos) => { if (jugador === YO) guardar('demo.entrenador', datos); },
   equipoGuardado: async (jugador, lunes) => (jugador === YO
@@ -485,6 +504,66 @@ const almacen = {
   unirse: async (ligaId, jugador, equipo, ventaja = null) => {
     const ligas = ligasDemo(); const l = ligas.find((x) => x.id === ligaId);
     l.miembros.push({ jugador, equipo, unido: hoyMadrid(), ...(ventaja ? { ventaja } : {}) }); guardar('demo.ligas', ligas);
+  },
+  // Fichajes en la demo: los rivales ofrecen todos sus repetidos; al poner un cromo en el escaparate, un rival
+  // te propone un cambio (para ver las recibidas); tus propuestas a los rivales se quedan esperando.
+  ofertas: async (jugadores) => {
+    const f = fichajesDemo();
+    return jugadores.flatMap((j) => (j === YO ? f.ofertas.map((o) => ({ ...o, jugador: YO }))
+      : Object.entries(copias(cromosRivalConCambios(j))).filter(([, n]) => n > 1).map(([fut]) => ({ id: `r:${j}:${fut}`, jugador: j, futbolista: fut, creada: hoyMadrid() }))));
+  },
+  oferta: async (id) => {
+    const t = String(id);
+    if (t.startsWith('r:')) { const [, j, fut] = t.split(':'); return { id: t, jugador: j, futbolista: fut }; }
+    const o = fichajesDemo().ofertas.find((x) => x.id === t);
+    return o ? { ...o, jugador: YO } : null;
+  },
+  ponerOferta: async (jugador, futbolista) => {
+    const f = fichajesDemo();
+    if (!f.ofertas.some((o) => o.futbolista === futbolista)) f.ofertas.push({ id: `o${f.seq++}`, futbolista, creada: hoyMadrid() });
+    // Un rival que tenga un repetido que te falte te propone un cambio
+    const mios = copias(leer('demo.cromos', []));
+    const liga = ligasDemo().find((l) => l.miembros.some((m) => m.jugador === YO));
+    for (const [rival] of liga ? RIVALES : []) {
+      const suyos = Object.entries(copias(cromosRivalConCambios(rival))).filter(([fut, n]) => n > 1 && !mios[fut] && fut !== futbolista);
+      if (suyos.length && !f.propuestas.some((p) => p.de === rival && p.pide === futbolista)) {
+        f.propuestas.push({ id: `p${f.seq++}`, de: rival, para: YO, liga: liga.id, pide: futbolista, da: suyos[0][0], estado: 'pendiente', creada: new Date().toISOString(), resuelta: null });
+        break;
+      }
+    }
+    guardar('demo.fichajes', f);
+  },
+  quitarOferta: async (jugador, futbolista) => {
+    const f = fichajesDemo(); f.ofertas = f.ofertas.filter((o) => o.futbolista !== futbolista); guardar('demo.fichajes', f);
+  },
+  propuestas: async (jugador) => fichajesDemo().propuestas.filter((p) => p.de === jugador || p.para === jugador),
+  propuesta: async (id) => fichajesDemo().propuestas.find((p) => p.id === String(id)) || null,
+  crearPropuesta: async ({ de, para, liga, pide, da }) => {
+    const f = fichajesDemo(); const id = `p${f.seq++}`;
+    f.propuestas.push({ id, de, para, liga, pide, da, estado: 'pendiente', creada: new Date().toISOString(), resuelta: null });
+    guardar('demo.fichajes', f); return id;
+  },
+  marcarPropuesta: async (id, estado) => {
+    const f = fichajesDemo(); const p = f.propuestas.find((x) => x.id === id);
+    if (p && p.estado === 'pendiente') { p.estado = estado; p.resuelta = new Date().toISOString(); guardar('demo.fichajes', f); }
+  },
+  ejecutarFichaje: async (id, { cromoPide, cromoDa, calidadPide, calidadDa }) => {
+    const f = fichajesDemo(); const p = f.propuestas.find((x) => x.id === id);
+    if (!p || p.estado !== 'pendiente') throw new ErrorJuego('Esa propuesta ya no está pendiente', { tipo: 'terminada' });
+    const hoy = hoyMadrid();
+    const mover = (de, para, cromoId, calidad) => {
+      const origen = de === YO ? leer('demo.cromos', []) : cromosRivalConCambios(de);
+      const c = origen.find((x) => String(x.id) === String(cromoId));
+      if (!c) throw new ErrorJuego('Ese cromo ya no está disponible', { tipo: 'terminada' });
+      quitarCromo(de, c.id);
+      darCromo(para, { id: `f${Date.now()}${f.seq++}`, jugador: c.jugador, rareza: c.rareza, aLaPrimera: false, fecha: hoy, origen: 'fichaje', calidadFija: calidad, reto: c.reto });
+    };
+    mover(p.para, p.de, cromoPide, calidadPide);
+    mover(p.de, p.para, cromoDa, calidadDa);
+    p.estado = 'aceptada'; p.resuelta = new Date().toISOString();
+    const mias = copias(leer('demo.cromos', []));
+    f.ofertas = f.ofertas.filter((o) => (mias[o.futbolista] || 0) > 1);
+    guardar('demo.fichajes', f);
   },
   renombrarEquipo: async (jugador, nombre) => {
     const ligas = ligasDemo(); ligas.forEach((l) => l.miembros.forEach((m) => { if (m.jugador === jugador) m.equipo = nombre; })); guardar('demo.ligas', ligas);
@@ -527,6 +606,12 @@ export const guardarEntrenador = conEspera(servicio.guardarEntrenador);
 export const mejorarHabilidad = conEspera(servicio.mejorarHabilidad);
 export const empezarTemporada = conEspera(servicio.empezarTemporada);
 export const quitarEquipo = conEspera(servicio.quitarEquipo);
+export const fichajes = conEspera(servicio.fichajes);
+export const avisos = conEspera(servicio.avisos);
+export const ofrecerCromo = conEspera(servicio.ofrecerCromo);
+export const proponerFichaje = conEspera(servicio.proponerFichaje);
+export const responderFichaje = conEspera(servicio.responderFichaje);
+export const cancelarFichaje = conEspera(servicio.cancelarFichaje);
 
 /** Solo para pruebas: días anteriores con un estado, para ver rachas en la demo. */
 export function _sembrar(dias = 3) {

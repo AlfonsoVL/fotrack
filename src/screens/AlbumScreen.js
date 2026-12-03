@@ -199,8 +199,8 @@ export function RepetidosScreen({ contenedor, onVolver }) {
         Cromo(c, { tamano: 'mini', onClick: () => abrirCromo(c.jugador) }),
         h('div', { class: 'repetido__datos' }, h('strong', {}, c.nombre), h('span', {}, `${c.pos} · Media ${c.atributos.media}`)),
         h('span', { class: 'repetido__cuenta' }, `×${c.repetidos}`)))) : h('p', { class: 'texto-suave' }, 'Cuando aciertes a un jugador que ya tenías, su cromo aparecerá aquí.'),
-      lista.length ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => Toast('El intercambio de cromos con tu liga llegará pronto.') },
-        icon('repeat', { size: 20 }), 'Ofrecer a mi liga') : null));
+      lista.length ? h('a', { class: 'btn btn--primario', href: '#/fichajes/repetidos' },
+        icon('handshake', { size: 20 }), 'Cambiarlos en el mercado de fichajes') : null));
   }
   cargar();
 }
