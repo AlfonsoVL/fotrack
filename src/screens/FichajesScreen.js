@@ -92,13 +92,15 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
   }
 
   function Mercado() {
+    const mios = (d.misRepetidos || []).filter((r) => r.ofrecido).length;
+    const nota = mios ? h('p', { class: 'mercado__nota texto-suave' }, `${mios === 1 ? 'Tu cromo en el escaparate no sale aquí' : `Tus ${mios} cromos en el escaparate no salen aquí`}: aquí solo ves lo que ofrecen los demás. Ellos ${mios === 1 ? 'lo ven' : 'los ven'} en su mercado.`) : null;
     if (!d.mercado.length) {
       return h('section', { class: 'fichajes-vacio' }, icon('layers-cromos', { size: 44 }),
-        h('p', {}, 'Nadie de tus ligas ofrece cromos todavía.'),
-        h('p', { class: 'texto-suave' }, 'Pon tus repetidos en el escaparate: así los demás también se animan.'),
+        h('p', {}, 'Nadie más de tus ligas ofrece cromos todavía.'),
+        mios ? nota : h('p', { class: 'texto-suave' }, 'Pon tus repetidos en el escaparate: así los demás también se animan.'),
         h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { pestana = 'repetidos'; pintar(); } }, 'Ver mis repetidos'));
     }
-    return h('ul', { class: 'mercado' }, d.mercado.map((m) => h('li', { class: ['mercado__item', m.teFalta && 'is-falta'] },
+    return h('div', {}, nota, h('ul', { class: 'mercado' }, d.mercado.map((m) => h('li', { class: ['mercado__item', m.teFalta && 'is-falta'] },
       Mini(m.cromo, { falta: m.teFalta }),
       h('div', { class: 'mercado__datos' },
         h('strong', {}, m.cromo.nombre),
@@ -106,7 +108,7 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
         h('span', { class: 'mercado__dueno' }, escudoDe(m), h('span', {}, m.equipo))),
       m.propuesta
         ? h('span', { class: 'mercado__enviada' }, icon('clock', { size: 14 }), 'Propuesta enviada')
-        : h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: () => proponer(m), 'aria-label': `Proponer un cambio por ${m.cromo.nombre}` }, icon('handshake', { size: 16 }), 'Proponer'))));
+        : h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: () => proponer(m), 'aria-label': `Proponer un cambio por ${m.cromo.nombre}` }, icon('handshake', { size: 16 }), 'Proponer')))));
   }
 
   function Repetidos() {

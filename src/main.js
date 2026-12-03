@@ -147,3 +147,37 @@ if ('serviceWorker' in navigator && produccion) {
     navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('[futrack] Sin service worker:', e?.message));
   });
 }
+
+// Versión nueva publicada. Una pestaña del móvil o la app instalada pueden seguir abiertas días sin recargarse y
+// se quedan con el código viejo (3 dic: un jugador veía aún «el intercambio llegará pronto»). Se compara el
+// script de esta página con el de la portada recién pedida: al volver a la app se recarga sola; si está en
+// primer plano, sale un aviso con «Actualizar» (no se recarga mientras alguien escribe).
+const RE_SCRIPT = /\/assets\/index-[\w-]+\.js/;
+const scriptActual = () => [...document.scripts].map((x) => x.src).find((src) => RE_SCRIPT.test(src)) || null;
+async function hayVersionNueva() {
+  const actual = scriptActual();
+  if (!actual) return false;
+  try {
+    const res = await fetch(`/?comprobar=${Date.now()}`, { cache: 'no-store', credentials: 'same-origin' });
+    if (!res.ok) return false;
+    const m = (await res.text()).match(RE_SCRIPT);
+    return !!m && !actual.endsWith(m[0]);
+  } catch { return false; }
+}
+function avisoVersionNueva() {
+  if (document.querySelector('.aviso-version')) return;
+  document.body.append(h('div', { class: 'aviso-version', role: 'status' },
+    h('span', {}, 'Hay una versión nueva de Futrack.'),
+    h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: () => window.location.reload() }, 'Actualizar')));
+}
+if (produccion) {
+  let oculta = 0;
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) { oculta = Date.now(); return; }
+    if (!(await hayVersionNueva())) return;
+    // Volviendo a la app tras un rato fuera: recarga directa (el estado del juego vive en el servidor)
+    if (oculta && Date.now() - oculta > 60 * 1000) window.location.reload();
+    else avisoVersionNueva();
+  });
+  setInterval(async () => { if (!document.hidden && await hayVersionNueva()) avisoVersionNueva(); }, 15 * 60 * 1000);
+}

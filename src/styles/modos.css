@@ -966,3 +966,12 @@ button.carta:active { transform: scale(0.97); }
 .mi-calendario__resultado.is-G { color: var(--c-acento); }
 .mi-calendario__resultado.is-P { color: var(--c-error); }
 .mi-calendario__resultado.is-E { color: var(--c-texto-suave); }
+.mercado__nota { margin: 0 0 var(--sp-3); font-size: var(--fs-sm); text-align: center; }
+
+/* Aviso de versión nueva (main.js) */
+.aviso-version {
+  position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 60; transform: translateX(-50%);
+  display: flex; align-items: center; gap: var(--sp-3); width: max-content; max-width: calc(100% - 32px);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4); border: 1px solid var(--c-acento); border-radius: var(--r-pill);
+  background: var(--c-superficie); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); font-size: var(--fs-sm);
+}
