@@ -1,7 +1,9 @@
+import { MEDIAS } from '../data/medias.js';
+
 // Atributos propios de Futrack (no son los de ningún videojuego): Ataque, Creación, Defensa,
-// Portería y una media. Se calculan con una fórmula a partir de la posición, los partidos con la
-// selección y el peso de los clubes de la trayectoria. Son PROVISIONALES: en la base de datos se
-// pueden corregir a mano (columnas ataque, creacion, defensa, porteria de futrack.futbolistas).
+// Portería y una media. El perfil sale de una fórmula (posición, partidos con la selección y clubes
+// grandes) y, desde el 3 dic, se lleva a la media puesta a mano de cada futbolista (src/data/medias.js y
+// futrack.futbolistas.media). Se pueden fijar a mano (columnas ataque, creacion, defensa, porteria).
 
 const BASE = {
   Delantero: { ataque: 82, creacion: 66, defensa: 32, porteria: 8 },
@@ -24,11 +26,43 @@ export const NIVEL_EXTRA = { facil: 0, normal: 2, dificil: 4, leyenda: 6 };
 /** @deprecated: antes la rareza sumaba; se deja por compatibilidad con cromos sin nivel (bronce = fácil…). */
 export const RAREZA_EXTRA = { bronce: 0, plata: 2, oro: 4, leyenda: 6 };
 const NIVEL_DE_RAREZA = { bronce: 'facil', plata: 'normal', oro: 'dificil', leyenda: 'leyenda' };
-/** Umbrales de la media base para el color: oro desde 81, plata desde 77, bronce por debajo; las leyendas retiradas, leyenda. */
-export const UMBRAL_RAREZA = { oro: 81, plata: 77 };
+/** Umbrales de la media para el color: oro desde 86 (cracks), plata 81-85, bronce hasta 80; las leyendas retiradas, leyenda.
+ * Con las medias de src/data/medias.js: 71 oros, 46 platas y 45 bronces (más 54 leyendas). Misma regla en futrack._rareza_jugador. */
+export const UMBRAL_RAREZA = { oro: 86, plata: 81 };
 export const POS_CORTA = { Portero: 'POR', Defensa: 'DEF', Centrocampista: 'MC', Delantero: 'DEL' };
 
 const limitar = (v) => Math.max(1, Math.min(99, Math.round(v)));
+
+/** Media fijada a mano (3 dic): la de la base de datos (`futbolistas.media`) o, si no llega, la de MEDIAS. */
+export const mediaFijada = (f) => (f?.media != null ? Number(f.media) : MEDIAS[f?.id] ?? null);
+
+/**
+ * Sube o baja los atributos que cuentan para la media de su posición hasta que la media sea `objetivo`.
+ * Reparte la diferencia entre los que aún no están en el tope (1-99) y luego corrige el redondeo de uno en uno.
+ */
+function ajustarAMedia(a, posicion, objetivo) {
+  const p = PESOS[posicion] || PESOS.Centrocampista;
+  const claves = Object.keys(p).filter((k) => p[k] > 0).sort((x, y) => p[y] - p[x]);
+  const exacta = (x) => claves.reduce((s, k) => s + x[k] * p[k], 0);
+  const v = { ...a };
+  for (let i = 0; i < 5; i += 1) {
+    const d = objetivo - exacta(v);
+    if (Math.abs(d) < 0.01) break;
+    const libres = claves.filter((k) => (d > 0 ? v[k] < 99 : v[k] > 1));
+    const peso = libres.reduce((s, k) => s + p[k], 0);
+    if (!peso) break;
+    for (const k of libres) v[k] = Math.max(1, Math.min(99, v[k] + d / peso));
+  }
+  for (const k of claves) v[k] = limitar(v[k]);
+  // El redondeo puede dejarla a ±1: se toca el atributo que más pesa (o el siguiente si está en el tope)
+  for (let i = 0; i < 6 && media(v, posicion) !== objetivo; i += 1) {
+    const sube = media(v, posicion) < objetivo;
+    const k = claves.find((c) => (sube ? v[c] < 99 : v[c] > 1));
+    if (!k) break;
+    v[k] += sube ? 1 : -1;
+  }
+  return v;
+}
 
 /** Atributos base de un futbolista (usa los corregidos a mano si existen). */
 export function atributos(f) {
@@ -41,7 +75,9 @@ export function atributos(f) {
     const fijado = f.atributos?.[k];
     a[k] = fijado != null ? fijado : limitar(base[k] + (base[k] > 50 ? prestigio : prestigio / 3));
   }
-  return a;
+  // Con la media puesta a mano, el perfil de la fórmula se mantiene pero se lleva a esa media
+  const objetivo = f.atributos ? null : mediaFijada(f);
+  return objetivo ? ajustarAMedia(a, f.posicion, objetivo) : a;
 }
 
 export function media(attrs, posicion) {
@@ -67,7 +103,7 @@ export const mediaBase = (f) => media(atributos(f), f.posicion);
 export function rarezaJugador(f) {
   if (!f) return 'bronce';
   if (f.nivel === 'leyenda') return 'leyenda';
-  const m = mediaBase(f);
+  const m = mediaFijada(f) ?? mediaBase(f);
   return m >= UMBRAL_RAREZA.oro ? 'oro' : m >= UMBRAL_RAREZA.plata ? 'plata' : 'bronce';
 }
 

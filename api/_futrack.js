@@ -12,7 +12,7 @@ async function catalogo() {
   if (cache && Date.now() < cacheHasta) return cache;
   const sql = db();
   const [futbolistas, tramos, clubes] = await Promise.all([
-    sql.query('select id, nombre, posicion, nivel, pais, bandera, nacimiento, seleccion_pais, seleccion_partidos, ataque, creacion, defensa, porteria, avatar from futrack.futbolistas f where f.verificado or exists (select 1 from futrack.retos r where r.futbolista_id = f.id)'),
+    sql.query('select id, nombre, posicion, nivel, pais, bandera, nacimiento, seleccion_pais, seleccion_partidos, ataque, creacion, defensa, porteria, media, avatar from futrack.futbolistas f where f.verificado or exists (select 1 from futrack.retos r where r.futbolista_id = f.id)'),
     sql.query(`select t.futbolista_id, t.club_id, t.desde, t.hasta, t.cedido from futrack.trayectorias t join futrack.futbolistas f on f.id = t.futbolista_id
       where f.verificado or exists (select 1 from futrack.retos r where r.futbolista_id = f.id) order by t.futbolista_id, t.orden`),
     sql.query('select id, nombre, siglas, color1, color2, color3, camiseta, patron, escudo_url, pais from futrack.clubes'),
@@ -25,6 +25,7 @@ async function catalogo() {
       nacionalidad: { pais: x.pais, bandera: x.bandera },
       seleccion: { pais: x.seleccion_pais, partidos: x.seleccion_partidos },
       atributos: Object.values(fijados).some((v) => v != null) ? fijados : null,
+      media: x.media ?? null,
       avatar: x.avatar || null,
       trayectoria: [],
     };

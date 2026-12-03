@@ -10,8 +10,9 @@ function textoEstado(e) {
   return `En juego · ${e.intentos}/6`;
 }
 
-// Lo que se gana con cada nivel: cuanto más difícil, mejor cromo (Leyenda = leyendas retiradas, los mejores).
-const PREMIO = { facil: 'Cromo bronce', normal: 'Cromo plata', dificil: 'Cromo oro', leyenda: 'Cromo leyenda' };
+// Lo que se gana con cada nivel (3 dic): el color del cromo es la calidad del futbolista, así que el nivel ya no
+// dice el marco; dice el sello, que suma a la media, y el sobre de regalo mejora cuanto más difícil.
+const PREMIO = { facil: 'Sello +0', normal: 'Sello +2 · mejor sobre', dificil: 'Sello +4 · sobre top', leyenda: 'Sello +6 · cromo leyenda' };
 
 export function NivelCard(nivel, estadoHoy, onClick, { cerrado = false } = {}) {
   const e = estadoHoy;
