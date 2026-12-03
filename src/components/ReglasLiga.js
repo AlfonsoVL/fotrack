@@ -43,7 +43,7 @@ export function abrirReglasLiga() {
           h('li', {}, h('strong', {}, 'Media'), ' de los cromos: la del futbolista (su color) más el sello del reto donde lo conseguiste (Normal +2, Difícil +4, Leyenda +6) y las estrellas.'),
           h('li', {}, h('strong', {}, 'Química'), ': compañeros de equipo de verdad, de la misma selección o del mismo club en otra época.'),
           h('li', {}, h('strong', {}, 'Posición'), ': fuera de su sitio, un jugador pierde 10 de media.'),
-          h('li', {}, h('strong', {}, 'Capitán'), ': su media cuenta doble.'),
+          h('li', {}, h('strong', {}, 'Capitán'), ': suma química por su liderazgo: +2 por cada compañero de su misma época en un club y +1 por cada uno de su selección o de su club en otra época.'),
           h('li', {}, h('strong', {}, 'Forma'), ': cada semana cada cromo está algo mejor o peor (de −4 a +4).'))),
       Regla('clipboard', 'La pizarra',
         h('p', {}, 'Elige táctica cada semana. Funciona como piedra, papel o tijera: cada una gana a la siguiente.'),

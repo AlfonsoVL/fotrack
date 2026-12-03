@@ -348,6 +348,7 @@ button.cromo:active { transform: scale(0.97); }
 .vinculo strong { font-family: var(--font-ui); font-size: var(--fs-lg); }
 .vinculo p { font-size: var(--fs-sm); color: var(--c-texto-suave); }
 .vinculo__puntos { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-xl); color: var(--c-acento); }
+.quimica__capitan { font-size: var(--fs-sm); color: var(--c-texto-suave, inherit); }
 .quimica__resta { font-size: var(--fs-sm); color: var(--c-error); }
 .consejo { display: flex; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-lg); border: 1px solid color-mix(in srgb, var(--nivel-leyenda) 50%, var(--c-borde)); background: var(--c-superficie); font-size: var(--fs-sm); }
 .consejo .icon { color: var(--nivel-leyenda); flex: none; }

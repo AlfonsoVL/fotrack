@@ -22,6 +22,15 @@ function ajustarPelo(capas, cara) {
   return capas;
 }
 
+// Las barbas también se dibujaron sobre la cara a: en las caras con la boca y el mentón más bajos (e, f) se
+// estiran o encogen en vertical para que el bigote quede entre la nariz y la boca (PIEZAS.barbilla)
+function ajustarBarba(capas, cara) {
+  const b = PIEZAS.barbilla?.[cara];
+  if (!b || (b.escala === 1 && !b.dy)) return capas;
+  capas.forEach((el) => { el.style.setProperty('transform-origin', '50% 0'); el.style.setProperty('transform', `translateY(${b.dy}%) scaleY(${b.escala})`); });
+  return capas;
+}
+
 /** r = { cara, piel, pelo, colorPelo, barba, camiseta, colores: [c1, c2, c3], escudo } (de avatarDe) */
 export function Retrato(r, { clase = '' } = {}) {
   const cam = PIEZAS.camisetas[r.camiseta] ? r.camiseta : 'lisa';
@@ -41,7 +50,7 @@ export function Retrato(r, { clase = '' } = {}) {
       onerror: (e) => e.target.remove(),
     }));
   }
-  if (r.barba && PIEZAS.barbas.includes(r.barba)) capas.push(...capa(`barba-${r.barba}`, r.colorPelo));
+  if (r.barba && PIEZAS.barbas.includes(r.barba)) capas.push(...ajustarBarba(capa(`barba-${r.barba}`, r.colorPelo), r.cara));
   if (r.pelo && PIEZAS.pelos.includes(r.pelo)) capas.push(...ajustarPelo(capa(`pelo-${r.pelo}`, r.colorPelo), r.cara));
   return h('span', { class: ['retrato', clase], 'aria-hidden': 'true' }, ...capas);
 }

@@ -111,6 +111,13 @@ export function vinculo(fa, fb) {
   return mejor;
 }
 
+/** Puntos de liderazgo que daría el capitán de la casilla `indice`: por cada relación suya, la mitad de sus puntos
+ * redondeada hacia arriba (fuerte 4 → 2, selección 2 → 1, débil 1 → 1). `relacionesTodas` = vínculos + relaciones. */
+export const PUNTOS_LIDERAZGO = { fuerte: 2, medio: 1, debil: 1 };
+export function liderazgoDe(relacionesTodas, indice) {
+  return relacionesTodas.filter((v) => v.a === indice || v.b === indice).reduce((s, v) => s + PUNTOS_LIDERAZGO[v.tipo], 0);
+}
+
 /**
  * Calcula el equipo: casillas con su cromo (o canterano), vínculos de química y puntuación.
  * alineacion = [futbolistaId | null] en el orden de FORMACIONES[formacion].
@@ -163,12 +170,13 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
   const relaciones = posibles.filter((v) => !vinculos.includes(v));
   const penalizacion = casillas.filter((c) => c.fueraDePosicion).length;
   const quimicaBase = vinculos.reduce((s, v) => s + v.puntos, 0);
-  const quimica = Math.round(quimicaBase * (1 + 0.15 * (hab.quimica || 0))) - penalizacion;
-  // El capitán cuenta doble en la media (como si fueran 8).
-  const suma = casillas.reduce((s, c) => s + c.media, 0) + (capitan ? capitan.media : 0);
-  const media = Math.round(suma / (casillas.length + (capitan ? 1 : 0)));
+  // Liderazgo: el capitán une al vestuario. Suma química por cada compañero con el que tiene relación
+  // (cuenten o no en los vínculos): misma época en un club +2, misma selección +1, mismo club en otra época +1.
+  const liderazgo = capitan ? liderazgoDe(posibles, capitan.indice) : 0;
+  const quimica = Math.round((quimicaBase + liderazgo) * (1 + 0.15 * (hab.quimica || 0))) - penalizacion;
+  const media = Math.round(casillas.reduce((s, c) => s + c.media, 0) / casillas.length);
   return {
-    formacion, casillas, vinculos, relaciones, quimica, media, puntuacion: media + quimica,
+    formacion, casillas, vinculos, relaciones, quimica, liderazgo, media, puntuacion: media + quimica,
     canteranos: casillas.filter((c) => !c.cromo).length, capitan: capitan ? capitan.cromo.jugador : null,
     veteranos: nVeteranos, maxVeteranos: MAX_VETERANOS,
   };

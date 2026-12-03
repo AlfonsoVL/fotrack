@@ -13,6 +13,7 @@ import { duracionCorta } from '../lib/format.js';
 import { CabeceraClub, abrirFormClub, escudoPropio } from './MiClubScreen.js';
 import { Escudo } from '../components/Escudo.js';
 import { tactica as tacticaDe } from '../logica/manager.js';
+import { liderazgoDe } from '../logica/equipo.js';
 
 const NOMBRE_POS = { POR: 'Portero', DEF: 'Defensa', MC: 'Centrocampista', DEL: 'Delantero' };
 const TIPO = {
@@ -115,6 +116,9 @@ function abrirQuimica(e) {
         h('h3', { class: 'quimica__titulo' }, `Otras relaciones (${e.relaciones.length}) · no suman`),
         h('p', { class: 'texto-suave' }, 'Cada jugador aporta solo su vínculo más fuerte. Estas relaciones también existen (líneas finas discontinuas en el campo), pero esos jugadores ya suman con otro.'),
         h('ul', {}, e.relaciones.map((v) => h('li', {}, `${v.nombreA} y ${v.nombreB}: ${TIPO[v.tipo].texto(v)}`)))) : null,
+      h('p', { class: 'quimica__capitan' }, e.capitan
+        ? `Liderazgo del capitán (${e.casillas.find((c) => c.capitan)?.cromo?.nombre}): +${e.liderazgo || 0}. Suma +2 por cada compañero de su misma época en un club y +1 por cada uno de su selección o de su club en otra época.`
+        : 'Sin capitán. Elige uno tocando su posición: suma química por cada compañero con el que tenga relación.'),
       e.casillas.some((c) => c.fueraDePosicion) ? h('p', { class: 'quimica__resta' }, `${e.casillas.filter((c) => c.fueraDePosicion).length} jugador(es) fuera de su posición: −1 cada uno.`) : null,
       h('aside', { class: 'consejo' }, icon('lightbulb', { size: 24 }),
         h('p', {}, h('strong', {}, 'Consejo'), h('br'), 'Sube la química alineando jugadores que hayan sido compañeros de verdad (+4), que compartan selección (+2) o que hayan pasado por el mismo club (+1).'))),
@@ -152,6 +156,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
 
   async function elegir(indice) {
     const sitio = d.equipo.casillas[indice];
+    const liderazgoSitio = sitio.cromo ? liderazgoDe([...d.equipo.vinculos, ...(d.equipo.relaciones || [])], indice) : 0;
     let lista;
     try { lista = await api.candidatos(d.equipo.formacion, alineacion(), indice); } catch { Toast('No se han podido cargar tus cromos.', { tipo: 'error' }); return; }
     // Solo los de la posición del sitio (y el que ya lo ocupa, aunque juegue fuera de su sitio)
@@ -188,7 +193,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
               if (antes >= 0) l[antes] = l[indice];
               l[indice] = elegido; cerrar(); guardar(d.equipo.formacion, l);
             } }, 'Alinear jugador') : null,
-            sitio.cromo && !sitio.capitan ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { cerrar(); guardar(d.equipo.formacion, alineacion(), { capitan: sitio.cromo.jugador }); Toast(`${sitio.cromo.nombre} lleva el brazalete: su media cuenta doble.`); } }, h('span', { class: 'casilla__capitan casilla__capitan--boton' }, 'C'), 'Hacer capitán') : null,
+            sitio.cromo && !sitio.capitan ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { cerrar(); guardar(d.equipo.formacion, alineacion(), { capitan: sitio.cromo.jugador }); Toast(liderazgoSitio ? `${sitio.cromo.nombre} lleva el brazalete: +${liderazgoSitio} de química por sus relaciones en el vestuario.` : `${sitio.cromo.nombre} lleva el brazalete, pero no tiene relación con nadie del equipo: no suma química.`); } }, h('span', { class: 'casilla__capitan casilla__capitan--boton' }, 'C'), `Hacer capitán · +${liderazgoSitio}`) : null,
             sitio.cromo ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { const l = alineacion(); l[indice] = null; cerrar(); guardar(d.equipo.formacion, l); } }, 'Poner un canterano') : null));
       },
     });

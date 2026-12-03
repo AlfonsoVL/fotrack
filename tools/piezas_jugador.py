@@ -219,6 +219,8 @@ def pelo_o_barba(a, plantilla, nombre, tipo):
             validos &= ~(fina & (tam < tam.max() * 0.2))
         grandes = np.isin(etiquetas, np.nonzero(validos)[0] + 1)
         forma *= ndimage.binary_dilation(grandes, iterations=3)
+    if tipo == 'barba':
+        forma = limpiar_barba(forma)
     sombra_y_brillo(a, forma, nombre)
 
 
@@ -287,6 +289,35 @@ def medir_craneos(rostros):
     return salida
 
 
+# Nariz, boca y mentón (px en el lienzo de 512, en el eje de la cara) medidos a mano sobre cada rostro. Las barbas
+# se dibujaron sobre la cara a; en las caras que se separan más de 5 px (e, f) se ajusta su altura (escala y
+# desplazamiento verticales por mínimos cuadrados) para que el bigote quede entre la nariz y la boca.
+RASGOS = {'a': (192, 227, 287), 'b': (193, 223, 283), 'c': (195, 220, 283), 'd': (195, 225, 287),
+          'e': (211, 248, 315), 'f': (237, 260, 314)}
+
+
+def medir_barbillas(rostros):
+    xa = np.array(RASGOS['a'], float)
+    salida = {}
+    for ident in rostros:
+        y = np.array(RASGOS.get(ident, RASGOS['a']), float)
+        if np.abs(y - xa).max() <= 5:
+            salida[ident] = {'escala': 1.0, 'dy': 0.0}
+            continue
+        s = ((xa - xa.mean()) * (y - y.mean())).sum() / ((xa - xa.mean()) ** 2).sum()
+        salida[ident] = {'escala': round(float(s), 3), 'dy': round(float((y.mean() - s * xa.mean()) / N * 100), 2)}
+    return salida
+
+
+def limpiar_barba(alfa):
+    """Quita de la máscara de una barba lo que no es pelo: los trazos de la mandíbula y el cuello de la cara a
+    (por debajo de su mandíbula) y las líneas de las orejas, que en otras caras quedarían sueltos."""
+    ys, xs = np.mgrid[0:alfa.shape[0], 0:alfa.shape[1]] * (512 / alfa.shape[0])
+    margen = np.where(np.abs(xs - 257.5) < 30, 1, 7)
+    fuera = (ys > 288 - 0.00527 * (xs - 257.5) ** 2 - margen) | (((xs < 180) | (xs > 333)) & (ys < 262))
+    return np.where(fuera, 0, alfa)
+
+
 def main():
     carpeta, ruta_plantilla = Path(sys.argv[1]), sys.argv[2]
     camiseta_ref = sys.argv[3] if len(sys.argv) > 3 else None
@@ -320,6 +351,7 @@ def main():
         elif tipo == 'camiseta':
             piezas['camisetas'][ident] = {'escudo': camiseta(a, ruta.stem)}
     piezas['craneo'] = medir_craneos(piezas['rostros'])
+    piezas['barbilla'] = medir_barbillas(piezas['rostros'])
     (DESTINO / 'piezas.json').write_text(json.dumps(piezas, ensure_ascii=False, indent=1))
     # Mismo catálogo como módulo JS (la app también corre sin Vite, que es quien sabría importar JSON)
     js = Path(__file__).resolve().parent.parent / 'src' / 'data' / 'piezas-jugador.js'
