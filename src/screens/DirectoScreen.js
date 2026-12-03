@@ -143,7 +143,31 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver }) {
       OtrosPartidos(lista),
       Estadisticas(p),
       Alineaciones(p)));
+    animarCambios();
     for (const [pp, x] of nuevos.slice(-1)) celebrar(pp, x);
+  }
+
+  // Las barras (estadísticas y la del partido) se deslizan desde su valor anterior y la cifra que cambia
+  // destaca un momento. Como la pantalla se repinta entera, se recuerda lo de la vez anterior por posición.
+  let antes = { anchos: [], cifras: [], partido: null };
+  function animarCambios() {
+    const reducido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const barras = [...contenedor.querySelectorAll('.estadistica__barra > span, .directo__barra > span')];
+    const cifras = [...contenedor.querySelectorAll('.estadistica__cifras b')];
+    const mismoPartido = antes.partido === elegido;
+    const anchos = barras.map((b) => b.style.width);
+    if (!reducido && mismoPartido) {
+      barras.forEach((b, i) => {
+        if (antes.anchos[i] == null || antes.anchos[i] === anchos[i]) return;
+        b.style.transition = 'none';
+        b.style.width = antes.anchos[i];
+        void b.offsetWidth; // aplica el ancho anterior antes de soltar la transición
+        b.style.transition = '';
+        b.style.width = anchos[i];
+      });
+      cifras.forEach((c, i) => { if (antes.cifras[i] != null && antes.cifras[i] !== c.textContent) c.classList.add('is-cambio'); });
+    }
+    antes = { anchos, cifras: cifras.map((c) => c.textContent), partido: elegido };
   }
 
   function pintarPregunta() {

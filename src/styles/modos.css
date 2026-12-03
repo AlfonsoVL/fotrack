@@ -1077,3 +1077,11 @@ button.carta:active { transform: scale(0.97); }
   .directo__punto, .cronologia--directo .hecho { animation: none; }
   .directo__gol { animation-duration: 0.01s; animation-delay: 0s; opacity: 1; }
 }
+/* Directo: las barras se deslizan al cambiar y la cifra nueva destaca (animarCambios en DirectoScreen.js) */
+.pantalla--directo .estadistica__barra span { transition: width 0.8s var(--ease); }
+.pantalla--directo .directo__barra > span { transition: width 0.6s linear; }
+.estadistica__cifras b.is-cambio { animation: cifra-cambia 1.2s var(--ease); }
+@keyframes cifra-cambia { 0% { color: var(--c-acento); transform: scale(1.35); } 100% { color: inherit; transform: none; } }
+.estadistica__cifras b { display: inline-block; transform-origin: center; }
+.estadistica__cifras b:last-child { transform-origin: right center; }
+.estadistica__cifras b:first-child { transform-origin: left center; }
