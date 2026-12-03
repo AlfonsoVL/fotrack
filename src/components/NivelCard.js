@@ -11,8 +11,8 @@ function textoEstado(e) {
 }
 
 // Lo que se gana con cada nivel (3 dic): el color del cromo es la calidad del futbolista, así que el nivel ya no
-// dice el marco; dice el sello, que suma a la media, y el sobre de regalo mejora cuanto más difícil.
-const PREMIO = { facil: 'Sello +0', normal: 'Sello +2 · mejor sobre', dificil: 'Sello +4 · sobre top', leyenda: 'Sello +6 · cromo leyenda' };
+// dice el marco; dice los sobres de regalo (SOBRES_POR_NIVEL en equipo.js). Además, el sello suma a la media.
+const PREMIO = { facil: 'Solo el cromo', normal: 'Cromo + 1 sobre', dificil: 'Cromo + sobre plata+', leyenda: 'Cromo + 2 sobres' };
 
 export function NivelCard(nivel, estadoHoy, onClick, { cerrado = false } = {}) {
   const e = estadoHoy;

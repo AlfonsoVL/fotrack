@@ -250,23 +250,31 @@ export function candidatos(catalogo, cromosSemana, formacion, alineacion, indice
 export const PESO_HUECO = 3;
 
 /**
- * Probabilidad de la calidad del futbolista del sobre según el nivel que has jugado (3 dic): cuanto más
- * difícil el reto, mejor sobre. Misma tabla en futrack.responder (migración 017).
+ * Sobres de regalo por nivel (3 dic, tarde): cuanto más difícil, más cromos. Fácil, solo el cromo del reto;
+ * Normal, un sobre; Difícil, un sobre de plata para arriba; Leyenda, dos sobres de plata para arriba. Así jugar
+ * Fácil todos los días (donde abundan los cracks) no es lo que más conviene. Misma regla en futrack.responder.
  */
+export const SOBRES_POR_NIVEL = { facil: 0, normal: 1, dificil: 1, leyenda: 2 };
+
+/** Probabilidad de la calidad del futbolista del sobre según el nivel (misma tabla en futrack._elegir_sobre). */
 export const SOBRE_POR_NIVEL = {
   facil: { bronce: 50, plata: 35, oro: 13, leyenda: 2 },
   normal: { bronce: 40, plata: 37, oro: 19, leyenda: 4 },
-  dificil: { bronce: 28, plata: 37, oro: 28, leyenda: 7 },
-  leyenda: { bronce: 18, plata: 34, oro: 36, leyenda: 12 },
+  dificil: { plata: 52, oro: 38, leyenda: 10 },
+  leyenda: { plata: 40, oro: 44, leyenda: 16 },
 };
 
-/** Futbolista del sobre: primero la calidad (según el nivel; solo entre las que hay en la bolsa) y dentro, rellenando huecos. */
+/**
+ * Futbolista del sobre: primero la calidad (según el nivel; solo entre las que hay en la bolsa) y dentro, rellenando
+ * huecos. Si en la bolsa no hay ninguna de las calidades del nivel (al principio del calendario), vale cualquiera.
+ */
 export function elegirSobre(candidatos, { nivel, rarezaDe, posicionDe, deSemana, azar = Math.random }) {
   if (!candidatos.length) return null;
   const tabla = SOBRE_POR_NIVEL[nivel] || SOBRE_POR_NIVEL.facil;
   const porRareza = {};
   for (const id of candidatos) (porRareza[rarezaDe(id)] ||= []).push(id);
   const hay = Object.keys(tabla).filter((r) => porRareza[r]?.length);
+  if (!hay.length) return sobreRellenaHuecos(candidatos, posicionDe, deSemana, azar);
   const total = hay.reduce((t, r) => t + tabla[r], 0);
   let x = azar() * total;
   const r = hay.find((k) => (x -= tabla[k]) < 0) || hay[hay.length - 1];

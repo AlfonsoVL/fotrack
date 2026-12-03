@@ -7,7 +7,7 @@ import { club } from '../data/clubes.js';
 import { LOGROS } from './logros-catalogo.js';
 import { CLUBES } from '../data/clubes.js';
 import { crearServicio } from '../logica/servicio.js';
-import { lunesDe, cromosDeSemana, elegirSobre } from '../logica/equipo.js';
+import { lunesDe, cromosDeSemana, elegirSobre, SOBRES_POR_NIVEL } from '../logica/equipo.js';
 import { rarezaJugador } from '../logica/atributos.js';
 import { copias } from '../logica/fichajes.js';
 import { avatarDe, clubPrincipal } from '../logica/avatar.js';
@@ -112,7 +112,7 @@ function pintar(fecha, nivel, p, extra = {}) {
     ...extra,
   };
   if (terminada) {
-    const sobre = leer('demo.cromos', []).find((c) => c.origen === 'sobre' && c.reto === clave(fecha, nivel));
+    const sobres = leer('demo.cromos', []).filter((c) => c.origen === 'sobre' && c.reto === clave(fecha, nivel));
     estado.final = {
       jugador: {
         id: j.id,
@@ -128,7 +128,8 @@ function pintar(fecha, nivel, p, extra = {}) {
       cromo: p.estado === 'ganado'
         ? { jugador: j.id, rareza: rarezaJugador(CATALOGO_DEMO.futbolistas[j.id]), nivel, aLaPrimera: p.intentos.length === 1, intentos: p.intentos.length }
         : null,
-      sobre: sobre ? { jugador: sobre.jugador, rareza: sobre.rareza } : null,
+      sobre: sobres[0] ? { jugador: sobres[0].jugador, rareza: sobres[0].rareza } : null,
+      sobres: sobres.map((x) => ({ jugador: x.jugador, rareza: x.rareza })),
     };
   }
   const s = calcularStats();
@@ -201,11 +202,14 @@ function guardarCromo(j, nivel, fecha, intentos) {
     for (const n of NIVELES) if (f < hoy || (hechas[clave(f, n)] && hechas[clave(f, n)].estado !== 'jugando')) pool.add(jugadorDelDia(n, f).id);
   }
   pool.delete(j.id);
-  const lista = [...pool];
-  if (lista.length) {
+  // Cuántos sobres según el nivel (SOBRES_POR_NIVEL: Fácil ninguno, Leyenda dos); el segundo, de otro futbolista
+  for (let n = 0; n < (SOBRES_POR_NIVEL[nivel] || 0); n += 1) {
+    const lista = [...pool];
+    if (!lista.length) break;
     const posicionDe = (id) => JUGADORES.find((x) => x.id === id)?.posicion;
     const rarezaDe = (id) => rarezaJugador(CATALOGO_DEMO.futbolistas[id]);
     const elegido = elegirSobre(lista, { nivel, rarezaDe, posicionDe, deSemana: cromosDeSemana(cromos, lunesDe(fecha)) });
+    pool.delete(elegido);
     cromos.push({ id: `s${Date.now()}${cromos.length}`, jugador: elegido, rareza: rarezaDe(elegido), nivel, aLaPrimera: false, fecha, origen: 'sobre', reto });
   }
   guardar('demo.cromos', cromos);

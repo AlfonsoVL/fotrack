@@ -67,18 +67,25 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
     fallo.enfocar();
   }
 
-  async function mostrarCromo(futbolista, { sobre = false } = {}) {
+  // Sobres de regalo de la partida (0 en Fácil, 2 en Leyenda); los servidores viejos solo mandan `sobre`
+  const sobresDe = (f) => (f?.sobres?.length ? f.sobres : f?.sobre ? [f.sobre] : []);
+
+  async function mostrarCromo(futbolista, { sobre = false, numero = 0 } = {}) {
     let d = null;
     try { d = await api.cromo(futbolista); } catch { /* sin detalle: directo al resultado */ }
     if (!d) { pintar(); return; }
     // El sobre se pinta con sus imágenes ya descargadas (como mucho 4 s de espera; el botón muestra la rueda)
     if (sobre) await precargarSobre(d.rareza, 4000);
-    const siguiente = !sobre && estado.final?.sobre?.jugador;
+    const sobres = sobresDe(estado.final);
+    const siguiente = sobres[sobre ? numero : 0]?.jugador;
     const el = NuevoCromo(d, {
       sobre,
       haySobre: !!siguiente,
+      numeroSobre: sobre ? numero : 0,
+      totalSobres: sobres.length,
+      nivelReto: estado.reto?.nivel,
       onSeguir: async () => {
-        if (siguiente) { await mostrarCromo(siguiente, { sobre: true }); return; }
+        if (siguiente) { await mostrarCromo(siguiente, { sobre: true, numero: (sobre ? numero : 0) + 1 }); return; }
         pintar(); window.scrollTo({ top: 0 });
       },
     });
