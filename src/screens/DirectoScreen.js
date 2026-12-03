@@ -1,0 +1,226 @@
+// Jornada en directo (#/directo/<liga>) y repetición (#/directo/<liga>/<jornada>). 3 dic 2026.
+// El domingo a las 20:00 la jornada se juega en 5 minutos reales (DURACION_DIRECTO, 3,3 s por minuto de partido),
+// igual para todos. En directo el servidor solo manda lo que ha pasado hasta el minuto en curso: se pregunta cada
+// SONDEO ms y el reloj corre en el móvil entre medias. Terminada, se puede ver la repetición entera (×1, ×2, ×4) o
+// saltar al final. Cuando alguien ve el final, la jornada queda vista (jornadaVista) y la liga ya no la tapa.
+import { h, render } from '../lib/dom.js';
+import { icon } from '../lib/icons.js';
+import { leer, guardar } from '../lib/storage.js';
+import * as api from '../api/index.js';
+import { TopBar } from '../components/TopBar.js';
+import { LoadingState, ErrorState } from '../components/Estados.js';
+import { escudoDe, nombreDe, filaHecho, eventosDe, Estadisticas, Alineaciones, abrirPartido } from '../components/Partido.js';
+import { DURACION_DIRECTO } from '../logica/equipo.js';
+
+const SONDEO = 4000;
+const MS_MINUTO = (DURACION_DIRECTO * 1000) / 90;
+
+/** Jornada de una liga ya vista (en directo, en la repetición o al elegir «ver el resultado»). */
+export const jornadaVista = (ligaId, semana) => (leer('futrack.jornadasVistas', {}) || {})[ligaId] >= semana;
+export function marcarVista(ligaId, semana) {
+  const v = leer('futrack.jornadasVistas', {}) || {};
+  if (!(v[ligaId] >= semana)) { v[ligaId] = semana; guardar('futrack.jornadasVistas', v); }
+}
+
+/** El partido tal como iba en el minuto `m` (en la repetición se recorta en el móvil, con el partido entero). */
+function hastaMinuto(p, m) {
+  const goles = (p.goles || []).filter((g) => g.minuto <= m);
+  const hechos = (p.hechos || []).filter((x) => x.minuto <= m);
+  const de = (lado, tipos) => hechos.filter((x) => x.equipo === lado && tipos.includes(x.tipo)).length;
+  const gl = goles.filter((g) => g.equipo === 'local').length; const gv = goles.length - gl;
+  const e = p.estadisticas;
+  return {
+    ...p, goles, hechos, golesLocal: gl, golesVisitante: gv,
+    estadisticas: e ? {
+      posesion: e.posesion,
+      tiros: [gl + de('local', ['parada', 'palo', 'fuera']), gv + de('visitante', ['parada', 'palo', 'fuera'])],
+      aPuerta: [gl + de('local', ['parada']), gv + de('visitante', ['parada'])],
+      ...(e.faltas ? { faltas: e.faltas.map((n) => Math.round((n * m) / 90)) } : {}),
+      tarjetas: [de('local', ['amarilla', 'roja']), de('visitante', ['amarilla', 'roja'])],
+    } : null,
+  };
+}
+
+export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver }) {
+  let d = null;            // respuesta del servidor
+  let modo = null;         // 'directo' | 'pregunta' | 'repeticion' | 'final'
+  let elegido = 0;         // partido que se ve en grande
+  let velocidad = 1;
+  let minutoRepe = 0;      // minuto de la repetición (decimal)
+  let desfase = 0;         // reloj del servidor − reloj del móvil
+  let ultimoTic = 0;
+  let vistos = new Set();  // eventos ya enseñados (para celebrar los goles nuevos)
+  let temporizador = null;
+  let sondeo = null;
+
+  const vivo = () => contenedor.isConnected;
+  const parar = () => { clearInterval(temporizador); clearTimeout(sondeo); temporizador = null; sondeo = null; };
+  const claveEvento = (p, x) => `${p.equipos.local.nombre}|${x.tipo}|${x.minuto}|${x.autor || x.entra || ''}`;
+
+  /** Minuto que se enseña ahora. */
+  function minutoActual() {
+    if (modo === 'final') return 90;
+    if (modo === 'repeticion') return Math.min(90, Math.floor(minutoRepe));
+    return Math.max(0, Math.min(90, Math.floor((Date.now() + desfase - d.inicio) / MS_MINUTO)));
+  }
+  /** Partidos tal como van en el minuto en curso. */
+  function partidosAhora() {
+    const m = minutoActual();
+    return d.partidos.map((p) => (modo === 'directo' ? p : hastaMinuto(p, m)));
+  }
+
+  function celebrar(p, x) {
+    const capa = h('div', { class: ['directo__gol', p.mio && x.equipo === p.mio && 'is-mio'], role: 'status' },
+      h('strong', {}, '¡GOOOL!'), h('span', {}, `${x.autor} · ${nombreDe(p, x.equipo)}`), h('small', {}, x.marcador));
+    contenedor.append(capa);
+    try { if (p.mio) navigator.vibrate?.(x.equipo === p.mio ? [120, 60, 220] : 80); } catch { /* sin vibración */ }
+    setTimeout(() => capa.remove(), 2600);
+  }
+
+  function Marcador(p, m) {
+    const pct = Math.min(100, (m / 90) * 100);
+    const etiqueta = modo === 'final' ? 'Final' : m >= 45 && m < 46 ? 'Descanso' : `${m}'`;
+    return h('section', { class: ['directo__marcador', p.mio && 'is-mio'] },
+      h('div', { class: 'directo__estado' },
+        modo === 'directo' ? h('span', { class: 'directo__envivo' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'En directo')
+          : modo === 'repeticion' ? h('span', { class: 'directo__repe' }, icon('play', { size: 12 }), 'Repetición')
+            : h('span', { class: 'directo__repe' }, 'Final del partido'),
+        h('span', { class: 'directo__reloj', 'aria-live': 'off' }, etiqueta)),
+      h('div', { class: 'directo__equipos' },
+        h('div', { class: 'directo__equipo' }, escudoDe(p.equipos.local, 'lg'), h('strong', {}, nombreDe(p, 'local'))),
+        h('span', { class: 'directo__goles', 'aria-label': `${p.golesLocal} a ${p.golesVisitante}` }, `${p.golesLocal} - ${p.golesVisitante}`),
+        h('div', { class: 'directo__equipo' }, escudoDe(p.equipos.visitante, 'lg'), h('strong', {}, nombreDe(p, 'visitante')))),
+      h('div', { class: 'directo__barra', 'aria-hidden': 'true' }, h('span', { style: { width: `${pct}%` } }), h('i', {})));
+  }
+
+  function Controles() {
+    if (modo !== 'repeticion') return null;
+    return h('div', { class: 'directo__controles' },
+      h('div', { class: 'tabs', role: 'radiogroup', 'aria-label': 'Velocidad' }, [1, 2, 4].map((v) => h('button', {
+        class: ['tab', velocidad === v && 'is-activa'], type: 'button', role: 'radio', 'aria-checked': String(velocidad === v),
+        onclick: () => { velocidad = v; pintar(); },
+      }, `×${v}`))),
+      h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => alFinal() }, icon('skip-forward', { size: 18 }), 'Saltar al final'));
+  }
+
+  function OtrosPartidos(lista) {
+    if (lista.length < 2) return null;
+    return h('section', { class: 'directo__otros' },
+      h('h3', { class: 'seccion-titulo' }, icon('radio', { size: 18 }), 'Carrusel de la jornada'),
+      h('ul', {}, lista.map((p, i) => h('li', {}, h('button', {
+        class: ['directo__otro', i === elegido && 'is-actual', p.mio && 'is-mio'], type: 'button', onclick: () => { elegido = i; pintar(); },
+      }, h('span', {}, escudoDe(p.equipos.local, 'sm'), p.equipos.local.nombre),
+      h('b', {}, `${p.golesLocal} - ${p.golesVisitante}`),
+      h('span', {}, p.equipos.visitante.nombre, escudoDe(p.equipos.visitante, 'sm')))))));
+  }
+
+  function pintar() {
+    if (!vivo()) { parar(); return; }
+    if (modo === 'pregunta') { pintarPregunta(); return; }
+    const lista = partidosAhora();
+    const m = minutoActual();
+    // Goles nuevos desde la última vez: celebración (no al entrar a mitad del directo ni al saltar al final)
+    const nuevos = [];
+    for (const p of lista) for (const x of eventosDe(p)) {
+      const k = claveEvento(p, x);
+      if (!vistos.has(k)) { vistos.add(k); if (x.tipo === 'gol' && ultimoTic) nuevos.push([p, x]); }
+    }
+    const p = lista[elegido] || lista[0];
+    const eventos = eventosDe(p).slice().reverse();
+    render(contenedor, h('div', { class: 'pantalla pantalla--directo' },
+      TopBar({ titulo: `Jornada ${d.numero}${d.total ? ` de ${d.total}` : ''}`, onVolver: () => { parar(); onVolver(); } }),
+      h('p', { class: 'directo__liga texto-suave' }, d.liga.nombre),
+      Marcador(p, m),
+      Controles(),
+      modo === 'final' ? h('section', { class: 'directo__fin' },
+        p.resumen ? h('p', {}, p.resumen) : null,
+        h('div', { class: 'directo__fin-botones' },
+          h('button', { class: 'btn btn--primario', type: 'button', onclick: () => abrirPartido(p, { jornada: d.numero }) }, icon('list-ordered', { size: 18 }), 'Ficha del partido'),
+          h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { parar(); onVolver(); } }, icon('trophy', { size: 18 }), 'Ver la clasificación'))) : null,
+      h('section', { class: 'partido-seccion directo__eventos' }, h('h3', {}, icon('list-ordered', { size: 18 }), 'Lo que está pasando'),
+        eventos.length ? h('ol', { class: 'cronologia cronologia--directo' }, eventos.map((x) => filaHecho(p, x)))
+          : h('p', { class: 'texto-suave' }, m === 0 ? 'Rueda el balón…' : 'De momento, sin ocasiones claras.')),
+      OtrosPartidos(lista),
+      Estadisticas(p),
+      Alineaciones(p)));
+    for (const [pp, x] of nuevos.slice(-1)) celebrar(pp, x);
+  }
+
+  function pintarPregunta() {
+    const mio = d.partidos.find((p) => p.mio);
+    render(contenedor, h('div', { class: 'pantalla pantalla--directo' },
+      TopBar({ titulo: `Jornada ${d.numero}`, onVolver: () => { parar(); onVolver(); } }),
+      h('section', { class: 'directo__pregunta' },
+        icon('radio', { size: 44 }),
+        h('h2', {}, `La jornada ${d.numero} ya se ha jugado`),
+        mio ? h('p', {}, `${mio.equipos.local.nombre} contra ${mio.equipos.visitante.nombre}. Puedes verla como si fuera en directo o ir directamente al resultado.`)
+          : h('p', {}, 'Puedes verla como si fuera en directo o ir directamente al resultado.'),
+        h('button', { class: 'btn btn--primario', type: 'button', onclick: () => empezarRepeticion() }, icon('play', { size: 18 }), 'Ver la repetición (5 min)'),
+        h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => alFinal() }, 'Ver el resultado'))));
+  }
+
+  function alFinal() {
+    parar();
+    modo = 'final';
+    marcarVista(d.liga.id, d.semana);
+    ultimoTic = 0;
+    pintar();
+  }
+
+  function empezarRepeticion() {
+    parar();
+    modo = 'repeticion'; minutoRepe = 0; vistos = new Set(); ultimoTic = 0;
+    pintar();
+    ultimoTic = Date.now();
+    temporizador = setInterval(() => {
+      if (!vivo()) { parar(); return; }
+      const ahora = Date.now();
+      const antes = Math.floor(minutoRepe);
+      minutoRepe += ((ahora - ultimoTic) / MS_MINUTO) * velocidad;
+      ultimoTic = ahora;
+      if (minutoRepe >= 90) { alFinal(); return; }
+      if (Math.floor(minutoRepe) !== antes) pintar();
+    }, 250);
+  }
+
+  async function sondear() {
+    if (!vivo()) { parar(); return; }
+    try {
+      const n = await api.directo(ligaId, numero);
+      desfase = n.ahora - Date.now();
+      d = n;
+      if (d.terminado) { alFinal(); return; }
+      pintar();
+    } catch { /* un fallo pasajero: se vuelve a intentar */ }
+    sondeo = setTimeout(sondear, SONDEO);
+  }
+
+  function empezarDirecto() {
+    modo = 'directo';
+    // Al entrar a mitad no se celebran los goles que ya habían caído
+    for (const p of d.partidos) for (const x of eventosDe(p)) vistos.add(claveEvento(p, x));
+    pintar();
+    ultimoTic = Date.now();
+    let minutoPintado = minutoActual();
+    temporizador = setInterval(() => {
+      if (!vivo()) { parar(); return; }
+      const m = minutoActual();
+      if (m !== minutoPintado) { minutoPintado = m; pintar(); }
+    }, 500);
+    sondeo = setTimeout(sondear, SONDEO);
+  }
+
+  async function cargar() {
+    render(contenedor, LoadingState('Saltando al césped…'));
+    try {
+      d = await api.directo(ligaId, numero);
+      desfase = d.ahora - Date.now();
+      const mio = d.partidos.findIndex((p) => p.mio);
+      elegido = mio >= 0 ? mio : 0;
+      if (d.enCurso) empezarDirecto();
+      else if (numero || !jornadaVista(d.liga.id, d.semana)) { modo = 'pregunta'; pintar(); }
+      else alFinal();
+    } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); }
+  }
+  cargar();
+}

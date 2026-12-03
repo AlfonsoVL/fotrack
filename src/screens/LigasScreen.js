@@ -11,6 +11,14 @@ import { Toast } from '../components/Toast.js';
 import { compartir } from '../lib/share.js';
 import { BotonReglasLiga, TarjetaReglasLiga } from '../components/ReglasLiga.js';
 import { FilaPartido, FilaPrevia } from '../components/Partido.js';
+import { jornadaVista as yaVista, marcarVista } from './DirectoScreen.js';
+import { directoDe } from '../logica/equipo.js';
+
+// Antispoiler: una jornada jugada hace 3 días o menos que aún no se ha visto (ni en directo ni en la repetición)
+const DIAS_SIN_DESTRIPAR = 3;
+const recienJugada = (semana) => !!semana && Date.now() - directoDe(semana).fin < DIAS_SIN_DESTRIPAR * 86400000;
+const porVer = (l) => recienJugada(l.ultimaSemana) && !yaVista(l.id, l.ultimaSemana);
+const irA = (ruta) => { document.querySelectorAll('dialog.hoja').forEach((x) => { x.close(); x.remove(); }); window.location.hash = `#/${ruta}`; };
 
 /** Lunes 'YYYY-MM-DD' de la semana → «6/12» (el domingo de la jornada). */
 const fechaJornada = (lunes) => { const f = new Date(Date.parse(`${lunes}T12:00:00Z`) + 6 * 86400000); return `${f.getUTCDate()}/${f.getUTCMonth() + 1}`; };
@@ -96,7 +104,9 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
           h('span', { class: 'liga-card__datos' },
             h('strong', {}, l.nombre),
             h('span', {}, `${l.equipos} ${l.equipos === 1 ? 'equipo' : 'equipos'} · ${l.estado === 'inscripcion' ? 'En inscripción' : l.estado === 'terminada' ? `Temporada ${l.temporada} terminada` : `Temporada ${l.temporada} · jornada ${l.jornada}/${l.total}`}`),
-            h('span', { class: 'liga-card__puesto' }, icon('trophy', { size: 16, className: 'icono-oro' }), l.posicion ? `${l.posicion}.º` : '—', h('span', {}, `${l.puntos} pts`))),
+            l.enDirecto ? h('span', { class: 'liga-card__puesto liga-card__directo' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'Jornada en directo')
+              : porVer(l) ? h('span', { class: 'liga-card__puesto liga-card__directo is-repe' }, icon('play', { size: 14 }), 'Jornada jugada: ¡mírala!')
+                : h('span', { class: 'liga-card__puesto' }, icon('trophy', { size: 16, className: 'icono-oro' }), l.posicion ? `${l.posicion}.º` : '—', h('span', {}, `${l.puntos} pts`))),
           icon('chevron-right', { size: 22 }))))) : h('section', { class: 'ligas-vacio' },
         icon('users', { size: 48 }), h('p', {}, 'Todavía no estás en ninguna liga. Crea una y comparte el código con tus amigos, o únete a la suya.')),
       ligas.length ? h('a', { class: 'tarjeta-fichajes', href: '#/fichajes' },
@@ -149,7 +159,8 @@ export function LigaScreen({ contenedor, id, onVolver }) {
     return h('section', { class: 'temporada' },
       h('p', { class: 'temporada__titulo' }, icon('calendar-days', { size: 20 }), `Temporada ${d.temporada} · jornada ${d.jornada} de ${d.total}`),
       h('span', { class: 'barra-progreso' }, h('span', { style: { width: `${(d.jornada / Math.max(1, d.total)) * 100}%` } })),
-      d.proximaJornada ? h('p', { class: 'texto-suave' }, `Próxima jornada: domingo ${d.proximaJornada.slice(8, 10)}/${d.proximaJornada.slice(5, 7)} a las 20:00`) : null);
+      d.directo ? h('p', { class: 'texto-suave' }, `La jornada ${d.directo.numero} se está jugando ahora`)
+        : d.proximaJornada ? h('p', { class: 'texto-suave' }, `Próxima jornada: domingo ${d.proximaJornada.slice(8, 10)}/${d.proximaJornada.slice(5, 7)} a las 20:00`) : null);
   }
 
   /** Trofeos de equipo de la temporada en juego (o de la última terminada): goleador, defensa y racha. */
@@ -302,7 +313,11 @@ export function LigaScreen({ contenedor, id, onVolver }) {
         h('span', {}, `Jornada ${j.numero} de ${j.total || d.total}`),
         h('button', { class: 'icono-btn', type: 'button', 'aria-label': 'Jornada siguiente', disabled: jornadaVista === lista.length - 1, onclick: () => { jornadaVista += 1; pintar(); } }, icon('chevron-right', { size: 22 }))),
       h('p', { class: ['jornada__fecha', 'texto-suave', !j.jugada && 'is-pendiente'] }, fecha),
-      h('div', { class: 'jornada__partidos' }, partidos.map((p) => (j.jugada ? FilaPartido(p, { jornada: j.numero }) : FilaPrevia(p)))),
+      j.directo ? h('a', { class: 'en-directo en-directo--fila', href: `#/directo/${encodeURIComponent(d.id)}` },
+        h('span', { class: 'en-directo__cabecera' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'Se está jugando ahora'),
+        h('span', { class: 'btn btn--primario btn--compacto' }, icon('play', { size: 16 }), 'Ver el directo')) : null,
+      h('div', { class: 'jornada__partidos' }, partidos.map((p) => (j.jugada
+        ? FilaPartido(p, { jornada: j.numero, onRepeticion: () => irA(`directo/${encodeURIComponent(d.id)}/${j.numero}`) }) : FilaPrevia(p)))),
       j.descansa ? h('p', { class: 'texto-suave texto-centro' }, j.descansa === d.miEquipo ? (j.jugada ? 'Esta jornada tu equipo descansó.' : 'Esta jornada tu equipo descansa.') : `${j.jugada ? 'Descansó' : 'Descansa'}: ${j.descansa}`) : null,
       !j.jugada && jornadaVista === lista.findIndex((x) => !x.jugada)
         ? h('p', { class: 'texto-suave texto-centro' }, 'Juega con el equipo que tengas alineado el domingo a las 20:00. Si entra alguien nuevo, los cruces que faltan se recolocan.')
@@ -310,10 +325,35 @@ export function LigaScreen({ contenedor, id, onVolver }) {
       MiCalendario(lista));
   }
 
+  /** Jornada en directo ahora: tarjeta arriba con tu partido y el botón para verla. */
+  function EnDirecto() {
+    if (!d.directo) return null;
+    const mio = d.directo.partidos.find((p) => p.mio);
+    return h('a', { class: 'en-directo', href: `#/directo/${encodeURIComponent(d.id)}` },
+      h('span', { class: 'en-directo__cabecera' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), `En directo · Jornada ${d.directo.numero}`),
+      mio ? h('strong', {}, `${mio.equipos.local.nombre} - ${mio.equipos.visitante.nombre}`) : h('strong', {}, 'Se está jugando la jornada'),
+      h('span', { class: 'en-directo__nota' }, 'La clasificación se actualiza al pitido final.'),
+      h('span', { class: 'btn btn--primario btn--compacto' }, icon('play', { size: 16 }), 'Ver el directo'));
+  }
+
+  /** Antes de enseñar la liga (con la clasificación ya cambiada), pregunta si ver la repetición o el resultado. */
+  function pintarPregunta(ultima) {
+    const mio = (ultima.partidos || []).find((p) => p.mio);
+    render(contenedor, h('div', { class: 'pantalla pantalla--liga' },
+      TopBar({ titulo: d.nombre, onVolver, derecha: BotonReglasLiga() }),
+      h('section', { class: 'directo__pregunta' },
+        icon('radio', { size: 44 }),
+        h('h2', {}, `La jornada ${ultima.numero} ya se ha jugado`),
+        h('p', {}, mio ? `${mio.equipos.local.nombre} contra ${mio.equipos.visitante.nombre}. ` : '', 'Puedes verla como si fuera en directo (5 minutos) o ir directamente al resultado.'),
+        h('button', { class: 'btn btn--primario', type: 'button', onclick: () => irA(`directo/${encodeURIComponent(d.id)}/${ultima.numero}`) }, icon('play', { size: 18 }), 'Ver la repetición'),
+        h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { marcarVista(d.id, ultima.semana); pintar(); } }, 'Ver el resultado'))));
+  }
+
   function pintar() {
     const tab = (clave, texto) => h('button', { class: ['tab', pestana === clave && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': pestana === clave ? 'true' : 'false', onclick: () => { pestana = clave; pintar(); } }, texto);
     render(contenedor, h('div', { class: 'pantalla pantalla--liga' },
       TopBar({ titulo: d.nombre, onVolver, derecha: BotonReglasLiga() }),
+      EnDirecto(),
       Temporada(),
       h('div', { class: 'tabs tabs--2', role: 'tablist' }, tab('clasificacion', 'Clasificación'), tab('jornadas', 'Jornadas')),
       pestana === 'clasificacion' ? Clasificacion() : Jornadas(),
@@ -331,6 +371,8 @@ export function LigaScreen({ contenedor, id, onVolver }) {
     try {
       d = await api.liga(id);
       jornadaVista = jornadaInicial();
+      const ultima = d.jornadas[d.jornadas.length - 1];
+      if (!d.directo && ultima && recienJugada(ultima.semana) && !yaVista(d.id, ultima.semana)) { pintarPregunta(ultima); return; }
       pintar();
     } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); }
   }

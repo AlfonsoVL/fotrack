@@ -11,7 +11,7 @@ const SERVICIO = {
   equipo: 'equipo', candidatos: 'candidatos', guardar_equipo: 'guardarEquipo',
   ligas: 'ligas', crear_liga: 'crearLiga', unirse_liga: 'unirseLiga', liga: 'liga',
   entrenador: 'entrenador', guardar_entrenador: 'guardarEntrenador', mejorar_habilidad: 'mejorarHabilidad', empezar_temporada: 'empezarTemporada',
-  quitar_equipo: 'quitarEquipo',
+  quitar_equipo: 'quitarEquipo', directo: 'directo',
   fichajes: 'fichajes', avisos: 'avisos', ofrecer_cromo: 'ofrecerCromo', proponer_fichaje: 'proponerFichaje',
   responder_fichaje: 'responderFichaje', cancelar_fichaje: 'cancelarFichaje',
 };

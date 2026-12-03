@@ -7,7 +7,7 @@ import { club } from '../data/clubes.js';
 import { LOGROS } from './logros-catalogo.js';
 import { CLUBES } from '../data/clubes.js';
 import { crearServicio } from '../logica/servicio.js';
-import { lunesDe, cromosDeSemana, elegirSobre, SOBRES_POR_NIVEL } from '../logica/equipo.js';
+import { lunesDe, cromosDeSemana, elegirSobre, SOBRES_POR_NIVEL, cierreDe } from '../logica/equipo.js';
 import { rarezaJugador } from '../logica/atributos.js';
 import { copias } from '../logica/fichajes.js';
 import { avatarDe, clubPrincipal } from '../logica/avatar.js';
@@ -585,9 +585,12 @@ const almacen = {
 };
 
 // ?simular=domingo: el reloj de la demo salta al domingo a las 21:00 (semana cerrada).
+// ?simular=directo: al domingo a las 20:00 y 20 segundos (jornada en directo) y corre desde que se abre la página.
+const ABIERTA = Date.now();
 const reloj = () => {
-  if (simular() !== 'domingo') return new Date();
   const lunes = lunesDe(hoyMadrid());
+  if (simular() === 'directo') return new Date(cierreDe(lunes).getTime() + 20000 + (Date.now() - ABIERTA));
+  if (simular() !== 'domingo') return new Date();
   return new Date(`${sumarDias(lunes, 6)}T20:00:00Z`);
 };
 const servicio = crearServicio(almacen, { reloj });
@@ -612,6 +615,7 @@ export const empezarTemporada = conEspera(servicio.empezarTemporada);
 export const quitarEquipo = conEspera(servicio.quitarEquipo);
 export const fichajes = conEspera(servicio.fichajes);
 export const avisos = conEspera(servicio.avisos);
+export const directo = conEspera(servicio.directo);
 export const ofrecerCromo = conEspera(servicio.ofrecerCromo);
 export const proponerFichaje = conEspera(servicio.proponerFichaje);
 export const responderFichaje = conEspera(servicio.responderFichaje);

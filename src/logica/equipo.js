@@ -53,6 +53,29 @@ export function semanaActual(ahora = new Date()) {
   return { lunes, domingo: sumar(lunes, 6), cerrada: restantes <= 0, segundosParaCierre: Math.max(0, restantes), hoy };
 }
 export function semanaAnterior(lunes) { return sumar(lunes, -7); }
+
+// ── Jornada en directo (3 dic) ──
+// La jornada se juega en directo al cierre (domingo a las 20:00 de Madrid) durante DURACION_DIRECTO segundos:
+// los 90 minutos pasan en 5 minutos reales (3,3 s por minuto). Mientras dura, el servidor solo enseña lo que
+// ha pasado hasta el minuto en curso y la jornada no cuenta para la clasificación (antispoiler).
+export const DURACION_DIRECTO = 5 * 60;
+/** Instante (Date) del cierre de la semana que empieza en `lunes`: su domingo a las CIERRE_HORA de Madrid. */
+export function cierreDe(lunes) {
+  const [y, m, d] = sumar(lunes, 6).split('-').map(Number);
+  for (const desfase of [1, 2]) {
+    const t = new Date(Date.UTC(y, m - 1, d, CIERRE_HORA - desfase));
+    if (Number(partes(t).hour) === CIERRE_HORA) return t;
+  }
+  return new Date(Date.UTC(y, m - 1, d, CIERRE_HORA - 1));
+}
+/** Directo de la jornada de la semana `lunes`: { inicio, fin (ms), enCurso, terminado, minuto 0-90 }. */
+export function directoDe(lunes, ahora = new Date()) {
+  const inicio = cierreDe(lunes).getTime();
+  const fin = inicio + DURACION_DIRECTO * 1000;
+  const t = ahora.getTime();
+  return { inicio, fin, enCurso: t >= inicio && t < fin, terminado: t >= fin,
+    minuto: Math.max(0, Math.min(90, Math.floor(((t - inicio) / (DURACION_DIRECTO * 1000)) * 90))) };
+}
 export function semanasEntre(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / (7 * 86400000)); }
 
 /** Cromos conseguidos esa semana (de lunes a domingo). */

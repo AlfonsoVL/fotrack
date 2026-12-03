@@ -16,6 +16,7 @@ import { RetoScreen } from './screens/RetoScreen.js';
 import { EstadisticasScreen } from './screens/EstadisticasScreen.js';
 import { LogrosScreen } from './screens/LogrosScreen.js';
 import { FichajesScreen } from './screens/FichajesScreen.js';
+import { DirectoScreen } from './screens/DirectoScreen.js';
 import { NOMBRE_NIVEL } from './lib/format.js';
 
 aplicarTemaGuardado();
@@ -81,6 +82,10 @@ async function enrutar() {
   } else if (ruta === 'ligas') {
     document.title = 'Mis ligas · Futrack';
     LigasScreen({ contenedor, onInicio: inicio, onRuta: ir });
+  } else if (ruta.startsWith('directo/')) {
+    const [, ligaId, numero] = ruta.split('/');
+    document.title = 'En directo · Futrack';
+    DirectoScreen({ contenedor, ligaId: decodeURIComponent(ligaId || ''), numero: numero ? Number(numero) : null, onVolver: () => ir(`liga/${ligaId}`) });
   } else if (ruta.startsWith('liga/')) {
     document.title = 'Liga · Futrack';
     LigaScreen({ contenedor, id: decodeURIComponent(ruta.slice(5)), onVolver: () => ir('ligas') });

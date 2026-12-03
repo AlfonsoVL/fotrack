@@ -1005,3 +1005,75 @@ button.carta:active { transform: scale(0.97); }
 .banquillo__vacio { display: flex; align-items: center; gap: var(--sp-2); color: var(--c-texto-suave); }
 .banquillo__nota { margin: 0; color: var(--c-texto-suave); font-size: var(--fs-sm); }
 .rival__sancion { display: flex; align-items: center; gap: var(--sp-1); color: var(--c-texto); font-size: var(--fs-sm); }
+
+/* ── Jornada en directo y repetición (3 dic, screens/DirectoScreen.js) ── */
+.pantalla--directo { gap: var(--sp-3); }
+.directo__liga { margin: calc(var(--sp-2) * -1) 0 0; text-align: center; font-size: var(--fs-sm); }
+.directo__punto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c-error); box-shadow: 0 0 0 0 var(--c-error); animation: directo-latido 1.4s ease-out infinite; }
+@keyframes directo-latido { 0% { box-shadow: 0 0 0 0 rgba(239, 59, 74, 0.7); } 100% { box-shadow: 0 0 0 10px rgba(239, 59, 74, 0); } }
+.directo__marcador {
+  position: relative; display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-4) var(--sp-3) var(--sp-3);
+  border: 1px solid var(--c-borde); border-radius: var(--r-lg); background: radial-gradient(120% 90% at 50% 0%, rgba(46, 230, 107, 0.12), transparent 60%), var(--c-superficie);
+}
+.directo__marcador.is-mio { border-color: var(--c-acento); }
+.directo__estado { display: flex; align-items: center; justify-content: space-between; }
+.directo__envivo, .directo__repe { display: inline-flex; align-items: center; gap: var(--sp-2); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.08em; }
+.directo__envivo { color: var(--c-error); }
+.directo__repe { color: var(--c-texto-suave); }
+.directo__reloj { min-width: 64px; padding: 2px 10px; border-radius: var(--r-pill); background: var(--c-fondo); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-lg); text-align: center; font-variant-numeric: tabular-nums; }
+.directo__equipos { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--sp-2); }
+.directo__equipo { display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); text-align: center; min-width: 0; }
+.directo__equipo strong { font-family: var(--font-ui); font-size: var(--fs-md); line-height: 1.05; overflow-wrap: anywhere; }
+.directo__goles { font-family: var(--font-ui); font-weight: 900; font-size: 3.4rem; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.directo__barra { position: relative; height: 6px; border-radius: var(--r-pill); background: var(--c-superficie-hundida); overflow: hidden; }
+.directo__barra > span { display: block; height: 100%; background: linear-gradient(90deg, var(--c-acento-2), var(--c-acento)); transition: width 0.5s linear; }
+.directo__barra > i { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--c-fondo); }
+.directo__controles { display: flex; align-items: center; gap: var(--sp-2); }
+.directo__controles .tabs { flex: 1; }
+.directo__controles .btn { flex: none; width: auto; }
+.directo__fin { display: flex; flex-direction: column; gap: var(--sp-2); }
+.directo__fin p { margin: 0; color: var(--c-texto-suave); }
+.directo__fin-botones { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.cronologia--directo .hecho { animation: directo-entra 0.45s var(--ease) both; }
+@keyframes directo-entra { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.directo__otros ul { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.directo__otro {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--sp-2); width: 100%; padding: var(--sp-2);
+  border: 1px solid var(--c-borde); border-radius: var(--r-md); background: var(--c-superficie); color: var(--c-texto); font: inherit; font-size: var(--fs-sm);
+}
+.directo__otro > span { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.directo__otro > span:last-child { justify-content: flex-end; }
+.directo__otro b { font-family: var(--font-ui); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+.directo__otro.is-actual { border-color: var(--c-acento); }
+.directo__otro.is-mio:not(.is-actual) { border-color: rgba(46, 230, 107, 0.4); }
+.directo__gol {
+  position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2);
+  background: radial-gradient(circle, rgba(10, 22, 38, 0.6), rgba(10, 22, 38, 0.92)); pointer-events: none; animation: directo-gol 2.6s var(--ease) both;
+}
+.directo__gol strong { font-family: var(--font-ui); font-style: italic; font-weight: 900; font-size: 4.2rem; line-height: 1; color: var(--c-acento); text-shadow: 0 0 24px rgba(46, 230, 107, 0.7); }
+.directo__gol.is-mio strong { color: var(--nivel-leyenda); text-shadow: 0 0 28px rgba(242, 182, 50, 0.8); }
+.directo__gol span { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-xl); text-align: center; }
+.directo__gol small { font-family: var(--font-ui); font-size: var(--fs-2xl); font-weight: var(--fw-black); }
+@keyframes directo-gol { 0% { opacity: 0; transform: scale(0.7); } 12% { opacity: 1; transform: scale(1.06); } 22% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
+.directo__pregunta { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); padding: var(--sp-6) var(--sp-3); text-align: center; }
+.directo__pregunta > .icon { color: var(--c-error); }
+.directo__pregunta h2 { margin: 0; font-family: var(--font-ui); font-size: var(--fs-2xl); }
+.directo__pregunta p { margin: 0; color: var(--c-texto-suave); }
+.en-directo {
+  display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-3); border: 1px solid var(--c-error); border-radius: var(--r-lg);
+  background: linear-gradient(135deg, var(--c-error-suave), transparent 70%), var(--c-superficie); color: var(--c-texto); text-decoration: none;
+}
+.en-directo__cabecera { display: inline-flex; align-items: center; gap: var(--sp-2); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-sm); color: var(--c-error); text-transform: uppercase; letter-spacing: 0.08em; }
+.en-directo strong { font-family: var(--font-ui); font-size: var(--fs-xl); }
+.en-directo__nota { color: var(--c-texto-suave); font-size: var(--fs-sm); }
+.en-directo .btn { align-self: flex-start; margin-top: var(--sp-1); }
+.en-directo--fila { flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: var(--sp-2); }
+.en-directo--fila .btn { margin: 0; }
+.liga-card__directo { color: var(--c-error); font-weight: var(--fw-bold); gap: 6px; }
+.liga-card__directo.is-repe { color: var(--c-acento); }
+.aviso-directo { border-color: var(--c-error); }
+.btn--repeticion { width: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  .directo__punto, .cronologia--directo .hecho { animation: none; }
+  .directo__gol { animation-duration: 0.01s; animation-delay: 0s; opacity: 1; }
+}

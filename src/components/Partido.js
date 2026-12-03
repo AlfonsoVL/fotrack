@@ -9,15 +9,15 @@ import { EscudoEquipo } from './EscudoEquipo.js';
 import { tactica as tacticaDe } from '../logica/manager.js';
 import { FORMACIONES, FORMACION_INICIAL } from '../logica/equipo.js';
 
-const escudoDe = (e, tamano) => (e.escudo ? Escudo(e.escudo, { tamano, etiqueta: `Escudo de ${e.nombre}` }) : EscudoEquipo(e.nombre, { tamano }));
-const nombreDe = (p, lado) => (p.mio === lado ? `${p.equipos[lado].nombre} (tú)` : p.equipos[lado].nombre);
+export const escudoDe = (e, tamano) => (e.escudo ? Escudo(e.escudo, { tamano, etiqueta: `Escudo de ${e.nombre}` }) : EscudoEquipo(e.nombre, { tamano }));
+export const nombreDe = (p, lado) => (p.mio === lado ? `${p.equipos[lado].nombre} (tú)` : p.equipos[lado].nombre);
 
 /** Fila de la jornada: escudos, nombres y marcador. Toda la fila abre el partido. */
-export function FilaPartido(p, { jornada } = {}) {
+export function FilaPartido(p, { jornada, onRepeticion = null } = {}) {
   const l = p.equipos.local; const v = p.equipos.visitante;
   const gana = p.golesLocal > p.golesVisitante ? 'local' : p.golesVisitante > p.golesLocal ? 'visitante' : null;
   return h('button', {
-    class: ['fila-partido', p.mio && 'is-mio'], type: 'button', onclick: () => abrirPartido(p, { jornada }),
+    class: ['fila-partido', p.mio && 'is-mio'], type: 'button', onclick: () => abrirPartido(p, { jornada, onRepeticion }),
     'aria-label': `${l.nombre} ${p.golesLocal}, ${v.nombre} ${p.golesVisitante}. Ver el partido`,
   },
     p.mio ? h('span', { class: 'fila-partido__mio' }, 'Tu partido') : null,
@@ -51,26 +51,31 @@ const TIPO = {
 // Cómo fue la falta (simularPartido en logica/liga.js mide su intensidad)
 const MOTIVO = { 'falta táctica': 'una falta táctica', 'entrada a destiempo': 'una entrada a destiempo', 'entrada dura': 'una entrada dura', 'entrada temeraria': 'una entrada temeraria' };
 
+/** Goles y hechos de un partido en orden (los goles como hechos de tipo «gol»). */
+export const eventosDe = (p) => [...(p.goles || []).map((g) => ({ ...g, tipo: 'gol' })), ...(p.hechos || [])].sort((a, b) => a.minuto - b.minuto);
+
+/** Una línea de «Lo que pasó» (también en el directo). */
+export function filaHecho(p, x) {
+  const t = TIPO[x.tipo] || TIPO.fuera;
+  return h('li', { class: ['hecho', `hecho--${x.tipo}`, `hecho--${x.equipo}`] },
+    h('span', { class: 'hecho__minuto' }, x.minuto ? `${x.minuto}'` : 'Previa'),
+    h('span', { class: 'hecho__icono', 'aria-hidden': 'true' }, t.icono ? icon(t.icono, { size: 16 }) : h('span', { class: `tarjeta tarjeta--${t.tarjeta || x.tipo}` })),
+    h('span', { class: 'hecho__texto' }, t.texto(x), h('small', {}, nombreDe(p, x.equipo))));
+}
+
 function Cronologia(p) {
-  const todos = [
-    ...p.goles.map((g) => ({ ...g, tipo: 'gol' })),
-    ...(p.hechos || []),
-  ].sort((a, b) => a.minuto - b.minuto);
+  const todos = eventosDe(p);
   if (!todos.length) return h('p', { class: 'texto-suave' }, 'Un partido sin ocasiones claras.');
   const filas = [];
   let descanso = false;
   for (const x of todos) {
     if (!descanso && x.minuto > 45) { filas.push(h('li', { class: 'hecho hecho--descanso' }, h('span', {}, 'Descanso'))); descanso = true; }
-    const t = TIPO[x.tipo] || TIPO.fuera;
-    filas.push(h('li', { class: ['hecho', `hecho--${x.tipo}`, `hecho--${x.equipo}`] },
-      h('span', { class: 'hecho__minuto' }, x.minuto ? `${x.minuto}'` : 'Previa'),
-      h('span', { class: 'hecho__icono', 'aria-hidden': 'true' }, t.icono ? icon(t.icono, { size: 16 }) : h('span', { class: `tarjeta tarjeta--${t.tarjeta || x.tipo}` })),
-      h('span', { class: 'hecho__texto' }, t.texto(x), h('small', {}, nombreDe(p, x.equipo)))));
+    filas.push(filaHecho(p, x));
   }
   return h('ol', { class: 'cronologia' }, filas, h('li', { class: 'hecho hecho--descanso' }, h('span', {}, 'Final')));
 }
 
-function Estadisticas(p) {
+export function Estadisticas(p) {
   const e = p.estadisticas;
   if (!e) return null;
   const fila = (titulo, [a, b], sufijo = '') => {
@@ -136,7 +141,7 @@ function Banquillo(eq, { goles, amarillas, rojas, cambios, mvp }) {
     })));
 }
 
-function Alineaciones(p) {
+export function Alineaciones(p) {
   let lado = p.mio || 'local';
   const caja = h('div', {});
   const tab = (l) => h('button', { class: ['tab', lado === l && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': lado === l ? 'true' : 'false', onclick: () => { lado = l; pintar(); } },
@@ -146,7 +151,7 @@ function Alineaciones(p) {
   return h('section', { class: 'partido-seccion' }, h('h3', {}, icon('shirt', { size: 18 }), 'Alineaciones'), caja);
 }
 
-export function abrirPartido(p, { jornada } = {}) {
+export function abrirPartido(p, { jornada, onRepeticion = null } = {}) {
   const l = p.equipos.local; const v = p.equipos.visitante;
   const goleadores = (lado) => h('ul', { class: 'marcador-final__goleadores' },
     p.goles.filter((g) => g.equipo === lado).map((g) => h('li', {}, `${g.autor.split(' ').slice(-1)[0]} ${g.minuto}'`)));
@@ -164,6 +169,7 @@ export function abrirPartido(p, { jornada } = {}) {
       tl || tv ? h('p', { class: 'partido__tacticas' },
         h('span', {}, icon(tacticaDe(tl).icono, { size: 16 }), tacticaDe(tl).nombre), h('span', { class: 'texto-suave' }, 'vs'),
         h('span', {}, icon(tacticaDe(tv).icono, { size: 16 }), tacticaDe(tv).nombre)) : null,
+      onRepeticion ? h('button', { class: 'btn btn--secundario btn--repeticion', type: 'button', onclick: onRepeticion }, icon('play', { size: 18 }), 'Ver la repetición (5 min)') : null,
       h('section', { class: 'partido-seccion' }, h('h3', {}, icon('list-ordered', { size: 18 }), 'Lo que pasó'), Cronologia(p)),
       Estadisticas(p),
       h('section', { class: 'partido-seccion' }, h('h3', {}, icon('book-open', { size: 18 }), 'Crónica'), h('p', { class: 'cronica__texto' }, p.resumen),
