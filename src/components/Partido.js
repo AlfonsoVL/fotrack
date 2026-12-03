@@ -90,7 +90,7 @@ export function Estadisticas(p) {
 }
 
 /** Alineación de un equipo en un medio campo, con goles, tarjetas y MVP marcados. */
-function Alineacion(p, lado) {
+function Alineacion(p, lado, { conBanquillo = true } = {}) {
   const eq = p.equipos[lado];
   const sitios = FORMACIONES[eq.formacion] || FORMACIONES[FORMACION_INICIAL];
   const deLado = (tipo) => [...(tipo === 'gol' ? p.goles : (p.hechos || []).filter((x) => x.tipo === tipo))].filter((x) => x.equipo === lado);
@@ -118,7 +118,15 @@ function Alineacion(p, lado) {
             sale(j.nombre) ? h('span', { class: 'alineado__sale', title: `Sale en el ${sale(j.nombre).minuto}'` }, icon('arrow-down', { size: 10 })) : null),
           h('span', { class: 'visually-hidden' }, `${j.nombre}${cantera ? ' (canterano)' : ''}, ${j.pos}${g ? `, ${g} ${g === 1 ? 'gol' : 'goles'}` : ''}${am ? ', amarilla' : ''}${ro ? ', roja' : ''}${sale(j.nombre) ? `, sustituido en el ${sale(j.nombre).minuto}` : ''}${esMvp ? ', MVP' : ''}`));
       })),
-    Banquillo(eq, { goles, amarillas, rojas, cambios, mvp: mvpAqui ? p.mvp.nombre : null }));
+    conBanquillo ? BanquilloDe(p, lado) : null);
+}
+
+/** Banquillo de un lado del partido (con sus goles, tarjetas, cambios y MVP). */
+function BanquilloDe(p, lado) {
+  const eq = p.equipos[lado];
+  const deLado = (tipo) => [...(tipo === 'gol' ? p.goles : (p.hechos || []).filter((x) => x.tipo === tipo))].filter((x) => x.equipo === lado);
+  const mvpAqui = p.mvp && (eq.suplentes || []).some((j) => j && j.nombre === p.mvp.nombre) && (p.mvp.equipo ? p.mvp.equipo === lado : true);
+  return Banquillo(eq, { goles: deLado('gol'), amarillas: deLado('amarilla'), rojas: deLado('roja'), cambios: deLado('cambio'), mvp: mvpAqui ? p.mvp.nombre : null });
 }
 
 /** Suplentes: quién entró (minuto y por quién, con sus goles y tarjetas) y quién se quedó sin jugar. */
@@ -141,14 +149,23 @@ function Banquillo(eq, { goles, amarillas, rojas, cambios, mvp }) {
     })));
 }
 
-export function Alineaciones(p) {
+/**
+ * Alineaciones con pestañas local/visitante. Con `compacta` (ficha del partido: al lado de las estadísticas)
+ * devuelve { seccion, banquillo }: el banquillo va aparte, debajo y a lo ancho, y cambia con la pestaña.
+ */
+export function Alineaciones(p, { compacta = false } = {}) {
   let lado = p.mio || 'local';
   const caja = h('div', {});
+  const banca = h('div', { class: 'partido-banquillo' });
   const tab = (l) => h('button', { class: ['tab', lado === l && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': lado === l ? 'true' : 'false', onclick: () => { lado = l; pintar(); } },
     p.equipos[l].nombre);
-  const pintar = () => caja.replaceChildren(h('div', { class: 'tabs tabs--2', role: 'tablist' }, tab('local'), tab('visitante')), Alineacion(p, lado));
+  const pintar = () => {
+    caja.replaceChildren(h('div', { class: 'tabs tabs--2', role: 'tablist' }, tab('local'), tab('visitante')), Alineacion(p, lado, { conBanquillo: !compacta }));
+    if (compacta) { const b = BanquilloDe(p, lado); banca.replaceChildren(...(b ? [b] : [])); }
+  };
   pintar();
-  return h('section', { class: 'partido-seccion' }, h('h3', {}, icon('shirt', { size: 18 }), 'Alineaciones'), caja);
+  const seccion = h('section', { class: ['partido-seccion', compacta && 'partido-seccion--compacta'] }, h('h3', {}, icon('shirt', { size: 18 }), 'Alineaciones'), caja);
+  return compacta ? { seccion, banquillo: banca } : seccion;
 }
 
 export function abrirPartido(p, { jornada, onRepeticion = null } = {}) {
@@ -171,10 +188,13 @@ export function abrirPartido(p, { jornada, onRepeticion = null } = {}) {
         h('span', {}, icon(tacticaDe(tv).icono, { size: 16 }), tacticaDe(tv).nombre)) : null,
       onRepeticion ? h('button', { class: 'btn btn--secundario btn--repeticion', type: 'button', onclick: onRepeticion }, icon('play', { size: 18 }), 'Ver la repetición (5 min)') : null,
       h('section', { class: 'partido-seccion' }, h('h3', {}, icon('list-ordered', { size: 18 }), 'Lo que pasó'), Cronologia(p)),
-      Estadisticas(p),
       h('section', { class: 'partido-seccion' }, h('h3', {}, icon('book-open', { size: 18 }), 'Crónica'), h('p', { class: 'cronica__texto' }, p.resumen),
         p.mvp ? h('p', { class: 'cronica__mvp' }, icon('star', { size: 18, fill: true, className: 'icono-oro' }), 'MVP: ', h('strong', {}, p.mvp.nombre),
           p.mvp.pos ? ` · ${p.mvp.pos}${p.mvp.media ? ` · media ${p.mvp.media}` : ''}` : '') : null),
-      Alineaciones(p)),
+      // Estadísticas y alineación lado a lado; el banquillo, debajo y a lo ancho
+      (() => {
+        const a = Alineaciones(p, { compacta: true });
+        return [h('div', { class: 'partido-dos' }, Estadisticas(p), a.seccion), a.banquillo];
+      })()),
   });
 }

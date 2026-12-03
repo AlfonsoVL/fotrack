@@ -96,11 +96,13 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver }) {
   function Controles() {
     if (modo !== 'repeticion') return null;
     return h('div', { class: 'directo__controles' },
-      h('div', { class: 'tabs', role: 'radiogroup', 'aria-label': 'Velocidad' }, [1, 2, 4].map((v) => h('button', {
-        class: ['tab', velocidad === v && 'is-activa'], type: 'button', role: 'radio', 'aria-checked': String(velocidad === v),
-        onclick: () => { velocidad = v; pintar(); },
-      }, `×${v}`))),
-      h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => alFinal() }, icon('skip-forward', { size: 18 }), 'Saltar al final'));
+      h('div', { class: 'directo__velocidad' },
+        h('small', { id: 'velocidad-repe' }, 'Velocidad de reproducción'),
+        h('div', { class: 'tabs', role: 'radiogroup', 'aria-labelledby': 'velocidad-repe' }, [1, 2, 4].map((v) => h('button', {
+          class: ['tab', velocidad === v && 'is-activa'], type: 'button', role: 'radio', 'aria-checked': String(velocidad === v),
+          onclick: () => { velocidad = v; pintar(); },
+        }, `×${v}`)))),
+      h('button', { class: 'directo__saltar', type: 'button', onclick: () => alFinal() }, icon('skip-forward', { size: 20 }), h('span', {}, 'Saltar', h('br'), 'al final')));
   }
 
   function OtrosPartidos(lista) {
