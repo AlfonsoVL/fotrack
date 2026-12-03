@@ -1,11 +1,14 @@
 {
   "descripcion": "Ilustraciones de las medallas de la página de logros (components/Medalla.js). Un marco por grado + símbolos en gris que el juego tiñe y monta encima.",
-  "hechas": [],
+  "hechas": [
+    "marcos bronce, plata, oro y leyenda (3 dic)",
+    "hojas de símbolos 1-4 (3 dic)"
+  ],
   "pasos": [
     "Adjuntar la carta de oro solo como referencia de estilo.",
     "Marcos: una imagen por grado (bronce, plata, oro, leyenda), 1024×1024, con el mismo prompt cambiando solo el bloque del grado.",
     "Símbolos: 4 hojas de 6 (3 columnas × 2 filas, 1536×1024, celdas de 512), en gris claro sobre verde croma.",
-    "Mandarlas en un zip; se recortan (quitar el verde, centrar en la celda) y se tiñen por grado."
+    "Pasarlas con: python3 -I tools/preparar_logros.py <carpeta> --hojas <h1> <h2> <h3> <h4> --marcos bronce=<a> plata=<b> oro=<c> leyenda=<d> (escribe public/logros/ y src/data/medallas-piezas.js)."
   ],
   "marco": "Usa la imagen adjunta SOLO como referencia de estilo (no copies la carta ni el jugador). Ilustración de una medalla-escudo de fútbol vista de frente y perfectamente recta, sin perspectiva, centrada en un lienzo cuadrado de 1024×1024 px sobre fondo verde croma liso #00B140 (sin sombras ni degradados en el fondo, sin suelo). Estilo digital semirrealista de cromo de fútbol, acabado metálico con relieve, brillos suaves y un contorno oscuro fino para que se lea a tamaño pequeño. Forma: escudo heráldico redondeado (parte de arriba casi recta con dos hombros suaves, lados que bajan y terminan en punta redondeada), de 760 px de alto y 680 px de ancho, con un borde exterior grueso (unos 70 px) y un bisel interior. En el centro, un medallón circular de 420 px de diámetro COMPLETAMENTE VACÍO y liso, de color oscuro uniforme (#0B1B2E) con un ligero degradado radial, sin ningún dibujo, letra ni número: ahí irá el símbolo. Debajo del escudo, una cinta horizontal corta y vacía, sin texto. Nada de texto, números, logotipos, marcas ni estrellas en ninguna parte. GRADO: [pegar uno de los bloques de abajo].",
   "grados": {

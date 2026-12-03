@@ -1,0 +1,3 @@
+// Generado con tools/preparar_logros.py: medallón de cada marco de medalla (centro y radio en % del marco).
+export const MARCOS_MEDALLA = {"bronce": {"x": 49.5, "y": 41.0, "r": 28.75, "aspecto": 0.885}, "plata": {"x": 49.67, "y": 40.98, "r": 28.92, "aspecto": 0.8876}, "oro": {"x": 49.33, "y": 44.07, "r": 28.17, "aspecto": 0.8475}, "leyenda": {"x": 49.33, "y": 43.86, "r": 27.17, "aspecto": 0.8772}};
+export const SIMBOLOS_MEDALLA = ["banderin", "bota", "calendario", "cambio", "camiseta", "copa", "corona", "cromos", "cronometro", "destello", "diana", "escudo", "hemeroteca", "interrogacion", "jugadores", "llama", "luna", "manos", "medalla", "naipes", "pizarra", "porteria", "rayo", "sobre"];

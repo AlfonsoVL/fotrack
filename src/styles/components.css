@@ -444,3 +444,35 @@ img.escudo { object-fit: contain; }
 /* Botón esperando al servidor: rueda girando a la izquierda del texto */
 .btn.is-cargando { pointer-events: none; opacity: 0.85; }
 .btn__rueda { width: 1.1em; height: 1.1em; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; animation: girar 700ms linear infinite; flex: none; }
+
+/* ── Medallas ilustradas (3 dic; public/logros/, tools/preparar_logros.py) ──
+   Marco del grado (imagen) y, en su medallón (--mx, --my, --mr en % del marco), el símbolo en gris:
+   una capa del color del grado recortada con la forma del símbolo y encima el propio símbolo en
+   «overlay», que le pone el relieve. La plata enseña el símbolo tal cual. */
+.medalla__escudo.is-ilustrada { width: 92px; height: auto; aspect-ratio: var(--aspecto); display: block; }
+.medalla__escudo.is-ilustrada::before { content: none; }
+.medalla__marco { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.medalla__simbolo {
+  position: absolute; left: var(--mx); top: var(--my); width: calc(var(--mr) * 1.56); aspect-ratio: 1;
+  transform: translate(-50%, -50%); isolation: isolate;
+}
+.medalla__tinte, .medalla__relieve { position: absolute; inset: 0; width: 100%; height: 100%; }
+.medalla__tinte {
+  background: var(--tinte, transparent);
+  -webkit-mask: var(--simbolo) center / contain no-repeat; mask: var(--simbolo) center / contain no-repeat;
+}
+.medalla__relieve { mix-blend-mode: overlay; }
+.medalla__escudo.is-ilustrada.grado-bronce { --tinte: linear-gradient(160deg, #f6c08e, #c27a3f 55%, #8a4d22); }
+.medalla__escudo.is-ilustrada.grado-oro { --tinte: linear-gradient(160deg, #fff0a8, #f2b632 55%, #b8860b); }
+.medalla__escudo.is-ilustrada.grado-leyenda { --tinte: linear-gradient(160deg, #fff3b0, #ffd34d 50%, #e6a81f); }
+.medalla__escudo.is-ilustrada.grado-plata .medalla__tinte { display: none; }
+.medalla__escudo.is-ilustrada.grado-plata .medalla__relieve { mix-blend-mode: normal; }
+/* Conseguida: brillo del grado. Pendiente: en gris, apagada y con el candado */
+.medalla.is-conseguida .medalla__escudo.is-ilustrada { filter: drop-shadow(0 6px 12px var(--brillo)); }
+.medalla.is-bloqueada .medalla__escudo.is-ilustrada .medalla__marco,
+.medalla.is-bloqueada .medalla__escudo.is-ilustrada .medalla__simbolo { filter: grayscale(0.65) brightness(0.55) contrast(0.95); }
+.medalla.is-bloqueada .medalla__escudo.is-ilustrada .medalla__simbolo { opacity: 0.75; }
+.medalla__escudo.is-ilustrada .medalla__candado { right: 4%; bottom: 14%; }
+.medalla--grande .medalla__escudo.is-ilustrada { width: 150px; height: auto; }
+.logros-siguiente .medalla__escudo.is-ilustrada { width: 58px; height: auto; }
+.medalla.is-conseguida .medalla__boton:active .medalla__escudo.is-ilustrada { transform: scale(0.97); }

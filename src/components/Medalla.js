@@ -6,6 +6,7 @@ import { icon } from '../lib/icons.js';
 import { ZONA } from '../lib/format.js';
 import { abrirHoja } from './Hoja.js';
 import { GRADOS, CATEGORIAS } from '../api/logros-catalogo.js';
+import { MARCOS_MEDALLA } from '../data/medallas-piezas.js';
 
 const SIN_RELLENO = ['clock', 'target', 'goal', 'calendar-check', 'clipboard', 'users', 'repeat', 'book-open', 'layers-cromos', 'package', 'flag', 'boot'];
 
@@ -18,13 +19,43 @@ export function fechaLogro(iso, larga = false) {
   return new Intl.DateTimeFormat('es-ES', { ...opciones, timeZone: ZONA }).format(f).replace('.', '');
 }
 
+// Símbolo ilustrado de cada icono del catálogo (public/logros/, tools/preparar_logros.py). Si falta, el de Lucide.
+const SIMBOLO = {
+  goal: 'porteria', clock: 'cronometro', target: 'diana', 'book-open': 'hemeroteca', shirt: 'camiseta',
+  'calendar-check': 'calendario', crown: 'corona', star: 'naipes', boot: 'bota', trophy: 'copa', flame: 'llama',
+  zap: 'rayo', 'layers-cromos': 'cromos', package: 'sobre', repeat: 'cambio', handshake: 'manos', sparkle: 'destello',
+  medal: 'medalla', shield: 'escudo', clipboard: 'pizarra', users: 'jugadores', flag: 'banderin', moon: 'luna',
+};
+// Algunas medallas comparten icono de Lucide pero piden otro dibujo
+const SIMBOLO_DE = { fiestas: 'destello', pagina_1: 'cromos', paginas_5: 'cromos' };
+
+function simboloDe(l, conseguida) {
+  if (!conseguida && l.secreta) return 'interrogacion';
+  return SIMBOLO_DE[l.id] || SIMBOLO[l.icono || 'trophy'] || null;
+}
+
 function Escudo(l, tamano) {
   const conseguida = !!l.conseguido_at;
+  const grado = MARCOS_MEDALLA[l.grado] ? l.grado : 'oro';
+  const simbolo = simboloDe(l, conseguida);
+  const candado = !conseguida ? h('span', { class: 'medalla__candado' }, icon('lock', { size: 12 })) : null;
+  if (simbolo) {
+    // Marco ilustrado del grado y, en su medallón, el símbolo en gris teñido del color del grado (Medalla en CSS)
+    const m = MARCOS_MEDALLA[grado];
+    const url = `/logros/${simbolo}.webp`;
+    return h('span', { class: ['medalla__escudo', 'is-ilustrada', `grado-${grado}`], 'aria-hidden': 'true',
+      style: { '--mx': `${m.x}%`, '--my': `${m.y}%`, '--mr': `${m.r}%`, '--aspecto': m.aspecto, '--simbolo': `url(${url})` } },
+      h('img', { class: 'medalla__marco', src: `/logros/marco-${grado}.webp`, alt: '', loading: 'lazy', decoding: 'async' }),
+      h('span', { class: 'medalla__simbolo' },
+        h('span', { class: 'medalla__tinte' }),
+        h('img', { class: 'medalla__relieve', src: url, alt: '', loading: 'lazy', decoding: 'async' })),
+      candado);
+  }
   const nombreIcono = conseguida || !l.secreta ? (l.icono || 'trophy') : 'circle-help';
   return h('span', { class: ['medalla__escudo', `grado-${l.grado || 'oro'}`], 'aria-hidden': 'true' },
     h('span', { class: 'medalla__interior' },
       icon(nombreIcono, { size: tamano, fill: conseguida && !SIN_RELLENO.includes(nombreIcono) })),
-    !conseguida ? h('span', { class: 'medalla__candado' }, icon('lock', { size: 12 })) : null);
+    candado);
 }
 
 function Barra(l) {

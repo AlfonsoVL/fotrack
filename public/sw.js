@@ -32,7 +32,7 @@ self.addEventListener('activate', (e) => {
 const esFuente = (u) => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
 const esInterfaz = (u) => u.origin === self.location.origin
   && (u.pathname.startsWith('/assets/') || u.pathname.startsWith('/icons/')
-      || u.pathname.startsWith('/cromos/') || u.pathname.startsWith('/avatares/') || u.pathname.startsWith('/jugadores/')
+      || u.pathname.startsWith('/cromos/') || u.pathname.startsWith('/avatares/') || u.pathname.startsWith('/jugadores/') || u.pathname.startsWith('/logros/')
       || u.pathname === '/manifest.webmanifest');
 
 self.addEventListener('fetch', (e) => {
