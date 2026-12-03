@@ -10,7 +10,7 @@ import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
 import { compartir } from '../lib/share.js';
 import { BotonReglasLiga, TarjetaReglasLiga } from '../components/ReglasLiga.js';
-import { FilaPartido } from '../components/Partido.js';
+import { FilaPartido, FilaPrevia } from '../components/Partido.js';
 
 /** Lunes 'YYYY-MM-DD' de la semana → «6/12» (el domingo de la jornada). */
 const fechaJornada = (lunes) => { const f = new Date(Date.parse(`${lunes}T12:00:00Z`) + 6 * 86400000); return `${f.getUTCDate()}/${f.getUTCMonth() + 1}`; };
@@ -237,23 +237,77 @@ export function LigaScreen({ contenedor, id, onVolver }) {
     return hoja;
   }
 
-  function Jornadas() {
-    if (!d.jornadas.length) {
-      return h('section', { class: 'sin-jornadas' }, icon('calendar-days', { size: 40 }),
-        h('p', {}, d.estado === 'inscripcion' ? 'La temporada aún no ha empezado.' : 'La primera jornada se jugará el domingo a las 20:00. Monta tu equipo de la semana con los cromos que consigas en los retos.'),
-        d.estado === 'jugando' ? h('p', { class: 'texto-suave' }, 'Cuando se juegue verás aquí el resultado de cada partido. Toca uno para ver lo que pasó y las alineaciones.') : null);
+  // Jornadas de la temporada: las jugadas (con resultado) y las que faltan (con los cruces). Sin temporada en
+  // juego (terminada) solo quedan las jugadas.
+  const listaJornadas = () => (d.calendario?.length
+    ? d.calendario.map((c) => (c.jugada ? { ...(d.jornadas.find((j) => j.numero === c.numero) || c), jugada: true } : c))
+    : d.jornadas.map((j) => ({ ...j, jugada: true })));
+
+  /** Jornada que se abre al entrar: la última jugada si fue hace 3 días o menos; si no, la próxima por jugar. */
+  function jornadaInicial() {
+    const lista = listaJornadas();
+    const siguiente = lista.findIndex((j) => !j.jugada);
+    if (siguiente < 0) return Math.max(0, lista.length - 1);
+    const anterior = lista[siguiente - 1];
+    if (anterior) {
+      const domingo = Date.parse(`${anterior.semana}T19:00:00Z`) + 6 * 86400000;
+      if (Date.now() - domingo < 3.5 * 86400000) return siguiente - 1;
     }
-    const j = d.jornadas[jornadaVista];
+    return siguiente;
+  }
+
+  /** Mi rival en cada jornada, con el resultado si ya se jugó. Tocar una fila lleva a esa jornada. */
+  function MiCalendario(lista) {
+    if (!d.calendario?.length) return null;
+    const filas = lista.map((j, i) => {
+      const p = (j.partidos || []).find((x) => x.mio);
+      let rival = 'Descansas'; let extra = null;
+      if (p) {
+        const otro = p.mio === 'local' ? 'visitante' : 'local';
+        rival = `${p.mio === 'local' ? 'vs' : 'en casa de'} ${p.equipos[otro].nombre}`;
+        if (j.jugada) {
+          const mios = p.mio === 'local' ? p.golesLocal : p.golesVisitante;
+          const suyos = p.mio === 'local' ? p.golesVisitante : p.golesLocal;
+          const r = mios > suyos ? 'G' : mios < suyos ? 'P' : 'E';
+          extra = h('span', { class: ['mi-calendario__resultado', `is-${r}`] }, `${mios}-${suyos} ${r}`);
+        }
+      } else if (j.jugada && j.descansa !== d.miEquipo) {
+        rival = 'No jugaste';
+      }
+      return h('li', {}, h('button', { class: ['mi-calendario__fila', i === jornadaVista && 'is-actual'], type: 'button', onclick: () => { jornadaVista = i; pintar(); } },
+        h('span', { class: 'mi-calendario__jornada' }, `J${j.numero}`),
+        h('span', { class: 'mi-calendario__fecha' }, fechaJornada(j.semana)),
+        h('span', { class: 'mi-calendario__rival' }, rival),
+        extra || h('span', { class: 'mi-calendario__pendiente' }, j.jugada ? '' : 'por jugar')));
+    });
+    return h('section', { class: 'mi-calendario' }, h('h3', { class: 'mi-calendario__titulo' }, icon('calendar-days', { size: 18 }), 'Tu calendario'), h('ul', {}, filas));
+  }
+
+  function Jornadas() {
+    const lista = listaJornadas();
+    if (!lista.length) {
+      return h('section', { class: 'sin-jornadas' }, icon('calendar-days', { size: 40 }),
+        h('p', {}, d.estado === 'inscripcion' ? 'La temporada aún no ha empezado. Cuando el creador la empiece verás aquí el calendario con los partidos de cada domingo.' : 'Aún no hay jornadas.'));
+    }
+    jornadaVista = Math.min(Math.max(0, jornadaVista), lista.length - 1);
+    const j = lista[jornadaVista];
     const mio = j.partidos.find((p) => p.mio);
     const partidos = mio ? [mio, ...j.partidos.filter((p) => p !== mio)] : j.partidos;
+    const fecha = j.jugada
+      ? `Domingo ${fechaJornada(j.semana)} · toca un partido para verlo`
+      : `Domingo ${fechaJornada(j.semana)} a las 20:00 · por jugar`;
     return h('div', { class: 'jornada' },
       h('div', { class: 'jornada__selector' },
         h('button', { class: 'icono-btn', type: 'button', 'aria-label': 'Jornada anterior', disabled: jornadaVista === 0, onclick: () => { jornadaVista -= 1; pintar(); } }, icon('chevron-left', { size: 22 })),
         h('span', {}, `Jornada ${j.numero} de ${j.total || d.total}`),
-        h('button', { class: 'icono-btn', type: 'button', 'aria-label': 'Jornada siguiente', disabled: jornadaVista === d.jornadas.length - 1, onclick: () => { jornadaVista += 1; pintar(); } }, icon('chevron-right', { size: 22 }))),
-      h('p', { class: 'jornada__fecha texto-suave' }, `Domingo ${fechaJornada(j.semana)} · toca un partido para verlo`),
-      h('div', { class: 'jornada__partidos' }, partidos.map((p) => FilaPartido(p, { jornada: j.numero }))),
-      j.descansa ? h('p', { class: 'texto-suave texto-centro' }, j.descansa === d.miEquipo ? 'Esta jornada tu equipo descansó.' : `Descansa: ${j.descansa}`) : null);
+        h('button', { class: 'icono-btn', type: 'button', 'aria-label': 'Jornada siguiente', disabled: jornadaVista === lista.length - 1, onclick: () => { jornadaVista += 1; pintar(); } }, icon('chevron-right', { size: 22 }))),
+      h('p', { class: ['jornada__fecha', 'texto-suave', !j.jugada && 'is-pendiente'] }, fecha),
+      h('div', { class: 'jornada__partidos' }, partidos.map((p) => (j.jugada ? FilaPartido(p, { jornada: j.numero }) : FilaPrevia(p)))),
+      j.descansa ? h('p', { class: 'texto-suave texto-centro' }, j.descansa === d.miEquipo ? (j.jugada ? 'Esta jornada tu equipo descansó.' : 'Esta jornada tu equipo descansa.') : `${j.jugada ? 'Descansó' : 'Descansa'}: ${j.descansa}`) : null,
+      !j.jugada && jornadaVista === lista.findIndex((x) => !x.jugada)
+        ? h('p', { class: 'texto-suave texto-centro' }, 'Juega con el equipo que tengas alineado el domingo a las 20:00. Si entra alguien nuevo, los cruces que faltan se recolocan.')
+        : null,
+      MiCalendario(lista));
   }
 
   function pintar() {
@@ -276,7 +330,7 @@ export function LigaScreen({ contenedor, id, onVolver }) {
     render(contenedor, LoadingState());
     try {
       d = await api.liga(id);
-      jornadaVista = Math.max(0, d.jornadas.length - 1);
+      jornadaVista = jornadaInicial();
       pintar();
     } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); }
   }

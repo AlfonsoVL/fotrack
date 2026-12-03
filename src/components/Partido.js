@@ -27,6 +27,16 @@ export function FilaPartido(p, { jornada } = {}) {
     icon('chevron-right', { size: 18 }));
 }
 
+/** Fila de un partido por jugar: escudos y nombres con «vs» en medio (no se abre). */
+export function FilaPrevia(p) {
+  const l = p.equipos.local; const v = p.equipos.visitante;
+  return h('div', { class: ['fila-partido', 'fila-partido--previa', p.mio && 'is-mio'], 'aria-label': `${l.nombre} contra ${v.nombre}` },
+    p.mio ? h('span', { class: 'fila-partido__mio' }, 'Tu partido') : null,
+    h('span', { class: 'fila-partido__equipo is-gana' }, escudoDe(l, 'sm'), h('span', {}, nombreDe(p, 'local'))),
+    h('span', { class: 'fila-partido__marcador fila-partido__vs' }, 'vs'),
+    h('span', { class: 'fila-partido__equipo fila-partido__equipo--visitante is-gana' }, h('span', {}, nombreDe(p, 'visitante')), escudoDe(v, 'sm')));
+}
+
 const TIPO = {
   gol: { icono: 'goal', texto: (x) => `¡Gol de ${x.autor}! (${x.marcador})` },
   parada: { icono: 'hand', texto: (x) => `Paradón de ${x.portero} a un tiro de ${x.autor}` },

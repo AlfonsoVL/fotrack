@@ -140,6 +140,32 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   }
 
   /**
+   * Calendario de la temporada en curso: todas las jornadas, jugadas o no. Las jugadas solo dicen su número
+   * (el detalle va en `jornadas`); las que faltan llevan los cruces con nombre y escudo. Se reparten igual que
+   * al jugarlas (`emparejar` con los equipos que ya estaban ese domingo); si entra alguien, se recolocan.
+   */
+  function calendarioTemporada(liga, miembros, deEsta, jugador) {
+    if (liga.estado !== 'jugando' || !liga.inicio) return [];
+    const jugadas = new Set(deEsta.map((j) => j.numero));
+    const datos = Object.fromEntries(miembros.map((m) => [m.jugador, { nombre: m.equipo, escudo: m.escudo || null }]));
+    const out = [];
+    for (let k = 0; k < liga.total; k += 1) {
+      const w = sumarSemanas(liga.inicio, k);
+      if (jugadas.has(k + 1)) { out.push({ numero: k + 1, semana: w, jugada: true }); continue; }
+      const presentes = miembros.filter((m) => String(m.unido).slice(0, 10) <= domingoDe(w));
+      const { partidos, descansa } = emparejar(presentes.map((m) => m.jugador), k);
+      out.push({
+        numero: k + 1, semana: w, jugada: false,
+        partidos: partidos.map(([a, b]) => ({
+          equipos: { local: datos[a], visitante: datos[b] }, mio: a === jugador ? 'local' : b === jugador ? 'visitante' : null,
+        })),
+        descansa: descansa ? datos[descansa]?.nombre || null : null,
+      });
+    }
+    return out;
+  }
+
+  /**
    * Juega las jornadas ya cerradas de la temporada en curso (se calculan al consultarlas y se guardan).
    * Temporada: la empieza el creador; dura `total` jornadas (ida y vuelta) y al acabar queda el campeón.
    * Devuelve { liga, jornadas } con las jornadas de todas las temporadas.
@@ -505,6 +531,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           ...(liga.creador === jugador && x.id !== jugador ? { ref: refMiembro(liga.id, x.id) } : {}),
         })),
         jornadas: deEsta.map(anonimo), semana: s,
+        calendario: calendarioTemporada(liga, miembros, deEsta, jugador),
       };
     },
   };

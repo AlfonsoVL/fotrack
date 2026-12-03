@@ -942,3 +942,27 @@ button.carta:active { transform: scale(0.97); }
 .carta__sello { position: absolute; display: flex; align-items: center; justify-content: center; }
 .carta__sello .cromo__sello { position: static; font-size: calc(var(--u) * 36); padding: calc(var(--u) * 4) calc(var(--u) * 14) calc(var(--u) * 4) calc(var(--u) * 8); gap: calc(var(--u) * 6); }
 .carta__sello .cromo__sello .icon { width: calc(var(--u) * 34); height: calc(var(--u) * 34); }
+
+/* ── Jornadas por jugar y calendario propio (3 dic) ── */
+.fila-partido--previa { grid-template-columns: 1fr auto 1fr; padding-right: var(--sp-3); }
+.fila-partido--previa:active { transform: none; }
+.fila-partido__vs { background: transparent; color: var(--c-texto-tenue); font-size: var(--fs-md); text-transform: uppercase; }
+.jornada__fecha.is-pendiente { color: var(--c-acento); }
+.mi-calendario { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-3); }
+.mi-calendario__titulo { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-family: var(--font-ui); font-size: var(--fs-md); }
+.mi-calendario__titulo .icon { color: var(--c-acento); }
+.mi-calendario ul { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.mi-calendario__fila {
+  display: grid; grid-template-columns: 34px 42px 1fr auto; align-items: center; gap: var(--sp-2); width: 100%;
+  padding: var(--sp-2) var(--sp-3); border: 1px solid var(--c-borde); border-radius: var(--r-md);
+  background: var(--c-superficie); color: var(--c-texto); font: inherit; font-size: var(--fs-sm); text-align: left;
+}
+.mi-calendario__fila.is-actual { border-color: var(--c-acento); }
+.mi-calendario__jornada { font-family: var(--font-ui); font-weight: var(--fw-black); color: var(--c-acento); }
+.mi-calendario__fecha { color: var(--c-texto-suave); font-variant-numeric: tabular-nums; }
+.mi-calendario__rival { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mi-calendario__pendiente { color: var(--c-texto-tenue); font-size: var(--fs-xs); }
+.mi-calendario__resultado { padding: 1px 8px; border-radius: var(--r-pill); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-xs); background: var(--c-fondo); }
+.mi-calendario__resultado.is-G { color: var(--c-acento); }
+.mi-calendario__resultado.is-P { color: var(--c-error); }
+.mi-calendario__resultado.is-E { color: var(--c-texto-suave); }
