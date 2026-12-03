@@ -1,5 +1,5 @@
 // Mi club (modo mánager): escudo y nombre del club, el míster y sus habilidades. Los puntos de
-// habilidad se ganan con rachas de 7 días y se quedan fijos al gastarlos. La lógica está en
+// habilidad se ganan con aciertos, rachas y victorias en liga (4 dic) y se quedan fijos al gastarlos; cada nivel cuesta su número. La lógica está en
 // src/logica/manager.js y servicio.js; aquí solo se pinta.
 import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -91,15 +91,16 @@ export function MiClubScreen({ contenedor, onVolver, onRuta }) {
 
   function confirmarMejora(hab) {
     const actual = d.habilidades[hab.id];
+    const coste = actual + 1;
     abrirHoja({
       titulo: hab.nombre,
       contenido: ({ cerrar }) => h('div', { class: 'confirmar' },
         h('p', {}, hab.descripcion),
-        h('p', {}, `Pasa del nivel ${actual} al ${actual + 1}.`),
+        h('p', {}, `Pasa del nivel ${actual} al ${actual + 1}. Cuesta ${coste} ${coste === 1 ? 'punto' : 'puntos'} (cada nivel cuesta su número).`),
         h('p', { class: 'texto-suave' }, icon('lock', { size: 14 }), ' Los puntos gastados no se pueden recolocar: así cada míster tiene su estilo.'),
         h('button', { class: 'btn btn--primario', type: 'button', onclick: async () => {
           try { d = await api.mejorarHabilidad(hab.id); cerrar(); Toast(`${hab.nombre}: nivel ${d.habilidades[hab.id]}`); pintar(); } catch (e) { Toast(e?.message || 'No se ha podido mejorar.', { tipo: 'error' }); }
-        } }, icon('plus', { size: 18 }), 'Gastar 1 punto'),
+        } }, icon('plus', { size: 18 }), `Gastar ${coste} ${coste === 1 ? 'punto' : 'puntos'}`),
         h('button', { class: 'btn btn--secundario', type: 'button', onclick: cerrar }, 'Mejor no')),
     });
   }
@@ -111,12 +112,15 @@ export function MiClubScreen({ contenedor, onVolver, onRuta }) {
         h('section', { class: 'club-vacio' },
           icon('shield', { size: 56 }),
           h('h2', {}, 'Tú eres el entrenador'),
-          h('p', {}, 'Ponle nombre a tu club, diseña su escudo y elige cómo juegas cada semana. Con cada racha de 7 días ganas un punto de habilidad.'),
+          h('p', {}, 'Ponle nombre a tu club, diseña su escudo y elige cómo juegas cada semana. Ganas puntos de habilidad acertando retos, con las rachas y ganando partidos de liga.'),
           h('button', { class: 'btn btn--primario', type: 'button', onclick: () => abrirFormClub(d, (r) => { d = { ...d, ...r }; pintar(); }) }, 'Crear mi club'))));
       return;
     }
     const p = d.puntos;
     const hecho = (7 - p.faltan) % 7;
+    const aciertosHechos = (7 - p.faltanAciertos) % 7;
+    const de = p.desglose || {};
+    const fila = (icono, texto, n) => h('li', {}, icon(icono, { size: 16 }), h('span', {}, texto), h('strong', {}, `+${n || 0}`));
     render(contenedor, h('div', { class: 'pantalla pantalla--club' },
       TopBar({ titulo: 'Mi club', onVolver }),
       CabeceraClub(d, { onEditar: () => abrirFormClub(d, (r) => { d = { ...d, ...r }; pintar(); }) }),
@@ -124,16 +128,26 @@ export function MiClubScreen({ contenedor, onVolver, onRuta }) {
         h('div', { class: 'puntos-hab__total' }, icon('sparkle', { size: 28 }),
           h('div', {}, h('strong', {}, String(p.disponibles)), h('span', {}, p.disponibles === 1 ? 'punto por gastar' : 'puntos por gastar'))),
         h('div', { class: 'puntos-hab__racha' },
-          h('span', {}, icon('flame', { size: 16 }), ` Racha: ${p.racha} ${p.racha === 1 ? 'día' : 'días'}`),
-          h('span', { class: 'barra-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '7', 'aria-valuenow': String(hecho) }, h('span', { style: { width: `${(hecho / 7) * 100}%` } })),
-          h('span', { class: 'texto-suave' }, `Te ${p.faltan === 1 ? 'falta 1 día' : `faltan ${p.faltan} días`} de racha para el próximo punto · ${p.ganados} ${p.ganados === 1 ? 'ganado' : 'ganados'} en total`))),
+          h('span', {}, icon('target', { size: 16 }), ` Aciertos: ${aciertosHechos} de 7 para el próximo punto`),
+          h('span', { class: 'barra-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '7', 'aria-valuenow': String(aciertosHechos) }, h('span', { style: { width: `${(aciertosHechos / 7) * 100}%` } }))),
+        h('div', { class: 'puntos-hab__racha' },
+          h('span', {}, icon('flame', { size: 16 }), ` Racha: ${p.racha} ${p.racha === 1 ? 'día' : 'días'} · +1 cada 7`),
+          h('span', { class: 'barra-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '7', 'aria-valuenow': String(hecho) }, h('span', { style: { width: `${(hecho / 7) * 100}%` } }))),
+        h('ul', { class: 'puntos-hab__desglose' },
+          fila('target', 'Cada 7 aciertos', de.aciertos),
+          fila('flame', 'Rachas de 7 días', de.racha),
+          fila('trophy', 'Domingos con victoria en liga', de.victorias),
+          fila('crown', 'Ligas ganadas (3 cada una)', de.titulos)),
+        h('p', { class: 'texto-suave puntos-hab__nota' }, `${p.ganados} ${p.ganados === 1 ? 'ganado' : 'ganados'} · ${p.gastados} ${p.gastados === 1 ? 'gastado' : 'gastados'}. Cada nivel cuesta su número: el 1 cuesta 1 punto y el 5 cuesta 5. Las victorias cuentan una vez por domingo aunque ganes en varias ligas.`)),
       h('h3', { class: 'seccion-titulo' }, 'Habilidades del míster'),
       h('ul', { class: 'habilidades' }, d.catalogo.map((hab) => {
         const n = d.habilidades[hab.id];
-        const puede = p.disponibles > 0 && n < d.max;
+        const coste = n + 1;
+        const puede = n < d.max && p.disponibles >= coste;
         return h('li', { class: 'habilidad' },
           h('span', { class: 'habilidad__icono' }, icon(hab.icono, { size: 24 })),
-          h('span', { class: 'habilidad__datos' }, h('strong', {}, hab.nombre), h('span', {}, hab.descripcion), Nivel(n, d.max)),
+          h('span', { class: 'habilidad__datos' }, h('strong', {}, hab.nombre), h('span', {}, hab.descripcion), Nivel(n, d.max),
+            n < d.max ? h('small', { class: ['habilidad__coste', puede && 'is-puede'] }, `Nivel ${coste}: ${coste} ${coste === 1 ? 'punto' : 'puntos'}`) : h('small', { class: 'habilidad__coste' }, 'Al máximo')),
           h('button', { class: 'btn-icono btn-icono--mas', type: 'button', disabled: !puede, 'aria-label': `Subir ${hab.nombre}`, onclick: () => confirmarMejora(hab) }, icon('plus', { size: 20 })));
       })),
       h('h3', { class: 'seccion-titulo' }, 'Tácticas'),

@@ -1,9 +1,20 @@
-// Mánager: el jugador es el entrenador de su club. Habilidades (puntos por rachas de 7 días),
+// Mánager: el jugador es el entrenador de su club. Habilidades (puntos por aciertos, rachas y liga),
 // tácticas tipo piedra-papel-tijera, capitán y forma de la semana. Funciones puras, comunes a la
 // demo y al servidor. Así dos jugadores con los mismos cromos tienen equipos distintos.
 
-export const PUNTOS_POR_RACHA = 7; // días seguidos con algún acierto = 1 punto de habilidad
+// Puntos de habilidad (4 dic): un solo entrenador para todas las ligas.
+//  · 1 punto cada ACIERTOS_POR_PUNTO aciertos de reto (no hace falta que sean seguidos);
+//  · 1 punto extra por cada racha de PUNTOS_POR_RACHA días seguidos con algún acierto;
+//  · 1 punto por cada domingo en que ganas tu partido de liga (como mucho 1 aunque ganes en varias ligas);
+//  · PUNTOS_TITULO por cada liga ganada (en cada liga).
+// Cada nivel cuesta su número (el 1 cuesta 1, el 5 cuesta 5): una habilidad al máximo, 15; todas, 90.
+export const PUNTOS_POR_RACHA = 7; // días seguidos con algún acierto = 1 punto extra
+export const ACIERTOS_POR_PUNTO = 7;
+export const PUNTOS_TITULO = 3;
 export const NIVEL_MAX = 5;
+export const costeNivel = (n) => n;
+/** Puntos gastados en unas habilidades: cada nivel cuesta su número. */
+export const costeHabilidades = (h = {}) => Object.values(h).reduce((t, n) => t + (n * (n + 1)) / 2, 0);
 
 export const HABILIDADES = [
   { id: 'vestuario', nombre: 'Gestión de vestuario', icono: 'users', descripcion: 'Cada nivel suaviza la mala forma de la semana, saca más de las charlas tras el partido y amortigua las que salen mal.' },
@@ -95,7 +106,22 @@ export function habilidadesLimpias(h = {}) {
   return Object.fromEntries(IDS_HABILIDAD.map((id) => [id, Math.max(0, Math.min(NIVEL_MAX, Math.floor(Number(h?.[id]) || 0)))]));
 }
 
-/** Puntos de habilidad ganados: 1 por cada 7 días seguidos con algún acierto (según la fecha del reto). */
+/**
+ * Puntos de habilidad ganados por todas las vías. cromos = los del jugador; victorias = domingos con victoria en
+ * liga; titulos = ligas ganadas. Devuelve { ganados, desglose, racha, faltan (días para el extra de racha),
+ * aciertos, faltanAciertos }.
+ */
+export function puntosEntrenador(cromos, hoy, { victorias = 0, titulos = 0 } = {}) {
+  const r = puntosDeRacha(cromos, hoy);
+  const aciertos = cromos.filter((c) => !c.origen || c.origen === 'reto').length;
+  const desglose = { aciertos: Math.floor(aciertos / ACIERTOS_POR_PUNTO), racha: r.ganados, victorias, titulos: titulos * PUNTOS_TITULO };
+  return {
+    ganados: desglose.aciertos + desglose.racha + desglose.victorias + desglose.titulos, desglose,
+    racha: r.racha, faltan: r.faltan, aciertos, faltanAciertos: ACIERTOS_POR_PUNTO - (aciertos % ACIERTOS_POR_PUNTO),
+  };
+}
+
+/** Puntos extra por racha: 1 por cada 7 días seguidos con algún acierto (según la fecha del reto). */
 export function puntosDeRacha(cromos, hoy) {
   const dias = [...new Set(cromos.filter((c) => !c.origen || c.origen === 'reto').map((c) => String(c.fecha).slice(0, 10)))].sort();
   let ganados = 0; let largo = 0; let anterior = null; let ultimoFin = null;

@@ -27,7 +27,7 @@ import { MAX_FICHAJES_SEMANA, MAX_PENDIENTES, CADUCA_HORAS, copias, copiaParaCam
 import { calidadCromo as calidadDe } from './atributos.js';
 import {
   HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias,
-  puntosDeRacha, formaDe, perfilLimpio, siglasDe, encajeTactico,
+  puntosEntrenador, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, encajeTactico,
 } from './manager.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
@@ -47,20 +47,54 @@ const limpio = (t, max = 24) => String(t || '').replace(/\s+/g, ' ').trim().slic
 export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   const semanaAhora = () => semanaActual(reloj());
 
-  async function entrenadorDe(jugador, cromos = null) {
+  /**
+   * Entrenador con sus habilidades y puntos. Los puntos de liga (victorias y títulos) solo se cuentan con
+   * `conLigas` (leen las jornadas de todas sus ligas); en la simulación no hacen falta y así no hay ciclos.
+   */
+  async function entrenadorDe(jugador, cromos = null, { conLigas = false } = {}) {
     const e = await almacen.entrenador(jugador);
     const habilidades = habilidadesLimpias(e?.habilidades);
     const lista = cromos || await almacen.cromos(jugador);
-    const p = puntosDeRacha(lista, semanaAhora().hoy);
-    const gastados = Object.values(habilidades).reduce((a, b) => a + b, 0);
+    const p = puntosEntrenador(lista, semanaAhora().hoy, conLigas ? await puntosDeLiga(jugador) : {});
+    const gastados = costeHabilidades(habilidades);
     return {
       creado: !!(e && e.nombre && e.club),
       nombre: e?.nombre || '', club: e?.club || '', colores: e?.colores || null, patron: e?.patron || 'liso',
       siglas: siglasDe(e?.club), habilidades,
-      puntos: { ganados: p.ganados, gastados, disponibles: Math.max(0, p.ganados - gastados), racha: p.racha, faltan: p.faltan },
+      puntos: { ganados: p.ganados, gastados, disponibles: Math.max(0, p.ganados - gastados), racha: p.racha, faltan: p.faltan,
+        desglose: p.desglose, aciertos: p.aciertos, faltanAciertos: p.faltanAciertos, completo: conLigas },
     };
   }
-  const vistaEntrenador = async (jugador) => ({ ...(await entrenadorDe(jugador)), catalogo: HABILIDADES, max: NIVEL_MAX });
+  /**
+   * Puntos de liga: domingos con al menos una victoria (uno por domingo aunque ganes en varias ligas) y títulos
+   * (temporadas terminadas en las que quedó primero). Con las jornadas ya guardadas y terminadas (sin el directo).
+   */
+  async function puntosDeLiga(jugador) {
+    const domingos = new Set();
+    let titulos = 0;
+    const ahora = reloj();
+    for (const l of await almacen.ligasDe(jugador)) {
+      const jornadas = (await almacen.jornadas(l.id)).filter((j) => directoDe(j.semana, ahora).terminado);
+      for (const j of jornadas) {
+        const p = (j.partidos || []).find((x) => x.local === jugador || x.visitante === jugador);
+        if (!p) continue;
+        const mios = p.local === jugador ? p.golesLocal : p.golesVisitante;
+        const suyos = p.local === jugador ? p.golesVisitante : p.golesLocal;
+        if (mios > suyos) domingos.add(j.semana);
+      }
+      const terminadas = (l.palmares || []).map((x) => x.temporada);
+      if (!terminadas.length) continue;
+      const miembros = await almacen.miembros(l.id);
+      for (const t of terminadas) {
+        const deEsa = jornadas.filter((j) => temporadaDe(j) === t);
+        const ventajas = Object.fromEntries(miembros.filter((m) => m.ventaja?.temporada === t).map((m) => [m.jugador, m.ventaja]));
+        const tabla = clasificacion(miembros.map((m) => m.jugador), deEsa, Object.fromEntries(miembros.map((m) => [m.jugador, m.equipo])), ventajas);
+        if (tabla[0]?.id === jugador) titulos += 1;
+      }
+    }
+    return { victorias: domingos.size, titulos };
+  }
+  const vistaEntrenador = async (jugador) => ({ ...(await entrenadorDe(jugador, null, { conLigas: true })), catalogo: HABILIDADES, max: NIVEL_MAX });
   const opcionesDe = (jugador, lunes, habilidades, capitan) => ({
     habilidades, capitan, forma: (id) => formaDe(jugador, id, lunes, habilidades.vestuario || 0),
   });
@@ -400,7 +434,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       return {
         semana: s, equipo, guardado, cromosSemana: Object.keys(mejoresCromos(semana)).length, veteranosDisponibles: veteranos, maxVeteranos: MAX_VETERANOS,
         noDisponibles: [], formaciones: Object.keys(FORMACIONES),
-        entrenador, tacticas: TACTICAS, rivales,
+        entrenador: await entrenadorDe(jugador, null, { conLigas: true }), tacticas: TACTICAS, rivales,
       };
     },
     async candidatos(jugador, { formacion, alineacion, indice, banquillo, suplentes }) {
@@ -467,10 +501,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     },
     async mejorarHabilidad(jugador, { habilidad }) {
       if (!IDS_HABILIDAD.includes(habilidad)) throw new ErrorServicio('Habilidad desconocida');
-      const ent = await entrenadorDe(jugador);
+      const ent = await entrenadorDe(jugador, null, { conLigas: true });
       if (!ent.creado) throw new ErrorServicio('Primero crea tu club', 'vacio');
-      if (ent.puntos.disponibles < 1) throw new ErrorServicio('No tienes puntos de habilidad', 'limite', 409);
       if (ent.habilidades[habilidad] >= NIVEL_MAX) throw new ErrorServicio('Esa habilidad ya está al máximo', 'limite', 409);
+      const coste = costeNivel(ent.habilidades[habilidad] + 1);
+      if (ent.puntos.disponibles < coste) throw new ErrorServicio(`Te faltan puntos: el nivel ${ent.habilidades[habilidad] + 1} cuesta ${coste}`, 'limite', 409);
       const e = await almacen.entrenador(jugador);
       await almacen.guardarEntrenador(jugador, { ...perfilLimpio(e), habilidades: { ...ent.habilidades, [habilidad]: ent.habilidades[habilidad] + 1 } });
       return vistaEntrenador(jugador);

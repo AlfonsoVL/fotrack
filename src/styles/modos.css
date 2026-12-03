@@ -1192,3 +1192,11 @@ button.carta:active { transform: scale(0.97); }
 .partido__encaje.is-alto { color: var(--c-acento); }
 .partido__encaje.is-bajo { color: var(--c-error); }
 .vestuario__titulo + .vestuario__charla { border-top: 0; padding-top: 0; }
+
+/* ── Puntos de habilidad (4 dic): desglose y coste de cada nivel ── */
+.puntos-hab__desglose { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: var(--sp-2) 0 0; list-style: none; border-top: 1px solid var(--c-borde); }
+.puntos-hab__desglose li { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--c-texto-suave); }
+.puntos-hab__desglose li strong { margin-left: auto; color: var(--c-texto); font-family: var(--font-ui); font-weight: var(--fw-black); }
+.puntos-hab__nota { margin: 0; font-size: var(--fs-xs); }
+.habilidad__coste { font-size: var(--fs-xs); color: var(--c-texto-suave); }
+.habilidad__coste.is-puede { color: var(--c-acento); font-weight: var(--fw-bold); }
