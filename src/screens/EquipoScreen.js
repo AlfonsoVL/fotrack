@@ -200,6 +200,56 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
     return hoja;
   }
 
+  // ── Banquillo: dos suplentes que entran solos en el partido (simularPartido) o si un titular está sancionado ──
+  const suplentesActuales = () => (d.equipo.banquillo || []).map((b) => b?.cromo?.jugador || null);
+  function Banquillo() {
+    const banca = d.equipo.banquillo || [null, null];
+    const sitio = (b, i) => h('button', { class: ['banquillo__sitio', b && 'is-ocupado'], type: 'button', onclick: () => elegirSuplente(i),
+      'aria-label': b ? `Suplente ${i + 1}: ${b.cromo.nombre}, ${b.pos}, media ${b.media}. Cambiar` : `Suplente ${i + 1}: vacío. Elegir` },
+    b ? [Cromo(b.cromo, { tamano: 'mini' }), h('span', { class: 'banquillo__datos' }, h('strong', {}, b.cromo.nombre),
+      h('span', {}, `${b.pos} · Media ${b.media}${b.forma ? ` · forma ${b.forma > 0 ? '+' : ''}${b.forma}` : ''}`))]
+      : h('span', { class: 'banquillo__vacio' }, icon('plus', { size: 20 }), 'Elegir suplente'));
+    return h('section', { class: 'banquillo' },
+      h('h3', { class: 'seccion-titulo' }, 'Banquillo'),
+      h('div', { class: 'banquillo__sitios' }, banca.map(sitio)),
+      h('p', { class: 'banquillo__nota' }, d.equipo.banquilloAuto
+        ? 'Elegidos solos: el mejor defensivo y el mejor del medio o el ataque que no juegan. '
+        : '', 'No suman a la puntuación. En el partido entran solos si un titular baja de rendimiento y el suplente está mejor, o desde el principio si un titular está sancionado.'));
+  }
+  async function elegirSuplente(i) {
+    const banca = suplentesActuales();
+    let lista;
+    try { lista = await api.candidatos(d.equipo.formacion, alineacion(), null, { banquillo: i, suplentes: banca }); } catch { Toast('No se han podido cargar tus cromos.', { tipo: 'error' }); return; }
+    let elegido = banca[i];
+    abrirHoja({
+      titulo: `Suplente ${i + 1}`,
+      clase: 'hoja--elegir',
+      contenido: ({ cerrar }) => {
+        const fila = (c) => h('label', { class: ['candidato', c.bloqueado && 'is-bloqueado', c.enBanquillo && 'is-alineado'] },
+          h('input', { type: 'radio', name: 'suplente', value: c.cromo.jugador, disabled: c.bloqueado, checked: c.cromo.jugador === elegido, onchange: () => { elegido = c.cromo.jugador; } }),
+          Cromo(c.cromo, { tamano: 'mini' }),
+          h('span', { class: 'candidato__datos' },
+            c.esteSitio ? h('span', { class: 'candidato__alineado is-este' }, icon('check', { size: 12 }), 'En este sitio ahora')
+              : c.enBanquillo ? h('span', { class: 'candidato__alineado' }, icon('armchair', { size: 12 }), 'Ya está en el banquillo') : null,
+            h('strong', {}, c.cromo.nombre),
+            h('span', {}, `${c.cromo.pos} · Media ${c.media}${c.forma ? ` · forma ${c.forma > 0 ? '+' : ''}${c.forma}` : ''}${c.veterano ? ' · de semanas anteriores' : ''}`),
+            c.bloqueado ? h('span', { class: 'candidato__limite' }, icon('lock', { size: 12 }), `Ya tienes ${d.maxVeteranos} de semanas anteriores`) : null),
+          h('span', { class: 'candidato__marca', 'aria-hidden': 'true' }));
+        return h('div', { class: 'elegir' },
+          h('h3', { class: 'elegir__titulo' }, 'Los que no son titulares'),
+          lista.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Suplentes posibles' }, lista.map(fila))
+            : h('p', { class: 'texto-suave' }, 'Todos tus cromos de la semana ya son titulares. Consigue más en los retos diarios.'),
+          h('div', { class: 'elegir__acciones' },
+            lista.some((c) => !c.bloqueado) ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => {
+              const nueva = [...banca]; const otro = nueva.indexOf(elegido);
+              if (otro >= 0 && otro !== i) nueva[otro] = nueva[i];
+              nueva[i] = elegido; cerrar(); guardar(d.equipo.formacion, alineacion(), { suplentes: nueva });
+            } }, 'Sentar en el banquillo') : null,
+            banca[i] ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { const nueva = [...banca]; nueva[i] = null; cerrar(); guardar(d.equipo.formacion, alineacion(), { suplentes: nueva }); } }, 'Dejar vacío') : null));
+      },
+    });
+  }
+
   function Cerrado() {
     const e = d.equipo;
     return h('div', { class: 'pantalla pantalla--equipo' },
@@ -244,6 +294,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
         h('select', { onchange: (ev) => cambiarFormacion(ev.target.value) }, d.formaciones.map((f) => h('option', { value: f, selected: f === e.formacion }, f))),
         icon('chevron-down', { size: 18 })),
       Campo(e, { onCasilla: elegir, club: d.entrenador?.creado ? d.entrenador.colores : null, escudo: d.entrenador?.creado ? escudoPropio(d.entrenador) : null }),
+      Banquillo(),
       Tacticas(),
       Rivales(),
       h('p', { class: 'cierre' }, icon('clock', { size: 18 }), `Se cierra en ${duracionCorta(d.semana.segundosParaCierre)} (domingo a las 20:00)`),
@@ -276,7 +327,9 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
           : [h('strong', {}, `${r.enCasa ? 'En casa' : 'Fuera'} contra ${r.rival}`),
             h('span', { class: 'rival__pista' }, r.ultimaTactica
               ? [icon(tacticaDe(r.ultimaTactica).icono, { size: 16 }), ` La última jornada jugó con ${tacticaDe(r.ultimaTactica).nombre}. ¿La repetirá?`]
-              : 'Aún no sabemos cómo juega: es su primera jornada.')]))));
+              : 'Aún no sabemos cómo juega: es su primera jornada.')],
+        (r.sancionados || []).length ? h('span', { class: 'rival__sancion' }, h('span', { class: 'tarjeta tarjeta--roja', 'aria-hidden': 'true' }),
+          `${r.sancionados.join(' y ')} ${r.sancionados.length === 1 ? 'está sancionado' : 'están sancionados'} en esta liga: si ${r.sancionados.length === 1 ? 'es titular' : 'son titulares'}, juega un suplente.`) : null))));
   }
 
   async function cargar() {

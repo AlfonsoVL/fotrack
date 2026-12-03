@@ -175,11 +175,86 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
   const liderazgo = capitan ? liderazgoDe(posibles, capitan.indice) : 0;
   const quimica = Math.round((quimicaBase + liderazgo) * (1 + 0.15 * (hab.quimica || 0))) - penalizacion;
   const media = Math.round(casillas.reduce((s, c) => s + c.media, 0) / casillas.length);
+  // Banquillo: el elegido o, si no se ha elegido (suplentes sin guardar), el automático
+  const titulares = casillas.map((c) => c.cromo?.jugador || null);
+  const auto = !Array.isArray(opciones.suplentes);
+  const banquillo = calcularBanquillo(catalogo, cromosSemana, titulares,
+    auto ? banquilloAutomatico(catalogo, cromosSemana, titulares, opciones) : opciones.suplentes, opciones);
   return {
-    formacion, casillas, vinculos, relaciones, quimica, liderazgo, media, puntuacion: media + quimica,
+    formacion, casillas, vinculos, relaciones, quimica, liderazgo, media, puntuacion: media + quimica, banquillo, banquilloAuto: auto,
     canteranos: casillas.filter((c) => !c.cromo).length, capitan: capitan ? capitan.cromo.jugador : null,
     veteranos: nVeteranos, maxVeteranos: MAX_VETERANOS,
   };
+}
+
+// ── Banquillo (3 dic) ──
+// Dos suplentes de la plantilla de la semana (los veteranos cuentan para el máximo de MAX_VETERANOS junto
+// con los titulares). No suman media ni química: entran solos en el partido si un titular baja de rendimiento
+// y el suplente rinde más (simularPartido), o antes de empezar si un titular está sancionado.
+export const MAX_SUPLENTES = 2;
+const DEFENSIVOS = ['POR', 'DEF'];
+
+/** Banquillo a partir de los ids pedidos: [{ indice, cromo, pos, media, forma, veterano } | null] × MAX_SUPLENTES. */
+export function calcularBanquillo(catalogo, cromosSemana, alineacion = [], suplentes = [], opciones = {}) {
+  const mejor = mejoresCromos(cromosSemana);
+  const formaDe = opciones.forma || (() => 0);
+  const veteranos = opciones.veteranos || new Set();
+  const usados = new Set(alineacion.filter(Boolean));
+  let nVeteranos = alineacion.filter((id) => id && veteranos.has(id)).length;
+  const out = [];
+  for (let i = 0; i < MAX_SUPLENTES; i += 1) {
+    const id = suplentes[i];
+    const veterano = veteranos.has(id);
+    if (id && mejor[id] && catalogo.futbolistas[id] && !usados.has(id) && (!veterano || nVeteranos < MAX_VETERANOS)) {
+      usados.add(id);
+      if (veterano) nVeteranos += 1;
+      const vista = cromoVista(catalogo, mejor[id]);
+      const forma = formaDe(id);
+      out.push({ indice: i, cromo: vista, pos: vista.pos, forma, media: Math.max(1, Math.min(99, vista.atributos.media + forma)), ...(veterano ? { veterano: true } : {}) });
+    } else out.push(null);
+  }
+  return out;
+}
+
+/** Banquillo automático (si no se ha elegido): el mejor defensivo (POR/DEF) y el mejor del medio o el ataque que sobren. */
+export function banquilloAutomatico(catalogo, cromosSemana, alineacion = [], opciones = {}) {
+  const mejor = mejoresCromos(cromosSemana);
+  const formaDe = opciones.forma || (() => 0);
+  const veteranos = opciones.veteranos || new Set();
+  const usados = new Set(alineacion.filter(Boolean));
+  let nVeteranos = alineacion.filter((id) => id && veteranos.has(id)).length;
+  const libres = Object.values(mejor).map((c) => {
+    const f = catalogo.futbolistas[c.jugador];
+    return f && !usados.has(f.id) ? { id: f.id, pos: POS_CORTA[f.posicion], media: atributosCromo(f, c).media + formaDe(f.id), veterano: veteranos.has(f.id) } : null;
+  }).filter(Boolean).sort((a, b) => b.media - a.media || Number(a.veterano) - Number(b.veterano));
+  const vale = (d) => !usados.has(d.id) && (!d.veterano || nVeteranos < MAX_VETERANOS);
+  const coger = (filtro) => {
+    const x = libres.find((d) => vale(d) && filtro(d)) || libres.find(vale);
+    if (!x) return null;
+    usados.add(x.id); if (x.veterano) nVeteranos += 1;
+    return x.id;
+  };
+  return [coger((d) => DEFENSIVOS.includes(d.pos)), coger((d) => !DEFENSIVOS.includes(d.pos))];
+}
+
+/** Cromos que se pueden sentar en el sitio `indice` del banquillo: los que no son titulares, de cualquier posición. */
+export function candidatosBanquillo(catalogo, cromosSemana, alineacion, suplentes, indice, opciones = {}) {
+  const mejor = mejoresCromos(cromosSemana);
+  const formaDe = opciones.forma || (() => 0);
+  const veteranos = opciones.veteranos || new Set();
+  const titulares = new Set(alineacion.filter(Boolean));
+  const otrosVeteranos = [...alineacion, ...suplentes.filter((id, i) => i !== indice)].filter((id) => id && veteranos.has(id)).length;
+  return Object.values(mejor).filter((c) => catalogo.futbolistas[c.jugador] && !titulares.has(c.jugador)).map((c) => {
+    const vista = cromoVista(catalogo, c);
+    const veterano = veteranos.has(c.jugador);
+    const otroSitio = suplentes.findIndex((id, i) => i !== indice && id === c.jugador);
+    return {
+      cromo: vista, forma: formaDe(c.jugador), media: vista.atributos.media + formaDe(c.jugador), veterano,
+      esteSitio: suplentes[indice] === c.jugador, enBanquillo: otroSitio >= 0,
+      bloqueado: veterano && suplentes[indice] !== c.jugador && otroSitio < 0 && otrosVeteranos >= MAX_VETERANOS,
+    };
+  }).sort((a, b) => Number(b.esteSitio) - Number(a.esteSitio) || Number(a.enBanquillo) - Number(b.enBanquillo)
+    || Number(a.bloqueado) - Number(b.bloqueado) || b.media - a.media);
 }
 
 /** Alineación automática: el mejor cromo disponible para cada sitio, primero en su posición. */

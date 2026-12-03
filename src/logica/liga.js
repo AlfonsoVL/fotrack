@@ -67,97 +67,190 @@ function lineaTactica(local, visitante) {
   return ` La pizarra la ganó ${g.nombre}: ${tactica(g.tactica).con} desarmó ${tactica(p.tactica).con} de ${p.nombre}.`;
 }
 
-/** equipo = { id, nombre, puntuacion, tactica?, habilidades?, jugadores: [{ nombre, pos, ataque, media }] } */
-export function simularPartido(local, visitante, semilla) {
-  const r = azar(hash(semilla));
-  const fuerza = (e) => Math.max(20, e.puntuacion || 60);
-  const ratio = fuerza(local) / fuerza(visitante);
-  const lambdaL = Math.min(4, Math.max(0.3, (1.35 * ratio ** 2.2 + 0.15) * factorOcasiones(local, visitante)));
-  const lambdaV = Math.min(4, Math.max(0.3, (1.35 / ratio ** 2.2) * factorOcasiones(visitante, local)));
-  const golesL = poisson(lambdaL, r);
-  const golesV = poisson(lambdaV, r);
-  const goleador = (e) => {
-    const candidatos = (e.jugadores || []).filter((j) => j.pos !== 'POR');
-    if (!candidatos.length) return { nombre: 'un canterano', pos: 'DEL' };
-    const peso = (j) => ({ DEL: 3, MC: 1.6, DEF: 0.6 }[j.pos] || 1) * (j.ataque || 50);
-    const total = candidatos.reduce((s, j) => s + peso(j), 0);
-    let x = r() * total;
-    return candidatos.find((j) => (x -= peso(j)) <= 0) || candidatos[0];
-  };
-  const goles = [];
-  const minutos = new Set();
-  const minuto = () => { let m; do { m = 1 + Math.floor(r() * 90); } while (minutos.has(m)); minutos.add(m); return m; };
-  for (let i = 0; i < golesL; i += 1) goles.push({ minuto: minuto(), equipo: 'local', autor: goleador(local).nombre });
-  for (let i = 0; i < golesV; i += 1) goles.push({ minuto: minuto(), equipo: 'visitante', autor: goleador(visitante).nombre });
-  goles.sort((a, b) => a.minuto - b.minuto);
-  let l = 0; let v = 0;
-  for (const g of goles) { if (g.equipo === 'local') l += 1; else v += 1; g.marcador = `${l}-${v}`; }
-  const ganador = golesL > golesV ? local : golesV > golesL ? visitante : null;
-  const cuenta = {};
-  for (const g of goles) if (!ganador || (g.equipo === 'local') === (ganador === local)) cuenta[g.autor] = (cuenta[g.autor] || 0) + 1;
-  const masGoles = Object.entries(cuenta).sort((a, b) => b[1] - a[1])[0]?.[0];
-  const mejorMedia = [...((ganador || local).jugadores || [])].sort((a, b) => (b.media || 0) - (a.media || 0))[0];
-  const mvp0 = masGoles ? ((ganador || local).jugadores || []).find((j) => j.nombre === masGoles) || { nombre: masGoles } : mejorMedia || null;
-  const mvp = mvp0 ? { ...mvp0, equipo: ganador === visitante ? 'visitante' : 'local' } : null;
-  const { hechos, estadisticas } = hechosDelPartido(local, visitante, { lambdaL, lambdaV, golesL, golesV, ratio, minutos, r });
-  const resumen = golesL === golesV
-    ? 'Partido igualado de principio a fin: ninguno de los dos equipos consiguió romper el empate.'
-    : `Partido muy disputado que se decidió ${goles.length > 2 ? 'en el tramo final' : 'por detalles'}. ${(ganador === local ? local : visitante).nombre} supo aprovechar mejor sus ocasiones.`;
-  return {
-    tacticas: { local: local.tactica || null, visitante: visitante.tactica || null }, resumen: resumen + lineaTactica(local, visitante),
-    local: local.id, visitante: visitante.id, golesLocal: golesL, golesVisitante: golesV, goles, mvp, hechos, estadisticas,
-  };
-}
+// ── Partido (3 dic, versión 2) ──
+// Se juega en seis tramos de 15 minutos. En cada tramo:
+//  · la fuerza de cada equipo es su puntuación (media + química) más lo que han cambiado sus jugadores
+//    desde el inicio (desgaste y cambios) y menos 12 por cada expulsado;
+//  · se sortean goles (Poisson con la λ de antes repartida en los seis tramos), ocasiones falladas y faltas.
+// Desgaste: desde el descanso cada jugador pierde de 1 a 3 puntos por tramo (uno más si llega en mala forma
+// o ya tiene amarilla y se contiene). Cambios automáticos: al empezar los tramos 61-75 y 76-90 entra un suplente
+// si rinde al menos 3 puntos más que el titular que peor está en un sitio que puede ocupar (el portero solo por
+// otro portero; fuera de su posición resta 10). Como mucho tantos cambios como suplentes.
+// Faltas: unas 1,6 por tramo y equipo (más con presión o contraataque, menos con posesión; más si va perdiendo
+// al final). Quién la hace: defensas ×3, medios ×2, delanteros ×1, portero ×0,2 (los amonestados, menos).
+// Intensidad = azar × 0,9 + dureza del puesto (DEF 0,08, MC 0,04) + presión 0,05 + cansancio + último tramo
+// 0,05 − 0,2 si ya tiene amarilla (y la hace con menos frecuencia). ≥ 0,80 es tarjeta: «falta táctica», «entrada a
+// destiempo» o «entrada dura»; de las tarjetas, un 2 % (3 % si está cansado) es roja directa por entrada temeraria,
+// y la segunda amarilla también es roja. Calibrado (4.000 partidos de 80 contra 80): 2,9 goles, 3,7 amarillas,
+// unas 0,15 rojas y 21 faltas por partido. El expulsado no se sustituye y se pierde la siguiente jornada de esa liga (servicio.js).
+
+const TRAMOS = [[1, 15], [16, 30], [31, 45], [46, 60], [61, 75], [76, 90]];
+const AGRESIVIDAD = { presion: 1.25, contra: 1.12, autobus: 1.05, posesion: 0.85 };
+const DUREZA = { DEF: 0.08, MC: 0.04, DEL: 0, POR: 0 };
+const PESO_FALTA = { DEF: 3, MC: 2, DEL: 1, POR: 0.2 };
+const PESO_TIRO = { DEL: 3, MC: 1.6, DEF: 0.6, POR: 0 };
+export const UMBRAL_TARJETA = 0.8;
 
 /**
- * Lo que pasó además de los goles: ocasiones falladas (parada del portero, al palo, fuera), tarjetas y
- * estadísticas (posesión, tiros, a puerta, tarjetas). Se sortea DESPUÉS de los goles con el mismo azar,
- * así que el resultado de una semilla no cambia respecto a las jornadas de antes de añadir esto.
- * hechos = [{ minuto, equipo: 'local' | 'visitante', tipo: 'parada' | 'palo' | 'fuera' | 'amarilla' | 'roja', autor, portero? }]
+ * equipo = { id, nombre, puntuacion, tactica?, habilidades?, jugadores: [{ id?, nombre, pos, ataque, media, forma? }],
+ *            suplentes?: [{ id?, nombre, pos, ataque, media, forma? }] }
+ * (`pos` del jugador = el sitio que ocupa; `posNatural` = la suya, si juega fuera de su sitio).
  */
-function hechosDelPartido(local, visitante, { lambdaL, lambdaV, golesL, golesV, ratio, minutos, r }) {
-  const campo = (e) => (e.jugadores || []).filter((j) => j.pos !== 'POR');
-  const portero = (e) => (e.jugadores || []).find((j) => j.pos === 'POR')?.nombre || 'el portero';
-  const elegir = (lista, peso) => {
-    if (!lista.length) return { nombre: 'un canterano' };
-    const total = lista.reduce((t, j) => t + peso(j), 0);
-    let x = r() * total;
-    return lista.find((j) => (x -= peso(j)) <= 0) || lista[0];
+export function simularPartido(local, visitante, semilla) {
+  const r = azar(hash(`${semilla}|v2`));
+  const ocupados = new Set();
+  const minutoLibre = (desde, hasta) => {
+    let m; let n = 0;
+    do { m = desde + Math.floor(r() * (hasta - desde + 1)); n += 1; } while (ocupados.has(m) && n < 40);
+    ocupados.add(m); return m;
   };
-  const tirador = (e) => elegir(campo(e), (j) => ({ DEL: 3, MC: 1.6, DEF: 0.6 }[j.pos] || 1) * (j.ataque || 50));
-  const duro = (e) => elegir(campo(e), (j) => ({ DEF: 3, MC: 2, DEL: 1 }[j.pos] || 1));
-  const minuto = () => { let m; let n = 0; do { m = 1 + Math.floor(r() * 90); n += 1; } while (minutos.has(m) && n < 50); minutos.add(m); return m; };
+  const elegir = (lista, peso) => {
+    const total = lista.reduce((t, j) => t + peso(j), 0);
+    if (!lista.length || total <= 0) return null;
+    let x = r() * total;
+    return lista.find((j) => (x -= peso(j)) <= 0) || lista[lista.length - 1];
+  };
+  const preparar = (e, lado) => ({
+    e, lado, base: Math.max(20, e.puntuacion || 60),
+    campo: (e.jugadores || []).map((j) => ({ ...j, sitio: j.pos, valor: j.media || 60, inicial: j.media || 60, amarillas: 0, desgaste: 0 })),
+    banquillo: (e.suplentes || []).filter(Boolean).map((j) => ({ ...j })),
+    expulsados: 0, cambios: 0, faltas: 0, tarjetas: 0, fallos: 0, paradas: 0, goles: 0,
+  });
+  const L = preparar(local, 'local');
+  const V = preparar(visitante, 'visitante');
+  const enJuego = (t) => t.campo.filter((j) => !j.expulsado);
+  const fuerza = (t) => {
+    const n = Math.max(1, t.campo.length);
+    return Math.max(20, t.base + t.campo.reduce((s, j) => s + (j.expulsado ? 0 : j.valor - j.inicial), 0) / n - 12 * t.expulsados);
+  };
+  const porteroDe = (t) => enJuego(t).find((j) => j.sitio === 'POR')?.nombre || 'el portero';
   const hechos = [];
-  const lado = (e, rival, equipo, lambda) => {
-    const fallos = poisson(Math.min(5, lambda * 1.1 + 0.4), r);
-    let paradas = 0;
-    for (let i = 0; i < fallos; i += 1) {
+  const goles = [];
+  const fL = factorOcasiones(local, visitante);
+  const fV = factorOcasiones(visitante, local);
+
+  const valorEnSitio = (s, sitio) => (s.pos === sitio ? s.media : s.media - 10);
+  function cambiar(t, desde, hasta) {
+    while (t.cambios < (t.e.suplentes || []).filter(Boolean).length && t.banquillo.length) {
+      let mejor = null;
+      for (const tit of enJuego(t)) {
+        for (const s of t.banquillo) {
+          if ((tit.sitio === 'POR') !== (s.pos === 'POR')) continue;
+          const gana = valorEnSitio(s, tit.sitio) - tit.valor;
+          if (gana >= 3 && (!mejor || gana > mejor.gana)) mejor = { tit, s, gana };
+        }
+      }
+      if (!mejor) return;
+      const { tit, s } = mejor;
+      const i = t.campo.indexOf(tit);
+      const nuevo = { ...s, sitio: tit.sitio, valor: valorEnSitio(s, tit.sitio), inicial: tit.inicial, amarillas: 0, desgaste: 0, entro: true };
+      t.campo[i] = nuevo;
+      t.banquillo.splice(t.banquillo.indexOf(s), 1);
+      t.cambios += 1;
+      hechos.push({ minuto: minutoLibre(desde, hasta), equipo: t.lado, tipo: 'cambio', entra: s.nombre, sale: tit.nombre, id: s.id || null, saleId: tit.id || null,
+        motivo: tit.amarillas ? 'amonestado y cansado' : tit.forma < 0 ? 'sin chispa' : 'cansado' });
+    }
+  }
+  function falta(t, rival, tramo, desde, hasta) {
+    const lista = enJuego(t);
+    const autor = elegir(lista, (j) => (PESO_FALTA[j.sitio] || 1) * (j.amarillas ? 0.4 : 1) * (1 + j.desgaste / 12));
+    if (!autor) return;
+    t.faltas += 1;
+    const cansado = autor.desgaste >= 5 ? 0.06 : 0;
+    const intensidad = r() * 0.9 + (DUREZA[autor.sitio] || 0) + (tactica(t.e.tactica).id === 'presion' ? 0.05 : 0)
+      + cansado + (tramo === 5 ? 0.05 : 0) - (autor.amarillas ? 0.2 : 0);
+    if (intensidad < UMBRAL_TARJETA) return;
+    const minuto = minutoLibre(desde, hasta);
+    t.tarjetas += 1;
+    const temeraria = r() < (cansado ? 0.03 : 0.02);
+    const motivo = intensidad < 0.88 ? 'falta táctica' : intensidad < 0.95 ? 'entrada a destiempo' : 'entrada dura';
+    if (temeraria || autor.amarillas) {
+      autor.expulsado = true; t.expulsados += 1;
+      hechos.push({ minuto, equipo: t.lado, tipo: 'roja', autor: autor.nombre, id: autor.id || null, motivo: temeraria ? 'entrada temeraria' : 'segunda amarilla' });
+    } else {
+      autor.amarillas += 1;
+      hechos.push({ minuto, equipo: t.lado, tipo: 'amarilla', autor: autor.nombre, id: autor.id || null, motivo });
+    }
+  }
+  function ocasiones(t, rival, lambda, desde, hasta) {
+    const tiradores = enJuego(t).filter((j) => j.sitio !== 'POR');
+    const peso = (j) => (PESO_TIRO[j.sitio] || 1) * (j.ataque || 50) * (j.valor / Math.max(1, j.inicial));
+    const nGoles = poisson(lambda, r);
+    for (let i = 0; i < nGoles; i += 1) {
+      const autor = elegir(tiradores, peso);
+      t.goles += 1;
+      goles.push({ minuto: minutoLibre(desde, hasta), equipo: t.lado, autor: autor?.nombre || 'un canterano', id: autor?.id || null });
+    }
+    const nFallos = poisson(Math.min(1.5, lambda * 1.1 + 0.07), r);
+    for (let i = 0; i < nFallos; i += 1) {
       const x = r();
       const tipo = x < 0.55 ? 'parada' : x < 0.67 ? 'palo' : 'fuera';
-      if (tipo === 'parada') paradas += 1;
-      hechos.push({ minuto: minuto(), equipo, tipo, autor: tirador(e).nombre, ...(tipo === 'parada' ? { portero: portero(rival) } : {}) });
+      t.fallos += 1; if (tipo === 'parada') t.paradas += 1;
+      hechos.push({ minuto: minutoLibre(desde, hasta), equipo: t.lado, tipo, autor: elegir(tiradores, peso)?.nombre || 'un canterano', ...(tipo === 'parada' ? { portero: porteroDe(rival) } : {}) });
     }
-    const agresivo = ['presion', 'contra'].includes(tactica(e.tactica).id) ? 1.3 : 1;
-    const amarillas = poisson(1.1 * agresivo, r);
-    for (let i = 0; i < amarillas; i += 1) hechos.push({ minuto: minuto(), equipo, tipo: 'amarilla', autor: duro(e).nombre });
-    const rojas = r() < 0.04 * agresivo ? 1 : 0;
-    if (rojas) hechos.push({ minuto: minuto(), equipo, tipo: 'roja', autor: duro(e).nombre });
-    return { fallos, paradas, amarillas, rojas };
-  };
-  const l = lado(local, visitante, 'local', lambdaL);
-  const v = lado(visitante, local, 'visitante', lambdaV);
+  }
+
+  TRAMOS.forEach(([desde, hasta], tramo) => {
+    if (tramo >= 3) {
+      for (const t of [L, V]) for (const j of enJuego(t)) {
+        const d = 1 + Math.floor(r() * 3) + ((j.forma || 0) < 0 ? 1 : 0) + (j.amarillas ? 1 : 0);
+        if (j.entro && tramo === 3) continue;
+        j.desgaste += d; j.valor -= d;
+      }
+    }
+    if (tramo >= 4) { cambiar(L, desde, desde + 8); cambiar(V, desde, desde + 8); }
+    const ratio = fuerza(L) / fuerza(V);
+    const lambdaL = Math.min(4, Math.max(0.3, (1.35 * ratio ** 2.2 + 0.15) * fL)) / 6;
+    const lambdaV = Math.min(4, Math.max(0.3, (1.35 / ratio ** 2.2) * fV)) / 6;
+    ocasiones(L, V, lambdaL, desde, hasta);
+    ocasiones(V, L, lambdaV, desde, hasta);
+    for (const [t, rival] of [[L, V], [V, L]]) {
+      const pierde = t.goles < rival.goles && tramo >= 4 ? 1.25 : 1;
+      const n = poisson(1.6 * (AGRESIVIDAD[tactica(t.e.tactica).id] || 1) * pierde, r);
+      for (let i = 0; i < n; i += 1) falta(t, rival, tramo, desde, hasta);
+    }
+  });
+
+  goles.sort((a, b) => a.minuto - b.minuto);
+  let gl = 0; let gv = 0;
+  for (const g of goles) { if (g.equipo === 'local') gl += 1; else gv += 1; g.marcador = `${gl}-${gv}`; }
   hechos.sort((a, b) => a.minuto - b.minuto);
+  const golesL = L.goles; const golesV = V.goles;
+  const ganador = golesL > golesV ? L : golesV > golesL ? V : null;
+  const cuenta = {};
+  for (const g of goles) if (!ganador || g.equipo === ganador.lado) cuenta[g.autor] = (cuenta[g.autor] || 0) + 1;
+  const masGoles = Object.entries(cuenta).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const equipoMvp = ganador || L;
+  const jugaron = [...(equipoMvp.e.jugadores || []), ...equipoMvp.campo.filter((j) => j.entro)];
+  const mejorMedia = [...jugaron].filter((j) => !hechos.some((h) => h.tipo === 'roja' && h.autor === j.nombre)).sort((a, b) => (b.media || 0) - (a.media || 0))[0];
+  const mvp0 = masGoles ? jugaron.find((j) => j.nombre === masGoles) || { nombre: masGoles } : mejorMedia || null;
+  const limpiar = ({ valor, inicial, desgaste, amarillas, sitio, entro, expulsado, ...resto }) => resto; // eslint-disable-line no-unused-vars
+  const mvp = mvp0 ? { ...limpiar(mvp0), equipo: equipoMvp.lado } : null;
   const pesoPosesion = { posesion: 8, presion: 3, contra: -5, autobus: -8 };
-  const posesion = Math.round(Math.min(70, Math.max(30, 50 + (ratio - 1) * 25
-    + ((pesoPosesion[tactica(local.tactica).id] || 0) - (pesoPosesion[tactica(visitante.tactica).id] || 0)) / 2 + (r() - 0.5) * 6)));
+  const posesion = Math.round(Math.min(70, Math.max(30, 50 + (Math.max(20, local.puntuacion || 60) / Math.max(20, visitante.puntuacion || 60) - 1) * 25
+    + ((pesoPosesion[tactica(local.tactica).id] || 0) - (pesoPosesion[tactica(visitante.tactica).id] || 0)) / 2 + (r() - 0.5) * 6 - 4 * (L.expulsados - V.expulsados))));
   const extra = () => Math.floor(r() * 4);
   const estadisticas = {
     posesion: [posesion, 100 - posesion],
-    tiros: [golesL + l.fallos + extra(), golesV + v.fallos + extra()],
-    aPuerta: [golesL + l.paradas, golesV + v.paradas],
-    tarjetas: [l.amarillas + l.rojas, v.amarillas + v.rojas],
+    tiros: [golesL + L.fallos + extra(), golesV + V.fallos + extra()],
+    aPuerta: [golesL + L.paradas, golesV + V.paradas],
+    faltas: [L.faltas, V.faltas],
+    tarjetas: [L.tarjetas, V.tarjetas],
   };
-  return { hechos, estadisticas };
+  const expulsion = hechos.find((h) => h.tipo === 'roja');
+  const cambiosClave = hechos.filter((h) => h.tipo === 'cambio');
+  let resumen = golesL === golesV
+    ? 'Partido igualado de principio a fin: ninguno de los dos equipos consiguió romper el empate.'
+    : `Partido muy disputado que se decidió ${goles.length > 2 ? 'en el tramo final' : 'por detalles'}. ${ganador.e.nombre} supo aprovechar mejor sus ocasiones.`;
+  if (expulsion) resumen += ` La expulsión de ${expulsion.autor} (${expulsion.motivo}) en el ${expulsion.minuto}' dejó a ${(expulsion.equipo === 'local' ? local : visitante).nombre} con uno menos.`;
+  if (cambiosClave.length) {
+    const golSup = goles.find((g) => cambiosClave.some((c) => c.entra === g.autor && c.equipo === g.equipo && c.minuto < g.minuto));
+    if (golSup) resumen += ` ${golSup.autor} salió del banquillo y marcó en el ${golSup.minuto}'.`;
+  }
+  return {
+    v: 2, tacticas: { local: local.tactica || null, visitante: visitante.tactica || null }, resumen: resumen + lineaTactica(local, visitante),
+    local: local.id, visitante: visitante.id, golesLocal: golesL, golesVisitante: golesV, goles, mvp, hechos, estadisticas,
+  };
 }
 
 /**

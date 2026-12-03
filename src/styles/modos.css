@@ -975,3 +975,33 @@ button.carta:active { transform: scale(0.97); }
   padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4); border: 1px solid var(--c-acento); border-radius: var(--r-pill);
   background: var(--c-superficie); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); font-size: var(--fs-sm);
 }
+
+/* ── Banquillo en la ficha del partido y cambios (3 dic) ── */
+.alineado__sale { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: var(--c-error); color: #fff; }
+.alineacion__banquillo { margin-top: var(--sp-3); }
+.alineacion__banquillo h4 { display: flex; align-items: center; gap: var(--sp-1); margin: 0 0 var(--sp-2); font-family: var(--font-ui); font-size: var(--fs-sm); color: var(--c-texto-suave); text-transform: uppercase; letter-spacing: 0.06em; }
+.alineacion__banquillo ul { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.alineacion__banquillo li { position: relative; display: flex; align-items: center; gap: var(--sp-2); padding: 6px var(--sp-2); border: 1px solid var(--c-borde); border-radius: var(--r-md); background: var(--c-superficie); font-size: var(--fs-sm); }
+.alineacion__banquillo li b { font-family: var(--font-ui); font-size: var(--fs-xs); color: var(--c-texto-suave); min-width: 28px; }
+.alineacion__banquillo li span:not([class]) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alineacion__banquillo li small { display: inline-flex; align-items: center; gap: 2px; color: var(--c-texto-tenue); font-size: var(--fs-xs); }
+.alineacion__banquillo li.is-entro small { color: var(--c-acento); }
+.alineacion__banquillo .alineado__mvp { position: static; }
+.hecho--cambio .hecho__icono { color: var(--c-acento); }
+.hecho--sancion .hecho__minuto { font-size: var(--fs-xs); }
+
+/* ── Banquillo en el equipo de la semana ── */
+.banquillo { display: flex; flex-direction: column; gap: var(--sp-2); }
+.banquillo__sitios { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.banquillo__sitio {
+  display: flex; align-items: center; gap: var(--sp-2); min-height: 72px; padding: var(--sp-2); border: 1px dashed var(--c-borde); border-radius: var(--r-md);
+  background: var(--c-superficie); color: var(--c-texto); font: inherit; text-align: left;
+}
+.banquillo__sitio.is-ocupado { border-style: solid; }
+.banquillo__sitio .cromo { flex: none; }
+.banquillo__datos { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: var(--fs-sm); }
+.banquillo__datos strong { font-family: var(--font-ui); font-size: var(--fs-md); line-height: 1.05; overflow: hidden; text-overflow: ellipsis; }
+.banquillo__datos span { color: var(--c-texto-suave); }
+.banquillo__vacio { display: flex; align-items: center; gap: var(--sp-2); color: var(--c-texto-suave); }
+.banquillo__nota { margin: 0; color: var(--c-texto-suave); font-size: var(--fs-sm); }
+.rival__sancion { display: flex; align-items: center; gap: var(--sp-1); color: var(--c-texto); font-size: var(--fs-sm); }

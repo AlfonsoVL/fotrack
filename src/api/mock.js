@@ -483,8 +483,8 @@ const almacen = {
   equipoGuardado: async (jugador, lunes) => (jugador === YO
     ? leer('demo.equipos', {})[lunes] || null
     : { formacion: '2-3-1', alineacion: [], tactica: TACTICAS_DEMO[Math.floor(azarFijo(`${jugador}${lunes}`) * 4)], capitan: null }),
-  guardarEquipo: async (jugador, lunes, formacion, alineacion, tactica, capitan) => {
-    const t = leer('demo.equipos', {}); t[lunes] = { formacion, alineacion, tactica, capitan }; guardar('demo.equipos', t);
+  guardarEquipo: async (jugador, lunes, formacion, alineacion, tactica, capitan, suplentes = null) => {
+    const t = leer('demo.equipos', {}); t[lunes] = { formacion, alineacion, tactica, capitan, suplentes }; guardar('demo.equipos', t);
   },
   ligasDe: async (jugador) => ligasDemo().filter((l) => l.miembros.some((m) => m.jugador === jugador)),
   ligaPorCodigo: async (codigo) => ligasDemo().find((l) => l.codigo === codigo) || null,

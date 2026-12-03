@@ -42,9 +42,14 @@ const TIPO = {
   parada: { icono: 'hand', texto: (x) => `Paradón de ${x.portero} a un tiro de ${x.autor}` },
   palo: { icono: 'target', texto: (x) => `${x.autor} la estrella en el palo` },
   fuera: { icono: 'x', texto: (x) => `${x.autor} la manda fuera` },
-  amarilla: { icono: null, texto: (x) => `Amarilla para ${x.autor}` },
-  roja: { icono: null, texto: (x) => `¡Roja directa a ${x.autor}!` },
+  amarilla: { icono: null, texto: (x) => `Amarilla para ${x.autor}${x.motivo ? ` por ${MOTIVO[x.motivo] || x.motivo}` : ''}` },
+  roja: { icono: null, texto: (x) => (x.motivo === 'segunda amarilla' ? `¡Segunda amarilla y a la calle, ${x.autor}!`
+    : `¡Roja directa a ${x.autor}${x.motivo ? ` por ${MOTIVO[x.motivo] || x.motivo}` : ''}!`) },
+  cambio: { icono: 'repeat', texto: (x) => `Entra ${x.entra} por ${x.sale}${x.motivo ? ` (${x.motivo})` : ''}` },
+  sancion: { icono: null, tarjeta: 'roja', texto: (x) => `${x.autor}, sancionado por la roja de la jornada pasada: juega ${x.entra}` },
 };
+// Cómo fue la falta (simularPartido en logica/liga.js mide su intensidad)
+const MOTIVO = { 'falta táctica': 'una falta táctica', 'entrada a destiempo': 'una entrada a destiempo', 'entrada dura': 'una entrada dura', 'entrada temeraria': 'una entrada temeraria' };
 
 function Cronologia(p) {
   const todos = [
@@ -58,8 +63,8 @@ function Cronologia(p) {
     if (!descanso && x.minuto > 45) { filas.push(h('li', { class: 'hecho hecho--descanso' }, h('span', {}, 'Descanso'))); descanso = true; }
     const t = TIPO[x.tipo] || TIPO.fuera;
     filas.push(h('li', { class: ['hecho', `hecho--${x.tipo}`, `hecho--${x.equipo}`] },
-      h('span', { class: 'hecho__minuto' }, `${x.minuto}'`),
-      h('span', { class: 'hecho__icono', 'aria-hidden': 'true' }, t.icono ? icon(t.icono, { size: 16 }) : h('span', { class: `tarjeta tarjeta--${x.tipo}` })),
+      h('span', { class: 'hecho__minuto' }, x.minuto ? `${x.minuto}'` : 'Previa'),
+      h('span', { class: 'hecho__icono', 'aria-hidden': 'true' }, t.icono ? icon(t.icono, { size: 16 }) : h('span', { class: `tarjeta tarjeta--${t.tarjeta || x.tipo}` })),
       h('span', { class: 'hecho__texto' }, t.texto(x), h('small', {}, nombreDe(p, x.equipo)))));
   }
   return h('ol', { class: 'cronologia' }, filas, h('li', { class: 'hecho hecho--descanso' }, h('span', {}, 'Final')));
@@ -76,7 +81,7 @@ function Estadisticas(p) {
         h('span', { class: 'is-local', style: { width: `${(a / total) * 100}%` } }), h('span', { class: 'is-visitante', style: { width: `${(b / total) * 100}%` } })));
   };
   return h('section', { class: 'partido-seccion' }, h('h3', {}, icon('chart-column', { size: 18 }), 'Estadísticas'),
-    fila('Posesión', e.posesion, ' %'), fila('Tiros', e.tiros), fila('A puerta', e.aPuerta), fila('Tarjetas', e.tarjetas));
+    fila('Posesión', e.posesion, ' %'), fila('Tiros', e.tiros), fila('A puerta', e.aPuerta), e.faltas ? fila('Faltas', e.faltas) : null, fila('Tarjetas', e.tarjetas));
 }
 
 /** Alineación de un equipo en un medio campo, con goles, tarjetas y MVP marcados. */
@@ -86,7 +91,9 @@ function Alineacion(p, lado) {
   const deLado = (tipo) => [...(tipo === 'gol' ? p.goles : (p.hechos || []).filter((x) => x.tipo === tipo))].filter((x) => x.equipo === lado);
   const cuenta = (lista, nombre) => lista.filter((x) => x.autor === nombre).length;
   const goles = deLado('gol'); const amarillas = deLado('amarilla'); const rojas = deLado('roja');
-  const mvpAqui = p.mvp && (eq.jugadores || []).some((j) => j.nombre === p.mvp.nombre) && (p.mvp.equipo ? p.mvp.equipo === lado : true);
+  const cambios = deLado('cambio');
+  const mvpAqui = p.mvp && [...(eq.jugadores || []), ...(eq.suplentes || [])].some((j) => j.nombre === p.mvp.nombre) && (p.mvp.equipo ? p.mvp.equipo === lado : true);
+  const sale = (nombre) => cambios.find((c) => c.sale === nombre);
   return h('div', { class: 'alineacion' },
     h('p', { class: 'alineacion__cabecera' }, escudoDe(eq, 'sm'), h('strong', {}, nombreDe(p, lado)),
       h('span', {}, `${eq.formacion || FORMACION_INICIAL}${eq.tactica ? ` · ${tacticaDe(eq.tactica).nombre}` : ''}`)),
@@ -102,9 +109,31 @@ function Alineacion(p, lado) {
           h('span', { class: 'alineado__nombre' }, j.nombre === 'Canterano' ? 'Canterano' : j.nombre.split(' ').slice(-1)[0],
             g ? h('span', { class: 'alineado__goles', title: `${g} ${g === 1 ? 'gol' : 'goles'}` }, icon('goal', { size: 10 }), g > 1 ? String(g) : '') : null,
             am ? h('span', { class: 'tarjeta tarjeta--amarilla', title: 'Amarilla' }) : null,
-            ro ? h('span', { class: 'tarjeta tarjeta--roja', title: 'Roja' }) : null),
-          h('span', { class: 'visually-hidden' }, `${j.nombre}${cantera ? ' (canterano)' : ''}, ${j.pos}${g ? `, ${g} ${g === 1 ? 'gol' : 'goles'}` : ''}${am ? ', amarilla' : ''}${ro ? ', roja' : ''}${esMvp ? ', MVP' : ''}`));
-      })));
+            ro ? h('span', { class: 'tarjeta tarjeta--roja', title: 'Roja' }) : null,
+            sale(j.nombre) ? h('span', { class: 'alineado__sale', title: `Sale en el ${sale(j.nombre).minuto}'` }, icon('arrow-down', { size: 10 })) : null),
+          h('span', { class: 'visually-hidden' }, `${j.nombre}${cantera ? ' (canterano)' : ''}, ${j.pos}${g ? `, ${g} ${g === 1 ? 'gol' : 'goles'}` : ''}${am ? ', amarilla' : ''}${ro ? ', roja' : ''}${sale(j.nombre) ? `, sustituido en el ${sale(j.nombre).minuto}` : ''}${esMvp ? ', MVP' : ''}`));
+      })),
+    Banquillo(eq, { goles, amarillas, rojas, cambios, mvp: mvpAqui ? p.mvp.nombre : null }));
+}
+
+/** Suplentes: quién entró (minuto y por quién, con sus goles y tarjetas) y quién se quedó sin jugar. */
+function Banquillo(eq, { goles, amarillas, rojas, cambios, mvp }) {
+  const lista = (eq.suplentes || []).filter(Boolean);
+  if (!lista.length) return null;
+  const cuenta = (l, n) => l.filter((x) => x.autor === n).length;
+  return h('div', { class: 'alineacion__banquillo' },
+    h('h4', {}, icon('armchair', { size: 14 }), 'Banquillo'),
+    h('ul', {}, lista.map((j) => {
+      const c = cambios.find((x) => x.entra === j.nombre);
+      const g = cuenta(goles, j.nombre);
+      return h('li', { class: [c && 'is-entro', j.rareza && `rareza-${j.rareza}`] },
+        h('b', {}, j.pos), h('span', {}, j.nombre),
+        c ? h('small', {}, icon('arrow-up', { size: 11 }), `${c.minuto}' por ${c.sale.split(' ').slice(-1)[0]}`) : h('small', {}, 'No jugó'),
+        g ? h('span', { class: 'alineado__goles' }, icon('goal', { size: 10 }), g > 1 ? String(g) : '') : null,
+        cuenta(amarillas, j.nombre) ? h('span', { class: 'tarjeta tarjeta--amarilla' }) : null,
+        cuenta(rojas, j.nombre) ? h('span', { class: 'tarjeta tarjeta--roja' }) : null,
+        mvp === j.nombre ? h('span', { class: 'alineado__mvp', title: 'MVP' }, icon('star', { size: 10, fill: true })) : null);
+    })));
 }
 
 function Alineaciones(p) {
