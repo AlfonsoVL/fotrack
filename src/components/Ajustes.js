@@ -12,7 +12,8 @@ export function Ajustes({ onReiniciarDemo = null } = {}) {
   const claro = () => document.documentElement.dataset.theme === 'light';
   const dialogo = h('dialog', { class: 'ajustes', 'aria-labelledby': 'ajustes-titulo' });
   const pintar = () => {
-    dialogo.replaceChildren(
+    // replaceChildren no se salta los null (los escribiría como texto «null»): se filtran antes
+    dialogo.replaceChildren(...[
       h('h2', { id: 'ajustes-titulo', class: 'ajustes__titulo' }, 'Ajustes'),
       h('div', { class: 'ajustes__fila' },
         h('span', {}, icon(claro() ? 'sun' : 'moon', { size: 20 }), 'Tema'),
@@ -22,7 +23,8 @@ export function Ajustes({ onReiniciarDemo = null } = {}) {
             onclick: () => { document.documentElement.dataset.theme = v; guardar('tema', v); pintar(); },
           }, t)))),
       onReiniciarDemo ? h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: onReiniciarDemo }, icon('refresh-cw', { size: 18 }), 'Reiniciar la demo') : null,
-      h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: () => dialogo.close() }, 'Cerrar'));
+      h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: () => dialogo.close() }, 'Cerrar'),
+    ].filter(Boolean));
   };
   dialogo.addEventListener('click', (e) => { if (e.target === dialogo) dialogo.close(); });
   const boton = h('button', { class: 'icono-btn icono-btn--plano', type: 'button', 'aria-label': 'Ajustes', onclick: () => { pintar(); document.body.append(dialogo); dialogo.showModal(); } }, icon('settings', { size: 26 }));
