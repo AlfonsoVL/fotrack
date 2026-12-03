@@ -168,6 +168,10 @@ export function Alineaciones(p, { compacta = false } = {}) {
   return compacta ? { seccion, banquillo: banca } : seccion;
 }
 
+/** Encaje táctico con que salió cada equipo (partidos desde el 3 dic). */
+const encajeDe = (p, lado) => (p.encaje?.[lado] != null
+  ? h('small', { class: ['partido__encaje', p.encaje[lado] >= 70 ? 'is-alto' : p.encaje[lado] < 40 ? 'is-bajo' : null], title: 'Encaje táctico' }, `${p.encaje[lado]} %`) : null);
+
 export function abrirPartido(p, { jornada, onRepeticion = null } = {}) {
   const l = p.equipos.local; const v = p.equipos.visitante;
   const goleadores = (lado) => h('ul', { class: 'marcador-final__goleadores' },
@@ -184,8 +188,8 @@ export function abrirPartido(p, { jornada, onRepeticion = null } = {}) {
           h('small', {}, 'Final')),
         h('div', { class: 'marcador-final__equipo' }, escudoDe(v, 'lg'), h('strong', {}, nombreDe(p, 'visitante')), goleadores('visitante'))),
       tl || tv ? h('p', { class: 'partido__tacticas' },
-        h('span', {}, icon(tacticaDe(tl).icono, { size: 16 }), tacticaDe(tl).nombre), h('span', { class: 'texto-suave' }, 'vs'),
-        h('span', {}, icon(tacticaDe(tv).icono, { size: 16 }), tacticaDe(tv).nombre)) : null,
+        h('span', {}, icon(tacticaDe(tl).icono, { size: 16 }), tacticaDe(tl).nombre, encajeDe(p, 'local')), h('span', { class: 'texto-suave' }, 'vs'),
+        h('span', {}, icon(tacticaDe(tv).icono, { size: 16 }), tacticaDe(tv).nombre, encajeDe(p, 'visitante'))) : null,
       onRepeticion ? h('button', { class: 'btn btn--secundario btn--repeticion', type: 'button', onclick: onRepeticion }, icon('play', { size: 18 }), 'Ver la repetición (5 min)') : null,
       h('section', { class: 'partido-seccion' }, h('h3', {}, icon('list-ordered', { size: 18 }), 'Lo que pasó'), Cronologia(p)),
       h('section', { class: 'partido-seccion' }, h('h3', {}, icon('book-open', { size: 18 }), 'Crónica'), h('p', { class: 'cronica__texto' }, p.resumen),

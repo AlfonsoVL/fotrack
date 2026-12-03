@@ -411,7 +411,7 @@ export async function buscarFuente(q) {
 }
 
 export function reiniciarDemo() {
-  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales'].forEach(borrar);
+  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas'].forEach(borrar);
 }
 
 // ── Álbum, equipo de la semana y ligas (lógica común en src/logica/servicio.js) ──
@@ -578,6 +578,13 @@ const almacen = {
   },
   miembros: async (ligaId) => ligasDemo().find((l) => l.id === ligaId)?.miembros || [],
   jornadas: async (ligaId) => [...(ligasDemo().find((l) => l.id === ligaId)?.jornadas || [])],
+  charlas: async (ligaId) => leer('demo.charlas', []).filter((c) => c.liga === ligaId),
+  guardarCharla: async (ligaId, jugador, semana, datos) => {
+    const lista = leer('demo.charlas', []);
+    if (lista.some((c) => c.liga === ligaId && c.jugador === jugador && c.semana === semana)) return false;
+    lista.push({ liga: ligaId, jugador, semana, ...datos }); guardar('demo.charlas', lista);
+    return true;
+  },
   guardarJornada: async (ligaId, semana, datos) => {
     const ligas = ligasDemo(); const l = ligas.find((x) => x.id === ligaId);
     l.jornadas = [...(l.jornadas || []).filter((j) => j.semana !== semana), datos]; guardar('demo.ligas', ligas);
@@ -616,6 +623,7 @@ export const quitarEquipo = conEspera(servicio.quitarEquipo);
 export const fichajes = conEspera(servicio.fichajes);
 export const avisos = conEspera(servicio.avisos);
 export const directo = conEspera(servicio.directo);
+export const charla = conEspera(servicio.charla);
 export const ofrecerCromo = conEspera(servicio.ofrecerCromo);
 export const proponerFichaje = conEspera(servicio.proponerFichaje);
 export const responderFichaje = conEspera(servicio.responderFichaje);

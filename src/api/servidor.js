@@ -62,6 +62,7 @@ export const quitarEquipo = (d) => llamar('quitar_equipo', d);
 export const fichajes = () => llamar('fichajes');
 export const avisos = () => llamar('avisos');
 export const directo = (d) => llamar('directo', d);
+export const charla = (d) => llamar('charla', d);
 export const ofrecerCromo = (d) => llamar('ofrecer_cromo', d);
 export const proponerFichaje = (d) => llamar('proponer_fichaje', d);
 export const responderFichaje = (d) => llamar('responder_fichaje', d);

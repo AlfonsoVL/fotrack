@@ -7,6 +7,7 @@ import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { leer, guardar } from '../lib/storage.js';
 import * as api from '../api/index.js';
+import { TarjetaVestuario } from '../components/Vestuario.js';
 import { TopBar } from '../components/TopBar.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { escudoDe, nombreDe, filaHecho, eventosDe, Estadisticas, Alineaciones, abrirPartido } from '../components/Partido.js';
@@ -139,6 +140,9 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver }) {
         h('div', { class: 'directo__fin-botones' },
           h('button', { class: 'btn btn--primario', type: 'button', onclick: () => abrirPartido(p, { jornada: d.numero }) }, icon('list-ordered', { size: 18 }), 'Ficha del partido'),
           h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { parar(); onVolver(); } }, icon('trophy', { size: 18 }), 'Ver la clasificación'))) : null,
+      // Al pitido final, la charla con el vestuario (solo en tu último partido y mientras se pueda dar)
+      modo === 'final' && d.charla && (d.partidos[elegido] || d.partidos[0])?.mio
+        ? TarjetaVestuario({ ligaId: d.liga.id, charla: d.charla, soloCharla: true, onCambio: (r) => { d.charla = r.charla; pintar(); } }) : null,
       h('section', { class: 'partido-seccion directo__eventos' }, h('h3', {}, icon('list-ordered', { size: 18 }), 'Lo que está pasando'),
         eventos.length ? h('ol', { class: 'cronologia cronologia--directo' }, eventos.map((x) => filaHecho(p, x)))
           : h('p', { class: 'texto-suave' }, m === 0 ? 'Rueda el balón…' : 'De momento, sin ocasiones claras.')),

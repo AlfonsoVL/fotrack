@@ -30,6 +30,7 @@ export const quitarEquipo = no;
 export const fichajes = no;
 export const avisos = no;
 export const directo = no;
+export const charla = no;
 export const ofrecerCromo = no;
 export const proponerFichaje = no;
 export const responderFichaje = no;

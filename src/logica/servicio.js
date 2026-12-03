@@ -10,6 +10,7 @@
 //   crearLiga(jugador, nombre, codigo, equipo), actualizarLiga(id, cambios), borrarVentajas(ligaId),
 //   unirse(ligaId, jugador, equipo, ventaja), quitarMiembro(ligaId, jugador), renombrarEquipo(jugador, nombre), miembros(ligaId) → [{ jugador, equipo, unido, ventaja }],
 //   jornadas(ligaId), guardarJornada(ligaId, semana, datos),
+//   charlas(ligaId) → [{ jugador, semana, opcion, efecto, reaccion }], guardarCharla(ligaId, jugador, semana, { opcion, efecto, reaccion }) → true si se guardó (una por partido),
 //   fichajes: ofertas(jugadores) → [{ id, jugador, futbolista, creada }], oferta(id), ponerOferta(jugador, futbolista),
 //   quitarOferta(jugador, futbolista), propuestas(jugador) → [{ id, de, para, liga, pide, da, estado, creada, resuelta }],
 //   propuesta(id), crearPropuesta({ de, para, liga, pide, da }), marcarPropuesta(id, estado),
@@ -19,15 +20,16 @@
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista, coleccion } from './album.js';
 import {
   FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, candidatosBanquillo, semanaActual, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, calcularEquipo, alinearAutomatico, candidatos,
-  lunesDe, semanasEntre, semanaAnterior, directoDe,
+  lunesDe, semanasEntre, semanaAnterior, directoDe, cierreDe,
 } from './equipo.js';
 import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada } from './liga.js';
 import { MAX_FICHAJES_SEMANA, MAX_PENDIENTES, CADUCA_HORAS, copias, copiaParaCambiar, caducada, usadosSemana } from './fichajes.js';
 import { calidadCromo as calidadDe } from './atributos.js';
 import {
   HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias,
-  puntosDeRacha, formaDe, perfilLimpio, siglasDe,
+  puntosDeRacha, formaDe, perfilLimpio, siglasDe, encajeTactico,
 } from './manager.js';
+import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
 /** Referencia opaca de un miembro para el navegador (al navegador no llegan los ids de los demás jugadores). */
 function refMiembro(ligaId, jugadorId) {
@@ -115,6 +117,12 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   const jornadasDeTemporada = (n) => (n < 2 ? 0 : n % 2 ? 2 * n : 2 * (n - 1));
   const temporadaDe = (j) => j.temporada || 1;
 
+  /** Moral con la que se calcula el encaje en la pizarra: la media de las ligas en las que juegas este domingo (50 sin ligas). */
+  const moralPizarra = (rivales) => {
+    const l = rivales.filter((r) => r.rival && r.moral).map((r) => r.moral.valor);
+    return l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : MORAL_INICIAL;
+  };
+
   /** Rival de esta semana en cada liga (solo con temporada en juego) y la táctica que usó en su último partido. */
   async function rivalesDe(jugador, lunes) {
     const out = [];
@@ -138,7 +146,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         const p = (j.partidos || []).find((x) => x.local === rival || x.visitante === rival);
         if (p?.tacticas) { ultima = p.local === rival ? p.tacticas.local : p.tacticas.visitante; break; }
       }
-      out.push({ liga: l.nombre, ligaId: l.id, rival: miembros.find((m) => m.jugador === rival)?.equipo || 'Rival', enCasa: par[0] === jugador, ultimaTactica: ultima, sancionados });
+      const moral = moralEnLiga(l, jornadas, jugador, await charlasDe(l.id)).valor;
+      out.push({ liga: l.nombre, ligaId: l.id, rival: miembros.find((m) => m.jugador === rival)?.equipo || 'Rival', enCasa: par[0] === jugador, ultimaTactica: ultima, sancionados,
+        moral: { valor: moral, estado: estadoMoral(moral) } });
     }
     return out;
   }
@@ -169,17 +179,62 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return out;
   }
 
+  const atributosDe = (cromo) => {
+    const a = cromo.atributos || {};
+    return { ataque: a.ataque, creacion: a.creacion, defensa: a.defensa, porteria: a.porteria };
+  };
+  /** Jugadores de `calcularEquipo` en el formato de `encajeTactico`. */
+  const paraEncaje = (equipo) => equipo.casillas.map((c) => ({ pos: c.pos, posNatural: c.cromo?.pos, forma: c.forma || 0, atributos: c.cromo ? atributosDe(c.cromo) : null }));
+  /** Encaje de cada táctica con este equipo: { presion: { valor, motivo }, … }. */
+  const encajesDe = (equipo, habilidades, moral) => encajeTactico(paraEncaje(equipo), { quimica: equipo.quimica, moral, cantera: habilidades?.cantera || 0 });
+
+  /** Charlas guardadas de una liga: { jugador: { semana: { opcion, efecto, reaccion } } }. */
+  async function charlasDe(ligaId) {
+    const out = {};
+    for (const c of await almacen.charlas(ligaId)) (out[c.jugador] ||= {})[c.semana] = { opcion: c.opcion, efecto: c.efecto, reaccion: c.reaccion };
+    return out;
+  }
+  /** Moral de `jugador` en la temporada en curso de una liga con las jornadas terminadas (anteriores a `antesDe`, si se da). */
+  function moralEnLiga(liga, jornadas, jugador, charlas, antesDe = null) {
+    const deEsta = jornadas.filter((j) => temporadaDe(j) === (liga.temporada || 1) && (!antesDe || j.semana < antesDe))
+      .sort((a, b) => a.semana.localeCompare(b.semana));
+    return historialMoral(deEsta, jugador, charlas[jugador] || {});
+  }
+  const vistaMoral = (h) => {
+    const ult = h.pasos[h.pasos.length - 1];
+    return { valor: h.valor, estado: estadoMoral(h.valor), cambio: ult ? h.valor - ult.antes : 0,
+      ultimos: h.pasos.slice(-5).map((p) => ({ numero: p.numero, resultado: p.contexto.resultado, cambio: p.despues - p.antes })) };
+  };
+  /**
+   * Charla tras el último partido de la temporada en curso: se puede dar hasta el domingo siguiente a las 20:00
+   * (no tras la última jornada). Devuelve null si no toca; con `elegida` si ya se dio.
+   */
+  function charlaDe(liga, h) {
+    const paso = h.pasos[h.pasos.length - 1];
+    if (!paso || liga.estado !== 'jugando') return null;
+    const hasta = cierreDe(sumarSemanas(paso.semana, 1));
+    const abierta = reloj() < hasta && paso.numero < (paso.total || liga.total);
+    if (!abierta && !paso.charla) return null;
+    const c = paso.contexto;
+    const base = { numero: paso.numero, semana: paso.semana, resultado: c.resultado, gf: c.gf, gc: c.gc, rival: c.rival, hasta: hasta.toISOString(), moral: paso.tras };
+    if (paso.charla) {
+      return { ...base, elegida: { opcion: paso.charla.opcion, ...(titulosCharla[paso.charla.opcion] || {}), efecto: paso.charla.efecto, reaccion: paso.charla.reaccion || '' },
+        despues: paso.despues };
+    }
+    return { ...base, elegida: null, opciones: opcionesCharla({ ...c, moral: paso.tras }) };
+  }
+
   /** Equipo listo para simular: titulares (con id, sitio y su posición natural), suplentes y datos del míster. */
   function fichaPartido(m, equipo, entrenador) {
     const jugador = (c) => ({ id: c.cromo.jugador, nombre: c.cromo.nombre, pos: c.pos, posNatural: c.cromo.pos, ataque: c.cromo.atributos.ataque,
-      media: c.media, forma: c.forma || 0, rareza: c.cromo.rareza, camiseta: c.cromo.camiseta });
+      media: c.media, forma: c.forma || 0, rareza: c.cromo.rareza, camiseta: c.cromo.camiseta, atributos: atributosDe(c.cromo) });
     return {
       id: m.jugador, nombre: m.equipo, puntuacion: equipo.puntuacion, quimica: equipo.quimica, formacion: equipo.formacion,
       tactica: equipo.tactica, habilidades: entrenador.habilidades, escudo: m.escudo,
       jugadores: equipo.casillas.map((c) => (c.cromo ? jugador(c)
         : { nombre: CANTERANOS[c.indice % CANTERANOS.length], cantera: true, pos: c.pos, ataque: 45, media: c.media })),
       suplentes: (equipo.banquillo || []).filter(Boolean).map((b) => ({ id: b.cromo.jugador, nombre: b.cromo.nombre, pos: b.pos, ataque: b.cromo.atributos.ataque,
-        media: b.media, forma: b.forma || 0, rareza: b.cromo.rareza, camiseta: b.cromo.camiseta })),
+        media: b.media, forma: b.forma || 0, rareza: b.cromo.rareza, camiseta: b.cromo.camiseta, atributos: atributosDe(b.cromo) })),
     };
   }
   /** Futbolistas (id → nombre) expulsados al equipo de `jugador` en la jornada `j`. */
@@ -227,6 +282,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const hechas = new Set(jugadas.map((j) => j.semana));
     const ultima = ahora.cerrada ? ahora.lunes : semanaAnterior(ahora.lunes);
     const miembros = await miembrosDe(liga.id);
+    let charlas = null;
     for (let k = 0; k < liga.total; k += 1) {
       const w = sumarSemanas(liga.inicio, k);
       if (w > ultima) break;
@@ -236,15 +292,20 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const { partidos, descansa } = emparejar(presentes.map((m) => m.jugador), k);
       const fichas = {};
       const anterior = jugadas.filter((j) => j.semana < w).sort((x, y) => y.semana.localeCompare(x.semana))[0] || null;
+      charlas = charlas || await charlasDe(liga.id);
       for (const m of presentes) {
         const { equipo, entrenador } = await equipoDe(m.jugador, w, catalogo);
         const ficha = fichaPartido(m, equipo, entrenador);
         // Sancionados: expulsados en la jornada anterior de esta liga. No juegan: entra el suplente (o un canterano).
         ficha.sanciones = aplicarSanciones(ficha, sancionadosDe(anterior, m.jugador));
+        // Moral de esta liga (resultados y charlas de la temporada) y encaje de su táctica con el once que sale
+        ficha.moral = moralEnLiga(liga, jugadas, m.jugador, charlas, w).valor;
+        ficha.encaje = encajeTactico(ficha.jugadores, { quimica: ficha.quimica, moral: ficha.moral, cantera: entrenador.habilidades.cantera || 0 })[ficha.tactica]?.valor ?? 50;
         fichas[m.jugador] = ficha;
       }
+      const sinAtributos = (l) => l.map(({ atributos, ...j }) => j); // eslint-disable-line no-unused-vars
       const vista = (f) => ({ nombre: f.nombre, formacion: f.formacion, puntuacion: f.puntuacion, tactica: f.tactica, escudo: f.escudo,
-        jugadores: f.jugadores, suplentes: f.suplentes });
+        encaje: f.encaje, moral: f.moral, jugadores: sinAtributos(f.jugadores), suplentes: sinAtributos(f.suplentes) });
       const resultados = partidos.map(([a, b]) => {
         const p = simularPartido(fichas[a], fichas[b], `${liga.id}|${w}|${a}|${b}`);
         const previos = [...fichas[a].sanciones.map((x) => ({ ...x, equipo: 'local' })), ...fichas[b].sanciones.map((x) => ({ ...x, equipo: 'visitante' }))];
@@ -334,10 +395,12 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const s = semanaAhora();
       const { equipo, semana, plantilla, guardado, entrenador } = await equipoDe(jugador, s.lunes, catalogo);
       const veteranos = [...plantilla.veteranos].filter((id) => catalogo.futbolistas[id]).length;
+      const rivales = await rivalesDe(jugador, s.lunes);
+      equipo.encajes = encajesDe(equipo, entrenador.habilidades, moralPizarra(rivales));
       return {
         semana: s, equipo, guardado, cromosSemana: Object.keys(mejoresCromos(semana)).length, veteranosDisponibles: veteranos, maxVeteranos: MAX_VETERANOS,
         noDisponibles: [], formaciones: Object.keys(FORMACIONES),
-        entrenador, tacticas: TACTICAS, rivales: await rivalesDe(jugador, s.lunes),
+        entrenador, tacticas: TACTICAS, rivales,
       };
     },
     async candidatos(jugador, { formacion, alineacion, indice, banquillo, suplentes }) {
@@ -388,6 +451,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, sinDuplicados, { ...opcionesDe(jugador, s.lunes, ent.habilidades, cap), veteranos: plantilla.veteranos,
         ...(banca ? { suplentes: banca } : {}) });
       equipo.tactica = t;
+      equipo.encajes = encajesDe(equipo, ent.habilidades, moralPizarra(await rivalesDe(jugador, s.lunes)));
       return equipo;
     },
 
@@ -490,12 +554,39 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const d = directoDe(j.semana, ahora);
       const nombres = Object.fromEntries(miembros.map((m) => [m.jugador, m.equipo]));
       const minuto = d.terminado ? 90 : d.minuto;
+      // Al pitido final, la charla de ese partido (si es el último tuyo y aún se puede dar o ya la diste)
+      let charla = null;
+      if (d.terminado && j !== directo && liga.estado === 'jugando') {
+        const c = charlaDe(liga, moralEnLiga(liga, jornadas, jugador, await charlasDe(liga.id)));
+        if (c && c.semana === j.semana) charla = c;
+      }
       return {
+        charla,
         liga: { id: liga.id, nombre: liga.nombre }, numero: j.numero, total: j.total || liga.total, semana: j.semana,
         inicio: d.inicio, fin: d.fin, ahora: ahora.getTime(), enCurso: d.enCurso, terminado: d.terminado, minuto,
         descansa: j.descansa ? nombres[j.descansa] || null : null,
         partidos: j.partidos.map((p) => partidoHasta(p, jugador, minuto, d.terminado)),
       };
+    },
+    /** Charla tras el partido: una por partido, hasta el domingo siguiente a las 20:00. Devuelve { charla, moral }. */
+    async charla(jugador, { id, opcion }) {
+      const liga0 = await almacen.liga(id);
+      const miembros = liga0 ? await miembrosDe(liga0.id) : [];
+      if (!liga0 || !miembros.some((m) => m.jugador === jugador)) throw new ErrorServicio('No perteneces a esa liga', 'sin_reto', 404);
+      const { liga, jornadas } = await ponerAlDia(liga0);
+      const charlas = await charlasDe(liga.id);
+      const h = moralEnLiga(liga, jornadas, jugador, charlas);
+      const c = charlaDe(liga, h);
+      if (!c) throw new ErrorServicio('Ahora no hay ninguna charla pendiente', 'terminada', 409);
+      if (c.elegida) throw new ErrorServicio('Ya hablaste con el vestuario después de ese partido', 'terminada', 409);
+      if (!c.opciones.some((o) => o.id === opcion)) throw new ErrorServicio('Esa charla no está entre las opciones');
+      const paso = h.pasos[h.pasos.length - 1];
+      const ent = await entrenadorDe(jugador);
+      const r = resolverCharla(opcion, { ...paso.contexto, moral: paso.tras }, ent.habilidades.vestuario || 0, `${liga.id}|${paso.semana}|${jugador}`);
+      const guardada = await almacen.guardarCharla(liga.id, jugador, paso.semana, { opcion, efecto: r.efecto, reaccion: r.reaccion });
+      if (!guardada) throw new ErrorServicio('Ya hablaste con el vestuario después de ese partido', 'terminada', 409);
+      const h2 = moralEnLiga(liga, jornadas, jugador, await charlasDe(liga.id));
+      return { charla: charlaDe(liga, h2), moral: vistaMoral(h2) };
     },
     async ofrecerCromo(jugador, { futbolista, ofrecer }) {
       const id = String(futbolista || '');
@@ -645,6 +736,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       });
       const s = semanaAhora();
       const proxima = liga.estado === 'jugando' && liga.inicio ? sumarSemanas(liga.inicio, deEsta.length) : null;
+      const hMoral = liga.estado === 'jugando' ? moralEnLiga(liga, jornadas, jugador, await charlasDe(liga.id)) : null;
       return {
         id: liga.id, nombre: liga.nombre, codigo: liga.codigo, equipos: miembros.length, miEquipo: nombres[jugador],
         estado: liga.estado, temporada: liga.temporada || 0, total: liga.total || jornadasDeTemporada(miembros.length), jornada: deEsta.length,
@@ -661,6 +753,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           ...(liga.creador === jugador && x.id !== jugador ? { ref: refMiembro(liga.id, x.id) } : {}),
         })),
         jornadas: deEsta.map(anonimo), semana: s,
+        // Vestuario: moral de tu equipo en esta liga y la charla tras el último partido (si toca)
+        moral: hMoral ? vistaMoral(hMoral) : null,
+        charla: hMoral ? charlaDe(liga, hMoral) : null,
         calendario: calendarioTemporada(liga, miembros, deEsta, jugador).map((c) => (directo && c.numero === directo.numero ? { ...c, directo: true } : c)),
         // Jornada en directo ahora mismo (sin resultados: se ven en la acción `directo`, minuto a minuto)
         directo: directo ? {

@@ -6,7 +6,7 @@ export const PUNTOS_POR_RACHA = 7; // días seguidos con algún acierto = 1 punt
 export const NIVEL_MAX = 5;
 
 export const HABILIDADES = [
-  { id: 'vestuario', nombre: 'Gestión de vestuario', icono: 'users', descripcion: 'Menos bajones de forma: cada nivel suaviza la mala forma de la semana.' },
+  { id: 'vestuario', nombre: 'Gestión de vestuario', icono: 'users', descripcion: 'Cada nivel suaviza la mala forma de la semana, saca más de las charlas tras el partido y amortigua las que salen mal.' },
   { id: 'quimica', nombre: 'Coordinación', icono: 'flask', descripcion: 'Cada nivel hace que la química entre jugadores valga un 15 % más.' },
   { id: 'ataque', nombre: 'Ataque', icono: 'goal', descripcion: 'Cada nivel, un 5 % más de ocasiones de gol.' },
   { id: 'defensa', nombre: 'Defensa', icono: 'shield', descripcion: 'Cada nivel, un 5 % menos de ocasiones para el rival.' },
@@ -34,6 +34,59 @@ export function ventajaTactica(a, b) {
   if (tactica(b).gana === tactica(a).id) return -1;
   return 0;
 }
+
+// ── Encaje táctico (3 dic) ──
+// Lo bien que le va a tu once la táctica elegida (0-100). Sale de lo que ya tienen los cromos:
+//  · Presión alta: forma media del equipo (40 %), moral (30 %) y defensa de medios y delanteros (30 %).
+//  · Posesión: creación de los medios (60 %) y química (40 %).
+//  · Contraataque: ataque de los delanteros (60 %) y el mejor pasador entre medios y delanteros (40 %).
+//  · Autobús: defensa de los defensas (50 %), el portero (25 %) y jugar con tres atrás (25 %).
+// Un jugador fuera de su sitio cuenta con 10 puntos menos; los canteranos, con 55 en todo + 2 por nivel de cantera.
+const entre = (x, a, b) => Math.max(0, Math.min(1, (x - a) / (b - a)));
+const promedio = (l) => (l.length ? l.reduce((t, x) => t + x, 0) / l.length : 0);
+const mayus = (t) => t[0].toUpperCase() + t.slice(1);
+
+/** jugadores = [{ pos (sitio), posNatural?, forma?, atributos? }] · opciones = { quimica, moral (0-100), cantera (nivel) }. */
+export function encajeTactico(jugadores = [], { quimica = 0, moral = 50, cantera = 0 } = {}) {
+  const lista = jugadores.map((j) => {
+    const a = j.atributos || { ataque: 55, creacion: 55, defensa: 55, porteria: 55 };
+    const extra = j.atributos ? (j.posNatural && j.posNatural !== j.pos ? -10 : 0) : 2 * cantera;
+    return { pos: j.pos, forma: j.forma || 0, ataque: a.ataque + extra, creacion: a.creacion + extra, defensa: a.defensa + extra, porteria: a.porteria + extra };
+  });
+  const de = (...pos) => lista.filter((j) => pos.includes(j.pos));
+  const o = (l, alt) => (l.length ? l : alt);
+  const campo = de('DEF', 'MC', 'DEL');
+  const factores = {
+    presion: [
+      [0.4, entre(promedio(lista.map((j) => j.forma)), -2, 2), 'el equipo llega en forma', 'el equipo no llega en forma'],
+      [0.3, entre(moral, 20, 80), 'la moral está alta', 'la moral está baja'],
+      [0.3, entre(promedio(o(de('MC', 'DEL'), campo).map((j) => j.defensa)), 45, 80), 'medios y delanteros ayudan atrás', 'arriba no ayudan a defender'],
+    ],
+    posesion: [
+      [0.6, entre(promedio(o(de('MC'), campo).map((j) => j.creacion)), 80, 99), 'tus medios mueven bien el balón', 'te falta un medio que mueva el balón'],
+      [0.4, entre(quimica, 0, 14), 'el equipo se entiende', 'falta química para tocar'],
+    ],
+    contra: [
+      [0.6, entre(promedio(o(de('DEL'), o(de('MC'), campo)).map((j) => j.ataque)), 85, 99), 'tus delanteros tienen gol', 'arriba falta pegada'],
+      [0.4, entre(Math.max(0, ...o(de('MC', 'DEL'), campo).map((j) => j.creacion)), 88, 99), 'tienes quien dé el último pase', 'nadie da el último pase'],
+    ],
+    autobus: [
+      [0.5, entre(promedio(o(de('DEF'), campo).map((j) => j.defensa)), 80, 99), 'tu defensa es sólida', 'tu defensa hace aguas'],
+      [0.25, entre(Math.max(0, ...de('POR').map((j) => j.porteria)), 80, 99), 'el portero da seguridad', 'el portero no da seguridad'],
+      [0.25, de('DEF').length >= 3 ? 1 : de('DEF').length === 2 ? 0.5 : 0, 'juegas con tres atrás', 'con dos defensas cuesta encerrarse'],
+    ],
+  };
+  return Object.fromEntries(Object.entries(factores).map(([id, fs]) => {
+    const valor = Math.round(100 * fs.reduce((t, [p, v]) => t + p * v, 0));
+    const orden = [...fs].sort((a, b) => b[1] - a[1]);
+    const mejor = orden[0]; const peor = orden[orden.length - 1];
+    const motivo = valor >= 60 ? mayus(mejor[2]) : valor < 40 ? mayus(peor[3]) : `${mayus(mejor[2])}, pero ${peor[3]}`;
+    return [id, { valor, motivo }];
+  }));
+}
+
+/** Nivel del encaje para pintarlo: alto (≥ 70), medio o bajo (< 40, la táctica puede salir mal). */
+export const nivelEncaje = (v) => (v >= 70 ? 'alto' : v < 40 ? 'bajo' : 'medio');
 
 export const COLORES_CLUB = ['#d6202a', '#1d4fa3', '#0f8a3c', '#f2c200', '#111111', '#ffffff', '#6a2c91', '#f07a12', '#7ec8f2', '#7a1630'];
 export const PATRONES_CLUB = ['liso', 'rayas', 'mitad', 'banda', 'franja'];

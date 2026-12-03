@@ -154,6 +154,15 @@ const almacen = {
   async jornadas(ligaId) {
     return (await db().query('select datos from futrack.jornadas where liga_id = $1 order by semana', [ligaId])).map((x) => x.datos);
   },
+  async charlas(ligaId) {
+    return db().query(`select jugador_id::text as jugador, to_char(semana, 'YYYY-MM-DD') as semana, opcion, efecto, reaccion
+      from futrack.charlas where liga_id = $1`, [ligaId]);
+  },
+  async guardarCharla(ligaId, jugador, semana, { opcion, efecto, reaccion }) {
+    const r = await db().query(`insert into futrack.charlas (liga_id, jugador_id, semana, opcion, efecto, reaccion) values ($1, $2, $3, $4, $5, $6)
+      on conflict do nothing returning 1`, [ligaId, jugador, semana, opcion, efecto, reaccion || null]);
+    return r.length > 0;
+  },
   async guardarJornada(ligaId, semana, datos) {
     await db().query('insert into futrack.jornadas (liga_id, semana, datos) values ($1, $2, $3::jsonb) on conflict do nothing', [ligaId, semana, JSON.stringify(datos)]);
   },

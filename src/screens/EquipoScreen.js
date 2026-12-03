@@ -307,13 +307,27 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
 
   function Tacticas() {
     const actual = d.equipo.tactica;
+    const encajes = d.equipo.encajes || null;
+    const nivel = (v) => (v >= 70 ? 'alto' : v < 40 ? 'bajo' : 'medio');
+    const enc = encajes?.[actual];
+    const variasLigas = (d.rivales || []).filter((r) => r.rival && r.moral).length > 1;
     return h('section', { class: 'tacticas' },
       h('h3', { class: 'seccion-titulo' }, 'Táctica de la semana'),
-      h('div', { class: 'tacticas__lista', role: 'radiogroup', 'aria-label': 'Táctica de la semana' }, d.tacticas.map((t) => h('button', {
-        type: 'button', role: 'radio', 'aria-checked': String(t.id === actual), class: ['tactica', t.id === actual && 'is-activa'],
-        onclick: () => { if (t.id !== actual) guardar(d.equipo.formacion, alineacion(), { tactica: t.id }); },
-      }, icon(t.icono, { size: 22 }), h('strong', {}, t.nombre), h('span', {}, `Gana a ${tacticaDe(t.gana).nombre}`)))),
-      h('p', { class: 'texto-suave' }, tacticaDe(actual).descripcion));
+      h('div', { class: 'tacticas__lista', role: 'radiogroup', 'aria-label': 'Táctica de la semana' }, d.tacticas.map((t) => {
+        const e = encajes?.[t.id];
+        return h('button', {
+          type: 'button', role: 'radio', 'aria-checked': String(t.id === actual), class: ['tactica', t.id === actual && 'is-activa'],
+          onclick: () => { if (t.id !== actual) guardar(d.equipo.formacion, alineacion(), { tactica: t.id }); },
+        }, icon(t.icono, { size: 22 }), h('strong', {}, t.nombre), h('span', {}, `Gana a ${tacticaDe(t.gana).nombre}`),
+        e ? h('span', { class: ['tactica__encaje', `is-${nivel(e.valor)}`], 'aria-label': `Encaje con tu once: ${e.valor} %` },
+          h('span', { class: 'tactica__barra' }, h('span', { style: { width: `${e.valor}%` } })), h('b', {}, `${e.valor} %`)) : null);
+      })),
+      h('p', { class: 'texto-suave' }, tacticaDe(actual).descripcion),
+      enc ? h('p', { class: ['tacticas__encaje', `is-${nivel(enc.valor)}`] },
+        h('strong', {}, `Encaje ${enc.valor} %`), ` · ${enc.motivo}.`,
+        enc.valor < 40 ? ' Con tan poco encaje, la táctica puede salirte mal aunque ganes la pizarra.' : '') : null,
+      encajes ? h('p', { class: 'texto-suave tacticas__nota' }, 'El encaje sale de tu once (forma, atributos, química, defensas) y, en la presión alta, de la moral',
+        variasLigas ? ' (aquí, la media de tus ligas; en cada partido cuenta la de esa liga).' : '.') : null);
   }
 
   function Rivales() {
@@ -323,6 +337,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
       h('h3', { class: 'seccion-titulo' }, 'Rival del domingo'),
       h('ul', {}, lista.map((r) => h('li', { class: 'rival' },
         h('span', { class: 'rival__liga' }, r.liga),
+        r.moral && !r.descansa ? h('span', { class: ['rival__moral', `is-${r.moral.estado.id}`] }, `Moral ${r.moral.estado.nombre.toLowerCase()} · ${r.moral.valor}`) : null,
         r.descansa ? h('strong', {}, 'Esta jornada descansas')
           : [h('strong', {}, `${r.enCasa ? 'En casa' : 'Fuera'} contra ${r.rival}`),
             h('span', { class: 'rival__pista' }, r.ultimaTactica

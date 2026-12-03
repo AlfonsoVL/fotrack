@@ -6,6 +6,7 @@
 // del entrenador (ataque, defensa, contraataque).
 
 import { tactica, ventajaTactica } from './manager.js';
+import { factorMoral } from './moral.js';
 
 function hash(texto) {
   let h = 2166136261;
@@ -42,29 +43,62 @@ export function emparejar(miembros, n) {
   return { partidos, descansa };
 }
 
-/** Multiplicador de ocasiones de un equipo frente a otro por táctica y habilidades. */
+/**
+ * Multiplicador de la pizarra según el encaje táctico (0-1) del equipo (3 dic):
+ * ganar el cruce ×0,95-1,15 con encaje bajo (< 40 %: puede salir mal) y ×1,15-1,40 con encaje alto;
+ * perderlo ×0,80-0,90; neutral ×0,95-1,05.
+ */
+export function factorPizarra(ventaja, encaje = 0.5) {
+  const e = Math.max(0, Math.min(1, encaje));
+  if (ventaja > 0) return e < 0.4 ? 0.95 + 0.5 * e : 1.15 + (0.25 * (e - 0.4)) / 0.6;
+  if (ventaja < 0) return 0.8 + 0.1 * e;
+  return 0.95 + 0.1 * e;
+}
+
+/** Multiplicador de ocasiones de un equipo frente a otro por táctica (con su encaje), moral y habilidades. */
 export function factorOcasiones(e, rival) {
   const h = e.habilidades || {}; const hr = rival.habilidades || {};
   const v = ventajaTactica(e.tactica, rival.tactica);
-  let f = v > 0 ? 1.3 : v < 0 ? 0.8 : 1;
+  let f = factorPizarra(v, (e.encaje ?? 50) / 100);
   f *= Math.sqrt(tactica(e.tactica).ritmo * tactica(rival.tactica).ritmo);
+  f *= factorMoral(e.moral);
   f *= 1 + 0.05 * (h.ataque || 0);
   f *= 1 - 0.05 * (hr.defensa || 0);
   if (['presion', 'posesion'].includes(tactica(rival.tactica).id)) f *= 1 + 0.06 * (h.contra || 0);
   return f;
 }
 
+// Cuando el encaje es muy bajo (< 40 %), la táctica sale mal y la crónica lo cuenta.
+const SALE_MAL = {
+  presion: 'quiso presionar, pero las piernas no llegaban',
+  posesion: 'quiso tener el balón, pero le faltó quien lo moviera',
+  autobus: 'se encerró atrás, pero la defensa hacía aguas',
+  contra: 'esperó para salir a la contra, pero arriba no había pólvora',
+};
 function lineaTactica(local, visitante) {
   if (!local.tactica && !visitante.tactica) return '';
   const tl = tactica(local.tactica); const tv = tactica(visitante.tactica);
   const v = ventajaTactica(tl.id, tv.id);
+  let texto;
   if (v === 0) {
-    return tl.id === tv.id
+    texto = tl.id === tv.id
       ? ` Los dos salieron con ${tl.con} y se anularon.`
       : ` ${tl.con[0].toUpperCase()}${tl.con.slice(1)} de ${local.nombre} y ${tv.con} de ${visitante.nombre} se neutralizaron.`;
+  } else {
+    const [g, p] = v > 0 ? [local, visitante] : [visitante, local];
+    texto = (g.encaje ?? 50) < 40
+      ? ` ${g.nombre} tenía la pizarra a favor, pero ${SALE_MAL[tactica(g.tactica).id]}.`
+      : ` La pizarra la ganó ${g.nombre}: ${tactica(g.tactica).con} desarmó ${tactica(p.tactica).con} de ${p.nombre}${(g.encaje ?? 50) >= 80 ? ', con un once hecho a su medida' : ''}.`;
   }
-  const [g, p] = v > 0 ? [local, visitante] : [visitante, local];
-  return ` La pizarra la ganó ${g.nombre}: ${tactica(g.tactica).con} desarmó ${tactica(p.tactica).con} de ${p.nombre}.`;
+  for (const e of [local, visitante]) {
+    if (e.encaje != null && e.encaje < 40 && !(v !== 0 && e === (v > 0 ? local : visitante))) texto += ` ${e.nombre} ${SALE_MAL[tactica(e.tactica).id]}.`;
+  }
+  for (const e of [local, visitante]) {
+    if (e.moral == null) continue;
+    if (e.moral >= 80) texto += ` ${e.nombre} salió con la moral por las nubes.`;
+    else if (e.moral <= 20) texto += ` ${e.nombre} llegaba con la moral por los suelos.`;
+  }
+  return texto;
 }
 
 // ── Partido (3 dic, versión 2) ──
@@ -92,7 +126,7 @@ const PESO_TIRO = { DEL: 3, MC: 1.6, DEF: 0.6, POR: 0 };
 export const UMBRAL_TARJETA = 0.8;
 
 /**
- * equipo = { id, nombre, puntuacion, tactica?, habilidades?, jugadores: [{ id?, nombre, pos, ataque, media, forma? }],
+ * equipo = { id, nombre, puntuacion, tactica?, encaje? (0-100), moral? (0-100), habilidades?, jugadores: [{ id?, nombre, pos, ataque, media, forma? }],
  *            suplentes?: [{ id?, nombre, pos, ataque, media, forma? }] }
  * (`pos` del jugador = el sitio que ocupa; `posNatural` = la suya, si juega fuera de su sitio).
  */
@@ -191,8 +225,11 @@ export function simularPartido(local, visitante, semilla) {
   }
 
   TRAMOS.forEach(([desde, hasta], tramo) => {
-    if (tramo >= 3) {
-      for (const t of [L, V]) for (const j of enJuego(t)) {
+    for (const t of [L, V]) {
+      // La presión alta sin piernas (encaje < 50 %) cansa antes: desde el tramo 31-45 en vez del descanso
+      const primerTramo = tactica(t.e.tactica).id === 'presion' && (t.e.encaje ?? 50) < 50 ? 2 : 3;
+      if (tramo < primerTramo) continue;
+      for (const j of enJuego(t)) {
         const d = 1 + Math.floor(r() * 3) + ((j.forma || 0) < 0 ? 1 : 0) + (j.amarillas ? 1 : 0);
         if (j.entro && tramo === 3) continue;
         j.desgaste += d; j.valor -= d;
@@ -249,6 +286,8 @@ export function simularPartido(local, visitante, semilla) {
   }
   return {
     v: 2, tacticas: { local: local.tactica || null, visitante: visitante.tactica || null }, resumen: resumen + lineaTactica(local, visitante),
+    ...(local.encaje != null || visitante.encaje != null ? { encaje: { local: local.encaje ?? null, visitante: visitante.encaje ?? null } } : {}),
+    ...(local.moral != null || visitante.moral != null ? { moral: { local: local.moral ?? null, visitante: visitante.moral ?? null } } : {}),
     local: local.id, visitante: visitante.id, golesLocal: golesL, golesVisitante: golesV, goles, mvp, hechos, estadisticas,
   };
 }
