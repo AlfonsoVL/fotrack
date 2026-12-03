@@ -121,7 +121,7 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
         Mini(r.cromo),
         h('div', { class: 'mercado__datos' },
           h('strong', {}, r.cromo.nombre),
-          h('span', {}, `Tienes ${r.copias} · se cambiaría el ${r.cromo.rareza}`)),
+          h('span', {}, `Tienes ${r.copias} · se cambiaría la de ${r.cromo.calidad}★`)),
         h('button', { class: ['btn', 'btn--compacto', r.ofrecido ? 'btn--secundario' : 'btn--primario'], type: 'button', 'aria-pressed': r.ofrecido ? 'true' : 'false',
           onclick: () => accion(() => api.ofrecerCromo(r.futbolista, !r.ofrecido), r.ofrecido ? `${r.cromo.nombre} ya no está en el escaparate.` : `${r.cromo.nombre} está en el escaparate.`) },
         r.ofrecido ? [icon('check', { size: 16 }), 'En el escaparate'] : 'Ofrecer')))));

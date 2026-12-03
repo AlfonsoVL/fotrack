@@ -6,7 +6,8 @@ import * as api from '../api/index.js';
 import { Cromo, Atributos } from './Cromo.js';
 import { Escudo } from './Escudo.js';
 import { abrirHoja } from './Hoja.js';
-import { fechaLarga } from '../lib/format.js';
+import { fechaLarga, NOMBRE_NIVEL } from '../lib/format.js';
+import { NIVEL_EXTRA } from '../logica/atributos.js';
 
 export async function abrirCromo(futbolista) {
   let d;
@@ -29,6 +30,7 @@ export async function abrirCromo(futbolista) {
         icon('calendar-days', { size: 22 }),
         h('p', {}, `Conseguido el ${fechaLarga(d.conseguido.fecha)}`, d.conseguido.intentos ? h('br') : null,
           d.conseguido.intentos ? `Acertado en ${d.conseguido.intentos} ${d.conseguido.intentos === 1 ? 'intento' : 'intentos'}` : null,
-          d.copias > 1 ? h('br') : null, d.copias > 1 ? `Lo tienes ${d.copias} veces` : null))),
+          d.copias > 1 ? h('br') : null, d.copias > 1 ? `Lo tienes ${d.copias} veces` : null,
+          d.nivel ? h('br') : null, d.nivel ? `Sello del reto ${NOMBRE_NIVEL[d.nivel]}: ${NIVEL_EXTRA[d.nivel] ? `+${NIVEL_EXTRA[d.nivel]} de media` : 'sin extra'}` : null))),
   });
 }

@@ -6,6 +6,7 @@
 import { h } from '../lib/dom.js';
 import { Avatar } from './Avatar.js';
 import { Retrato } from './Retrato.js';
+import { Sello } from './Sello.js';
 
 /** Rarezas que ya tienen marco ilustrado; las demás siguen con el cromo dibujado en CSS. */
 export const MARCOS = new Set(['bronce', 'plata', 'oro', 'leyenda']);
@@ -51,6 +52,7 @@ export function Carta(c, { onClick = null, etiqueta = null } = {}) {
     h('span', { class: 'carta__rareza', style: caja(700 + aj.rareza, 190 + aj.rarezaY, 236, 60) }, NOMBRE_RAREZA[c.rareza] || ''),
     // Estrellas de calidad (intentos que costó acertarlo) dentro del escudo de la media, porque suman a la media;
     // en la placa de la rareza se leían como el rango de la carta
+    c.nivel ? h('span', { class: 'carta__sello', style: caja(66, 626, 158, 60) }, Sello(c.nivel)) : null,
     h('span', { class: 'carta__calidad', style: caja(760, 572 + aj.calidadY, 156, 36) },
       [1, 2, 3].map((i) => h('span', { class: ['carta__estrella', i <= calidad && 'is-llena'] }, '★'))),
 
@@ -81,7 +83,7 @@ export function Carta(c, { onClick = null, etiqueta = null } = {}) {
 
   const props = {
     class: ['carta', `rareza-${c.rareza}`],
-    'aria-label': etiqueta || `${nombre}, ${c.posicion}, cromo ${NOMBRE_RAREZA[c.rareza]?.toLowerCase()} de ${calidad} ${calidad === 1 ? 'estrella' : 'estrellas'}, media ${a.media}. `
+    'aria-label': etiqueta || `${nombre}, ${c.posicion}, cromo ${NOMBRE_RAREZA[c.rareza]?.toLowerCase()} de ${calidad} ${calidad === 1 ? 'estrella' : 'estrellas'}${c.nivel ? `, del reto ${c.nivel}` : ''}, media ${a.media}. `
       + `Ataque ${a.ataque}, creación ${a.creacion}, defensa ${a.defensa}, portería ${a.porteria}.`,
   };
   return onClick

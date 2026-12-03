@@ -1,16 +1,15 @@
 // Fichajes: intercambio de cromos repetidos entre miembros de las mismas ligas. Funciones puras.
 // Solo se cambian copias repetidas (nunca se pierde un jugador del álbum): de cada futbolista se cambia
-// la peor copia (menor rareza y calidad; a igualdad, la más reciente). Uno por uno, con su rareza.
+// la peor copia (la que menos sube la media: sello del nivel y estrellas; a igualdad, la más reciente). Uno por uno, con su rareza.
 // El cromo recibido llega con origen 'fichaje' y la fecha del cambio: en el equipo cuenta como veterano.
 
-import { calidadCromo } from './atributos.js';
+import { extraCromo } from './atributos.js';
 
 export const MAX_FICHAJES_SEMANA = 3; // intercambios aceptados por jugador y semana (de lunes a domingo, Madrid)
 export const CADUCA_HORAS = 48; // una propuesta sin contestar caduca
 export const MAX_PENDIENTES = 5; // propuestas enviadas a la vez
 
-const ORDEN_RAREZA = { bronce: 1, plata: 2, oro: 3, leyenda: 4 };
-const puntos = (c) => ORDEN_RAREZA[c.rareza] * 4 + calidadCromo(c);
+const puntos = (c) => extraCromo(c); // lo que la copia sube la media (sello del nivel + estrellas)
 
 /** Copias de cada futbolista: { id: n }. */
 export function copias(cromos) {

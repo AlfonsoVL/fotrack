@@ -18,7 +18,14 @@ const PESOS = {
 const GRANDES = new Set(['barcelona', 'real-madrid', 'atletico', 'milan', 'inter', 'juventus', 'man-utd', 'liverpool',
   'arsenal', 'chelsea', 'psg', 'ajax', 'valencia', 'lazio', 'porto']);
 
+// Desde el 3 dic la rareza (el color del cromo) es la calidad del futbolista y la dificultad del reto va aparte:
+// el «sello» del nivel donde se consiguió el cromo suma a la media (los buenos suelen ser más fáciles de adivinar).
+export const NIVEL_EXTRA = { facil: 0, normal: 2, dificil: 4, leyenda: 6 };
+/** @deprecated: antes la rareza sumaba; se deja por compatibilidad con cromos sin nivel (bronce = fácil…). */
 export const RAREZA_EXTRA = { bronce: 0, plata: 2, oro: 4, leyenda: 6 };
+const NIVEL_DE_RAREZA = { bronce: 'facil', plata: 'normal', oro: 'dificil', leyenda: 'leyenda' };
+/** Umbrales de la media base para el color: oro desde 81, plata desde 77, bronce por debajo; las leyendas retiradas, leyenda. */
+export const UMBRAL_RAREZA = { oro: 81, plata: 77 };
 export const POS_CORTA = { Portero: 'POR', Defensa: 'DEF', Centrocampista: 'MC', Delantero: 'DEL' };
 
 const limitar = (v) => Math.max(1, Math.min(99, Math.round(v)));
@@ -53,9 +60,37 @@ export function calidadCromo(cromo) {
   return cromo?.aLaPrimera ? 3 : 2;
 }
 
-/** Atributos y media de un cromo concreto (la rareza y la calidad suben la media). */
+/** Media base del futbolista (sin sello ni estrellas). */
+export const mediaBase = (f) => media(atributos(f), f.posicion);
+
+/** Rareza (color del cromo) según la calidad del futbolista. Misma regla en SQL: futrack._rareza_jugador. */
+export function rarezaJugador(f) {
+  if (!f) return 'bronce';
+  if (f.nivel === 'leyenda') return 'leyenda';
+  const m = mediaBase(f);
+  return m >= UMBRAL_RAREZA.oro ? 'oro' : m >= UMBRAL_RAREZA.plata ? 'plata' : 'bronce';
+}
+
+/** Nivel del reto donde se consiguió el cromo (su sello). Los cromos viejos sin nivel lo sacan del reto o de su rareza antigua. */
+export function nivelCromo(c) {
+  if (c?.nivel) return c.nivel;
+  const delReto = String(c?.reto || '').split(':')[1];
+  if (NIVEL_EXTRA[delReto] != null) return delReto;
+  return NIVEL_DE_RAREZA[c?.rareza] || 'facil';
+}
+
+/** Pone a un cromo su sello (nivel) y la rareza de su futbolista. Idempotente. */
+export function normalizarCromo(c, f) {
+  if (!c || c._normal) return c;
+  return { ...c, nivel: nivelCromo(c), rareza: rarezaJugador(f), _normal: true };
+}
+
+/** Lo que el cromo suma a la media del futbolista: sello del nivel + estrellas. */
+export const extraCromo = (cromo) => (NIVEL_EXTRA[nivelCromo(cromo)] || 0) + CALIDAD_EXTRA[calidadCromo(cromo)];
+
+/** Atributos y media de un cromo concreto (el sello del nivel y las estrellas suben la media). */
 export function atributosCromo(f, cromo) {
-  const extra = (RAREZA_EXTRA[cromo?.rareza] || 0) + CALIDAD_EXTRA[calidadCromo(cromo)];
+  const extra = extraCromo(cromo);
   const a = atributos(f);
   const conExtra = Object.fromEntries(Object.entries(a).map(([k, v]) => [k, limitar(v + (v > 50 ? extra : 0))]));
   return { ...conExtra, media: media(conExtra, f.posicion) };

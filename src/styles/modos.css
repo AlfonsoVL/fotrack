@@ -929,3 +929,15 @@ button.carta:active { transform: scale(0.97); }
 .linea-relacion--debil { stroke: #8fd3ff; }
 .campo--compacto .linea-relacion { stroke-width: 1.5; }
 .quimica__otras ul { margin: var(--sp-2) 0 0; padding-left: 1.1em; color: var(--c-texto-suave); font-size: var(--fs-sm); }
+
+/* Sello del nivel del reto (color del nivel; suma a la media) */
+.cromo__sello {
+  position: absolute; left: 4px; bottom: 26px; z-index: 2; display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px 1px 3px;
+  border-radius: var(--r-pill); background: linear-gradient(180deg, var(--n), var(--n2)); color: #fff; border: 1px solid rgba(255, 255, 255, 0.6);
+  font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 11px; line-height: 1.2; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.cromo__sello.nivel-leyenda { color: #2a1a02; }
+.cromo--mini .cromo__sello { left: 2px; bottom: 16px; padding: 2px; }
+.carta__sello { position: absolute; display: flex; align-items: center; justify-content: center; }
+.carta__sello .cromo__sello { position: static; font-size: calc(var(--u) * 36); padding: calc(var(--u) * 4) calc(var(--u) * 14) calc(var(--u) * 4) calc(var(--u) * 8); gap: calc(var(--u) * 6); }
+.carta__sello .cromo__sello .icon { width: calc(var(--u) * 34); height: calc(var(--u) * 34); }

@@ -5,6 +5,8 @@ import { icon } from '../lib/icons.js';
 import { Cromo } from './Cromo.js';
 import { AbrirSobre, precargarSobre } from './AbrirSobre.js';
 import { Escudo } from './Escudo.js';
+import { NOMBRE_NIVEL } from '../lib/format.js';
+import { NIVEL_EXTRA } from '../logica/atributos.js';
 
 const CALIDAD = {
   3: '¡A la primera! Cromo de 3 estrellas (+3 de media)',
@@ -40,7 +42,9 @@ export function NuevoCromo(d, { onSeguir, sobre = false, haySobre = false }) {
   if (sobre) resto.forEach((r) => { r.hidden = true; });
   const el = h('section', { class: ['nuevo-cromo', sobre && 'nuevo-cromo--sobre'] },
     h('h2', { class: 'nuevo-cromo__titulo' }, sobre ? '¡Sobre de regalo!' : '¡Nuevo cromo!'),
-    h('p', { class: 'nuevo-cromo__calidad' }, sobre ? [icon('package', { size: 18 }), ' Un cromo al azar, distinto para cada entrenador'] : CALIDAD[d.calidad] || ''),
+    h('p', { class: 'nuevo-cromo__calidad' }, sobre
+      ? [icon('package', { size: 18 }), d.nivel && d.nivel !== 'facil' ? ` Sobre del nivel ${NOMBRE_NIVEL[d.nivel]}: más fácil que toque un buen jugador` : ' Un cromo al azar, distinto para cada entrenador']
+      : [CALIDAD[d.calidad] || '', d.nivel && NIVEL_EXTRA[d.nivel] ? h('span', { class: 'nuevo-cromo__sello' }, ` · Reto ${NOMBRE_NIVEL[d.nivel]}: +${NIVEL_EXTRA[d.nivel]} de media`) : null]),
     apertura || h('div', { class: 'nuevo-cromo__carta', 'aria-live': 'polite' }, h('span', { class: 'nuevo-cromo__rayos', 'aria-hidden': 'true' }), Cromo(d, { tamano: 'grande' })),
     ...resto);
   el.enfocar = () => (abierto ? boton.focus() : apertura.enfocar());

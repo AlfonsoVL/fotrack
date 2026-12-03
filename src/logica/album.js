@@ -4,7 +4,7 @@
 // cromos = [{ id, jugador, rareza, aLaPrimera, fecha }]
 // Los huecos vacíos solo dicen posición y época, nunca el nombre (no destripan retos futuros).
 
-import { atributosCromo, calidadCromo, POS_CORTA } from './atributos.js';
+import { atributosCromo, calidadCromo, extraCromo, nivelCromo, rarezaJugador, POS_CORTA } from './atributos.js';
 import { avatarDe } from './avatar.js';
 
 const ORDEN_RAREZA = { bronce: 1, plata: 2, oro: 3, leyenda: 4 };
@@ -36,13 +36,12 @@ function huecos(catalogo) {
   return porClub;
 }
 
-/** El mejor cromo de cada futbolista (rareza más alta; si empata, más estrellas de calidad). */
+/** El mejor cromo de cada futbolista: el que más le sube la media (sello del nivel + estrellas); a igualdad, el primero. */
 export function mejoresCromos(cromos) {
   const mejor = {};
   for (const c of cromos) {
     const m = mejor[c.jugador];
-    const puntos = (x) => ORDEN_RAREZA[x.rareza] * 4 + calidadCromo(x);
-    if (!m || puntos(c) > puntos(m)) mejor[c.jugador] = c;
+    if (!m || extraCromo(c) > extraCromo(m)) mejor[c.jugador] = c;
   }
   return mejor;
 }
@@ -59,7 +58,8 @@ export function cromoVista(catalogo, cromo, clubId = null) {
     posicion: f.posicion,
     pos: POS_CORTA[f.posicion] || 'MC',
     nacionalidad: f.nacionalidad,
-    rareza: cromo.rareza,
+    rareza: rarezaJugador(f),
+    nivel: nivelCromo(cromo),
     aLaPrimera: !!cromo.aLaPrimera,
     calidad: calidadCromo(cromo),
     origen: cromo.origen || 'reto',

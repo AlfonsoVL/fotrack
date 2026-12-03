@@ -40,7 +40,7 @@ export function abrirReglasLiga() {
         h('p', {}, 'Cada acierto da dos cromos (el del reto y el del sobre): acertando toda la semana llegas a 14, el doble de lo que necesitas. Si te falta alguno, el hueco lo tapa un canterano (media 60).')),
       Regla('chart-line', 'Qué hace fuerte a un equipo',
         h('ul', {},
-          h('li', {}, h('strong', {}, 'Media'), ' de los cromos (la rareza y las estrellas suman).'),
+          h('li', {}, h('strong', {}, 'Media'), ' de los cromos: la del futbolista (su color) más el sello del reto donde lo conseguiste (Normal +2, Difícil +4, Leyenda +6) y las estrellas.'),
           h('li', {}, h('strong', {}, 'Química'), ': compañeros de equipo de verdad, de la misma selección o del mismo club en otra época.'),
           h('li', {}, h('strong', {}, 'Posición'), ': fuera de su sitio, un jugador pierde 10 de media.'),
           h('li', {}, h('strong', {}, 'Capitán'), ': su media cuenta doble.'),

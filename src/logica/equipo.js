@@ -240,6 +240,31 @@ export function candidatos(catalogo, cromosSemana, formacion, alineacion, indice
  * candidatos = [futbolistaId], posicionDe(id) → 'Portero' | 'Defensa' | …, deSemana = cromos de la semana.
  */
 export const PESO_HUECO = 3;
+
+/**
+ * Probabilidad de la calidad del futbolista del sobre según el nivel que has jugado (3 dic): cuanto más
+ * difícil el reto, mejor sobre. Misma tabla en futrack.responder (migración 017).
+ */
+export const SOBRE_POR_NIVEL = {
+  facil: { bronce: 50, plata: 35, oro: 13, leyenda: 2 },
+  normal: { bronce: 40, plata: 37, oro: 19, leyenda: 4 },
+  dificil: { bronce: 28, plata: 37, oro: 28, leyenda: 7 },
+  leyenda: { bronce: 18, plata: 34, oro: 36, leyenda: 12 },
+};
+
+/** Futbolista del sobre: primero la calidad (según el nivel; solo entre las que hay en la bolsa) y dentro, rellenando huecos. */
+export function elegirSobre(candidatos, { nivel, rarezaDe, posicionDe, deSemana, azar = Math.random }) {
+  if (!candidatos.length) return null;
+  const tabla = SOBRE_POR_NIVEL[nivel] || SOBRE_POR_NIVEL.facil;
+  const porRareza = {};
+  for (const id of candidatos) (porRareza[rarezaDe(id)] ||= []).push(id);
+  const hay = Object.keys(tabla).filter((r) => porRareza[r]?.length);
+  const total = hay.reduce((t, r) => t + tabla[r], 0);
+  let x = azar() * total;
+  const r = hay.find((k) => (x -= tabla[k]) < 0) || hay[hay.length - 1];
+  return sobreRellenaHuecos(porRareza[r], posicionDe, deSemana, azar);
+}
+
 export function sobreRellenaHuecos(candidatos, posicionDe, deSemana, azar = Math.random) {
   if (!candidatos.length) return null;
   const distintos = (pos) => new Set(deSemana.filter((c) => posicionDe(c.jugador) === pos).map((c) => c.jugador)).size;

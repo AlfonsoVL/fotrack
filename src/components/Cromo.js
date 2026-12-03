@@ -6,6 +6,10 @@ import { icon } from '../lib/icons.js';
 import { Avatar } from './Avatar.js';
 import { Retrato } from './Retrato.js';
 import { Carta, MARCOS } from './Carta.js';
+import { NOMBRE_NIVEL } from '../lib/format.js';
+import { Sello } from './Sello.js';
+
+export { Sello };
 
 export const RAREZA = {
   bronce: { nombre: 'Bronce', icono: 'goal' },
@@ -32,7 +36,8 @@ export function Cromo(c, { tamano = 'medio', onClick = null, etiqueta = null } =
       c.avatar?.retrato ? Retrato(c.avatar.retrato, { clase: 'cromo__retrato' }) : Avatar(c.avatar, { clase: 'cromo__avatar' }),
       h('span', { class: 'cromo__rareza' }, icon(r.icono, { size: mini ? 10 : 14, fill: r.icono !== 'goal' }), mini ? null : r.nombre),
       h('span', { class: 'cromo__media' }, mini ? null : h('small', {}, 'Media'), String(c.atributos?.media ?? '')),
-      Estrellas(c.calidad || (c.aLaPrimera ? 3 : 2), mini)),
+      Estrellas(c.calidad || (c.aLaPrimera ? 3 : 2), mini),
+      Sello(c.nivel, { mini })),
     mini
       ? h('span', { class: 'cromo__pos' }, c.pos)
       : h('span', { class: 'cromo__pie' },
@@ -40,7 +45,7 @@ export function Cromo(c, { tamano = 'medio', onClick = null, etiqueta = null } =
         h('span', { class: 'cromo__linea' }, c.posicion, c.nacionalidad ? h('span', { class: 'cromo__bandera', 'aria-hidden': 'true' }, c.nacionalidad.bandera) : null)));
   const props = {
     class: ['cromo', `cromo--${tamano}`, `rareza-${c.rareza}`],
-    'aria-label': etiqueta || `${c.nombre}, ${c.posicion}, cromo ${r.nombre} de ${c.calidad || 2} ${c.calidad === 1 ? 'estrella' : 'estrellas'}, media ${c.atributos?.media}`,
+    'aria-label': etiqueta || `${c.nombre}, ${c.posicion}, cromo ${r.nombre} de ${c.calidad || 2} ${c.calidad === 1 ? 'estrella' : 'estrellas'}${c.nivel ? `, del reto ${NOMBRE_NIVEL[c.nivel]}` : ''}, media ${c.atributos?.media}`,
   };
   return onClick ? h('button', { ...props, type: 'button', onclick: onClick }, contenido) : h('div', { ...props, role: 'img' }, contenido);
 }
