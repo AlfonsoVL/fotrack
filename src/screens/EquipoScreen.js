@@ -100,6 +100,38 @@ export function Campo(e, { onCasilla = null, compacto = false, club = null, escu
     }));
 }
 
+// ── Forma de la semana (4 dic): qué significa la flecha con +n / −n junto a la media de cada jugador ──
+const textoForma = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`;
+function abrirForma(e, vestuario) {
+  const jugadores = [...e.casillas, ...(e.banquillo || []).filter(Boolean)].filter((c) => c.cromo)
+    .map((c) => ({ nombre: c.cromo.nombre, pos: c.pos, forma: c.forma || 0, suplente: !e.casillas.includes(c) }))
+    .sort((a, b) => b.forma - a.forma);
+  abrirHoja({
+    titulo: 'Forma de la semana',
+    clase: 'hoja--forma',
+    contenido: h('div', { class: 'forma-info' },
+      h('p', {}, 'Como en la vida real, cada jugador no está igual todas las semanas. Cada cromo llega con una ', h('strong', {}, 'forma de −4 a +4'), ' que dura de lunes a domingo y se suma a su media en tu equipo.'),
+      h('ul', { class: 'forma-info__lista' },
+        h('li', {}, icon('trending-up', { size: 16 }), h('span', {}, h('strong', {}, 'En forma (+)'), ': juega por encima de su media.')),
+        h('li', { class: 'is-mala' }, icon('trending-down', { size: 16 }), h('span', {}, h('strong', {}, 'Bajo de forma (−)'), ': juega por debajo y, en el partido, se cansa antes (pierde un punto más por tramo desde el descanso), así que es el primero en salir si tienes un suplente mejor.')),
+        h('li', {}, icon('zap', { size: 16 }), h('span', {}, h('strong', {}, 'Presión alta'), ': la forma media del equipo es lo que más pesa en su encaje.')),
+        h('li', {}, icon('users', { size: 16 }), h('span', {}, h('strong', {}, 'Gestión de vestuario'), ': cada nivel suaviza un punto la mala forma (con nivel 4, un −4 se queda en 0).'))),
+      h('p', { class: 'texto-suave' }, 'La forma cambia cada lunes y es distinta para cada entrenador: el mismo cromo puede estar +3 contigo y −2 con tu rival. No depende de nada que hagas; elige bien a quién alineas.'),
+      vestuario ? h('p', { class: 'texto-suave' }, `Tu Gestión de vestuario (nivel ${vestuario}) ya está aplicada en estas cifras.`) : null,
+      jugadores.length ? [h('h3', { class: 'quimica__titulo' }, 'Tus jugadores esta semana'),
+        h('ul', { class: 'forma-info__jugadores' }, jugadores.map((j) => h('li', {},
+          h('span', {}, h('strong', {}, j.nombre), ` · ${j.pos}${j.suplente ? ' · suplente' : ''}`),
+          h('b', { class: j.forma > 0 ? 'is-buena' : j.forma < 0 ? 'is-mala' : '' }, j.forma ? textoForma(j.forma) : '='))))] : null),
+  });
+}
+function LeyendaForma(e, vestuario) {
+  if (!e.casillas.some((c) => c.cromo)) return null;
+  return h('button', { class: 'leyenda-forma', type: 'button', onclick: () => abrirForma(e, vestuario) },
+    h('span', { class: 'casilla__forma is-buena' }, icon('trending-up', { size: 11 }), '+2'),
+    h('span', { class: 'casilla__forma is-mala' }, icon('trending-down', { size: 11 }), '−2'),
+    h('span', {}, 'Forma de la semana: suma o resta a la media.'), h('strong', {}, '¿Qué es?'));
+}
+
 function abrirQuimica(e) {
   const grupos = ['fuerte', 'medio', 'debil'].map((t) => ({ t, lista: e.vinculos.filter((v) => v.tipo === t) })).filter((g) => g.lista.length);
   abrirHoja({
@@ -340,6 +372,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
         icon('chevron-down', { size: 18 })),
       Favorita(),
       Campo(e, { onCasilla: elegir, club: d.entrenador?.creado ? d.entrenador.colores : null, escudo: d.entrenador?.creado ? escudoPropio(d.entrenador) : null }),
+      LeyendaForma(e, d.entrenador?.habilidades?.vestuario || 0),
       Banquillo(),
       Tacticas(),
       Rivales(),

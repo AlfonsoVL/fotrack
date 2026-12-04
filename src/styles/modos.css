@@ -1224,3 +1224,21 @@ button.carta:active { transform: scale(0.97); }
 .como-quimica__notas { margin: 0; padding-left: var(--sp-4); font-size: var(--fs-xs); color: var(--c-texto-suave); display: flex; flex-direction: column; gap: 4px; }
 .reglas .como-quimica__notas, .reglas .como-quimica__notas li { font-size: var(--fs-xs); color: var(--c-texto-suave); }
 .reglas .como-quimica { margin-top: var(--sp-2); }
+
+/* ── Forma de la semana (4 dic) ── */
+.leyenda-forma { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); margin-top: calc(-1 * var(--sp-2)); padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-md); background: transparent; color: var(--c-texto-suave); font-size: var(--fs-xs); text-align: left; }
+.leyenda-forma .casilla__forma { position: static; }
+.leyenda-forma strong { color: var(--c-acento); margin-left: auto; }
+.forma-info { display: flex; flex-direction: column; gap: var(--sp-3); }
+.forma-info p { margin: 0; }
+.forma-info__lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--sp-2); }
+.forma-info__lista li { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-sm); color: var(--c-texto-suave); }
+.forma-info__lista li > .icon { flex-shrink: 0; margin-top: 3px; color: var(--c-acento); }
+.forma-info__lista strong { color: var(--c-texto); }
+.forma-info__jugadores { margin: 0; padding: 0; list-style: none; }
+.forma-info__jugadores li { display: flex; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2) 0; border-top: 1px solid var(--c-borde); font-size: var(--fs-sm); color: var(--c-texto-suave); }
+.forma-info__jugadores strong { color: var(--c-texto); }
+.forma-info__jugadores b { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-md); color: var(--c-texto); }
+.forma-info__jugadores b.is-buena { color: var(--c-acento); }
+.forma-info__jugadores b.is-mala { color: var(--c-error); }
+.forma-info__lista li.is-mala > .icon { color: var(--c-error); }

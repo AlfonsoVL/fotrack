@@ -66,7 +66,7 @@ export function abrirReglasLiga() {
           h('li', {}, h('strong', {}, 'Química'), ': compañeros de equipo de verdad, de la misma selección o del mismo club en otra época (abajo, cómo se calcula).'),
           h('li', {}, h('strong', {}, 'Posición'), ': fuera de su sitio, un jugador pierde 10 de media.'),
           h('li', {}, h('strong', {}, 'Capitán'), ': suma química por su liderazgo: +2 por cada compañero de su misma época en un club y +1 por cada uno de su selección o de su club en otra época.'),
-          h('li', {}, h('strong', {}, 'Forma'), ': cada semana cada cromo está algo mejor o peor (de −4 a +4).'))),
+          h('li', {}, h('strong', {}, 'Forma'), ': cada semana cada cromo está algo mejor o peor, de −4 a +4 (la flecha junto a su media). Se suma a la media, cambia cada lunes y es distinta para cada entrenador. Los que están bajos de forma se cansan antes en el partido; la presión alta necesita al equipo en forma, y la Gestión de vestuario suaviza la mala forma.'))),
       Regla('flask', 'Cómo se calcula la química', ComoSeCalculaQuimica()),
       Regla('armchair', 'Banquillo, cambios y tarjetas',
         h('ul', {},
