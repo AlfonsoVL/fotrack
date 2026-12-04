@@ -9,6 +9,7 @@ import { AttemptCounter } from '../components/AttemptCounter.js';
 import { Trayectoria } from '../components/Trayectoria.js';
 import { Pistas, PremioLeyenda } from '../components/Pistas.js';
 import { TarjetaPuntos } from '../components/PuntosEntrenador.js';
+import { vigilarReto } from '../lib/juegoLimpio.js';
 import { BuscadorJugador } from '../components/BuscadorJugador.js';
 import { Historial } from '../components/Historial.js';
 import { Resultado } from '../components/Resultado.js';
@@ -46,8 +47,15 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
 
   const barra = () => TopBar({ chip: NivelChip(nivel), derecha: AttemptCounter(estado), onVolver: onInicio });
 
+  // Juego limpio (4 dic): mientras el reto está en juego se apuntan las salidas de la app de más de 15 s
+  let pararVigilancia = null;
+  const dejarDeVigilar = () => { pararVigilancia?.(); pararVigilancia = null; };
+  window.addEventListener('hashchange', dejarDeVigilar, { once: true });
+
   function pintar({ pistaNueva = null } = {}) {
+    if (estado.estado === 'jugando' && !pararVigilancia) pararVigilancia = vigilarReto(estado.reto?.id);
     if (estado.estado !== 'jugando') {
+      dejarDeVigilar();
       render(contenedor, h('div', { class: 'pantalla pantalla--reto' }, barra(), Resultado(estado, { onInicio, onRuta })));
       // Al acertar: cuánto falta para el próximo punto de habilidad (o los que tienes por gastar) y, si has ganado
       // uno, el aviso de celebración (lo saca main.js al refrescar los avisos)
@@ -68,6 +76,8 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
       PremioLeyenda(estado),
       Pistas(estado, { nueva: pistaNueva }),
       h('div', { class: 'reto__buscador' }, buscador),
+      estado.intentos.length === 0 ? h('p', { class: 'juego-limpio juego-limpio--aviso' },
+        '🔒 Si no sales de Futrack hasta acabar, tu resultado lleva el candado') : null,
       Historial(estado)));
   }
 

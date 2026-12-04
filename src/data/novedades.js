@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-candado', icono: 'lock', titulo: 'El candado: sin salir de la app',
+        texto: 'Si juegas el reto de principio a fin sin salir de Futrack, tu resultado lleva el candado «🔒 Sin salir de la app», también en el texto que compartes. Así tus amigos saben que no lo buscaste fuera. Solo cuentan las salidas de más de 15 segundos (una notificación rápida no lo quita) y no te quita nada más: ni puntos, ni cromos, ni racha.' },
       { id: '2026-12-04-duelo-quiniela', icono: 'swords', titulo: 'Duelo de retos y quiniela',
         texto: 'Dos piques nuevos con tus amigos de liga. Duelo de retos: cada liga tiene una clasificación semanal con el reto diario (pestaña «Duelo»): a la primera suma 6, a la sexta 1, y más en los niveles difíciles; el que más sume el domingo se lleva un sobre. Quiniela: en «Rival del domingo» pronostica tu partido (gano, empato o pierdo, y si quieres el marcador); el signo da +1 punto de habilidad y el marcador exacto, un sobre. Los sobres se abren en el inicio, en «Premios».' },
       { id: '2026-12-04-vestuario-equipo', icono: 'users', titulo: 'El vestuario, en Mi equipo',

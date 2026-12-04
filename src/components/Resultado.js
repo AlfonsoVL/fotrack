@@ -9,6 +9,7 @@ import { Escudo } from './Escudo.js';
 import { Silueta } from './Silueta.js';
 import { anios } from '../lib/format.js';
 import { textoCompartir, compartir } from '../lib/share.js';
+import { juegoLimpio, salidasDe } from '../lib/juegoLimpio.js';
 import { Toast } from './Toast.js';
 
 function Confeti() {
@@ -35,6 +36,16 @@ function ListaTrayectoria(trayectoria) {
     h('span', { class: 'ficha__anios' }, anios(t)))));
 }
 
+/** Juego limpio (4 dic): candado si el reto se jugó entero aquí sin salir de la app más de 15 s. */
+function JuegoLimpio(estado) {
+  const limpio = juegoLimpio(estado.reto?.id);
+  if (limpio == null) return null;
+  const n = salidasDe(estado.reto.id);
+  return limpio
+    ? h('p', { class: 'juego-limpio is-limpio' }, icon('lock', { size: 16 }), h('span', {}, h('strong', {}, 'Sin salir de la app'), ' · sale en el resultado que compartes'))
+    : h('p', { class: 'juego-limpio' }, icon('unlock', { size: 16 }), h('span', {}, n === 1 ? 'Saliste de la app una vez durante el reto' : `Saliste de la app ${n} veces durante el reto`, ' · sin candado'));
+}
+
 function BotonCompartir(estado, clase = 'btn--primario') {
   return h('button', {
     class: ['btn', clase], type: 'button',
@@ -58,6 +69,7 @@ export function Resultado(estado, { onInicio, onRuta = null }) {
       h('article', { class: 'ficha' },
         h('h3', { class: 'ficha__subtitulo' }, 'Trayectoria principal:'),
         ListaTrayectoria(jugador.trayectoria)),
+      JuegoLimpio(estado),
       h('div', { class: 'resultado__acciones' },
         h('button', { class: 'btn btn--primario', type: 'button', onclick: onInicio }, 'Volver al inicio'),
         BotonCompartir(estado, 'btn--secundario')));
@@ -78,6 +90,7 @@ export function Resultado(estado, { onInicio, onRuta = null }) {
     dato ? h('aside', { class: 'dato' },
       icon('lightbulb', { size: 24, className: 'dato__icono' }),
       h('div', {}, h('strong', { class: 'dato__titulo' }, 'Dato curioso:'), h('p', {}, dato))) : null,
+    JuegoLimpio(estado),
     h('div', { class: 'resultado__acciones' },
       BotonCompartir(estado),
       onRuta ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => onRuta('album') }, icon('layers-cromos', { size: 20 }), 'Ver mi álbum') : null,

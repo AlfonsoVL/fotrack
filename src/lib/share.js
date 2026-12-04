@@ -1,5 +1,6 @@
 // Texto compartible SIN spoilers: nunca el nombre del jugador ni sus clubes.
 import { NOMBRE_NIVEL } from './format.js';
+import { juegoLimpio } from './juegoLimpio.js';
 
 const EMOJI_NIVEL = { facil: '⭐', normal: '📊', dificil: '🏆', leyenda: '👑' };
 
@@ -39,6 +40,7 @@ export function textoCompartir(estado) {
   return [
     `FUTRACK #${numero} · ${EMOJI_NIVEL[nivel]} ${NOMBRE_NIVEL[nivel]} ${marcador}`,
     casillas(estado),
+    juegoLimpio(estado.reto.id) ? '🔒 Sin salir de la app' : null,
     estado.racha > 1 ? `🔥 Racha: ${estado.racha} días` : null,
     enlaceResultado(estado),
   ].filter(Boolean).join('\n');

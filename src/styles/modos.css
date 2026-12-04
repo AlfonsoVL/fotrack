@@ -1515,3 +1515,10 @@ button.carta:active { transform: scale(0.97); }
 .premio__hecho { display: inline-flex; align-items: center; gap: 4px; color: var(--c-texto-suave); font-size: var(--fs-sm); }
 .premios__vacio { text-align: center; color: var(--c-texto-suave); }
 .premios__como p { display: flex; align-items: flex-start; gap: 4px; flex-wrap: wrap; font-size: var(--fs-sm); }
+
+/* ── Juego limpio (4 dic): candado en el resultado ── */
+.juego-limpio { display: flex; align-items: center; justify-content: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-sm); color: var(--c-texto-suave); text-align: center; }
+.juego-limpio.is-limpio { color: var(--c-acento); }
+.juego-limpio.is-limpio strong { color: var(--c-acento); }
+.juego-limpio svg { flex-shrink: 0; }
+.juego-limpio--aviso { font-size: var(--fs-xs); margin-top: calc(var(--sp-2) * -1); }
