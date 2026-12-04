@@ -91,6 +91,7 @@ export const charla = (id, opcion) => a().charla({ id, opcion });
 export const guardarFavorita = () => a().guardarFavorita({});
 export const recuperarFavorita = () => a().recuperarFavorita({});
 export const guardarEstadio = (estadio) => a().guardarEstadio({ estadio });
+export const nombrarEstadio = (nombre) => a().guardarEstadio({ nombre });
 export const ofrecerCromo = (futbolista, ofrecer = true) => a().ofrecerCromo({ futbolista, ofrecer });
 export const proponerFichaje = (oferta, da) => a().proponerFichaje({ oferta, da });
 export const responderFichaje = (propuesta, acepta) => a().responderFichaje({ propuesta, acepta });

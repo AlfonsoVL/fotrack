@@ -66,8 +66,14 @@ export function climaDe(ligaId, lunes) {
   return 'despejado';
 }
 
-/** Condiciones de un partido: { estadio, cesped: { altura, riego }, clima } (todas con valores válidos). */
-export const condicionesLimpias = (c = {}) => ({ estadio: estadioDe(c.estadio).id, cesped: cespedLimpio(c.cesped), clima: climaPorId(c.clima).id });
+/** Nombre del estadio (4 dic): libre, hasta 40 caracteres, sin signos raros. '' si no hay. */
+export const nombreEstadioLimpio = (t) => String(t || '').replace(/[<>{}\[\]"\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+
+/** Condiciones de un partido: { estadio, nombre?, cesped: { altura, riego }, clima } (todas con valores válidos). */
+export const condicionesLimpias = (c = {}) => ({ estadio: estadioDe(c.estadio).id, ...(nombreEstadioLimpio(c.nombre) ? { nombre: nombreEstadioLimpio(c.nombre) } : {}),
+  cesped: cespedLimpio(c.cesped), clima: climaPorId(c.clima).id });
+/** Nombre del estadio de un partido, o «Estadio de <local>» si el local no le ha puesto nombre. */
+export const nombreEstadioDe = (c, local) => nombreEstadioLimpio(c?.nombre) || (local ? `Estadio de ${local}` : 'Estadio');
 
 /** Multiplicador de ocasiones de un equipo con la táctica `t` por el estadio, el césped y el clima. */
 export function factorCondiciones(t, c) {

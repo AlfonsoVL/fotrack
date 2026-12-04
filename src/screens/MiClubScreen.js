@@ -121,8 +121,17 @@ export function MiClubScreen({ contenedor, onVolver, onRuta }) {
   }
   function Estadio() {
     const bloqueado = d.estadioBloqueado;
+    const campo = h('input', { class: 'campo-texto', type: 'text', maxlength: '40', value: d.estadioNombre || '', placeholder: `Estadio de ${d.club}`,
+      'aria-label': 'Nombre del estadio', autocomplete: 'off' });
+    const guardarNombre = async () => {
+      try { d = { ...d, ...(await api.nombrarEstadio(campo.value)) }; Toast(d.estadioNombre ? `Tu estadio se llama ${d.estadioNombre}.` : 'Tu estadio vuelve a no tener nombre.'); pintar(); } catch (e) { Toast(e?.message || 'No se ha podido guardar el nombre.', { tipo: 'error' }); }
+    };
     return h('section', { class: 'estadio' },
       h('h3', { class: 'seccion-titulo' }, 'Tu estadio'),
+      h('form', { class: 'estadio__nombre', onsubmit: (ev) => { ev.preventDefault(); guardarNombre(); } },
+        h('label', {}, h('span', {}, 'Nombre'), campo),
+        h('button', { class: 'btn btn--secundario btn--compacto', type: 'submit' }, icon('check', { size: 18 }), 'Guardar')),
+      h('p', { class: 'texto-suave estadio__nota' }, 'Sale en la retransmisión del partido, en la ficha y en «Rival del domingo». Puedes cambiarlo cuando quieras.'),
       h('div', { class: 'estadio__opciones', role: 'radiogroup', 'aria-label': 'Medidas del estadio' }, (d.estadios || []).map((est) => {
         const activo = est.id === d.estadio;
         return h('button', {

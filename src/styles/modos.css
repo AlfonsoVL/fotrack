@@ -1295,3 +1295,12 @@ button.carta:active { transform: scale(0.97); }
 /* Compañeros de verdad que se conocen de sobra (4 dic): suman +2, línea fina continua */
 .linea-relacion--suma { stroke-dasharray: none; stroke-width: 2.5; opacity: 0.8; filter: drop-shadow(0 0 3px rgba(57, 255, 122, 0.7)); }
 .campo--compacto .linea-relacion--suma { stroke-width: 2; }
+/* Nombre del estadio (4 dic) */
+.estadio__nombre { display: flex; align-items: flex-end; gap: var(--sp-2); }
+.estadio__nombre label { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-xs); color: var(--c-texto-suave); font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: 0.05em; }
+.estadio__nombre .campo-texto { width: 100%; text-transform: none; letter-spacing: normal; }
+.directo__sede { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-size: var(--fs-xs); color: var(--c-texto-suave); }
+.directo__sede .icon { color: #8ecbff; }
+.partido__condiciones strong { color: var(--c-texto); }
+.estadio__nombre .btn { flex: 0 0 auto; width: auto; min-height: 48px; }
+.estadio__nombre label { min-width: 0; }

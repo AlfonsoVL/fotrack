@@ -30,7 +30,7 @@ import {
   HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias,
   puntosEntrenador, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, encajeTactico,
 } from './manager.js';
-import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId } from './condiciones.js';
+import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLimpio } from './condiciones.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
 /** Referencia opaca de un miembro para el navegador (al navegador no llegan los ids de los demás jugadores). */
@@ -63,7 +63,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       creado: !!(e && e.nombre && e.club),
       nombre: e?.nombre || '', club: e?.club || '', colores: e?.colores || null, patron: e?.patron || 'liso',
       siglas: siglasDe(e?.club), habilidades,
-      estadio: estadioDe(e?.estadio).id, estadioElegido: !!e?.estadio,
+      estadio: estadioDe(e?.estadio).id, estadioElegido: !!e?.estadio, estadioNombre: nombreEstadioLimpio(e?.estadioNombre),
       puntos: { ganados: p.ganados, gastados, disponibles: Math.max(0, p.ganados - gastados), racha: p.racha, faltan: p.faltan,
         desglose: p.desglose, aciertos: p.aciertos, faltanAciertos: p.faltanAciertos, completo: conLigas },
     };
@@ -190,9 +190,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const moral = moralEnLiga(l, jornadas, jugador, await charlasDe(l.id)).valor;
       const enCasa = par[0] === jugador;
       // Se juega en el estadio del local (fijo y conocido); el césped del rival no se ve hasta el partido
-      const estadio = enCasa ? (await entrenadorDe(jugador)).estadio : (await entrenadorDe(rival)).estadio;
+      const delLocal = await entrenadorDe(enCasa ? jugador : rival);
+      const estadio = delLocal.estadio;
+      const estadioNombre = delLocal.estadioNombre || `Estadio de ${enCasa ? (miembros.find((m) => m.jugador === jugador)?.equipo || 'tu club') : (miembros.find((m) => m.jugador === rival)?.equipo || 'tu rival')}`;
       out.push({ liga: l.nombre, ligaId: l.id, rival: miembros.find((m) => m.jugador === rival)?.equipo || 'Rival', enCasa, ultimaTactica: ultima, sancionados,
-        moral: { valor: moral, estado: estadoMoral(moral) }, estadio, clima: climaPorId(climaDe(l.id, lunes)) });
+        moral: { valor: moral, estado: estadoMoral(moral) }, estadio, estadioNombre, clima: climaPorId(climaDe(l.id, lunes)) });
     }
     return out;
   }
@@ -340,7 +342,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       for (const m of presentes) {
         const { equipo, entrenador, cesped } = await equipoDe(m.jugador, w, catalogo);
         const ficha = fichaPartido(m, equipo, entrenador);
-        ficha.estadio = entrenador.estadio; ficha.cesped = cesped; // cuentan cuando juega en casa
+        ficha.estadio = entrenador.estadio; ficha.estadioNombre = entrenador.estadioNombre; ficha.cesped = cesped; // cuentan cuando juega en casa
         // Sancionados: expulsados en la jornada anterior de esta liga. No juegan: entra el suplente (o un canterano).
         ficha.sanciones = aplicarSanciones(ficha, sancionadosDe(anterior, m.jugador));
         // Moral de esta liga (resultados y charlas de la temporada) y encaje de su táctica con el once que sale
@@ -353,7 +355,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         encaje: f.encaje, moral: f.moral, jugadores: sinAtributos(f.jugadores), suplentes: sinAtributos(f.suplentes) });
       const resultados = partidos.map(([a, b]) => {
         // Estadio y césped del local; clima de la liga ese domingo
-        const condiciones = { estadio: fichas[a].estadio, cesped: fichas[a].cesped, clima: climaDe(liga.id, w) };
+        const condiciones = { estadio: fichas[a].estadio, nombre: fichas[a].estadioNombre, cesped: fichas[a].cesped, clima: climaDe(liga.id, w) };
         const p = simularPartido(fichas[a], fichas[b], `${liga.id}|${w}|${a}|${b}`, condiciones);
         const previos = [...fichas[a].sanciones.map((x) => ({ ...x, equipo: 'local' })), ...fichas[b].sanciones.map((x) => ({ ...x, equipo: 'visitante' }))];
         return { ...p, hechos: [...previos, ...p.hechos], equipos: { local: vista(fichas[a]), visitante: vista(fichas[b]) } };
@@ -552,7 +554,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (p.nombre.length < 2) throw new ErrorServicio('Ponle nombre al entrenador (mínimo 2 letras)', 'vacio');
       if (p.club.length < 2) throw new ErrorServicio('Ponle nombre a tu club (mínimo 2 letras)', 'vacio');
       const e = await almacen.entrenador(jugador);
-      await almacen.guardarEntrenador(jugador, { ...p, habilidades: habilidadesLimpias(e?.habilidades), estadio: e?.estadio || null });
+      await almacen.guardarEntrenador(jugador, { ...p, habilidades: habilidadesLimpias(e?.habilidades), estadio: e?.estadio || null, estadioNombre: e?.estadioNombre || null });
       await almacen.renombrarEquipo(jugador, p.club); // el equipo de sus ligas pasa a llamarse como el club
       return vistaEntrenador(jugador);
     },
@@ -560,15 +562,21 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
      * Estadio del club: ancho, normal o estrecho. La primera vez se elige cuando quieras; después solo se cambia
      * cuando ninguna de tus ligas tiene la temporada en juego (no se cambian las medidas a mitad de temporada).
      */
-    async guardarEstadio(jugador, { estadio }) {
-      if (!ESTADIOS.some((x) => x.id === estadio)) throw new ErrorServicio('Estadio no válido');
+    async guardarEstadio(jugador, { estadio, nombre }) {
       const e = await almacen.entrenador(jugador);
       if (!(e && e.nombre && e.club)) throw new ErrorServicio('Primero crea tu club', 'vacio');
+      // El nombre (4 dic) se cambia cuando quieras: no cambia nada del partido
+      if (nombre !== undefined) {
+        await almacen.guardarEntrenador(jugador, { ...perfilLimpio(e), habilidades: habilidadesLimpias(e.habilidades), estadio: e.estadio || null, estadioNombre: nombreEstadioLimpio(nombre) || null });
+        if (estadio === undefined) return vistaEntrenador(jugador);
+        e.estadioNombre = nombreEstadioLimpio(nombre) || null;
+      }
+      if (!ESTADIOS.some((x) => x.id === estadio)) throw new ErrorServicio('Estadio no válido');
       if (e.estadio && e.estadio !== estadio) {
         const enJuego = (await almacen.ligasDe(jugador)).filter((l) => l.estado === 'jugando');
         if (enJuego.length) throw new ErrorServicio(`No puedes cambiar el estadio con la temporada en juego (${enJuego.map((l) => l.nombre).join(', ')}). Podrás cuando termine.`, 'limite', 409);
       }
-      await almacen.guardarEntrenador(jugador, { ...perfilLimpio(e), habilidades: habilidadesLimpias(e.habilidades), estadio });
+      await almacen.guardarEntrenador(jugador, { ...perfilLimpio(e), habilidades: habilidadesLimpias(e.habilidades), estadio, estadioNombre: e.estadioNombre || null });
       return vistaEntrenador(jugador);
     },
     async mejorarHabilidad(jugador, { habilidad }) {
@@ -579,7 +587,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const coste = costeNivel(ent.habilidades[habilidad] + 1);
       if (ent.puntos.disponibles < coste) throw new ErrorServicio(`Te faltan puntos: el nivel ${ent.habilidades[habilidad] + 1} cuesta ${coste}`, 'limite', 409);
       const e = await almacen.entrenador(jugador);
-      await almacen.guardarEntrenador(jugador, { ...perfilLimpio(e), habilidades: { ...ent.habilidades, [habilidad]: ent.habilidades[habilidad] + 1 }, estadio: e?.estadio || null });
+      await almacen.guardarEntrenador(jugador, { ...perfilLimpio(e), habilidades: { ...ent.habilidades, [habilidad]: ent.habilidades[habilidad] + 1 }, estadio: e?.estadio || null, estadioNombre: e?.estadioNombre || null });
       return vistaEntrenador(jugador);
     },
 

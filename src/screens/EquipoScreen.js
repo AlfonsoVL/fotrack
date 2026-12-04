@@ -461,7 +461,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
               : 'Aún no sabemos cómo juega: es su primera jornada.')],
         r.clima ? h('span', { class: 'rival__condiciones', title: r.clima.texto }, icon(r.clima.icono, { size: 16 }),
           h('span', {}, h('strong', {}, `Pronóstico: ${r.clima.nombre.toLowerCase()}`),
-            r.descansa ? '' : ` · ${r.enCasa ? 'en tu estadio' : 'en su estadio'}, campo ${estadioDe(r.estadio).nombre.toLowerCase()}`,
+            r.descansa ? '' : ` · ${r.enCasa ? 'en casa' : 'fuera'}: ${r.estadioNombre || (r.enCasa ? 'tu estadio' : 'su estadio')}, campo ${estadioDe(r.estadio).nombre.toLowerCase()}`,
             h('br'), h('small', {}, r.clima.texto))) : null,
         (r.sancionados || []).length ? h('span', { class: 'rival__sancion' }, h('span', { class: 'tarjeta tarjeta--roja', 'aria-hidden': 'true' }),
           `${r.sancionados.join(' y ')} ${r.sancionados.length === 1 ? 'está sancionado' : 'están sancionados'} en esta liga: si ${r.sancionados.length === 1 ? 'es titular' : 'son titulares'}, juega un suplente.`) : null))));

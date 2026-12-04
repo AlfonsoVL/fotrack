@@ -8,6 +8,7 @@ import { icon } from '../lib/icons.js';
 import { leer, guardar } from '../lib/storage.js';
 import * as api from '../api/index.js';
 import { TarjetaVestuario } from '../components/Vestuario.js';
+import { climaPorId, nombreEstadioDe } from '../logica/condiciones.js';
 import { TopBar } from '../components/TopBar.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { escudoDe, nombreDe, filaHecho, eventosDe, Estadisticas, Alineaciones, abrirPartido } from '../components/Partido.js';
@@ -87,6 +88,8 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver }) {
           : modo === 'repeticion' ? h('span', { class: 'directo__repe' }, icon('play', { size: 12 }), 'Repetición')
             : h('span', { class: 'directo__repe' }, 'Final del partido'),
         h('span', { class: 'directo__reloj', 'aria-live': 'off' }, etiqueta)),
+      p.condiciones ? h('p', { class: 'directo__sede' }, icon(climaPorId(p.condiciones.clima).icono, { size: 14 }),
+        `${nombreEstadioDe(p.condiciones, p.equipos.local?.nombre)} · ${climaPorId(p.condiciones.clima).nombre.toLowerCase()}`) : null,
       h('div', { class: 'directo__equipos' },
         h('div', { class: 'directo__equipo' }, escudoDe(p.equipos.local, 'lg'), h('strong', {}, nombreDe(p, 'local'))),
         h('span', { class: 'directo__goles', 'aria-label': `${p.golesLocal} a ${p.golesVisitante}` }, `${p.golesLocal} - ${p.golesVisitante}`),

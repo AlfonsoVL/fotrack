@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-nombre-estadio', icono: 'flag', titulo: 'Ponle nombre a tu estadio',
+        texto: 'En Mi club, en «Tu estadio», puedes darle nombre. Sale en la retransmisión del partido, en la ficha y en «Rival del domingo». Si no le pones ninguno, será «Estadio de» y el nombre de tu club.' },
       { id: '2026-12-04-de-sobra', icono: 'handshake', titulo: 'Compañeros que se conocen de sobra',
         texto: 'Si tres jugadores coincidieron en el mismo club (como Henry, Ronaldinho e Iniesta en el Barça), antes solo contaban dos de sus tres parejas. Ahora la tercera también suma: +2. En el campo es una línea verde fina y en la hoja de química sale en «Se conocen de sobra».' },
       { id: '2026-12-04-misteres', icono: 'users', titulo: 'Quién entrena a cada equipo',

@@ -449,7 +449,8 @@ function entrenadorRival(id) {
   const habilidades = {};
   ['vestuario', 'quimica', 'ataque', 'defensa', 'contra', 'cantera'].forEach((h) => { habilidades[h] = Math.floor(azarFijo(`${id}${h}`) * 3); });
   const estadio = ['ancho', 'normal', 'estrecho'][Math.floor(azarFijo(`estadio|${id}`) * 1e6) % 3];
-  return { nombre: `Míster ${nombreEquipo.split(' ')[0]}`, club: nombreEquipo, colores: ['#d6202a', '#ffffff'], patron: 'liso', habilidades, estadio };
+  const estadioNombre = ['El Fortín', 'La Caldera', 'Campo Municipal', 'La Bombonera de Barrio'][Math.floor(azarFijo(`nombre|${id}`) * 1e6) % 4];
+  return { nombre: `Míster ${nombreEquipo.split(' ')[0]}`, club: nombreEquipo, colores: ['#d6202a', '#ffffff'], patron: 'liso', habilidades, estadio, estadioNombre };
 }
 
 const fichajesDemo = () => ({ ofertas: [], propuestas: [], seq: 1, ...leer('demo.fichajes', {}) });

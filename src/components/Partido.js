@@ -3,7 +3,7 @@
 // Las jornadas anteriores al 2 dic no traen `hechos` ni `estadisticas`: entonces solo se ven los goles.
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { climaPorId, textoCondiciones } from '../logica/condiciones.js';
+import { climaPorId, textoCondiciones, nombreEstadioDe } from '../logica/condiciones.js';
 import { abrirHoja } from './Hoja.js';
 import { Escudo } from './Escudo.js';
 import { EscudoEquipo } from './EscudoEquipo.js';
@@ -173,7 +173,8 @@ export function Alineaciones(p, { compacta = false } = {}) {
 function Condiciones(p) {
   if (!p.condiciones) return null;
   const clima = climaPorId(p.condiciones.clima);
-  return h('p', { class: 'partido__condiciones' }, icon(clima.icono, { size: 16 }), textoCondiciones(p.condiciones));
+  return h('p', { class: 'partido__condiciones' }, icon(clima.icono, { size: 16 }),
+    h('span', {}, h('strong', {}, nombreEstadioDe(p.condiciones, p.equipos?.local?.nombre)), ` · ${textoCondiciones(p.condiciones)}`));
 }
 
 /** Encaje táctico con que salió cada equipo (partidos desde el 3 dic). */

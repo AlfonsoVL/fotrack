@@ -51,14 +51,14 @@ const almacen = {
       from futrack.cromos c join futrack.retos r on r.id = c.reto_id where c.jugador_id = $1 order by c.id`, [jugador]));
   },
   async entrenador(jugador) {
-    const [x] = await db().query('select nombre, club, colores, patron, habilidades, estadio from futrack.entrenadores where jugador_id = $1', [jugador]);
+    const [x] = await db().query('select nombre, club, colores, patron, habilidades, estadio, estadio_nombre as "estadioNombre" from futrack.entrenadores where jugador_id = $1', [jugador]);
     return x || null;
   },
   async guardarEntrenador(jugador, d) {
-    await db().query(`insert into futrack.entrenadores (jugador_id, nombre, club, colores, patron, habilidades, estadio) values ($1, $2, $3, $4::jsonb, $5, $6::jsonb, $7)
+    await db().query(`insert into futrack.entrenadores (jugador_id, nombre, club, colores, patron, habilidades, estadio, estadio_nombre) values ($1, $2, $3, $4::jsonb, $5, $6::jsonb, $7, $8)
       on conflict (jugador_id) do update set nombre = excluded.nombre, club = excluded.club, colores = excluded.colores,
-        patron = excluded.patron, habilidades = excluded.habilidades, estadio = excluded.estadio, actualizado_at = now()`,
-    [jugador, d.nombre, d.club, JSON.stringify(d.colores), d.patron, JSON.stringify(d.habilidades || {}), d.estadio || null]);
+        patron = excluded.patron, habilidades = excluded.habilidades, estadio = excluded.estadio, estadio_nombre = excluded.estadio_nombre, actualizado_at = now()`,
+    [jugador, d.nombre, d.club, JSON.stringify(d.colores), d.patron, JSON.stringify(d.habilidades || {}), d.estadio || null, d.estadioNombre || null]);
   },
   async equipoGuardado(jugador, lunes) {
     const [x] = await db().query('select formacion, alineacion, tactica, capitan, suplentes, cesped from futrack.equipos_semana where jugador_id = $1 and semana = $2', [jugador, lunes]);
