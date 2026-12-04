@@ -62,7 +62,7 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
       if (estado.estado === 'ganado') {
         window.addEventListener('futrack:avisos-listos', (ev) => {
           const acciones = contenedor.querySelector('.resultado__acciones');
-          const t = ev.detail?.entrenador ? TarjetaPuntos(ev.detail.entrenador, { onClick: () => onRuta(ev.detail.entrenador.creado ? 'club/habilidades' : 'club') }) : null;
+          const t = ev.detail?.entrenador ? TarjetaPuntos(ev.detail.entrenador, { onClick: () => onRuta(ev.detail.entrenador.creado ? 'equipo/entrenador/habilidades' : 'equipo/entrenador') }) : null;
           if (acciones && t && !contenedor.querySelector('.tarjeta-puntos')) { t.classList.add('anim-fade'); acciones.before(t); }
         }, { once: true });
         window.dispatchEvent(new Event('futrack:avisos'));

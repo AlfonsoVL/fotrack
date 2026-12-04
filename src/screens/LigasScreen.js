@@ -382,9 +382,9 @@ export function LigaScreen({ contenedor, id, onVolver }) {
       EnDirecto(),
       Temporada(),
       // El vestuario (moral y charla) está en Mi equipo desde el 4 dic; aquí, solo un aviso si hay charla pendiente
-      d.charla && !d.charla.elegida ? h('button', { class: 'aviso-fichajes aviso-charla', type: 'button', onclick: () => { window.location.hash = '#/equipo'; } },
+      d.charla && !d.charla.elegida ? h('button', { class: 'aviso-fichajes aviso-charla', type: 'button', onclick: () => { window.location.hash = '#/equipo/liga'; } },
         h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('megaphone', { size: 22 })),
-        h('span', {}, h('strong', {}, 'Charla pendiente con el vestuario'), h('small', {}, 'Está en Mi equipo, en «Vestuario»')),
+        h('span', {}, h('strong', {}, 'Charla pendiente con el vestuario'), h('small', {}, 'Está en Mi equipo › Liga, en «Vestuario»')),
         icon('chevron-right', { size: 20 })) : null,
       h('div', { class: 'tabs tabs--3', role: 'tablist' }, tab('clasificacion', 'Clasificación'), tab('jornadas', 'Jornadas'), tab('retos', 'Duelo')),
       pestana === 'clasificacion' ? Clasificacion() : pestana === 'retos' ? Duelo() : Jornadas(),

@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-mi-equipo-pestanas', icono: 'shirt', titulo: 'Mi equipo, ordenado en cuatro pestañas',
+        texto: 'Equipo: tu once, la pizarra, el banquillo y el balón parado. Entrenador: tu club, la táctica y el entrenamiento de la semana, tus puntos y las habilidades del míster (lo que antes era «Mi club»). Estadio: nombre, medidas y el césped de la semana. Liga: tu rival del domingo con el clima y la quiniela, y el vestuario de cada liga.' },
       { id: '2026-12-04-rescate', icono: 'flame', titulo: 'Sobre de rescate',
         texto: 'Si tu equipo cierra 2 jornadas seguidas último de su liga, te llega un sobre de regalo en «Premios» y el vestuario se conjura: +5 de moral para el siguiente partido. La jornada en la que descansas no cuenta, y como mucho hay un rescate cada 3 jornadas.' },
       { id: '2026-12-04-candado', icono: 'lock', titulo: 'El candado: sin salir de la app',

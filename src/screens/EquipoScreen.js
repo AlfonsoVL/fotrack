@@ -4,7 +4,6 @@ import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
 import { TarjetaJugadorSemana } from '../components/JugadorSemana.js';
-import { TarjetaPuntos } from '../components/PuntosEntrenador.js';
 import { TarjetaVestuario } from '../components/Vestuario.js';
 import { TopBar } from '../components/TopBar.js';
 import { Cromo } from '../components/Cromo.js';
@@ -13,7 +12,7 @@ import { abrirHoja } from '../components/Hoja.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
 import { duracionCorta } from '../lib/format.js';
-import { CabeceraClub, abrirFormClub, escudoPropio } from './MiClubScreen.js';
+import { escudoPropio, SinClub, CabeceraEditable, PuntosYHabilidades, EstadioClub } from './MiClubScreen.js';
 import { Escudo } from '../components/Escudo.js';
 import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento } from '../logica/manager.js';
 import { liderazgoDe, FORMACIONES, zonasDe, ROLES } from '../logica/equipo.js';
@@ -180,8 +179,20 @@ function abrirQuimica(e) {
   });
 }
 
-export function EquipoScreen({ contenedor, onInicio, onRuta }) {
+// Pestañas de Mi equipo (4 dic, a petición del usuario: «ahora hay cosas mezcladas»). Equipo = quién juega y dónde;
+// Entrenador = el míster (club, táctica, entrenamiento, puntos y habilidades); Estadio = nombre, medidas y césped;
+// Liga = rival del domingo (clima, sancionados, quiniela) y vestuario de cada liga. Ruta #/equipo/<pestaña>.
+export const SECCIONES_EQUIPO = [
+  { id: 'equipo', nombre: 'Equipo' },
+  { id: 'entrenador', nombre: 'Entrenador' },
+  { id: 'estadio', nombre: 'Estadio' },
+  { id: 'liga', nombre: 'Liga' },
+];
+
+export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionInicial = 'equipo', foco = null }) {
   let d = null;
+  let dc = null; // api.entrenador(): club, puntos, habilidades y estadio
+  let seccion = SECCIONES_EQUIPO.some((s) => s.id === seccionInicial) ? seccionInicial : 'equipo';
   let guardando = false;
 
   const alineacion = () => d.equipo.casillas.map((c) => c.cromo?.jugador || null);
@@ -519,14 +530,12 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
 
   function Cerrado() {
     const e = d.equipo;
-    return h('div', { class: 'pantalla pantalla--equipo' },
-      TopBar({ titulo: 'Equipo de la semana', onVolver: onInicio }),
+    return [
       h('section', { class: 'cerrado' },
         h('div', { class: 'cerrado__candado', 'aria-hidden': 'true' }, icon('lock', { size: 64 })),
         h('h2', {}, 'Equipo cerrado'),
         h('p', {}, 'Los partidos de la jornada ya se han simulado y la clasificación está actualizada.')),
       d.jugadorSemana ? TarjetaJugadorSemana({ ...d.jugadorSemana.ultimo, pendientes: d.jugadorSemana.pendientes }, { onClick: () => onRuta('jugador-semana') }) : null,
-      Vestuario(),
       h('section', { class: 'resumen-semana' },
         h('h3', {}, 'Resumen de la semana'),
         h('dl', {},
@@ -536,25 +545,16 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
           h('div', {}, h('dt', {}, 'Cromos de la semana'), h('dd', {}, String(d.cromosSemana))))),
       h('section', { class: 'nueva-semana' }, icon('calendar-days', { size: 26 }),
         h('p', {}, h('strong', {}, '¡Nueva semana!'), h('br'), 'El lunes se abre un nuevo Equipo de la Semana. Consigue nuevos cromos en los retos diarios y vuelve a formar tu equipo.')),
-      h('button', { class: 'btn btn--primario', type: 'button', onclick: () => onRuta('ligas') }, icon('trophy', { size: 20 }), 'Ver la jornada en mis ligas'));
+      h('button', { class: 'btn btn--primario', type: 'button', onclick: () => onRuta('ligas') }, icon('trophy', { size: 20 }), 'Ver la jornada en mis ligas')];
   }
 
-  function pintar() {
-    if (d.semana.cerrada) { render(contenedor, Cerrado()); return; }
+  // ── Pestaña Equipo: quién juega y dónde ──
+  function SeccionEquipo() {
+    if (d.semana.cerrada) return Cerrado();
     const e = d.equipo;
     const pocos = d.cromosSemana < 7;
     const dias = Math.ceil(d.semana.segundosParaCierre / 86400);
-    render(contenedor, h('div', { class: 'pantalla pantalla--equipo' },
-      TopBar({ titulo: 'Equipo de la semana', onVolver: onInicio }),
-      h('div', { class: 'tabs', role: 'tablist' },
-        h('button', { class: 'tab is-activa', type: 'button', role: 'tab', 'aria-selected': 'true' }, 'Mi equipo'),
-        h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': 'false', onclick: () => onRuta('club') }, 'Mi club'),
-        h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': 'false', onclick: () => onRuta('ligas') }, 'Mi liga')),
-      d.entrenador?.creado
-        ? [CabeceraClub(d.entrenador, { onAbrir: () => onRuta('club') }),
-          TarjetaPuntos({ ...d.entrenador.puntos, creado: true }, { compacta: true, onClick: () => onRuta('club/habilidades') })]
-        : h('button', { class: 'crear-club', type: 'button', onclick: () => abrirFormClub(d.entrenador, () => cargar()) },
-          icon('shield', { size: 28 }), h('span', {}, h('strong', {}, 'Crea tu club'), h('span', {}, 'Ponle nombre, escudo y empieza a ganar puntos de habilidad')), icon('chevron-right', { size: 20 })),
+    return [
       pocos ? h('p', { class: 'aviso-equipo', role: 'status' }, icon('info', { size: 20 }),
         `${d.cromosSemana ? `Esta semana tienes ${d.cromosSemana} ${d.cromosSemana === 1 ? 'cromo' : 'cromos'}.` : 'Esta semana aún no tienes cromos.'} `
         + (d.veteranosDisponibles ? `Puedes alinear hasta ${d.maxVeteranos} de semanas anteriores (llevas ${e.veteranos || 0}); el resto de huecos, canteranos.` : 'Los huecos los cubren canteranos: juega los retos diarios para reforzar tu equipo.')) : null,
@@ -564,19 +564,81 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
       Favorita(),
       Campo(e, { onCasilla: elegir, club: d.entrenador?.creado ? d.entrenador.colores : null, escudo: d.entrenador?.creado ? escudoPropio(d.entrenador) : null }),
       LeyendaForma(e, d.entrenador?.habilidades?.vestuario || 0),
-      Banquillo(),
-      BalonParado(),
-      Vestuario(),
-      Tacticas(),
-      Entrenamiento(),
-      Cesped(),
-      Rivales(),
-      h('p', { class: 'cierre' }, icon('clock', { size: 18 }), `Se cierra en ${duracionCorta(d.semana.segundosParaCierre)} (domingo a las 20:00)`),
+      h('p', { class: 'texto-suave texto-centro' }, 'Toca una posición para cambiar al jugador o elegir capitán.'),
       h('div', { class: 'equipo__acciones' },
         h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => abrirQuimica(e) }, icon('flask', { size: 20 }), `Química ${e.quimica >= 0 ? '+' : ''}${e.quimica}`),
         pocos ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => onRuta('reto') }, 'Jugar reto del día') : null),
       pocos ? h('p', { class: 'texto-suave texto-centro' }, icon('calendar-days', { size: 16 }), ` Quedan ${dias} ${dias === 1 ? 'día' : 'días'} (hasta el domingo)`) : null,
-      h('p', { class: 'texto-suave texto-centro' }, 'Toca una posición para cambiar al jugador o elegir capitán.')));
+      Banquillo(),
+      BalonParado(),
+      Cierre(),
+    ];
+  }
+  const Cierre = () => (d.semana.cerrada ? null
+    : h('p', { class: 'cierre' }, icon('clock', { size: 18 }), `Se cierra en ${duracionCorta(d.semana.segundosParaCierre)} (domingo a las 20:00)`));
+
+  // ── Pestaña Entrenador: el míster, cómo juega y cómo entrena; puntos y habilidades ──
+  function SeccionEntrenador() {
+    if (!dc?.creado) return [SinClub(dc || d.entrenador, actualizarClub), d.semana.cerrada ? null : [Tacticas(), Entrenamiento()]];
+    return [
+      CabeceraEditable(dc, actualizarClub),
+      d.semana.cerrada ? null : [Tacticas(), Entrenamiento(), Cierre()],
+      PuntosYHabilidades(dc, actualizarClub, contenedor),
+    ];
+  }
+
+  // ── Pestaña Estadio: nombre y medidas (del club) y el césped de la semana ──
+  function SeccionEstadio() {
+    return [
+      dc?.creado ? EstadioClub(dc, actualizarClub)
+        : SinClub(dc || d.entrenador, actualizarClub, 'Crea tu club para ponerle nombre a tu estadio y elegir sus medidas (ancho, normal o estrecho). El césped sí puedes prepararlo ya.'),
+      d.semana.cerrada ? null : [Cesped(), Cierre()],
+    ];
+  }
+
+  // ── Pestaña Liga: el domingo en cada liga (rival, clima, sancionados, quiniela) y el vestuario ──
+  function SeccionLiga() {
+    const rivales = d.semana.cerrada ? null : Rivales();
+    const vestuario = Vestuario();
+    return [
+      rivales,
+      vestuario,
+      !rivales && !vestuario ? h('section', { class: 'club-vacio' }, icon('trophy', { size: 56 }),
+        h('h2', {}, d.semana.cerrada ? 'Jornada jugada' : 'Sin partido este domingo'),
+        h('p', {}, d.semana.cerrada ? 'Mira cómo ha ido en tus ligas.' : 'Cuando juegues una liga con la temporada en juego, aquí verás tu rival del domingo, la quiniela y el vestuario.')) : null,
+      h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => onRuta('ligas') }, icon('trophy', { size: 20 }), 'Clasificación y jornadas'),
+      rivales ? Cierre() : null,
+    ];
+  }
+
+  const CONTENIDO = { equipo: SeccionEquipo, entrenador: SeccionEntrenador, estadio: SeccionEstadio, liga: SeccionLiga };
+  function cambiarSeccion(s) {
+    if (s === seccion) return;
+    seccion = s;
+    try { window.history.replaceState(null, '', `#/equipo${s === 'equipo' ? '' : `/${s}`}`); } catch { /* sin historial */ }
+    pintar();
+    window.scrollTo({ top: 0 });
+  }
+  // Puntos por gastar en la pestaña Entrenador (como el globo de la barra)
+  const avisoPestana = (id) => (id === 'entrenador' && dc?.creado && dc.puntos?.disponibles > 0
+    ? h('span', { class: 'tab__aviso', 'aria-label': `${dc.puntos.disponibles} puntos por gastar` }, String(dc.puntos.disponibles)) : null);
+
+  function pintar() {
+    render(contenedor, h('div', { class: ['pantalla', 'pantalla--equipo', `pantalla--equipo-${seccion}`] },
+      TopBar({ titulo: 'Mi equipo', onVolver: onInicio }),
+      h('div', { class: 'tabs tabs--4', role: 'tablist', 'aria-label': 'Mi equipo' }, SECCIONES_EQUIPO.map((s) => h('button', {
+        class: ['tab', s.id === seccion && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': String(s.id === seccion),
+        onclick: () => cambiarSeccion(s.id),
+      }, s.nombre, avisoPestana(s.id)))),
+      CONTENIDO[seccion]()));
+  }
+
+  // Cambios del club (crear, editar, mejorar habilidad, estadio): se mezclan y se recarga el equipo (habilidades,
+  // estadio y club cuentan en el encaje, la forma y el campo)
+  async function actualizarClub(parcial) {
+    dc = { ...(dc || {}), ...parcial };
+    pintar();
+    try { const [e, c] = await Promise.all([api.equipo(), api.entrenador()]); d = { ...e, formacionesSitios: e.formacionesSitios || FORMACIONES_POS }; dc = c; pintar(); } catch { /* se queda lo pintado */ }
   }
 
   function Tacticas() {
@@ -700,9 +762,10 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
   async function cargar() {
     render(contenedor, LoadingState('Preparando la alineación…'));
     try {
-      d = await api.equipo();
+      [d, dc] = await Promise.all([api.equipo(), api.entrenador().catch(() => null)]);
       d.formacionesSitios = d.formacionesSitios || FORMACIONES_POS;
       pintar();
+      if (foco === 'habilidades' && seccion === 'entrenador') requestAnimationFrame(() => contenedor.querySelector('#habilidades')?.scrollIntoView({ block: 'start' }));
     } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio })); }
   }
   cargar();

@@ -1522,3 +1522,8 @@ button.carta:active { transform: scale(0.97); }
 .juego-limpio.is-limpio strong { color: var(--c-acento); }
 .juego-limpio svg { flex-shrink: 0; }
 .juego-limpio--aviso { font-size: var(--fs-xs); margin-top: calc(var(--sp-2) * -1); }
+
+/* ── Mi equipo en cuatro pestañas (4 dic) ── */
+.tabs--4 { grid-template-columns: repeat(4, 1fr); }
+.tabs--4 .tab { position: relative; font-size: var(--fs-sm); padding: 0 var(--sp-1); }
+.tab__aviso { position: absolute; top: 2px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--r-pill); background: var(--c-error, #e5484d); color: #fff; font-size: 10px; line-height: 16px; }

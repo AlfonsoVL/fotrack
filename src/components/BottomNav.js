@@ -22,7 +22,7 @@ export function BottomNav() {
   };
   nav.marcar = (ruta) => {
     const raiz = (ruta || '').split('/')[0];
-    const activa = ['liga', 'unirse', 'fichajes'].includes(raiz) ? 'ligas' : raiz;
+    const activa = ['liga', 'unirse', 'fichajes'].includes(raiz) ? 'ligas' : raiz === 'club' ? 'equipo' : raiz;
     for (const b of botones) {
       const si = b.dataset.ruta === activa;
       b.classList.toggle('is-activo', si);

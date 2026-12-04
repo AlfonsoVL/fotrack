@@ -8,7 +8,6 @@ import { BottomNav } from './components/BottomNav.js';
 import { cargarSprite } from './components/Avatar.js';
 import { AlbumScreen, ClubScreen, RepetidosScreen } from './screens/AlbumScreen.js';
 import { EquipoScreen } from './screens/EquipoScreen.js';
-import { MiClubScreen } from './screens/MiClubScreen.js';
 import { LigasScreen, LigaScreen, abrirUnirse } from './screens/LigasScreen.js';
 import { LoadingState, ErrorState } from './components/Estados.js';
 import { HomeScreen } from './screens/HomeScreen.js';
@@ -84,12 +83,13 @@ async function enrutar() {
   } else if (ruta.startsWith('album/')) {
     document.title = 'Álbum de cromos · Futrack';
     ClubScreen({ contenedor, club: decodeURIComponent(ruta.slice(6)).replace(/[^a-z0-9-]/g, ''), onVolver: () => ir('album') });
-  } else if (ruta === 'equipo') {
-    document.title = 'Equipo de la semana · Futrack';
-    EquipoScreen({ contenedor, onInicio: inicio, onRuta: ir });
-  } else if (ruta === 'club' || ruta === 'club/habilidades') {
-    document.title = 'Mi club · Futrack';
-    MiClubScreen({ contenedor, onVolver: () => ir('equipo'), onRuta: ir, foco: ruta === 'club/habilidades' ? 'habilidades' : null });
+  } else if (ruta === 'equipo' || ruta.startsWith('equipo/') || ruta === 'club' || ruta === 'club/habilidades') {
+    // Mi equipo con sus cuatro pestañas (4 dic): #/equipo[/entrenador|estadio|liga][/habilidades]. «Mi club» (#/club) era
+    // una pantalla aparte: ahora es la pestaña Entrenador (y el estadio, la pestaña Estadio).
+    let [, seccion = 'equipo', foco = null] = ruta.split('/');
+    if (ruta.startsWith('club')) { seccion = 'entrenador'; foco = ruta === 'club/habilidades' ? 'habilidades' : null; window.history.replaceState(null, '', '#/equipo/entrenador'); }
+    document.title = 'Mi equipo · Futrack';
+    EquipoScreen({ contenedor, onInicio: inicio, onRuta: ir, seccion, foco });
   } else if (ruta === 'fichajes' || ruta.startsWith('fichajes/')) {
     document.title = 'Fichajes · Futrack';
     FichajesScreen({ contenedor, pestana: ruta.split('/')[1], onVolver: () => ir('ligas'), onRuta: ir });
@@ -144,7 +144,7 @@ async function refrescarAvisos() {
       const t = Toast(ent.creado ? 'Toca para mejorar a tu entrenador' : 'Crea tu club para gastarlo', {
         tipo: 'medalla', icono: 'sparkle', duracion: 6000, titulo: n === 1 ? '¡Punto de habilidad!' : `¡${n} puntos de habilidad!` });
       t.classList.add('toast--accion');
-      t.addEventListener('click', () => ir(ent.creado ? 'club/habilidades' : 'club'));
+      t.addEventListener('click', () => ir(ent.creado ? 'equipo/entrenador/habilidades' : 'equipo/entrenador'));
     }
     if (vistos !== ent.ganados) guardar('puntos.vistos', ent.ganados);
   }
