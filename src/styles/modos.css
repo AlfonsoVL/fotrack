@@ -1208,3 +1208,19 @@ button.carta:active { transform: scale(0.97); }
 .favorita .btn--primario { flex-grow: 1.5; }
 .favorita__es { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-pill); background: rgba(245, 197, 24, 0.14); color: #f5c518; font-weight: var(--fw-bold); font-size: var(--fs-sm); }
 .favorita__es .icon { fill: currentColor; }
+
+/* ── Cómo se calcula la química (4 dic) ── */
+.como-quimica { display: flex; flex-direction: column; gap: var(--sp-2); }
+.tabla-quimica { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.tabla-quimica th { text-align: left; padding: 0 0 var(--sp-1); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-texto-suave); font-weight: var(--fw-bold); }
+.tabla-quimica th:last-child, .tabla-quimica__puntos { text-align: right; }
+.tabla-quimica td { padding: var(--sp-2) 0; border-top: 1px solid var(--c-borde); vertical-align: top; color: var(--c-texto-suave); }
+.tabla-quimica td strong { color: var(--c-texto); }
+.tabla-quimica__puntos { width: 44px; padding-left: var(--sp-2) !important; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-md); color: var(--c-texto) !important; white-space: nowrap; }
+.tabla-quimica .is-fuerte .tabla-quimica__puntos { color: var(--c-acento) !important; }
+.tabla-quimica .is-medio .tabla-quimica__puntos { color: #f5c518 !important; }
+.tabla-quimica .is-debil .tabla-quimica__puntos { color: #8ecbff !important; }
+.tabla-quimica .is-resta .tabla-quimica__puntos { color: var(--c-error) !important; }
+.como-quimica__notas { margin: 0; padding-left: var(--sp-4); font-size: var(--fs-xs); color: var(--c-texto-suave); display: flex; flex-direction: column; gap: 4px; }
+.reglas .como-quimica__notas, .reglas .como-quimica__notas li { font-size: var(--fs-xs); color: var(--c-texto-suave); }
+.reglas .como-quimica { margin-top: var(--sp-2); }

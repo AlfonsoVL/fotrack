@@ -14,6 +14,7 @@ import { CabeceraClub, abrirFormClub, escudoPropio } from './MiClubScreen.js';
 import { Escudo } from '../components/Escudo.js';
 import { tactica as tacticaDe } from '../logica/manager.js';
 import { liderazgoDe } from '../logica/equipo.js';
+import { ComoSeCalculaQuimica } from '../components/ReglasLiga.js';
 
 const NOMBRE_POS = { POR: 'Portero', DEF: 'Defensa', MC: 'Centrocampista', DEL: 'Delantero' };
 const TIPO = {
@@ -120,8 +121,10 @@ function abrirQuimica(e) {
         ? `Liderazgo del capitán (${e.casillas.find((c) => c.capitan)?.cromo?.nombre}): +${e.liderazgo || 0}. Suma +2 por cada compañero de su misma época en un club y +1 por cada uno de su selección o de su club en otra época.`
         : 'Sin capitán. Elige uno tocando su posición: suma química por cada compañero con el que tenga relación.'),
       e.casillas.some((c) => c.fueraDePosicion) ? h('p', { class: 'quimica__resta' }, `${e.casillas.filter((c) => c.fueraDePosicion).length} jugador(es) fuera de su posición: −1 cada uno.`) : null,
+      h('h3', { class: 'quimica__titulo' }, '¿Cómo se calcula?'),
+      ComoSeCalculaQuimica(),
       h('aside', { class: 'consejo' }, icon('lightbulb', { size: 24 }),
-        h('p', {}, h('strong', {}, 'Consejo'), h('br'), 'Sube la química alineando jugadores que hayan sido compañeros de verdad (+4), que compartan selección (+2) o que hayan pasado por el mismo club (+1).'))),
+        h('p', {}, h('strong', {}, 'Consejo'), h('br'), 'Busca parejas que jugaran juntas en el mismo club y en los mismos años: es lo que más suma. Y elige de capitán al que más relaciones tenga con el resto.'))),
   });
 }
 

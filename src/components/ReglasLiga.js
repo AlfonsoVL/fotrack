@@ -26,6 +26,28 @@ function CicloTacticas() {
   ]), h('span', { class: 'regla-tacticas__gana', 'aria-label': 'gana a' }, '›'), h('span', {}, icon(TACTICAS[0].icono, { size: 14 }), TACTICAS[0].nombre));
 }
 
+/**
+ * Cómo se calcula la química (4 dic): tabla con todo lo que suma o resta. Se usa en la hoja de química de
+ * «Mi equipo» y en estas reglas. Si cambia el cálculo (`vinculo`, `calcularEquipo`, `liderazgoDe`), cambiarla aquí.
+ */
+export function ComoSeCalculaQuimica() {
+  const fila = (que, puntos, clase = '') => h('tr', { class: clase }, h('td', {}, ...[].concat(que)), h('td', { class: 'tabla-quimica__puntos' }, puntos));
+  return h('div', { class: 'como-quimica' },
+    h('table', { class: 'tabla-quimica' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'Qué cuenta'), h('th', {}, 'Puntos'))),
+      h('tbody', {},
+        fila([h('strong', {}, 'Compañeros de verdad'), ': jugaron en el mismo club los mismos años'], '+4', 'is-fuerte'),
+        fila([h('strong', {}, 'Misma selección'), ', aunque no coincidieran en el tiempo'], '+2', 'is-medio'),
+        fila([h('strong', {}, 'Mismo club en otra época')], '+1', 'is-debil'),
+        fila([h('strong', {}, 'Fuera de su posición'), ', por cada jugador'], '−1', 'is-resta'),
+        fila([h('strong', {}, 'Capitán'), ': +2 por cada compañero de su misma época en un club y +1 por cada uno de su selección o de su club en otra época'], '+'),
+        fila([h('strong', {}, 'Coordinación'), ' (habilidad del míster): la química vale un 15 % más por nivel'], '×'))),
+    h('ul', { class: 'como-quimica__notas' },
+      h('li', {}, 'Cada pareja cuenta solo por su vínculo más fuerte, y cada jugador aporta un vínculo: se cogen los más fuertes sin cerrar círculos.'),
+      h('li', {}, 'Da igual en qué sitio de la línea pongas a cada uno: los mismos jugadores dan la misma química.'),
+      h('li', {}, 'No cuentan el idioma ni la nacionalidad si no han jugado con la misma selección.')));
+}
+
 export function abrirReglasLiga() {
   abrirHoja({
     titulo: 'Reglas de la liga',
@@ -41,10 +63,11 @@ export function abrirReglasLiga() {
       Regla('chart-line', 'Qué hace fuerte a un equipo',
         h('ul', {},
           h('li', {}, h('strong', {}, 'Media'), ' de los cromos: la del futbolista (su color) más el sello del reto donde lo conseguiste (Normal +2, Difícil +4, Leyenda +6) y las estrellas.'),
-          h('li', {}, h('strong', {}, 'Química'), ': compañeros de equipo de verdad, de la misma selección o del mismo club en otra época.'),
+          h('li', {}, h('strong', {}, 'Química'), ': compañeros de equipo de verdad, de la misma selección o del mismo club en otra época (abajo, cómo se calcula).'),
           h('li', {}, h('strong', {}, 'Posición'), ': fuera de su sitio, un jugador pierde 10 de media.'),
           h('li', {}, h('strong', {}, 'Capitán'), ': suma química por su liderazgo: +2 por cada compañero de su misma época en un club y +1 por cada uno de su selección o de su club en otra época.'),
           h('li', {}, h('strong', {}, 'Forma'), ': cada semana cada cromo está algo mejor o peor (de −4 a +4).'))),
+      Regla('flask', 'Cómo se calcula la química', ComoSeCalculaQuimica()),
       Regla('armchair', 'Banquillo, cambios y tarjetas',
         h('ul', {},
           h('li', {}, h('strong', {}, '2 suplentes'), ' de tus cromos de la semana (los de semanas anteriores cuentan para el máximo de 2). No suman a la puntuación. Si no los eliges, se ponen solos.'),
