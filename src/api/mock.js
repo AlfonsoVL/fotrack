@@ -355,6 +355,7 @@ function metricasColeccion() {
     ligas_creadas: ligas.filter((l) => l.creador === YO).length,
     titulos: ligas.reduce((n, l) => n + (l.palmares || []).filter((x) => x.campeon === mio(l)).length, 0),
     fichajes: (leer('demo.fichajes', {}).propuestas || []).filter((p) => p.estado === 'aceptada').length,
+    jugadores_semana: leer('demo.jugadoresSemana', []).filter((x) => x.futbolista).length,
   };
 }
 

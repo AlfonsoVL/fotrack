@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-medallas-jsemana', icono: 'medal', titulo: 'Tres medallas nuevas',
+        texto: 'En «Mi club y ligas»: «Chupando cámara» por tu primer jugador de la semana, «Fábrica de cracks» por 5 y «Balón de Oro de barrio» por 10.' },
       { id: '2026-12-04-jugador-semana', icono: 'medal', titulo: 'Jugador de la semana',
         texto: 'Desde la jornada de este domingo, cada jugador de tu equipo saca una nota en cada partido. El de mejor nota es tu jugador de la semana: se lleva un galón en su carta y tú, un sobre de regalo. Un gol vale más cuanto más atrás juega quien lo marca, y un cromo de bronce o plata que destaca suma un extra. Lo verás en el inicio y en Mi equipo, y en cada partido salen las mejores notas.' },
       { id: '2026-12-04-leyenda-dura', icono: 'crown', titulo: 'Leyenda, más difícil',

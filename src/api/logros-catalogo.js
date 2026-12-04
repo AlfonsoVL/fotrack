@@ -53,6 +53,9 @@ export const LOGROS = [
   L('club', 'bronce', 'liga_unida', 'Pachanga de los jueves', 'Únete a una liga con amigos.', 'ligas_unidas', 1, 'users'),
   L('club', 'plata', 'liga_creada', 'Tú pones el balón', 'Crea una liga para tus amigos.', 'ligas_creadas', 1, 'flag'),
   L('club', 'plata', 'equipo_8', 'Míster de la casa', 'Alinea tu equipo 8 semanas distintas.', 'equipos_guardados', 8, 'clipboard'),
+  L('club', 'bronce', 'jsemana_1', 'Chupando cámara', 'Ten tu primer jugador de la semana.', 'jugadores_semana', 1, 'medal'),
+  L('club', 'plata', 'jsemana_5', 'Fábrica de cracks', 'Consigue 5 jugadores de la semana.', 'jugadores_semana', 5, 'medal'),
+  L('club', 'oro', 'jsemana_10', 'Balón de Oro de barrio', 'Consigue 10 jugadores de la semana.', 'jugadores_semana', 10, 'medal'),
   L('club', 'oro', 'titulo_1', '¡Alirón!', 'Gana una temporada de liga con tus amigos.', 'titulos', 1, 'trophy'),
   L('club', 'leyenda', 'titulo_3', 'Dinastía', 'Gana tres temporadas de liga.', 'titulos', 3, 'crown'),
 
