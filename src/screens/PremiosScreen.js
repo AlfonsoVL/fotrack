@@ -1,5 +1,5 @@
 // Premios (4 dic, `#/premios`): sobres ganados en el duelo de retos de tus ligas y por acertar el marcador exacto de
-// la quiniela del domingo. Se abren con la misma apertura de siempre.
+// la quiniela del domingo y, desde el 4 dic, el sobre de rescate (2 jornadas seguidas último). Se abren con la misma apertura de siempre.
 import { h, render } from '../lib/dom.js';
 import * as api from '../api/index.js';
 import { icon } from '../lib/icons.js';
@@ -14,10 +14,14 @@ const fecha = (lunes) => {
   const d = new Date(Date.parse(`${lunes}T12:00:00Z`) + 6 * 86400000);
   return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' });
 };
-const titulo = (p) => (p.tipo === 'duelo' ? `Duelo de retos · ${p.liga}` : `Quiniela · ${p.liga}`);
+const TITULO = { duelo: 'Duelo de retos', quiniela: 'Quiniela', rescate: 'Sobre de rescate' };
+const ICONO = { duelo: 'swords', quiniela: 'ticket', rescate: 'flame' };
+const titulo = (p) => `${TITULO[p.tipo] || 'Premio'} · ${p.liga}`;
 const detalle = (p) => (p.tipo === 'duelo'
   ? `${p.empate ? 'Ganaste (empatado arriba)' : 'Ganaste'} la semana del ${fecha(p.semana)} con ${p.puntos} puntos.`
-  : `Acertaste el ${p.marcador} exacto del domingo ${fecha(p.semana)}.`);
+  : p.tipo === 'rescate'
+    ? `Dos jornadas seguidas últimos (hasta la jornada ${p.numero}). Un refuerzo para remontar.`
+    : `Acertaste el ${p.marcador} exacto del domingo ${fecha(p.semana)}.`);
 
 export async function PremiosScreen({ contenedor, onVolver }) {
   const barra = () => TopBar({ titulo: 'Premios', onVolver });
@@ -47,7 +51,7 @@ export async function PremiosScreen({ contenedor, onVolver }) {
   }
 
   const Fila = (p, pendiente) => h('li', { class: ['premio', pendiente && 'is-pendiente'] },
-    h('span', { class: 'premio__icono', 'aria-hidden': 'true' }, icon(p.tipo === 'duelo' ? 'swords' : 'ticket', { size: 20 })),
+    h('span', { class: 'premio__icono', 'aria-hidden': 'true' }, icon(ICONO[p.tipo] || 'package', { size: 20 })),
     h('span', { class: 'premio__texto' }, h('strong', {}, titulo(p)), h('small', {}, detalle(p))),
     pendiente ? h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: (e) => abrir(p, e.currentTarget) }, icon('package', { size: 16 }), 'Abrir')
       : h('span', { class: 'premio__hecho' }, icon('check', { size: 16 }), 'Abierto'));

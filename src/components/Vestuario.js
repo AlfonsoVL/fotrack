@@ -98,6 +98,9 @@ export function TarjetaVestuario({ ligaId, moral, charla, onCambio, soloCharla =
   return h('section', { class: 'vestuario' },
     h('h3', { class: 'vestuario__titulo' }, icon('users', { size: 18 }), titulo, ultimos),
     !soloCharla && moral ? BarraMoral(moral.valor) : null,
+    // Sobre de rescate (4 dic): tras 2 jornadas seguidas último, el vestuario se conjura (+5 de moral)
+    !soloCharla && moral?.conjura ? h('p', { class: 'vestuario__quiniela is-acierto' }, icon('flame', { size: 16 }),
+      h('span', {}, h('strong', {}, `El vestuario se conjura: +${moral.conjura} de moral.`), ' Dos jornadas seguidas últimos: esto se acaba aquí. Además tienes un sobre de rescate en «Premios».')) : null,
     charla && !charla.elegida ? h('div', { class: 'vestuario__charla' },
       h('p', {}, h('strong', {}, `${RESULTADO[charla.resultado]} ${charla.gf}-${charla.gc}`), ` contra ${charla.rival}. Habla con tus jugadores ${plazo(charla.hasta)}.`),
       h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: () => abrirCharla({ ligaId, charla, onHecha: hecha }) },

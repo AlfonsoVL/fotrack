@@ -47,7 +47,10 @@ export function deltaResultado({ resultado, gf, gc, diferencia = 0, racha = 1 })
  * charlas = { semana: { opcion, efecto } }. Devuelve { valor, pasos }: un paso por partido con la moral antes,
  * tras el resultado (`tras`) y al final (`despues`, con la charla), y el contexto para la charla.
  */
-export function historialMoral(jornadas, jugador, charlas = {}) {
+// Igual que RESCATE.moral en rescate.js (no se importa para no cerrar un ciclo con liga.js)
+export const CONJURA = 5;
+
+export function historialMoral(jornadas, jugador, charlas = {}, conjuras = []) {
   let m = MORAL_INICIAL;
   let racha = 0; let ultimo = null;
   const pasos = [];
@@ -65,10 +68,13 @@ export function historialMoral(jornadas, jugador, charlas = {}) {
     const tras = limitar(MORAL_INICIAL + (m - MORAL_INICIAL) * 0.85 + deltaResultado({ resultado, gf, gc, diferencia, racha }));
     const charla = charlas[j.semana] || null;
     m = limitar(tras + (charla?.efecto || 0));
+    // Sobre de rescate (4 dic): 2 jornadas seguidas último → «el vestuario se conjura» (+5, RESCATE.moral en rescate.js)
+    const conjura = conjuras.includes(j.semana) ? CONJURA : 0;
+    m = limitar(m + conjura);
     const expulsado = (p.hechos || []).some((x) => x.tipo === 'roja' && x.equipo === lado);
     const tacticas = p.tacticas || {};
     pasos.push({
-      semana: j.semana, numero: j.numero, total: j.total, antes, tras, despues: m, charla,
+      semana: j.semana, numero: j.numero, total: j.total, antes, tras, despues: m, charla, conjura,
       contexto: { resultado, gf, gc, diferencia, racha, expulsado, rival: p.equipos?.[otro]?.nombre || 'el rival',
         pizarra: tacticas[lado] && tacticas[otro] ? pizarra(tacticas[lado], tacticas[otro]) : 0 },
     });

@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-rescate', icono: 'flame', titulo: 'Sobre de rescate',
+        texto: 'Si tu equipo cierra 2 jornadas seguidas último de su liga, te llega un sobre de regalo en «Premios» y el vestuario se conjura: +5 de moral para el siguiente partido. La jornada en la que descansas no cuenta, y como mucho hay un rescate cada 3 jornadas.' },
       { id: '2026-12-04-candado', icono: 'lock', titulo: 'El candado: sin salir de la app',
         texto: 'Si juegas el reto de principio a fin sin salir de Futrack, tu resultado lleva el candado «🔒 Sin salir de la app», también en el texto que compartes. Así tus amigos saben que no lo buscaste fuera. Solo cuentan las salidas de más de 15 segundos (una notificación rápida no lo quita) y no te quita nada más: ni puntos, ni cromos, ni racha.' },
       { id: '2026-12-04-duelo-quiniela', icono: 'swords', titulo: 'Duelo de retos y quiniela',

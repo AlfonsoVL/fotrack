@@ -56,7 +56,7 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
     avisos?.premios ? h('button', { class: 'tarjeta-jsemana is-pendiente tarjeta-premios', type: 'button', onclick: () => onRuta('premios') },
       h('span', { class: 'galon galon--grande', 'aria-hidden': 'true' }, icon('package', { size: 20 })),
       h('span', {}, h('strong', {}, avisos.premios === 1 ? 'Tienes un sobre de premio' : `Tienes ${avisos.premios} sobres de premio`),
-        h('small', {}, 'Del duelo de retos o de la quiniela: ¡ábrelos!')),
+        h('small', {}, 'Del duelo, la quiniela o el rescate: ¡ábrelos!')),
       icon('chevron-right', { size: 20 })) : null,
     avisos?.fichajes ? h('button', { class: 'aviso-fichajes', type: 'button', onclick: () => onRuta('fichajes/propuestas') },
       h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('handshake', { size: 22 })),

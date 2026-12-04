@@ -32,6 +32,7 @@ import {
 } from './manager.js';
 import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLimpio } from './condiciones.js';
 import { JUGADOR_SEMANA_DESDE, FORMA_CRECIDO, jugadorDeLaSemana, galonesDe } from './notas.js';
+import { rescatesTemporada } from './rescate.js';
 import { DUELO_DESDE, tablaDuelo, ganadoresDuelo, quinielaLimpia, resultadoQuiniela, SIGNOS } from './duelo.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
@@ -128,9 +129,15 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         const yo = ganadoresDuelo(tabla).find((f) => f.jugador === jugador);
         if (yo) await almacen.darPremio(jugador, 'duelo', `${l.id}|${w}`, { liga: l.nombre, semana: w, puntos: yo.puntos, empate: ganadoresDuelo(tabla).length > 1 });
       }
+      const jornadas = (await almacen.jornadas(l.id)).filter((j) => directoDe(j.semana, ahora).terminado);
+      // Sobre de rescate (4 dic): 2 jornadas jugadas seguidas último de la liga (rescate.js)
+      for (const t of new Set(jornadas.map(temporadaDe))) {
+        for (const r of rescatesTemporada(jornadas.filter((j) => temporadaDe(j) === t)).filter((x) => x.jugador === jugador)) {
+          await almacen.darPremio(jugador, 'rescate', `${l.id}|${t}|${r.numero}`, { liga: l.nombre, semana: r.semana, numero: r.numero, temporada: t });
+        }
+      }
       const mias = quinielas.filter((q) => String(q.liga) === String(l.id) && q.mios != null);
       if (!mias.length) continue;
-      const jornadas = (await almacen.jornadas(l.id)).filter((j) => directoDe(j.semana, ahora).terminado);
       for (const q of mias) {
         const p = (jornadas.find((j) => j.semana === q.semana)?.partidos || []).find((x) => x.local === jugador || x.visitante === jugador);
         if (!p) continue;
@@ -330,11 +337,12 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   function moralEnLiga(liga, jornadas, jugador, charlas, antesDe = null) {
     const deEsta = jornadas.filter((j) => temporadaDe(j) === (liga.temporada || 1) && (!antesDe || j.semana < antesDe))
       .sort((a, b) => a.semana.localeCompare(b.semana));
-    return historialMoral(deEsta, jugador, charlas[jugador] || {});
+    const conjuras = rescatesTemporada(deEsta).filter((r) => r.jugador === jugador).map((r) => r.semana);
+    return historialMoral(deEsta, jugador, charlas[jugador] || {}, conjuras);
   }
   const vistaMoral = (h) => {
     const ult = h.pasos[h.pasos.length - 1];
-    return { valor: h.valor, estado: estadoMoral(h.valor), cambio: ult ? h.valor - ult.antes : 0,
+    return { valor: h.valor, estado: estadoMoral(h.valor), cambio: ult ? h.valor - ult.antes : 0, conjura: ult?.conjura || 0,
       ultimos: h.pasos.slice(-5).map((p) => ({ numero: p.numero, resultado: p.contexto.resultado, cambio: p.despues - p.antes })) };
   };
   /**
@@ -864,7 +872,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     async premios(jugador) {
       const lista = await premiosAlDia(jugador);
       const vista = (p) => ({ tipo: p.tipo, clave: p.clave, sobreAbierto: !!p.sobreAbierto, liga: p.datos?.liga || null, semana: p.datos?.semana || null,
-        puntos: p.datos?.puntos ?? null, marcador: p.datos?.marcador || null, empate: !!p.datos?.empate });
+        puntos: p.datos?.puntos ?? null, marcador: p.datos?.marcador || null, empate: !!p.datos?.empate, numero: p.datos?.numero ?? null });
       return { pendientes: lista.filter((p) => !p.sobreAbierto).map(vista), abiertos: lista.filter((p) => p.sobreAbierto).map(vista).reverse().slice(0, 10) };
     },
     async abrirPremio(jugador, { tipo, clave }) {
