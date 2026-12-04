@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-vestuario-equipo', icono: 'users', titulo: 'El vestuario, en Mi equipo',
+        texto: 'La moral de tu equipo y la charla tras el partido están ahora en Mi equipo, en «Vestuario» (una tarjeta por liga si juegas varias), junto al resto de decisiones de la semana. En la liga solo verás un aviso si tienes una charla pendiente.' },
       { id: '2026-12-04-goleadas', icono: 'goal', titulo: 'Cuando hay mucha diferencia, se nota',
         texto: 'Si tu equipo es mucho mejor que el rival, ahora lo normal es que gane y, a menudo, por goleada: con 30 puntos más de puntuación ganas casi 9 de cada 10 partidos y la mitad por 3 goles o más. A cambio, con 3 goles de ventaja el que gana levanta el pie, así que no verás marcadores de escándalo. Entre equipos parecidos todo sigue igual de reñido.' },
       { id: '2026-12-04-balon-parado', icono: 'circle-dot', titulo: 'Penaltis, faltas y córners',

@@ -11,7 +11,6 @@ import { Toast } from '../components/Toast.js';
 import { compartir } from '../lib/share.js';
 import { BotonReglasLiga, TarjetaReglasLiga } from '../components/ReglasLiga.js';
 import { FilaPartido, FilaPrevia } from '../components/Partido.js';
-import { TarjetaVestuario } from '../components/Vestuario.js';
 import { jornadaVista as yaVista, marcarVista } from './DirectoScreen.js';
 import { directoDe } from '../logica/equipo.js';
 
@@ -358,7 +357,11 @@ export function LigaScreen({ contenedor, id, onVolver }) {
       TopBar({ titulo: d.nombre, onVolver, derecha: BotonReglasLiga() }),
       EnDirecto(),
       Temporada(),
-      TarjetaVestuario({ ligaId: d.id, moral: d.moral, charla: d.charla, onCambio: (r) => { d.charla = r.charla; d.moral = r.moral; pintar(); } }),
+      // El vestuario (moral y charla) está en Mi equipo desde el 4 dic; aquí, solo un aviso si hay charla pendiente
+      d.charla && !d.charla.elegida ? h('button', { class: 'aviso-fichajes aviso-charla', type: 'button', onclick: () => { window.location.hash = '#/equipo'; } },
+        h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('megaphone', { size: 22 })),
+        h('span', {}, h('strong', {}, 'Charla pendiente con el vestuario'), h('small', {}, 'Está en Mi equipo, en «Vestuario»')),
+        icon('chevron-right', { size: 20 })) : null,
       h('div', { class: 'tabs tabs--2', role: 'tablist' }, tab('clasificacion', 'Clasificación'), tab('jornadas', 'Jornadas')),
       pestana === 'clasificacion' ? Clasificacion() : Jornadas(),
       Trofeos(),

@@ -542,6 +542,15 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       equipo.cesped = cesped;
       const veteranos = [...plantilla.veteranos].filter((id) => catalogo.futbolistas[id]).length;
       const rivales = await rivalesDe(jugador, s.lunes);
+      // Vestuario (4 dic, se mueve de la liga a Mi equipo): moral y charla de cada liga con la temporada en juego
+      const vestuario = [];
+      for (const l0 of await almacen.ligasDe(jugador)) {
+        if (l0.estado !== 'jugando') continue;
+        const { liga: l, jornadas: js } = await ponerAlDia(l0);
+        if (l.estado !== 'jugando') continue;
+        const hm = moralEnLiga(l, js, jugador, await charlasDe(l.id));
+        vestuario.push({ liga: { id: l.id, nombre: l.nombre }, moral: vistaMoral(hm), charla: charlaDe(l, hm) });
+      }
       const historial = await almacen.tacticasUsadas(jugador);
       equipo.familiaridadPrevia = familiaridades(historial, s.lunes, { conActual: false });
       equipo.entrenamientoElegido = !!historial.find((x) => x.semana === s.lunes)?.entrenamiento;
@@ -550,6 +559,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       for (const c of [...equipo.casillas, ...(equipo.banquillo || [])]) if (c?.cromo && js.galones[c.cromo.jugador]) c.cromo.galones = js.galones[c.cromo.jugador];
       return {
         jugadorSemana: js.ultimo ? { ultimo: js.ultimo, pendientes: js.pendientes.length } : null,
+        vestuario,
         semana: s, equipo, guardado, cromosSemana: Object.keys(mejoresCromos(semana)).length, veteranosDisponibles: veteranos, maxVeteranos: MAX_VETERANOS,
         noDisponibles: [], formaciones: Object.keys(FORMACIONES),
         entrenador: await entrenadorDe(jugador, null, { conLigas: true }), tacticas: TACTICAS, rivales,

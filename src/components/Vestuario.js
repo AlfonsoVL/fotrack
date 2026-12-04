@@ -89,14 +89,14 @@ export function abrirCharla({ ligaId, charla, onHecha }) {
 }
 
 /** Tarjeta «Vestuario» de una liga: moral, últimos resultados y la charla pendiente o la que diste. */
-export function TarjetaVestuario({ ligaId, moral, charla, onCambio, soloCharla = false }) {
+export function TarjetaVestuario({ ligaId, moral, charla, onCambio, soloCharla = false, titulo = 'Vestuario' }) {
   if (!moral && !charla) return null;
   const hecha = (r) => onCambio?.(r);
   const ultimos = moral?.ultimos?.length ? h('span', { class: 'vestuario__ultimos', 'aria-label': 'Últimos resultados' },
     moral.ultimos.map((u) => h('span', { class: ['vestuario__resultado', `is-${u.resultado}`], title: `Jornada ${u.numero}: moral ${signo(u.cambio)}` },
       u.resultado === 'V' ? 'G' : u.resultado === 'D' ? 'P' : 'E'))) : null;
   return h('section', { class: 'vestuario' },
-    h('h3', { class: 'vestuario__titulo' }, icon('users', { size: 18 }), 'Vestuario', ultimos),
+    h('h3', { class: 'vestuario__titulo' }, icon('users', { size: 18 }), titulo, ultimos),
     !soloCharla && moral ? BarraMoral(moral.valor) : null,
     charla && !charla.elegida ? h('div', { class: 'vestuario__charla' },
       h('p', {}, h('strong', {}, `${RESULTADO[charla.resultado]} ${charla.gf}-${charla.gc}`), ` contra ${charla.rival}. Habla con tus jugadores ${plazo(charla.hasta)}.`),

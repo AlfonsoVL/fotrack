@@ -5,6 +5,7 @@ import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
 import { TarjetaJugadorSemana } from '../components/JugadorSemana.js';
 import { TarjetaPuntos } from '../components/PuntosEntrenador.js';
+import { TarjetaVestuario } from '../components/Vestuario.js';
 import { TopBar } from '../components/TopBar.js';
 import { Cromo } from '../components/Cromo.js';
 import { Retrato } from '../components/Retrato.js';
@@ -363,6 +364,18 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
 
   // ── Banquillo: dos suplentes que entran solos en el partido (simularPartido) o si un titular está sancionado ──
   const suplentesActuales = () => (d.equipo.banquillo || []).map((b) => b?.cromo?.jugador || null);
+  // ── Vestuario (4 dic, antes en cada liga): moral de tu equipo en cada liga y la charla tras el partido ──
+  function Vestuario() {
+    const lista = d.vestuario || [];
+    if (!lista.length) return null;
+    return h('section', { class: 'vestuario-equipo' },
+      lista.map((v, i) => TarjetaVestuario({
+        ligaId: v.liga.id, moral: v.moral, charla: v.charla, titulo: lista.length > 1 ? `Vestuario · ${v.liga.nombre}` : 'Vestuario',
+        onCambio: (r) => { d.vestuario[i] = { ...v, moral: r.moral, charla: r.charla }; pintar(); },
+      })),
+      lista.length > 1 ? h('p', { class: 'texto-suave vestuario-equipo__nota' }, 'La moral es distinta en cada liga: sube y baja con los resultados y las charlas de esa liga.') : null);
+  }
+
   // ── Balón parado (4 dic): quién tira las faltas y los penaltis ──
   function BalonParado() {
     const bp = d.equipo.balonParado;
@@ -513,6 +526,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
         h('h2', {}, 'Equipo cerrado'),
         h('p', {}, 'Los partidos de la jornada ya se han simulado y la clasificación está actualizada.')),
       d.jugadorSemana ? TarjetaJugadorSemana({ ...d.jugadorSemana.ultimo, pendientes: d.jugadorSemana.pendientes }, { onClick: () => onRuta('jugador-semana') }) : null,
+      Vestuario(),
       h('section', { class: 'resumen-semana' },
         h('h3', {}, 'Resumen de la semana'),
         h('dl', {},
@@ -552,6 +566,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
       LeyendaForma(e, d.entrenador?.habilidades?.vestuario || 0),
       Banquillo(),
       BalonParado(),
+      Vestuario(),
       Tacticas(),
       Entrenamiento(),
       Cesped(),
