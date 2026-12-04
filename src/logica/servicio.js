@@ -114,8 +114,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const miembros = await almacen.miembros(ligaId);
     return Promise.all(miembros.map(async (m) => {
       const e = await almacen.entrenador(m.jugador);
-      if (!(e && e.nombre && e.club)) return { ...m, escudo: null };
-      return { ...m, equipo: e.club, escudo: { siglas: siglasDe(e.club), colores: e.colores, patron: e.patron || 'liso', nombre: e.club } };
+      if (!(e && e.nombre && e.club)) return { ...m, escudo: null, mister: null };
+      return { ...m, equipo: e.club, mister: e.nombre, escudo: { siglas: siglasDe(e.club), colores: e.colores, patron: e.patron || 'liso', nombre: e.club } };
     }));
   }
 
@@ -835,6 +835,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const { liga, jornadas, directo } = await ponerAlDia(liga0);
       const { tabla, deEsta, nombres, ventajas } = tablaTemporada(liga, miembros, jornadas);
       const escudos = Object.fromEntries(miembros.map((m) => [m.jugador, m.escudo]));
+      const misters = Object.fromEntries(miembros.map((m) => [m.jugador, m.mister]));
       const dDirecto = directo ? directoDe(directo.semana, reloj()) : null;
       const anonimo = (j) => ({
         semana: j.semana, numero: j.numero, total: j.total || liga.total, temporada: temporadaDe(j),
@@ -856,7 +857,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           return tr ? { goleador: vista(tr.goleador), defensa: vista(tr.defensa), racha: vista(tr.racha) } : null;
         })(),
         clasificacion: tabla.map((x) => ({
-          ...x, soyYo: x.id === jugador, entroTarde: !!ventajas[x.id], id: undefined, escudo: escudos[x.id] || null,
+          ...x, soyYo: x.id === jugador, entroTarde: !!ventajas[x.id], id: undefined, escudo: escudos[x.id] || null, mister: misters[x.id] || null,
           ...(liga.creador === jugador && x.id !== jugador ? { ref: refMiembro(liga.id, x.id) } : {}),
         })),
         jornadas: deEsta.map(anonimo), semana: s,

@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-misteres', icono: 'users', titulo: 'Quién entrena a cada equipo',
+        texto: 'En la clasificación de cada liga, bajo el nombre de cada equipo, sale el de su entrenador.' },
       { id: '2026-12-04-estadio', icono: 'move-horizontal', titulo: 'Tu estadio, tu césped y el clima',
         texto: 'En Mi club eliges las medidas de tu estadio: ancho (ayuda a la posesión y al contraataque), normal o estrecho (ayuda a la presión alta y al autobús). Se queda fijo mientras alguna de tus ligas tenga la temporada en juego. Cada semana, en Mi equipo, preparas el césped para tus partidos en casa: corto o alto, regado o seco. Y cada domingo tiene su clima, anunciado desde el lunes en «Rival del domingo»: lluvia, frío, viento o calor cambian qué táctica funciona mejor.' },
       { id: '2026-12-04-novedades', icono: 'newspaper', titulo: 'Esta página',
