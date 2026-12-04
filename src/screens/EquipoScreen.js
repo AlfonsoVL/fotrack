@@ -14,7 +14,7 @@ import { Toast } from '../components/Toast.js';
 import { duracionCorta } from '../lib/format.js';
 import { CabeceraClub, abrirFormClub, escudoPropio } from './MiClubScreen.js';
 import { Escudo } from '../components/Escudo.js';
-import { tactica as tacticaDe } from '../logica/manager.js';
+import { tactica as tacticaDe, FAMILIARIDAD } from '../logica/manager.js';
 import { liderazgoDe, FORMACIONES, zonasDe, ROLES } from '../logica/equipo.js';
 import { ComoSeCalculaQuimica } from '../components/ReglasLiga.js';
 import { ALTURAS, RIEGOS, estadioDe, factorCondiciones } from '../logica/condiciones.js';
@@ -551,7 +551,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
         }, icon(t.icono, { size: 22 }), h('strong', {}, t.nombre), h('span', {}, t.gana ? `Gana a ${tacticaDe(t.gana).nombre}` : 'No gana ni pierde contra nadie'),
         e ? h('span', { class: ['tactica__encaje', `is-${nivel(e.valor)}`], 'aria-label': `Encaje con tu once: ${e.valor} %` },
           h('span', { class: 'tactica__barra' }, h('span', { style: { width: `${e.valor}%` } })), h('b', {}, `${e.valor} %`)) : null,
-        e?.familiaridad ? h('span', { class: 'tactica__familiaridad', title: 'Familiaridad: sube cada domingo que la juegas' },
+        e?.familiaridad > FAMILIARIDAD.base ? h('span', { class: 'tactica__familiaridad', title: 'Familiaridad: sube cada domingo que la juegas' },
           icon('repeat', { size: 12 }), `Familiaridad ${e.familiaridad} %${e.extra ? ` · +${e.extra}` : ''}`) : null);
       })),
       h('p', { class: 'texto-suave' }, tacticaDe(actual).descripcion),
@@ -560,7 +560,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
         enc.valor < 40 ? ' Con tan poco encaje, la táctica puede salirte mal aunque ganes la pizarra.' : '') : null,
       encajes ? h('p', { class: 'texto-suave tacticas__nota' }, 'El encaje sale de tu once (forma, atributos, química, defensas) y, en la presión alta, de la moral',
         variasLigas ? ' (aquí, la media de tus ligas; en cada partido cuenta la de esa liga).' : '.',
-        ' La familiaridad sube cada domingo que juegas una táctica (hasta +12 de encaje) y baja si no la usas. Ojo: tus rivales ven la táctica de tu última jornada.') : null);
+        ' La familiaridad empieza en 40 en todas (+5 de encaje), sube cada domingo que juegas una táctica (hasta +12 en 3 domingos) y baja si no la usas, sin pasar de 40. Ojo: tus rivales ven la táctica de tu última jornada.') : null);
   }
 
   function Rivales() {

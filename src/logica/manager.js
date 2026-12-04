@@ -113,25 +113,26 @@ export function encajeTactico(jugadores = [], { quimica = 0, moral = 50, cantera
 }
 
 // ── Familiaridad (4 dic, decidido con el usuario) ──
-// Cada táctica tiene una familiaridad de 0 a 100 por entrenador: +25 cada domingo que se juega con ella y −10 cada
-// domingo que no (desde la primera semana con equipo guardado; las semanas sin guardar cuentan como la táctica de
-// serie, que es la que se juega). Suma al encaje hasta +12 con 100. El precio: en «Rival del domingo» los demás ven la
-// táctica de tu última jornada, así que especializarte te hace previsible.
-export const FAMILIARIDAD = { sube: 25, baja: 10, maxEncaje: 12 };
+// Cada táctica tiene una familiaridad de 40 a 100 por entrenador: todas empiezan en 40 (se entrenan todas; 4 dic, a
+// petición del usuario) y nunca bajan de ahí; +25 cada domingo que se juega con ella (al máximo en 3 domingos) y −10
+// cada domingo que no (desde la primera semana con equipo guardado; las semanas sin guardar cuentan como la táctica de
+// serie, que es la que se juega). Suma al encaje hasta +12 con 100 (+5 con 40). El precio: en «Rival del domingo» los
+// demás ven la táctica de tu última jornada, así que especializarte te hace previsible.
+export const FAMILIARIDAD = { base: 40, sube: 25, baja: 10, maxEncaje: 12 };
 export const extraFamiliaridad = (f) => Math.round((FAMILIARIDAD.maxEncaje * Math.max(0, Math.min(100, f || 0))) / 100);
 const sumaSemana = (lunes, n) => new Date(Date.parse(`${lunes}T12:00:00Z`) + n * 7 * 86400000).toISOString().slice(0, 10);
 /**
  * Familiaridad de cada táctica antes de la semana `lunes`. historial = [{ semana (lunes), tactica }] de las semanas
- * con equipo guardado. Devuelve { presion: 0-100, … } con todas las tácticas.
+ * con equipo guardado. Devuelve { presion: 40-100, … } con todas las tácticas.
  */
 export function familiaridades(historial = [], lunes) {
-  const f = Object.fromEntries(TACTICAS.map((t) => [t.id, 0]));
+  const f = Object.fromEntries(TACTICAS.map((t) => [t.id, FAMILIARIDAD.base]));
   const usadas = new Map((historial || []).map((x) => [String(x.semana).slice(0, 10), x.tactica]));
   const semanas = [...usadas.keys()].filter((w) => w < lunes).sort();
   if (!semanas.length) return f;
   for (let w = semanas[0]; w < lunes; w = sumaSemana(w, 1)) {
     const t = tactica(usadas.get(w) || TACTICA_INICIAL).id;
-    for (const id of Object.keys(f)) f[id] = id === t ? Math.min(100, f[id] + FAMILIARIDAD.sube) : Math.max(0, f[id] - FAMILIARIDAD.baja);
+    for (const id of Object.keys(f)) f[id] = id === t ? Math.min(100, f[id] + FAMILIARIDAD.sube) : Math.max(FAMILIARIDAD.base, f[id] - FAMILIARIDAD.baja);
   }
   return f;
 }
