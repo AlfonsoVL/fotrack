@@ -8,7 +8,7 @@ import { LOGROS } from './logros-catalogo.js';
 import { CLUBES } from '../data/clubes.js';
 import { crearServicio } from '../logica/servicio.js';
 import { lunesDe, cromosDeSemana, elegirSobre, sobresDe, pistasDesdeDe, leyendaDura, SOBRES_LEYENDA_POR_INTENTO, cierreDe } from '../logica/equipo.js';
-import { rarezaJugador } from '../logica/atributos.js';
+import { rarezaJugador, mediaFijada, mediaBase, SELLO_CONSUELO } from '../logica/atributos.js';
 import { copias } from '../logica/fichajes.js';
 import { avatarDe, clubPrincipal } from '../logica/avatar.js';
 import { ErrorJuego } from './errores.js';
@@ -131,6 +131,7 @@ function pintar(fecha, nivel, p, extra = {}) {
         : null,
       sobre: sobres[0] ? { jugador: sobres[0].jugador, rareza: sobres[0].rareza } : null,
       sobres: sobres.map((x) => ({ jugador: x.jugador, rareza: x.rareza })),
+      consuelo: (() => { const k = leer('demo.cromos', []).find((c) => c.origen === 'consuelo' && c.reto === clave(fecha, nivel)); return k ? { jugador: k.jugador, rareza: k.rareza } : null; })(),
     };
   }
   const s = calcularStats();
@@ -185,6 +186,7 @@ export async function responder(retoId, { id, texto } = {}) {
   let logrosPartida = [];
   if (p.estado !== 'jugando') {
     if (acierto) guardarCromo(j, nivel, fecha, p.intentos.length);
+    else guardarConsuelo(j, nivel, fecha);
     logrosPartida = evaluarLogros();
   }
   return pintar(fecha, nivel, p, { ultimo: { acierto }, logrosPartida });
@@ -213,6 +215,29 @@ function guardarCromo(j, nivel, fecha, intentos) {
     pool.delete(elegido);
     cromos.push({ id: `s${Date.now()}${cromos.length}`, jugador: elegido, rareza: rarezaDe(elegido), nivel, aLaPrimera: false, fecha, origen: 'sobre', reto, creado: reloj().toISOString() });
   }
+  guardar('demo.cromos', cromos);
+}
+
+/** Cromo de consolación al fallar (4 dic): un bronce de 76-80 de un reto ya pasado o terminado, con sello −6 (como _elegir_consuelo). */
+function guardarConsuelo(j, nivel, fecha) {
+  const cromos = leer('demo.cromos', []);
+  const hoy = hoyMadrid();
+  const hechas = partidas();
+  const pool = new Set();
+  for (let f = PRIMER_DIA; f <= hoy; f = sumarDias(f, 1)) {
+    for (const n of NIVELES) if (f < hoy || (hechas[clave(f, n)] && hechas[clave(f, n)].estado !== 'jugando')) pool.add(jugadorDelDia(n, f).id);
+  }
+  pool.delete(j.id);
+  const fut = (id) => CATALOGO_DEMO.futbolistas[id];
+  const media = (id) => mediaFijada(fut(id)) ?? mediaBase(fut(id));
+  const bronces = [...pool].filter((id) => rarezaJugador(fut(id)) === 'bronce');
+  if (!bronces.length) return;
+  const tiene = new Set(cromos.map((c) => c.jugador));
+  const orden = (id) => (media(id) >= SELLO_CONSUELO.mediaMin && media(id) <= SELLO_CONSUELO.mediaMax ? 0 : 2) + (tiene.has(id) ? 1 : 0);
+  const mejor = Math.min(...bronces.map(orden));
+  const opciones = bronces.filter((id) => orden(id) === mejor);
+  const elegido = opciones[Math.floor(Math.random() * opciones.length)];
+  cromos.push({ id: `k${Date.now()}${cromos.length}`, jugador: elegido, rareza: 'bronce', nivel, aLaPrimera: false, fecha, origen: 'consuelo', reto: clave(fecha, nivel), creado: reloj().toISOString() });
   guardar('demo.cromos', cromos);
 }
 

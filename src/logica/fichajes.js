@@ -12,15 +12,17 @@ export const MAX_PENDIENTES = 5; // propuestas enviadas a la vez
 const puntos = (c) => extraCromo(c); // lo que la copia sube la media (sello del nivel + estrellas)
 
 /** Copias de cada futbolista: { id: n }. */
+// Los cromos de consolación (origen 'consuelo', sello −6) no se cambian ni cuentan como copia: el fichaje conserva el
+// sello del reto del original y un bronce de consolación pasaría a valer como uno acertado.
 export function copias(cromos) {
   const t = {};
-  for (const c of cromos) t[c.jugador] = (t[c.jugador] || 0) + 1;
+  for (const c of cromos) if (c.origen !== 'consuelo') t[c.jugador] = (t[c.jugador] || 0) + 1;
   return t;
 }
 
 /** La copia que se cambiaría de un futbolista (la peor), o null si no está repetido. */
 export function copiaParaCambiar(cromos, futbolista) {
-  const suyas = cromos.map((c, i) => ({ c, i })).filter((x) => x.c.jugador === futbolista);
+  const suyas = cromos.map((c, i) => ({ c, i })).filter((x) => x.c.jugador === futbolista && x.c.origen !== 'consuelo');
   if (suyas.length < 2) return null;
   suyas.sort((a, b) => puntos(a.c) - puntos(b.c) || b.i - a.i);
   return suyas[0].c;

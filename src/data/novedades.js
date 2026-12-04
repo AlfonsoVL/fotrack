@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-consuelo', icono: 'heart', titulo: 'Cromo de consolación',
+        texto: 'Si fallas el reto ya no te vas de vacío: te llevas un cromo de bronce con el sello de consolación (−6), de 70 a 74 de media. Es mejor que un canterano, así que te ayuda a completar el equipo de la semana, pero nunca supera a un cromo acertado en Fácil.' },
       { id: '2026-12-04-cierre-1950', icono: 'clock', titulo: 'El equipo se cierra a las 19:50',
         texto: 'La jornada sigue siendo el domingo a las 20:00, pero la alineación, la táctica, el césped, la quiniela y la charla se cierran 10 minutos antes, a las 19:50. Los cromos que consigas el domingo antes de esa hora juegan esa misma jornada (si tienes la alineación guardada, recuerda meterlos).' },
       { id: '2026-12-04-mi-equipo-pestanas', icono: 'shirt', titulo: 'Mi equipo, ordenado en cuatro pestañas',

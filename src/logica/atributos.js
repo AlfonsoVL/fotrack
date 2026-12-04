@@ -22,7 +22,10 @@ const GRANDES = new Set(['barcelona', 'real-madrid', 'atletico', 'milan', 'inter
 
 // Desde el 3 dic la rareza (el color del cromo) es la calidad del futbolista y la dificultad del reto va aparte:
 // el «sello» del nivel donde se consiguió el cromo suma a la media (los buenos suelen ser más fáciles de adivinar).
-export const NIVEL_EXTRA = { facil: 0, normal: 2, dificil: 4, leyenda: 6 };
+// `consuelo` (4 dic): sello del cromo de consolación por fallar un reto (bronce de 76-80 → 70-74, nunca mejor que el peor
+// cromo de un acierto en Fácil, 74). No es un nivel de reto: no está en NOMBRE_NIVEL.
+export const NIVEL_EXTRA = { facil: 0, normal: 2, dificil: 4, leyenda: 6, consuelo: -6 };
+export const SELLO_CONSUELO = { nombre: 'Consolación', icono: 'heart', extra: NIVEL_EXTRA.consuelo, mediaMin: 76, mediaMax: 80 };
 /** @deprecated: antes la rareza sumaba; se deja por compatibilidad con cromos sin nivel (bronce = fácil…). */
 export const RAREZA_EXTRA = { bronce: 0, plata: 2, oro: 4, leyenda: 6 };
 const NIVEL_DE_RAREZA = { bronce: 'facil', plata: 'normal', oro: 'dificil', leyenda: 'leyenda' };
@@ -90,7 +93,7 @@ export function media(attrs, posicion) {
 export const CALIDAD_EXTRA = { 1: 0, 2: 1, 3: 3 };
 export function calidadCromo(cromo) {
   if (cromo?.calidadFija) return cromo.calidadFija; // fichajes: la calidad viaja con el cromo
-  if (cromo?.origen === 'sobre' || cromo?.origen === 'premio') return 1; // premio: sobre del jugador de la semana
+  if (cromo?.origen === 'sobre' || cromo?.origen === 'premio' || cromo?.origen === 'consuelo') return 1; // premio: sobres de premio; consuelo: por fallar
   const n = Number(cromo?.intentos) || 0;
   if (n) return n === 1 ? 3 : n <= 3 ? 2 : 1;
   return cromo?.aLaPrimera ? 3 : 2;
@@ -109,6 +112,7 @@ export function rarezaJugador(f) {
 
 /** Nivel del reto donde se consiguió el cromo (su sello). Los cromos viejos sin nivel lo sacan del reto o de su rareza antigua. */
 export function nivelCromo(c) {
+  if (c?.origen === 'consuelo') return 'consuelo'; // su reto es el que se falló: el sello no es el de ese nivel
   if (c?.nivel) return c.nivel;
   const delReto = String(c?.reto || '').split(':')[1];
   if (NIVEL_EXTRA[delReto] != null) return delReto;
@@ -123,6 +127,8 @@ export function normalizarCromo(c, f) {
 
 /** Lo que el cromo suma a la media del futbolista: sello del nivel + estrellas. */
 export const extraCromo = (cromo) => (NIVEL_EXTRA[nivelCromo(cromo)] || 0) + CALIDAD_EXTRA[calidadCromo(cromo)];
+/** Nombre del sello: el del nivel del reto o «Consolación». */
+export const nombreSello = (nivel, NOMBRES) => (nivel === 'consuelo' ? SELLO_CONSUELO.nombre : NOMBRES[nivel]);
 
 /** Atributos y media de un cromo concreto (el sello del nivel y las estrellas suben la media). */
 export function atributosCromo(f, cromo) {

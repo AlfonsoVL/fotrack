@@ -62,7 +62,7 @@ export function abrirReglasLiga() {
       Regla('layers-cromos', 'Tu equipo, con los cromos de la semana',
         h('p', {}, h('strong', {}, 'Tus cromos no se pierden nunca'), ': se quedan para siempre en tu álbum.'),
         h('p', {}, 'En el equipo de la semana (7 jugadores) alineas los que consigas ', h('strong', {}, 'esa semana'), ', de lunes a domingo, y ', h('strong', {}, 'como mucho 2 de semanas anteriores'), ' (llevan el icono ', icon('repeat', { size: 14 }), '). Así cada semana cuenta, nadie se queda con un equipo invencible para siempre y, si un día no puedes jugar, no te quedas sin equipo.'),
-        h('p', {}, 'Cada acierto da el cromo del reto y, según el nivel, sobres de regalo: ninguno en Fácil, uno en Normal y Difícil y hasta dos en Leyenda (según el intento en que aciertes). Acertando toda la semana te sobran cromos para el once y el banquillo. Si te falta alguno, el hueco lo tapa un canterano (media 60).')),
+        h('p', {}, 'Cada acierto da el cromo del reto y, según el nivel, sobres de regalo: ninguno en Fácil, uno en Normal y Difícil y hasta dos en Leyenda (según el intento en que aciertes). Si fallas, te llevas un cromo de consolación: un bronce con sello −6 (de 70 a 74 de media), mejor que un canterano pero nunca mejor que un acierto en Fácil. Acertando toda la semana te sobran cromos para el once y el banquillo. Si te falta alguno, el hueco lo tapa un canterano (media 60).')),
       Regla('chart-line', 'Qué hace fuerte a un equipo',
         h('ul', {},
           h('li', {}, h('strong', {}, 'Media'), ' de los cromos: la del futbolista (su color) más el sello del reto donde lo conseguiste (Normal +2, Difícil +4, Leyenda +6) y las estrellas.'),

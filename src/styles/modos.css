@@ -938,6 +938,7 @@ button.carta:active { transform: scale(0.97); }
   font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 11px; line-height: 1.2; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 .cromo__sello.nivel-leyenda { color: #2a1a02; }
+.cromo__sello.nivel-consuelo { --n: #8a8f98; --n2: #5d636d; } /* consolación (4 dic): gris, −6 */
 .cromo--mini .cromo__sello { left: 2px; bottom: 16px; padding: 2px; }
 .carta__sello { position: absolute; display: flex; align-items: center; justify-content: center; }
 .carta__sello .cromo__sello { position: static; font-size: calc(var(--u) * 36); padding: calc(var(--u) * 4) calc(var(--u) * 14) calc(var(--u) * 4) calc(var(--u) * 8); gap: calc(var(--u) * 6); }

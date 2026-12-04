@@ -3,10 +3,15 @@
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { NOMBRE_NIVEL, ICONO_NIVEL } from '../lib/format.js';
-import { NIVEL_EXTRA } from '../logica/atributos.js';
+import { NIVEL_EXTRA, SELLO_CONSUELO } from '../logica/atributos.js';
 
 /** Sello del nivel del reto donde se consiguió (la dificultad suma a la media; el color es la calidad del jugador). */
 export function Sello(nivel, { mini = false } = {}) {
+  // Cromo de consolación (4 dic): sello gris con corazón, −6 de media
+  if (nivel === 'consuelo') {
+    return h('span', { class: ['cromo__sello', 'nivel-consuelo'], title: `Cromo de consolación por fallar un reto: ${SELLO_CONSUELO.extra} de media` },
+      icon(SELLO_CONSUELO.icono, { size: mini ? 9 : 12 }), mini ? null : String(SELLO_CONSUELO.extra));
+  }
   if (!NOMBRE_NIVEL[nivel]) return null;
   const extra = NIVEL_EXTRA[nivel] || 0;
   return h('span', { class: ['cromo__sello', `nivel-${nivel}`], title: `Conseguido en un reto ${NOMBRE_NIVEL[nivel]}${extra ? `: +${extra} de media` : ''}` },
