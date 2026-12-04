@@ -63,6 +63,23 @@ const ROL_FALTA = { pivote: 1.5 };
 const ROL_CANSA = new Set(['llegador', 'lateral']);
 const HUECO_LATERAL = 0.02;
 
+/**
+ * Tope del modo mánager (4 dic, tras revisar 60.000 partidos): todo lo del míster junto (pizarra, encaje, moral,
+ * habilidades, estadio, césped y clima) no puede dar más ventaja que unos +15 de puntuación con equipos de ~100
+ * (λ propia / λ del rival ≈ 1,86). Compresión suave en escala logarítmica (tanh): las ventajas pequeñas casi no
+ * cambian y las grandes se acercan al tope sin pasarlo. Se conserva la media geométrica (el ritmo del partido).
+ * Antes, un míster con habilidades medias, la pizarra ganada y su campo en casa ganaba como con +20 de puntuación y,
+ * con todo a favor, 9 de cada 10 partidos contra un equipo igual en cromos.
+ */
+export const MAX_VENTAJA_MISTER = 1.86;
+export function topeMister(fL, fV) {
+  const tope = Math.log(MAX_VENTAJA_MISTER);
+  const x = Math.log(fL / fV);
+  const xc = tope * Math.tanh(x / tope);
+  const g = Math.sqrt(fL * fV);
+  return [g * Math.exp(xc / 2), g * Math.exp(-xc / 2)];
+}
+
 /** Multiplicador de ocasiones de un equipo frente a otro por táctica (con su encaje), moral, habilidades y, si se dan, estadio, césped y clima. */
 export function factorOcasiones(e, rival, condiciones = null) {
   const h = e.habilidades || {}; const hr = rival.habilidades || {};
@@ -189,8 +206,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   const porteroDe = (t) => enJuego(t).find((j) => j.sitio === 'POR')?.nombre || 'el portero';
   const hechos = [];
   const goles = [];
-  const fL = factorOcasiones(local, visitante, condiciones);
-  const fV = factorOcasiones(visitante, local, condiciones);
+  const [fL, fV] = topeMister(factorOcasiones(local, visitante, condiciones), factorOcasiones(visitante, local, condiciones));
   const calor = cansancioClima(condiciones); // con calor, un punto más de desgaste por tramo
 
   const valorEnSitio = (s, sitio) => (s.pos === sitio ? s.media : s.media - 10);

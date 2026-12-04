@@ -6,7 +6,7 @@
 // empatar con uno mejor suma 2 y con uno peor resta 2); ±3 por goleada (3 o más goles) y ±3 desde la tercera
 // victoria o derrota seguida. Después, la charla del entrenador (si la dio) suma o resta lo que salió.
 //
-// Efecto en el partido: un 8 % más de ocasiones con la moral a 100 y un 8 % menos a 0 (lineal), y cuenta en el
+// Efecto en el partido: un 15 % más de ocasiones con la moral a 100 y un 15 % menos a 0 (desde el 4 dic; antes 8 %) (lineal), y cuenta en el
 // encaje de la presión alta (manager.js).
 //
 // Charla: tras cada partido de la temporada (no tras la última jornada), hasta el domingo siguiente a las 20:00.
@@ -28,7 +28,7 @@ export function estadoMoral(m) {
 }
 
 /** Multiplicador de ocasiones por la moral: 0,92 a 1,08. */
-export const factorMoral = (m) => 1 + (0.16 * ((m ?? MORAL_INICIAL) - 50)) / 100;
+export const factorMoral = (m) => 1 + (0.3 * ((m ?? MORAL_INICIAL) - 50)) / 100; // ±15 % (4 dic; antes ±8 % y apenas se notaba)
 
 /** Lo que cambia la moral un resultado (sin la charla). ctx = { resultado: 'V'|'E'|'D', gf, gc, diferencia (mi puntuación − la del rival), racha }. */
 export function deltaResultado({ resultado, gf, gc, diferencia = 0, racha = 1 }) {

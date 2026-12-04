@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-tope-mister', icono: 'scale', titulo: 'Partidos más equilibrados',
+        texto: 'Todo lo que pone el entrenador junto (pizarra, encaje, moral, habilidades, estadio, césped y clima) vale ahora como mucho lo que unos 15 puntos de puntuación: ayuda mucho, pero los cromos siguen mandando. Y la moral pesa el doble: hasta un 15 % más (o menos) de ocasiones, así que la charla tras el partido se nota.' },
       { id: '2026-12-04-minutos', icono: 'clock', titulo: 'Partidos sin incoherencias',
         texto: 'Hemos revisado miles de partidos: a veces un suplente marcaba antes de entrar o un expulsado seguía jugando unos minutos. Ya no pasa, y el MVP nunca es un jugador expulsado.' },
       { id: '2026-12-04-equilibrada-familiaridad', icono: 'scale', titulo: 'Táctica Equilibrada y familiaridad',
