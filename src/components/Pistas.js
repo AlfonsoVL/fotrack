@@ -9,11 +9,31 @@ export function valorPista(p) {
   return p.bandera ? `${p.bandera} ${p.valor}` : p.valor;
 }
 
+/**
+ * Premio de Leyenda según el intento del acierto (desde el 5 dic): 1-2 → 2 sobres, 3-4 → 1, 5-6 → solo el cromo.
+ * Se marca el tramo en el que estás ahora (el próximo intento).
+ */
+export function PremioLeyenda(estado) {
+  const tabla = estado.reto?.sobresPorIntentos;
+  if (!tabla || estado.estado !== 'jugando') return null;
+  const siguiente = Math.min(tabla.length, (estado.intentos?.length || 0) + 1);
+  const tramos = [[1, 2], [3, 4], [5, 6]];
+  const texto = (n) => (n === 0 ? 'Solo el cromo' : n === 1 ? 'Cromo + 1 sobre' : `Cromo + ${n} sobres`);
+  return h('section', { class: 'premio-leyenda', 'aria-label': 'Premio según el intento' },
+    h('p', { class: 'premio-leyenda__titulo' }, icon('package', { size: 16 }), 'Premio si aciertas'),
+    h('ol', {}, tramos.map(([a, b]) => h('li', { class: siguiente >= a && siguiente <= b ? 'is-ahora' : siguiente > b ? 'is-pasado' : null },
+      h('small', {}, `${a}.º-${b}.º intento`), h('strong', {}, texto(tabla[a - 1]))))));
+}
+
 export function Pistas(estado, { nueva = null } = {}) {
   const abiertas = estado.pistas.filter((p) => !p.bloqueada);
   const cerradas = estado.pistas.length - abiertas.length;
+  const desde = estado.reto?.pistasDesde || 1;
+  const fallos = (estado.intentos || []).filter((i) => !i.acierto).length;
   return h('section', { class: 'pistas', 'aria-label': 'Pistas' },
     h('h2', { class: 'pistas__titulo' }, icon('lightbulb', { size: 20, className: 'pistas__bombilla' }), 'Pistas'),
+    desde > 1 && !abiertas.length ? h('p', { class: 'pistas__aviso' },
+      `En Leyenda, cada fallo destapa el siguiente escudo. Las pistas llegan desde el ${desde}.º fallo${fallos ? ` (llevas ${fallos})` : ''}.`) : null,
     h('div', { class: 'pistas__fichas' },
       abiertas.map((p) => h('span', { class: ['ficha-pista', p.tipo === nueva && 'is-nueva'] }, icon('circle-check', { size: 16 }), ({ 'Década de nacimiento': 'Década', Nacionalidad: 'Nacionalidad' })[p.etiqueta] || p.etiqueta)),
       Array.from({ length: cerradas }, () => h('span', { class: 'candado', role: 'img', 'aria-label': 'Pista bloqueada' }, icon('lock', { size: 18 })))),

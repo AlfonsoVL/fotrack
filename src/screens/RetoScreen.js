@@ -7,7 +7,7 @@ import { TopBar } from '../components/TopBar.js';
 import { NivelChip } from '../components/NivelChip.js';
 import { AttemptCounter } from '../components/AttemptCounter.js';
 import { Trayectoria } from '../components/Trayectoria.js';
-import { Pistas } from '../components/Pistas.js';
+import { Pistas, PremioLeyenda } from '../components/Pistas.js';
 import { BuscadorJugador } from '../components/BuscadorJugador.js';
 import { Historial } from '../components/Historial.js';
 import { Resultado } from '../components/Resultado.js';
@@ -54,6 +54,7 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
     render(contenedor, h('div', { class: ['pantalla', 'pantalla--reto', `pantalla--${nivel}`] },
       barra(),
       Trayectoria(estado),
+      PremioLeyenda(estado),
       Pistas(estado, { nueva: pistaNueva }),
       h('div', { class: 'reto__buscador' }, buscador),
       Historial(estado)));
@@ -61,7 +62,15 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
 
   function mostrarFallo(pistaNueva, clubNuevo) {
     const pista = pistaNueva ? estado.pistas.find((p) => p.tipo === pistaNueva) : null;
-    const fallo = Fallo({ pista, clubNuevo, onContinuar: () => { pintar({ pistaNueva }); window.scrollTo({ top: 0 }); } });
+    const desde = estado.reto?.pistasDesde || 1;
+    const fallos = estado.intentos.filter((i) => !i.acierto).length;
+    const tabla = estado.reto?.sobresPorIntentos;
+    const premio = tabla && fallos < tabla.length ? tabla[fallos] : null; // con el próximo intento
+    const aviso = [
+      !pista && desde > 1 && fallos < desde ? (desde - fallos === 1 ? 'Si vuelves a fallar, llega la primera pista.' : `Las pistas llegan desde el ${desde}.º fallo.`) : null,
+      premio != null && tabla[fallos - 1] !== premio ? (premio === 0 ? 'Si aciertas ahora, te llevas solo el cromo.' : `Si aciertas ahora, te llevas el cromo y ${premio === 1 ? '1 sobre' : `${premio} sobres`}.`) : null,
+    ].filter(Boolean).join(' ');
+    const fallo = Fallo({ pista, clubNuevo, aviso, onContinuar: () => { pintar({ pistaNueva }); window.scrollTo({ top: 0 }); } });
     render(contenedor, h('div', { class: 'pantalla pantalla--reto pantalla--fallo' }, barra(), fallo));
     window.scrollTo({ top: 0 });
     fallo.enfocar();

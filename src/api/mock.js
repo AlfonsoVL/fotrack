@@ -7,7 +7,7 @@ import { club } from '../data/clubes.js';
 import { LOGROS } from './logros-catalogo.js';
 import { CLUBES } from '../data/clubes.js';
 import { crearServicio } from '../logica/servicio.js';
-import { lunesDe, cromosDeSemana, elegirSobre, SOBRES_POR_NIVEL, cierreDe } from '../logica/equipo.js';
+import { lunesDe, cromosDeSemana, elegirSobre, sobresDe, pistasDesdeDe, leyendaDura, SOBRES_LEYENDA_POR_INTENTO, cierreDe } from '../logica/equipo.js';
 import { rarezaJugador } from '../logica/atributos.js';
 import { copias } from '../logica/fichajes.js';
 import { avatarDe, clubPrincipal } from '../logica/avatar.js';
@@ -99,10 +99,11 @@ function pintar(fecha, nivel, p, extra = {}) {
   const visibles = nivel === 'leyenda' && !terminada
     ? Math.min(j.trayectoria.length, 1 + fallos)
     : j.trayectoria.length;
-  const desbloqueadas = terminada ? PISTAS.length : Math.min(PISTAS.length, fallos);
+  const desde = pistasDesdeDe(nivel, fecha); // Leyenda desde el 5 dic: la primera pista en el 4.º fallo
+  const desbloqueadas = terminada ? PISTAS.length : Math.max(0, Math.min(PISTAS.length, fallos - desde + 1));
 
   const estado = {
-    reto: { id: clave(fecha, nivel), nivel, fecha, numero: numeroReto(fecha) },
+    reto: { id: clave(fecha, nivel), nivel, fecha, numero: numeroReto(fecha), pistasDesde: desde, sobresPorIntentos: leyendaDura(nivel, fecha) ? SOBRES_LEYENDA_POR_INTENTO : null },
     estado: p.estado,
     max: MAX_INTENTOS,
     intentos: p.intentos.map(({ nombre: n, acierto }) => ({ nombre: n, acierto })),
@@ -203,7 +204,7 @@ function guardarCromo(j, nivel, fecha, intentos) {
   }
   pool.delete(j.id);
   // Cuántos sobres según el nivel (SOBRES_POR_NIVEL: Fácil ninguno, Leyenda dos); el segundo, de otro futbolista
-  for (let n = 0; n < (SOBRES_POR_NIVEL[nivel] || 0); n += 1) {
+  for (let n = 0; n < sobresDe(nivel, fecha, intentos); n += 1) {
     const lista = [...pool];
     if (!lista.length) break;
     const posicionDe = (id) => JUGADORES.find((x) => x.id === id)?.posicion;

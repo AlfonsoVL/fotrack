@@ -3,7 +3,7 @@ import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { valorPista } from './Pistas.js';
 
-export function Fallo({ pista, clubNuevo, onContinuar }) {
+export function Fallo({ pista, clubNuevo, aviso = '', onContinuar }) {
   const boton = h('button', { class: 'btn btn--primario', type: 'button', onclick: onContinuar }, 'Continuar');
   const el = h('section', { class: 'fallo', role: 'alert' },
     h('div', { class: 'fallo__x', 'aria-hidden': 'true' }, icon('circle-x', { size: 84 })),
@@ -13,6 +13,7 @@ export function Fallo({ pista, clubNuevo, onContinuar }) {
       h('p', { class: 'fallo__pista-titulo' }, icon('lightbulb', { size: 22 }), clubNuevo && !pista ? 'Nuevo club destapado' : 'Nueva pista desbloqueada:'),
       pista ? h('p', { class: 'fallo__pista-valor' }, `${pista.etiqueta}: `, h('strong', {}, valorPista(pista))) : null,
       clubNuevo && pista ? h('p', { class: 'fallo__pista-extra' }, 'Y se destapa otro club de su trayectoria.') : null) : null,
+    aviso ? h('p', { class: 'fallo__aviso' }, aviso) : null,
     boton);
   el.enfocar = () => boton.focus();
   return el;
