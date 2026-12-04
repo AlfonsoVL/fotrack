@@ -874,7 +874,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     async premios(jugador) {
       const lista = await premiosAlDia(jugador);
       const vista = (p) => ({ tipo: p.tipo, clave: p.clave, sobreAbierto: !!p.sobreAbierto, liga: p.datos?.liga || null, semana: p.datos?.semana || null,
-        puntos: p.datos?.puntos ?? null, marcador: p.datos?.marcador || null, empate: !!p.datos?.empate, numero: p.datos?.numero ?? null });
+        puntos: p.datos?.puntos ?? null, marcador: p.datos?.marcador || null, empate: !!p.datos?.empate, numero: p.datos?.numero ?? null,
+        motivo: p.datos?.motivo || null, rareza: p.datos?.rareza || null });
       return { pendientes: lista.filter((p) => !p.sobreAbierto).map(vista), abiertos: lista.filter((p) => p.sobreAbierto).map(vista).reverse().slice(0, 10) };
     },
     async abrirPremio(jugador, { tipo, clave }) {
