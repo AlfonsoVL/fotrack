@@ -30,14 +30,16 @@ function hastaMinuto(p, m) {
   const hechos = (p.hechos || []).filter((x) => x.minuto <= m);
   const de = (lado, tipos) => hechos.filter((x) => x.equipo === lado && tipos.includes(x.tipo)).length;
   const gl = goles.filter((g) => g.equipo === 'local').length; const gv = goles.length - gl;
+  const aPuerta = (lado) => hechos.filter((x) => x.equipo === lado && (x.tipo === 'parada' || ((x.tipo === 'penalti' || x.tipo === 'falta_directa') && x.resultado === 'parada'))).length;
   const e = p.estadisticas;
   return {
     ...p, goles, hechos, golesLocal: gl, golesVisitante: gv,
     estadisticas: e ? {
       posesion: e.posesion,
-      tiros: [gl + de('local', ['parada', 'palo', 'fuera']), gv + de('visitante', ['parada', 'palo', 'fuera'])],
-      aPuerta: [gl + de('local', ['parada']), gv + de('visitante', ['parada'])],
+      tiros: [gl + de('local', ['parada', 'palo', 'fuera', 'penalti', 'falta_directa']), gv + de('visitante', ['parada', 'palo', 'fuera', 'penalti', 'falta_directa'])],
+      aPuerta: [gl + aPuerta('local'), gv + aPuerta('visitante')],
       ...(e.faltas ? { faltas: e.faltas.map((n) => Math.round((n * m) / 90)) } : {}),
+      ...(e.corners ? { corners: e.corners.map((n) => Math.round((n * m) / 90)) } : {}),
       tarjetas: [de('local', ['amarilla', 'roja']), de('visitante', ['amarilla', 'roja'])],
     } : null,
   };

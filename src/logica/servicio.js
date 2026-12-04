@@ -23,7 +23,7 @@ import {
   FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, candidatosBanquillo, semanaActual, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, calcularEquipo, alinearAutomatico, candidatos, rolesLimpios,
   lunesDe, semanasEntre, semanaAnterior, directoDe, cierreDe,
 } from './equipo.js';
-import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada } from './liga.js';
+import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada, lanzadorAuto, valorBalonParado } from './liga.js';
 import { MAX_FICHAJES_SEMANA, MAX_PENDIENTES, CADUCA_HORAS, copias, copiaParaCambiar, caducada, usadosSemana } from './fichajes.js';
 import { calidadCromo as calidadDe } from './atributos.js';
 import {
@@ -173,7 +173,19 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     equipo.tactica = tacticaDe(guardado?.tactica).id;
     equipo.entrenamiento = entrenamiento;
     equipo.crecido = crecido;
+    equipo.lanzador = guardado?.lanzador && alineacion.includes(guardado.lanzador) ? guardado.lanzador : null;
+    equipo.balonParado = balonParadoDe(equipo);
     return { equipo, semana, plantilla, todos, guardado: !!guardado, alineacion, entrenador: ent, opciones, cesped: cespedLimpio(guardado?.cesped) };
+  }
+
+  /** Lanzador de faltas y penaltis: el elegido (si juega) o el automático, y las opciones (titulares de campo con su valor). */
+  function balonParadoDe(equipo) {
+    const opciones = equipo.casillas.filter((c) => c.cromo && c.pos !== 'POR')
+      .map((c) => ({ id: c.cromo.jugador, nombre: c.cromo.nombre, pos: c.pos, atributos: atributosDe(c.cromo) }))
+      .map((j) => ({ id: j.id, nombre: j.nombre, pos: j.pos, valor: valorBalonParado(j) }))
+      .sort((a, b) => b.valor - a.valor);
+    const auto = lanzadorAuto(opciones.map((o) => ({ ...o, ataque: o.valor, creacion: o.valor }))) || null;
+    return { elegido: equipo.lanzador || null, auto: auto ? auto.id : null, opciones };
   }
 
   const sumarSemanas = (lunes, n) => new Date(Date.parse(lunes) + n * 7 * 86400000).toISOString().slice(0, 10);
@@ -302,7 +314,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       media: c.media, forma: c.forma || 0, rareza: c.cromo.rareza, camiseta: c.cromo.camiseta, atributos: atributosDe(c.cromo), rol: c.rol });
     return {
       id: m.jugador, nombre: m.equipo, puntuacion: equipo.puntuacion, quimica: equipo.quimica, formacion: equipo.formacion,
-      tactica: equipo.tactica, habilidades: entrenador.habilidades, escudo: m.escudo,
+      tactica: equipo.tactica, habilidades: entrenador.habilidades, escudo: m.escudo, lanzador: equipo.lanzador || null,
       jugadores: equipo.casillas.map((c) => (c.cromo ? jugador(c)
         : { nombre: CANTERANOS[c.indice % CANTERANOS.length], cantera: true, pos: c.pos, ataque: 45, media: c.media, rol: c.rol })),
       suplentes: (equipo.banquillo || []).filter(Boolean).map((b) => ({ id: b.cromo.jugador, nombre: b.cromo.nombre, pos: b.pos, ataque: b.cromo.atributos.ataque,
@@ -476,14 +488,16 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const hechos = (p.hechos || []).filter((x) => x.minuto <= minuto);
     const de = (lado, tipos) => hechos.filter((x) => x.equipo === lado && tipos.includes(x.tipo)).length;
     const gl = goles.filter((g) => g.equipo === 'local').length; const gv = goles.length - gl;
+    const aPuertaDe = (lado) => hechos.filter((x) => x.equipo === lado && (x.tipo === 'parada' || ((x.tipo === 'penalti' || x.tipo === 'falta_directa') && x.resultado === 'parada'))).length;
     const e = p.estadisticas;
     return {
       ...base, goles, hechos, golesLocal: gl, golesVisitante: gv, mvp: null, resumen: null,
       estadisticas: e ? {
         posesion: e.posesion,
-        tiros: [gl + de('local', ['parada', 'palo', 'fuera']), gv + de('visitante', ['parada', 'palo', 'fuera'])],
-        aPuerta: [gl + de('local', ['parada']), gv + de('visitante', ['parada'])],
+        tiros: [gl + de('local', ['parada', 'palo', 'fuera', 'penalti', 'falta_directa']), gv + de('visitante', ['parada', 'palo', 'fuera', 'penalti', 'falta_directa'])],
+        aPuerta: [gl + aPuertaDe('local'), gv + aPuertaDe('visitante')],
         ...(e.faltas ? { faltas: e.faltas.map((n) => Math.round((n * minuto) / 90)) } : {}),
+        ...(e.corners ? { corners: e.corners.map((n) => Math.round((n * minuto) / 90)) } : {}),
         tarjetas: [de('local', ['amarilla', 'roja']), de('visitante', ['amarilla', 'roja'])],
       } : null,
     };
@@ -605,7 +619,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       return candidatos(catalogo, plantilla.cromos, formacion, Array.isArray(alineacion) ? alineacion.slice(0, 7) : [], i,
         { ...opcionesDe(jugador, s.lunes, ent.habilidades, guardado?.capitan || null, entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id), await crecidoDe(jugador, s.lunes)), veteranos: plantilla.veteranos });
     },
-    async guardarEquipo(jugador, { formacion, alineacion, tactica, capitan, suplentes, cesped, roles, entrenamiento }) {
+    async guardarEquipo(jugador, { formacion, alineacion, tactica, capitan, suplentes, cesped, roles, entrenamiento, lanzador }) {
       const s = semanaAhora();
       if (s.cerrada) throw new ErrorServicio('El equipo de esta semana ya está cerrado', 'terminada', 409);
       if (!FORMACIONES[formacion]) throw new ErrorServicio('Formación no válida');
@@ -632,7 +646,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       // Entrenamiento: el pedido o el de antes; null = normal de la táctica puesta (se guarda null para que siga a la táctica)
       const pedidoEnt = entrenamiento === undefined ? anterior?.entrenamiento ?? null : entrenamiento;
       const entGuardar = pedidoEnt ? entrenamientoLimpio(pedidoEnt, t) : null;
-      await almacen.guardarEquipo(jugador, s.lunes, formacion, sinDuplicados, t, cap, banca, campo, papeles, entGuardar);
+      // Lanzador de faltas y penaltis: el pedido o el de antes, si sigue de titular (null = automático)
+      const pedidoLanz = lanzador === undefined ? anterior?.lanzador ?? null : lanzador;
+      const lanz = pedidoLanz && sinDuplicados.includes(pedidoLanz) ? pedidoLanz : null;
+      await almacen.guardarEquipo(jugador, s.lunes, formacion, sinDuplicados, t, cap, banca, campo, papeles, entGuardar, lanz);
       const ent = await entrenadorDe(jugador, todos);
       const entrenamientoAhora = entrenamientoLimpio(entGuardar, t);
       const crecido = await crecidoDe(jugador, s.lunes);
@@ -642,6 +659,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       equipo.cesped = campo;
       equipo.entrenamiento = entrenamientoAhora;
       equipo.crecido = crecido;
+      equipo.lanzador = lanz;
+      equipo.balonParado = balonParadoDe(equipo);
       equipo.entrenamientoElegido = !!entGuardar;
       const historial = await almacen.tacticasUsadas(jugador);
       equipo.familiaridadPrevia = familiaridades(historial, s.lunes, { conActual: false });

@@ -40,7 +40,9 @@ export function FilaPrevia(p) {
 }
 
 const TIPO = {
-  gol: { icono: 'goal', texto: (x) => `¡Gol de ${x.autor}! (${x.marcador})` },
+  gol: { icono: 'goal', texto: (x) => `¡Gol de ${x.autor}${JUGADA_GOL[x.jugada] || ''}! (${x.marcador})` },
+  penalti: { icono: 'circle-dot', texto: (x) => (x.resultado === 'parada' ? `¡${x.portero} le para el penalti a ${x.autor}!` : x.resultado === 'palo' ? `Penalti al palo de ${x.autor}` : `${x.autor} manda el penalti fuera`) },
+  falta_directa: { icono: 'circle-dot', texto: (x) => (x.resultado === 'parada' ? `Falta directa de ${x.autor}: la saca ${x.portero}` : x.resultado === 'palo' ? `Falta directa de ${x.autor} al palo` : `Falta directa de ${x.autor}: se va fuera`) },
   parada: { icono: 'hand', texto: (x) => `Paradón de ${x.portero} a un tiro de ${x.autor}` },
   palo: { icono: 'target', texto: (x) => `${x.autor} la estrella en el palo` },
   fuera: { icono: 'x', texto: (x) => `${x.autor} la manda fuera` },
@@ -50,6 +52,8 @@ const TIPO = {
   cambio: { icono: 'repeat', texto: (x) => `Entra ${x.entra} por ${x.sale}${x.motivo ? ` (${x.motivo})` : ''}` },
   sancion: { icono: null, tarjeta: 'roja', texto: (x) => `${x.autor}, sancionado por la roja de la jornada pasada: juega ${x.entra}` },
 };
+// Goles a balón parado (4 dic): penalti, falta directa y de cabeza tras un córner
+const JUGADA_GOL = { penalti: ' de penalti', falta: ' de falta directa', corner: ' de cabeza tras un córner' };
 // Cómo fue la falta (simularPartido en logica/liga.js mide su intensidad)
 const MOTIVO = { 'falta táctica': 'una falta táctica', 'entrada a destiempo': 'una entrada a destiempo', 'entrada dura': 'una entrada dura', 'entrada temeraria': 'una entrada temeraria' };
 
@@ -88,7 +92,7 @@ export function Estadisticas(p) {
         h('span', { class: 'is-local', style: { width: `${(a / total) * 100}%` } }), h('span', { class: 'is-visitante', style: { width: `${(b / total) * 100}%` } })));
   };
   return h('section', { class: 'partido-seccion' }, h('h3', {}, icon('chart-column', { size: 18 }), 'Estadísticas'),
-    fila('Posesión', e.posesion, ' %'), fila('Tiros', e.tiros), fila('A puerta', e.aPuerta), e.faltas ? fila('Faltas', e.faltas) : null, fila('Tarjetas', e.tarjetas));
+    fila('Posesión', e.posesion, ' %'), fila('Tiros', e.tiros), fila('A puerta', e.aPuerta), e.corners ? fila('Córners', e.corners) : null, e.faltas ? fila('Faltas', e.faltas) : null, fila('Tarjetas', e.tarjetas));
 }
 
 /** Alineación de un equipo en un medio campo, con goles, tarjetas y MVP marcados. */

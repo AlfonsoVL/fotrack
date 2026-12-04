@@ -363,6 +363,32 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
 
   // ── Banquillo: dos suplentes que entran solos en el partido (simularPartido) o si un titular está sancionado ──
   const suplentesActuales = () => (d.equipo.banquillo || []).map((b) => b?.cromo?.jugador || null);
+  // ── Balón parado (4 dic): quién tira las faltas y los penaltis ──
+  function BalonParado() {
+    const bp = d.equipo.balonParado;
+    if (!bp || !bp.opciones.length) return null;
+    const id = bp.elegido || bp.auto;
+    const j = bp.opciones.find((o) => o.id === id) || bp.opciones[0];
+    const abrir = () => abrirHoja({
+      titulo: 'Lanzador de faltas y penaltis',
+      clase: 'hoja--lanzador',
+      contenido: ({ cerrar }) => h('div', { class: 'lanzador' },
+        h('p', { class: 'texto-suave' }, 'Tira los penaltis y las faltas directas. Cuenta su balón parado: 60 % creación y 40 % ataque. Un buen lanzador mete más penaltis (del 65 al 90 %) y más faltas (del 5 al 15 %). Los córners los remata quien mejor va de cabeza: defensas y delanteros.'),
+        h('ul', { class: 'lanzador__lista' },
+          h('li', {}, h('button', { class: ['lanzador__opcion', !bp.elegido && 'is-activa'], type: 'button', onclick: () => { cerrar(); guardar(d.equipo.formacion, alineacion(), { lanzador: null }); } },
+            icon('sparkle', { size: 18 }), h('span', {}, h('strong', {}, 'Automático'), h('small', {}, 'El mejor a balón parado del once')))),
+          bp.opciones.map((o) => h('li', {}, h('button', { class: ['lanzador__opcion', bp.elegido === o.id && 'is-activa'], type: 'button',
+            onclick: () => { cerrar(); guardar(d.equipo.formacion, alineacion(), { lanzador: o.id }); Toast(`${o.nombre} tirará las faltas y los penaltis.`); } },
+          h('b', { class: 'lanzador__valor' }, String(o.valor)), h('span', {}, h('strong', {}, o.nombre), h('small', {}, `${o.pos}${o.id === bp.auto ? ' · el mejor' : ''}`))))))),
+    });
+    return h('section', { class: 'balon-parado' },
+      h('h3', { class: 'seccion-titulo' }, 'Balón parado'),
+      h('button', { class: 'balon-parado__boton', type: 'button', onclick: abrir },
+        icon('circle-dot', { size: 22 }),
+        h('span', {}, h('strong', {}, j.nombre), h('small', {}, `Faltas y penaltis · balón parado ${j.valor}${bp.elegido ? '' : ' · automático'}`)),
+        icon('chevron-right', { size: 20 })));
+  }
+
   function Banquillo() {
     const banca = d.equipo.banquillo || [null, null];
     const sitio = (b, i) => h('button', { class: ['banquillo__sitio', b && 'is-ocupado'], type: 'button', onclick: () => elegirSuplente(i),
@@ -525,6 +551,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
       Campo(e, { onCasilla: elegir, club: d.entrenador?.creado ? d.entrenador.colores : null, escudo: d.entrenador?.creado ? escudoPropio(d.entrenador) : null }),
       LeyendaForma(e, d.entrenador?.habilidades?.vestuario || 0),
       Banquillo(),
+      BalonParado(),
       Tacticas(),
       Entrenamiento(),
       Cesped(),

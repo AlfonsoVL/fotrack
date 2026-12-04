@@ -26,9 +26,11 @@ export function ComoSeEligeJugadorSemana() {
     ['MVP del partido', signo(NOTA.mvp)],
     ['Portería a cero (porteros y defensas)', signo(NOTA.porteriaACero)],
     ['Cada parada (portero)', signo(NOTA.parada)],
+    ['Parar un penalti (portero)', signo(NOTA.paradaPenalti)],
     ['Victoria', signo(NOTA.victoria)],
     ['Cromo de bronce que destaca (gol, MVP o portería a cero)', signo(PLUS_RAREZA.bronce)],
     ['Cromo de plata que destaca', signo(PLUS_RAREZA.plata)],
+    ['Fallar un penalti', signo(NOTA.penaltiFallado)],
     ['Amarilla', signo(NOTA.amarilla)],
     ['Expulsión', signo(NOTA.roja)],
   ];

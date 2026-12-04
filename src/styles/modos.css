@@ -1462,3 +1462,20 @@ button.carta:active { transform: scale(0.97); }
 .entreno__resumen .icon { flex: none; margin-top: 2px; color: var(--c-acento); }
 .forma-info__crecido { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; padding: 1px 6px; border-radius: var(--r-pill);
   background: rgba(255, 211, 77, 0.15); color: #ffd34d; font-size: var(--fs-2xs); font-weight: var(--fw-bold); }
+
+/* ── Balón parado (4 dic) ── */
+.balon-parado { display: flex; flex-direction: column; gap: var(--sp-2); }
+.balon-parado__boton { display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-3); border-radius: var(--r-md);
+  border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); color: var(--c-texto); text-align: left; font: inherit; }
+.balon-parado__boton > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.balon-parado__boton small, .lanzador__opcion small { color: var(--c-texto-suave); font-size: var(--fs-xs); }
+.balon-parado__boton > .icon:first-child { color: var(--c-acento); }
+.lanzador { display: flex; flex-direction: column; gap: var(--sp-3); }
+.lanzador .texto-suave { margin: 0; font-size: var(--fs-sm); }
+.lanzador__lista { display: flex; flex-direction: column; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.lanzador__opcion { display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md);
+  border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); color: var(--c-texto); text-align: left; font: inherit; }
+.lanzador__opcion > span { display: flex; flex-direction: column; }
+.lanzador__opcion.is-activa { border-color: var(--c-acento); background: var(--c-acento-suave); box-shadow: inset 0 0 0 1px var(--c-acento); }
+.lanzador__valor { display: grid; place-items: center; min-width: 36px; height: 36px; border-radius: var(--r-md); background: var(--c-superficie-2);
+  font-family: var(--font-ui); font-weight: 900; font-size: var(--fs-md); }

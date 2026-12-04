@@ -13,7 +13,7 @@ export const GOL_POR_POS = { DEL: 1, MC: 1.3, DEF: 1.6, POR: 3 };
 export const PLUS_RAREZA = { bronce: 0.5, plata: 0.25 };
 /** Forma extra del jugador de la semana en la semana siguiente («crecido»; 4 dic, a petición del usuario). */
 export const FORMA_CRECIDO = 2;
-export const NOTA = { mvp: 1, porteriaACero: 1, parada: 0.3, victoria: 0.5, amarilla: -0.5, roja: -2 };
+export const NOTA = { mvp: 1, porteriaACero: 1, parada: 0.3, paradaPenalti: 1, penaltiFallado: -0.5, victoria: 0.5, amarilla: -0.5, roja: -2 };
 const NOMBRE_POS = { POR: 'portero', DEF: 'defensa', MC: 'centrocampista', DEL: 'delantero' };
 const ORDEN_RAREZA = { cantera: 0, bronce: 1, plata: 2, oro: 3, leyenda: 4 };
 
@@ -50,14 +50,20 @@ export function notasPartido(p, lado) {
     if (goles) {
       nota += goles * (GOL_POR_POS[pos] || 1);
       motivo.push(`${veces(goles, 'un gol', 'goles')}${pos !== 'DEL' ? ` siendo ${NOMBRE_POS[pos] || pos}` : ''}`);
+      const deFalta = golesMios.filter((g) => g.id === j.id && g.jugada === 'falta').length;
+      if (deFalta) motivo.push(deFalta === 1 ? 'uno de falta directa' : `${deFalta} de falta directa`);
     }
+    const fallados = hechos.filter((h) => h.tipo === 'penalti' && h.equipo === lado && h.id === j.id).length;
+    if (fallados) { nota += fallados * NOTA.penaltiFallado; motivo.push(veces(fallados, 'falló un penalti', 'penaltis fallados')); }
     const mvp = p.mvp?.id === j.id && p.mvp?.equipo === lado;
     if (mvp) { nota += NOTA.mvp; motivo.push('MVP'); }
     const aCero = golesRival === 0 && (pos === 'POR' || pos === 'DEF');
     if (aCero) { nota += NOTA.porteriaACero; motivo.push('portería a cero'); }
     if (pos === 'POR') {
-      const paradas = hechos.filter((h) => h.tipo === 'parada' && h.equipo === rival && h.portero === j.nombre).length;
+      const paradas = hechos.filter((h) => (h.tipo === 'parada' || (h.tipo === 'falta_directa' && h.resultado === 'parada')) && h.equipo === rival && h.portero === j.nombre).length;
       if (paradas) { nota += paradas * NOTA.parada; motivo.push(veces(paradas, 'una parada', 'paradas')); }
+      const penaltis = hechos.filter((h) => h.tipo === 'penalti' && h.resultado === 'parada' && h.equipo === rival && h.portero === j.nombre).length;
+      if (penaltis) { nota += penaltis * NOTA.paradaPenalti; motivo.push(veces(penaltis, 'paró un penalti', 'penaltis parados')); }
     }
     if (gana) { nota += NOTA.victoria; motivo.push('victoria'); }
     const plus = PLUS_RAREZA[j.rareza];

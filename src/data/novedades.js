@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-balon-parado', icono: 'circle-dot', titulo: 'Penaltis, faltas y córners',
+        texto: 'Los partidos tienen ahora jugadas a balón parado: penaltis, faltas directas y goles de cabeza tras un córner. En Mi equipo, en «Balón parado», eliges quién tira las faltas y los penaltis (o lo dejas en automático). Un buen lanzador mete más, y un penalti parado sube mucho la nota del portero. La ficha del partido cuenta también los córners.' },
       { id: '2026-12-04-crecido', icono: 'medal', titulo: 'El jugador de la semana llega crecido',
         texto: 'Tu jugador de la semana sube de moral: la semana siguiente tiene +2 de forma si lo alineas. Lo verás en «Forma de la semana… ¿Qué es?» de Mi equipo.' },
       { id: '2026-12-04-entrenamiento', icono: 'zap', titulo: 'Entrenamiento de la semana',
