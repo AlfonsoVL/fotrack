@@ -28,7 +28,7 @@ import { MAX_FICHAJES_SEMANA, MAX_PENDIENTES, CADUCA_HORAS, copias, copiaParaCam
 import { calidadCromo as calidadDe } from './atributos.js';
 import {
   HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias,
-  puntosEntrenador, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, encajeTactico,
+  puntosEntrenador, proximoPunto, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, encajeTactico,
 } from './manager.js';
 import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLimpio } from './condiciones.js';
 import { JUGADOR_SEMANA_DESDE, jugadorDeLaSemana, galonesDe } from './notas.js';
@@ -66,7 +66,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       siglas: siglasDe(e?.club), habilidades,
       estadio: estadioDe(e?.estadio).id, estadioElegido: !!e?.estadio, estadioNombre: nombreEstadioLimpio(e?.estadioNombre),
       puntos: { ganados: p.ganados, gastados, disponibles: Math.max(0, p.ganados - gastados), racha: p.racha, faltan: p.faltan,
-        desglose: p.desglose, aciertos: p.aciertos, faltanAciertos: p.faltanAciertos, completo: conLigas },
+        desglose: p.desglose, aciertos: p.aciertos, faltanAciertos: p.faltanAciertos, completo: conLigas, proximo: proximoPunto(p) },
     };
   }
   /**
@@ -713,7 +713,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const js = vistaJugadorSemana(await jugadoresSemanaAlDia(jugador));
       const jugadorSemana = js.pendientes.length && js.ultimo
         ? { nombre: js.ultimo.nombre, nota: js.ultimo.nota, pendientes: js.pendientes.length } : null;
-      return { fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, jugadorSemana };
+      // Puntos de habilidad: por gastar (globo en «Mi equipo», tarjeta en el inicio) y lo que falta para el próximo
+      const ent = await entrenadorDe(jugador, null, { conLigas: true });
+      const entrenador = { creado: ent.creado, ganados: ent.puntos.ganados, disponibles: ent.puntos.disponibles, proximo: ent.puntos.proximo };
+      return { fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, jugadorSemana, entrenador };
     },
 
     /** Jugador de la semana: el último, los sobres por abrir y el historial (galones). */

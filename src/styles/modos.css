@@ -1411,3 +1411,31 @@ button.carta:active { transform: scale(0.97); }
 .notas-partido li { display: grid; grid-template-columns: 1fr auto; gap: 0 var(--sp-2); align-items: center; }
 .notas-partido li small { grid-column: 1 / -1; color: var(--c-texto-suave); font-size: var(--fs-xs); }
 .notas-partido li .nota { font-family: var(--font-ui); font-weight: 900; font-size: var(--fs-md); color: #ffd34d; }
+
+/* ── Puntos de habilidad a la vista (4 dic) ── */
+.tarjeta-puntos { display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-3); border-radius: var(--r-lg);
+  border: 1px solid rgba(120, 220, 160, 0.35); background: rgba(46, 204, 113, 0.07); color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.tarjeta-puntos__icono { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: rgba(46, 204, 113, 0.15); color: var(--c-acento); }
+.tarjeta-puntos__texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.tarjeta-puntos__texto strong { font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-md); line-height: 1.15; }
+.tarjeta-puntos__texto small { color: var(--c-texto-suave); font-size: var(--fs-xs); }
+.tarjeta-puntos.is-disponibles { border-color: rgba(255, 211, 77, 0.6); background: linear-gradient(90deg, rgba(255, 211, 77, 0.16), rgba(255, 211, 77, 0.04));
+  box-shadow: 0 0 0 1px rgba(255, 211, 77, 0.25), 0 6px 20px rgba(255, 196, 60, 0.12); }
+.tarjeta-puntos.is-disponibles .tarjeta-puntos__icono { background: linear-gradient(180deg, #ffe38a, #d99a1e); color: #3a2400; animation: puntos-latido 2.4s ease-in-out infinite; }
+.tarjeta-puntos.is-disponibles .tarjeta-puntos__texto small { color: #ffd34d; font-weight: var(--fw-semibold); font-size: var(--fs-sm); }
+.tarjeta-puntos.is-compacta { padding: var(--sp-2) var(--sp-3); }
+.tarjeta-puntos.is-compacta .tarjeta-puntos__icono { width: 32px; height: 32px; }
+@keyframes puntos-latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); box-shadow: 0 0 14px rgba(255, 211, 77, 0.55); } }
+@media (prefers-reduced-motion: reduce) { .tarjeta-puntos.is-disponibles .tarjeta-puntos__icono { animation: none; } }
+.toast--accion { cursor: pointer; }
+.puntos-hab__total { position: relative; }
+.puntos-hab__total.is-disponibles strong { color: #ffd34d; }
+.puntos-hab__ir { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; padding: 6px 12px; border-radius: var(--r-pill);
+  background: linear-gradient(180deg, #ffe38a, #d99a1e); color: #3a2400; font-family: var(--font-ui); font-weight: 900; text-decoration: none; }
+.puntos-hab__proximo { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-sm); color: var(--c-texto-suave); }
+.habilidad.is-puede { box-shadow: inset 0 0 0 2px rgba(255, 211, 77, 0.55); background: rgba(255, 211, 77, 0.06); }
+.habilidad__siguiente { display: block; margin-top: 4px; font-size: var(--fs-xs); color: var(--c-texto-suave); }
+.habilidad__siguiente b { color: var(--c-texto); }
+.habilidad__siguiente.is-puede b { color: #ffd34d; }
+.habilidad__precio { opacity: 0.85; }
+.habilidad .btn--mejorar { flex: none; width: auto; align-self: center; min-height: 36px; padding: 6px 12px; gap: 4px; font-size: var(--fs-sm); }

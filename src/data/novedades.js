@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-puntos-visibles', icono: 'sparkle', titulo: 'Mejora a tu entrenador',
+        texto: 'Los puntos de habilidad ya no pasan desapercibidos. En el inicio ves cuánto te falta para el próximo («Te faltan 2 aciertos…») o cuántos tienes por gastar, «Mi equipo» lleva un globo cuando tienes puntos y te avisamos al ganar uno. En Mi club, cada habilidad dice qué da su siguiente nivel y cuánto cuesta, y las que puedes mejorar ya salen resaltadas.' },
       { id: '2026-12-04-medallas-jsemana', icono: 'medal', titulo: 'Tres medallas nuevas',
         texto: 'En «Mi club y ligas»: «Chupando cámara» por tu primer jugador de la semana, «Fábrica de cracks» por 5 y «Balón de Oro de barrio» por 10.' },
       { id: '2026-12-04-jugador-semana', icono: 'medal', titulo: 'Jugador de la semana',

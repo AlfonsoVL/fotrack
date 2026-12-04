@@ -4,6 +4,7 @@ import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
 import { TarjetaJugadorSemana } from '../components/JugadorSemana.js';
+import { TarjetaPuntos } from '../components/PuntosEntrenador.js';
 import { TopBar } from '../components/TopBar.js';
 import { Cromo } from '../components/Cromo.js';
 import { Retrato } from '../components/Retrato.js';
@@ -509,7 +510,8 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
         h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': 'false', onclick: () => onRuta('club') }, 'Mi club'),
         h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': 'false', onclick: () => onRuta('ligas') }, 'Mi liga')),
       d.entrenador?.creado
-        ? CabeceraClub(d.entrenador, { onAbrir: () => onRuta('club') })
+        ? [CabeceraClub(d.entrenador, { onAbrir: () => onRuta('club') }),
+          TarjetaPuntos({ ...d.entrenador.puntos, creado: true }, { compacta: true, onClick: () => onRuta('club/habilidades') })]
         : h('button', { class: 'crear-club', type: 'button', onclick: () => abrirFormClub(d.entrenador, () => cargar()) },
           icon('shield', { size: 28 }), h('span', {}, h('strong', {}, 'Crea tu club'), h('span', {}, 'Ponle nombre, escudo y empieza a ganar puntos de habilidad')), icon('chevron-right', { size: 20 })),
       pocos ? h('p', { class: 'aviso-equipo', role: 'status' }, icon('info', { size: 20 }),

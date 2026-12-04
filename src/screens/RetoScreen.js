@@ -8,6 +8,7 @@ import { NivelChip } from '../components/NivelChip.js';
 import { AttemptCounter } from '../components/AttemptCounter.js';
 import { Trayectoria } from '../components/Trayectoria.js';
 import { Pistas, PremioLeyenda } from '../components/Pistas.js';
+import { TarjetaPuntos } from '../components/PuntosEntrenador.js';
 import { BuscadorJugador } from '../components/BuscadorJugador.js';
 import { Historial } from '../components/Historial.js';
 import { Resultado } from '../components/Resultado.js';
@@ -48,6 +49,16 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
   function pintar({ pistaNueva = null } = {}) {
     if (estado.estado !== 'jugando') {
       render(contenedor, h('div', { class: 'pantalla pantalla--reto' }, barra(), Resultado(estado, { onInicio, onRuta })));
+      // Al acertar: cuánto falta para el próximo punto de habilidad (o los que tienes por gastar) y, si has ganado
+      // uno, el aviso de celebración (lo saca main.js al refrescar los avisos)
+      if (estado.estado === 'ganado') {
+        window.addEventListener('futrack:avisos-listos', (ev) => {
+          const acciones = contenedor.querySelector('.resultado__acciones');
+          const t = ev.detail?.entrenador ? TarjetaPuntos(ev.detail.entrenador, { onClick: () => onRuta(ev.detail.entrenador.creado ? 'club/habilidades' : 'club') }) : null;
+          if (acciones && t && !contenedor.querySelector('.tarjeta-puntos')) { t.classList.add('anim-fade'); acciones.before(t); }
+        }, { once: true });
+        window.dispatchEvent(new Event('futrack:avisos'));
+      }
       return;
     }
     const buscador = BuscadorJugador({ onElegir: enviar, probados: estado.intentos.map((i) => i.nombre) });

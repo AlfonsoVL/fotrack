@@ -14,11 +14,11 @@ export function BottomNav() {
   const botones = ENTRADAS.map((e) => h('a', { class: 'nav__item', href: `#/${e.ruta}`, dataset: { ruta: e.ruta } },
     icon(e.icono, { size: 22 }), h('span', {}, e.etiqueta)));
   const nav = h('nav', { class: 'nav', 'aria-label': 'Navegación principal' }, botones);
-  nav.aviso = (ruta, n) => {
+  nav.aviso = (ruta, n, etiqueta = null) => {
     const b = botones.find((x) => x.dataset.ruta === ruta);
     if (!b) return;
     b.querySelector('.nav__aviso')?.remove();
-    if (n > 0) b.append(h('span', { class: 'nav__aviso', 'aria-label': `${n} ${n === 1 ? 'propuesta' : 'propuestas'} de fichaje` }, String(n)));
+    if (n > 0) b.append(h('span', { class: 'nav__aviso', 'aria-label': etiqueta || `${n} ${n === 1 ? 'propuesta' : 'propuestas'} de fichaje` }, String(n)));
   };
   nav.marcar = (ruta) => {
     const raiz = (ruta || '').split('/')[0];

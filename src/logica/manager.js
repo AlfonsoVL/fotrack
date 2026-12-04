@@ -127,6 +127,32 @@ export function puntosEntrenador(cromos, hoy, { victorias = 0, titulos = 0 } = {
   };
 }
 
+/**
+ * Lo que falta para el próximo punto de habilidad (4 dic, para que se vea): la vía más cercana entre aciertos
+ * (cada 7) y racha (7 días seguidos); a igualdad, aciertos. Devuelve { via, faltan, hechos, total, texto }.
+ * La victoria del domingo en liga se menciona aparte (no se puede contar hacia atrás).
+ */
+export function proximoPunto(p) {
+  const aciertos = { via: 'aciertos', faltan: p.faltanAciertos, hechos: ACIERTOS_POR_PUNTO - p.faltanAciertos, total: ACIERTOS_POR_PUNTO };
+  const racha = { via: 'racha', faltan: p.faltan, hechos: PUNTOS_POR_RACHA - p.faltan, total: PUNTOS_POR_RACHA };
+  const x = racha.faltan < aciertos.faltan ? racha : aciertos;
+  const que = x.via === 'aciertos' ? (x.faltan === 1 ? 'acierto' : 'aciertos') : (x.faltan === 1 ? 'día de racha' : 'días de racha');
+  return { ...x, texto: `Te ${x.faltan === 1 ? 'falta' : 'faltan'} ${x.faltan} ${que} para mejorar a tu entrenador` };
+}
+
+/** Qué da una habilidad en el nivel `n` (para «Mejorar» en Mi club). Mismos números que la simulación. */
+export function efectoNivel(id, n) {
+  switch (id) {
+    case 'vestuario': return `forma más estable y charlas mejores (+${6 * n} % de que salga bien una arriesgada)`;
+    case 'quimica': return `la química vale un ${15 * n} % más`;
+    case 'ataque': return `+${5 * n} % de ocasiones de gol`;
+    case 'defensa': return `−${5 * n} % de ocasiones para el rival`;
+    case 'contra': return `+${6 * n} % de goles contra presión alta o posesión`;
+    case 'cantera': return `+${2 * n} de media a los canteranos`;
+    default: return '';
+  }
+}
+
 /** Puntos extra por racha: 1 por cada 7 días seguidos con algún acierto (según la fecha del reto). */
 export function puntosDeRacha(cromos, hoy) {
   const dias = [...new Set(cromos.filter((c) => !c.origen || c.origen === 'reto').map((c) => String(c.fecha).slice(0, 10)))].sort();

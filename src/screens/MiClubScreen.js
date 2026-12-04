@@ -9,7 +9,7 @@ import { Escudo } from '../components/Escudo.js';
 import { abrirHoja } from '../components/Hoja.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
-import { COLORES_CLUB, PATRONES_CLUB, TACTICAS, siglasDe, tactica } from '../logica/manager.js';
+import { COLORES_CLUB, PATRONES_CLUB, TACTICAS, siglasDe, tactica, efectoNivel } from '../logica/manager.js';
 
 const NOMBRE_COLOR = {
   '#d6202a': 'rojo', '#1d4fa3': 'azul', '#0f8a3c': 'verde', '#f2c200': 'amarillo', '#111111': 'negro',
@@ -86,7 +86,7 @@ function Nivel(n, max) {
   return h('span', { class: 'nivel-hab', 'aria-label': `Nivel ${n} de ${max}` }, Array.from({ length: max }, (_, i) => h('span', { class: ['nivel-hab__punto', i < n && 'is-lleno'] })));
 }
 
-export function MiClubScreen({ contenedor, onVolver, onRuta }) {
+export function MiClubScreen({ contenedor, onVolver, onRuta, foco = null }) {
   let d = null;
 
   function confirmarMejora(hab) {
@@ -99,7 +99,7 @@ export function MiClubScreen({ contenedor, onVolver, onRuta }) {
         h('p', {}, `Pasa del nivel ${actual} al ${actual + 1}. Cuesta ${coste} ${coste === 1 ? 'punto' : 'puntos'} (cada nivel cuesta su número).`),
         h('p', { class: 'texto-suave' }, icon('lock', { size: 14 }), ' Los puntos gastados no se pueden recolocar: así cada míster tiene su estilo.'),
         h('button', { class: 'btn btn--primario', type: 'button', onclick: async () => {
-          try { d = await api.mejorarHabilidad(hab.id); cerrar(); Toast(`${hab.nombre}: nivel ${d.habilidades[hab.id]}`); pintar(); } catch (e) { Toast(e?.message || 'No se ha podido mejorar.', { tipo: 'error' }); }
+          try { d = await api.mejorarHabilidad(hab.id); cerrar(); Toast(`${hab.nombre}: nivel ${d.habilidades[hab.id]}`); pintar(); window.dispatchEvent(new Event('futrack:avisos')); } catch (e) { Toast(e?.message || 'No se ha podido mejorar.', { tipo: 'error' }); }
         } }, icon('plus', { size: 18 }), `Gastar ${coste} ${coste === 1 ? 'punto' : 'puntos'}`),
         h('button', { class: 'btn btn--secundario', type: 'button', onclick: cerrar }, 'Mejor no')),
     });
@@ -165,8 +165,12 @@ export function MiClubScreen({ contenedor, onVolver, onRuta }) {
       TopBar({ titulo: 'Mi club', onVolver }),
       CabeceraClub(d, { onEditar: () => abrirFormClub(d, (r) => { d = { ...d, ...r }; pintar(); }) }),
       h('section', { class: 'puntos-hab' },
-        h('div', { class: 'puntos-hab__total' }, icon('sparkle', { size: 28 }),
-          h('div', {}, h('strong', {}, String(p.disponibles)), h('span', {}, p.disponibles === 1 ? 'punto por gastar' : 'puntos por gastar'))),
+        h('div', { class: ['puntos-hab__total', p.disponibles > 0 && 'is-disponibles'] }, icon('sparkle', { size: 28 }),
+          h('div', {}, h('strong', {}, String(p.disponibles)), h('span', {}, p.disponibles === 1 ? 'punto por gastar' : 'puntos por gastar')),
+          p.disponibles > 0
+            ? h('a', { class: 'puntos-hab__ir', href: '#/club/habilidades', onclick: (ev) => { ev.preventDefault(); contenedor.querySelector('#habilidades')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 'Gastar', icon('chevron-down', { size: 16 }))
+            : null),
+        p.proximo ? h('p', { class: 'puntos-hab__proximo' }, icon(p.proximo.via === 'racha' ? 'flame' : 'target', { size: 16 }), p.proximo.texto, ' (o ganando un domingo en liga).') : null,
         h('div', { class: 'puntos-hab__racha' },
           h('span', {}, icon('target', { size: 16 }), ` Aciertos: ${aciertosHechos} de 7 para el próximo punto`),
           h('span', { class: 'barra-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '7', 'aria-valuenow': String(aciertosHechos) }, h('span', { style: { width: `${(aciertosHechos / 7) * 100}%` } }))),
@@ -180,16 +184,24 @@ export function MiClubScreen({ contenedor, onVolver, onRuta }) {
           fila('crown', 'Ligas ganadas (3 cada una)', de.titulos)),
         h('p', { class: 'texto-suave puntos-hab__nota' }, `${p.ganados} ${p.ganados === 1 ? 'ganado' : 'ganados'} · ${p.gastados} ${p.gastados === 1 ? 'gastado' : 'gastados'}. Cada nivel cuesta su número: el 1 cuesta 1 punto y el 5 cuesta 5. Las victorias cuentan una vez por domingo aunque ganes en varias ligas.`)),
       Estadio(),
-      h('h3', { class: 'seccion-titulo' }, 'Habilidades del míster'),
+      h('h3', { class: 'seccion-titulo', id: 'habilidades' }, 'Habilidades del míster'),
+      p.disponibles > 0 ? h('p', { class: 'texto-suave' }, `Tienes ${p.disponibles} ${p.disponibles === 1 ? 'punto' : 'puntos'}: las que puedes mejorar ya van resaltadas.`) : null,
       h('ul', { class: 'habilidades' }, d.catalogo.map((hab) => {
         const n = d.habilidades[hab.id];
         const coste = n + 1;
         const puede = n < d.max && p.disponibles >= coste;
-        return h('li', { class: 'habilidad' },
+        const faltan = coste - p.disponibles;
+        return h('li', { class: ['habilidad', puede && 'is-puede'] },
           h('span', { class: 'habilidad__icono' }, icon(hab.icono, { size: 24 })),
           h('span', { class: 'habilidad__datos' }, h('strong', {}, hab.nombre), h('span', {}, hab.descripcion), Nivel(n, d.max),
-            n < d.max ? h('small', { class: ['habilidad__coste', puede && 'is-puede'] }, `Nivel ${coste}: ${coste} ${coste === 1 ? 'punto' : 'puntos'}`) : h('small', { class: 'habilidad__coste' }, 'Al máximo')),
-          h('button', { class: 'btn-icono btn-icono--mas', type: 'button', disabled: !puede, 'aria-label': `Subir ${hab.nombre}`, onclick: () => confirmarMejora(hab) }, icon('plus', { size: 20 })));
+            n < d.max
+              ? h('small', { class: ['habilidad__siguiente', puede && 'is-puede'] },
+                h('b', {}, `Nivel ${coste}: `), efectoNivel(hab.id, coste),
+                h('span', { class: 'habilidad__precio' }, ` · cuesta ${coste} ${coste === 1 ? 'punto' : 'puntos'}${puede ? '' : ` (te ${faltan === 1 ? 'falta 1' : `faltan ${faltan}`})`}`))
+              : h('small', { class: 'habilidad__coste' }, 'Al máximo')),
+          puede
+            ? h('button', { class: 'btn btn--primario btn--mejorar', type: 'button', 'aria-label': `Mejorar ${hab.nombre}`, onclick: () => confirmarMejora(hab) }, icon('plus', { size: 16 }), 'Mejorar')
+            : h('button', { class: 'btn-icono btn-icono--mas', type: 'button', disabled: true, 'aria-label': `Subir ${hab.nombre}` }, icon('plus', { size: 20 })));
       })),
       h('h3', { class: 'seccion-titulo' }, 'Tácticas'),
       h('ul', { class: 'circulo-tacticas' }, TACTICAS.map((t) => h('li', {}, icon(t.icono, { size: 18 }), h('strong', {}, t.nombre), h('span', {}, ` gana a ${tactica(t.gana).nombre}`)))),
@@ -199,7 +211,10 @@ export function MiClubScreen({ contenedor, onVolver, onRuta }) {
 
   async function cargar() {
     render(contenedor, LoadingState('Abriendo el despacho…'));
-    try { d = await api.entrenador(); pintar(); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); }
+    try {
+      d = await api.entrenador(); pintar();
+      if (foco === 'habilidades' && d.creado) requestAnimationFrame(() => contenedor.querySelector('#habilidades')?.scrollIntoView({ block: 'start' }));
+    } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); }
   }
   cargar();
 }

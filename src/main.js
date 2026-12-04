@@ -20,6 +20,8 @@ import { JugadorSemanaScreen } from './screens/JugadorSemanaScreen.js';
 import { FichajesScreen } from './screens/FichajesScreen.js';
 import { DirectoScreen } from './screens/DirectoScreen.js';
 import { NOMBRE_NIVEL } from './lib/format.js';
+import { leer, guardar } from './lib/storage.js';
+import { Toast } from './components/Toast.js';
 
 aplicarTemaGuardado();
 cargarSprite();
@@ -81,9 +83,9 @@ async function enrutar() {
   } else if (ruta === 'equipo') {
     document.title = 'Equipo de la semana · Futrack';
     EquipoScreen({ contenedor, onInicio: inicio, onRuta: ir });
-  } else if (ruta === 'club') {
+  } else if (ruta === 'club' || ruta === 'club/habilidades') {
     document.title = 'Mi club · Futrack';
-    MiClubScreen({ contenedor, onVolver: () => ir('equipo'), onRuta: ir });
+    MiClubScreen({ contenedor, onVolver: () => ir('equipo'), onRuta: ir, foco: ruta === 'club/habilidades' ? 'habilidades' : null });
   } else if (ruta === 'fichajes' || ruta.startsWith('fichajes/')) {
     document.title = 'Fichajes · Futrack';
     FichajesScreen({ contenedor, pestana: ruta.split('/')[1], onVolver: () => ir('ligas'), onRuta: ir });
@@ -128,6 +130,21 @@ let avisos = { fichajes: 0 };
 async function refrescarAvisos() {
   try { avisos = (await api.avisos()) || avisos; } catch { /* sin avisos: nada que marcar */ }
   nav.aviso('ligas', avisos.fichajes || 0);
+  // Puntos de habilidad por gastar: globo en «Mi equipo»; y si has ganado uno nuevo, aviso de celebración
+  const ent = avisos.entrenador;
+  nav.aviso('equipo', ent?.disponibles || 0, `${ent?.disponibles} ${ent?.disponibles === 1 ? 'punto' : 'puntos'} de habilidad por gastar`);
+  if (ent && Number.isFinite(ent.ganados)) {
+    const vistos = leer('puntos.vistos', null);
+    if (vistos != null && ent.ganados > vistos) {
+      const n = ent.ganados - vistos;
+      const t = Toast(ent.creado ? 'Toca para mejorar a tu entrenador' : 'Crea tu club para gastarlo', {
+        tipo: 'medalla', icono: 'sparkle', duracion: 6000, titulo: n === 1 ? '¡Punto de habilidad!' : `¡${n} puntos de habilidad!` });
+      t.classList.add('toast--accion');
+      t.addEventListener('click', () => ir(ent.creado ? 'club/habilidades' : 'club'));
+    }
+    if (vistos !== ent.ganados) guardar('puntos.vistos', ent.ganados);
+  }
+  window.dispatchEvent(new CustomEvent('futrack:avisos-listos', { detail: avisos }));
 }
 window.addEventListener('futrack:avisos', refrescarAvisos);
 
