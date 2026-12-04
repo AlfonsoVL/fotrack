@@ -11,6 +11,8 @@ export const NOTA_BASE = 6;
 export const GOL_POR_POS = { DEL: 1, MC: 1.3, DEF: 1.6, POR: 3 };
 /** Plus por cromo modesto, solo si destacó (gol, MVP o portería a cero). */
 export const PLUS_RAREZA = { bronce: 0.5, plata: 0.25 };
+/** Forma extra del jugador de la semana en la semana siguiente («crecido»; 4 dic, a petición del usuario). */
+export const FORMA_CRECIDO = 2;
 export const NOTA = { mvp: 1, porteriaACero: 1, parada: 0.3, victoria: 0.5, amarilla: -0.5, roja: -2 };
 const NOMBRE_POS = { POR: 'portero', DEF: 'defensa', MC: 'centrocampista', DEL: 'delantero' };
 const ORDEN_RAREZA = { cantera: 0, bronce: 1, plata: 2, oro: 3, leyenda: 4 };

@@ -77,6 +77,6 @@ export async function JugadorSemanaScreen({ contenedor, onVolver, onRuta }) {
           h('strong', { class: 'nota' }, textoNota(x.nota)))))) : null,
       h('section', {},
         h('h2', { class: 'seccion-titulo' }, '¿Cómo se elige?'),
-        h('p', { class: 'texto-suave' }, 'Tras la jornada del domingo, cada jugador de tu equipo saca una nota. El de mejor nota se lleva un galón en su carta (no suma media) y tú, 1 sobre de regalo.'),
+        h('p', { class: 'texto-suave' }, 'Tras la jornada del domingo, cada jugador de tu equipo saca una nota. El de mejor nota se lleva un galón en su carta (no suma media), llega crecido a la semana siguiente (+2 de forma) y tú te llevas 1 sobre de regalo.'),
         ComoSeEligeJugadorSemana()))));
 }

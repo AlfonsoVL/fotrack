@@ -31,7 +31,7 @@ import {
   puntosEntrenador, proximoPunto, familiaridades, entrenamientoLimpio, formaEntrenamiento, cansancioEntrenamiento, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, encajeTactico,
 } from './manager.js';
 import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLimpio } from './condiciones.js';
-import { JUGADOR_SEMANA_DESDE, jugadorDeLaSemana, galonesDe } from './notas.js';
+import { JUGADOR_SEMANA_DESDE, FORMA_CRECIDO, jugadorDeLaSemana, galonesDe } from './notas.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
 /** Referencia opaca de un miembro para el navegador (al navegador no llegan los ids de los demás jugadores). */
@@ -103,10 +103,28 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const enJuego = ent.estadioElegido ? (await almacen.ligasDe(jugador)).filter((l) => l.estado === 'jugando').map((l) => l.nombre) : [];
     return { ...ent, catalogo: HABILIDADES, max: NIVEL_MAX, estadios: ESTADIOS, estadioBloqueado: enJuego.length ? enJuego : null };
   };
-  // La forma de la semana lleva además lo del entrenamiento (suave +1, intensa −1; de −4 a +4… más ese punto)
-  const opcionesDe = (jugador, lunes, habilidades, capitan, entrenamiento = null) => ({
-    habilidades, capitan, forma: (id) => formaDe(jugador, id, lunes, habilidades.vestuario || 0) + formaEntrenamiento(entrenamiento, habilidades.vestuario || 0),
+  // La forma de la semana lleva además lo del entrenamiento (suave +1, intensa −1) y, desde el 4 dic, +2 para el
+  // jugador de la semana anterior (`crecido`: llega con la moral por las nubes)
+  const opcionesDe = (jugador, lunes, habilidades, capitan, entrenamiento = null, crecido = null) => ({
+    habilidades, capitan, forma: (id) => formaDe(jugador, id, lunes, habilidades.vestuario || 0) + formaEntrenamiento(entrenamiento, habilidades.vestuario || 0)
+      + (crecido && id === crecido ? FORMA_CRECIDO : 0),
   });
+  /**
+   * Jugador de la semana anterior a `lunes` (futbolista o null): la fila guardada o, si aún no se ha calculado (quien no
+   * ha abierto la app desde el domingo), se saca de las jornadas ya guardadas sin poner nada al día (sin ciclos).
+   */
+  async function crecidoDe(jugador, lunes) {
+    const w = semanaAnterior(lunes);
+    if (w < JUGADOR_SEMANA_DESDE) return null;
+    const fila = (await almacen.jugadoresSemana(jugador)).find((x) => x.semana === w);
+    if (fila) return fila.futbolista || null;
+    const partidos = [];
+    for (const l of await almacen.ligasDe(jugador)) {
+      const p = ((await almacen.jornadas(l.id)).find((j) => j.semana === w)?.partidos || []).find((x) => x.local === jugador || x.visitante === jugador);
+      if (p) partidos.push({ liga: l, partido: p, lado: p.local === jugador ? 'local' : 'visitante' });
+    }
+    return jugadorDeLaSemana(partidos)?.futbolista || null;
+  }
 
   // La plantilla de una semana son sus cromos más, como veteranos, los de semanas anteriores (máximo MAX_VETERANOS alineados).
   // En las ligas, el equipo de quien ha creado su club es su club: nombre y escudo (el nombre guardado en
@@ -147,12 +165,14 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const ent = await entrenadorDe(jugador, todos);
     const formacion = FORMACIONES[guardado?.formacion] ? guardado.formacion : FORMACION_INICIAL;
     const entrenamiento = entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id);
-    const opciones = { ...opcionesDe(jugador, lunes, ent.habilidades, guardado?.capitan || null, entrenamiento), veteranos: plantilla.veteranos,
+    const crecido = await crecidoDe(jugador, lunes);
+    const opciones = { ...opcionesDe(jugador, lunes, ent.habilidades, guardado?.capitan || null, entrenamiento, crecido), veteranos: plantilla.veteranos,
       ...(Array.isArray(guardado?.suplentes) ? { suplentes: guardado.suplentes } : {}), roles: rolesLimpios(formacion, guardado?.roles) };
     const alineacion = guardado?.alineacion?.length ? guardado.alineacion : alinearAutomatico(catalogo, plantilla.cromos, formacion, opciones);
     const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, alineacion, opciones);
     equipo.tactica = tacticaDe(guardado?.tactica).id;
     equipo.entrenamiento = entrenamiento;
+    equipo.crecido = crecido;
     return { equipo, semana, plantilla, todos, guardado: !!guardado, alineacion, entrenador: ent, opciones, cesped: cespedLimpio(guardado?.cesped) };
   }
 
@@ -576,14 +596,14 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         const guardado = await almacen.equipoGuardado(jugador, s.lunes);
         return candidatosBanquillo(catalogo, plantilla.cromos, (Array.isArray(alineacion) ? alineacion : []).slice(0, 7),
           (Array.isArray(suplentes) ? suplentes : []).slice(0, MAX_SUPLENTES), b,
-          { ...opcionesDe(jugador, s.lunes, ent.habilidades, guardado?.capitan || null, entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id)), veteranos: plantilla.veteranos });
+          { ...opcionesDe(jugador, s.lunes, ent.habilidades, guardado?.capitan || null, entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id), await crecidoDe(jugador, s.lunes)), veteranos: plantilla.veteranos });
       }
       const i = Number(indice);
       if (!FORMACIONES[formacion] || !(i >= 0 && i < 7)) throw new ErrorServicio('Sitio no válido');
       const ent = await entrenadorDe(jugador, todos);
       const guardado = await almacen.equipoGuardado(jugador, s.lunes);
       return candidatos(catalogo, plantilla.cromos, formacion, Array.isArray(alineacion) ? alineacion.slice(0, 7) : [], i,
-        { ...opcionesDe(jugador, s.lunes, ent.habilidades, guardado?.capitan || null, entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id)), veteranos: plantilla.veteranos });
+        { ...opcionesDe(jugador, s.lunes, ent.habilidades, guardado?.capitan || null, entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id), await crecidoDe(jugador, s.lunes)), veteranos: plantilla.veteranos });
     },
     async guardarEquipo(jugador, { formacion, alineacion, tactica, capitan, suplentes, cesped, roles, entrenamiento }) {
       const s = semanaAhora();
@@ -615,11 +635,13 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       await almacen.guardarEquipo(jugador, s.lunes, formacion, sinDuplicados, t, cap, banca, campo, papeles, entGuardar);
       const ent = await entrenadorDe(jugador, todos);
       const entrenamientoAhora = entrenamientoLimpio(entGuardar, t);
-      const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, sinDuplicados, { ...opcionesDe(jugador, s.lunes, ent.habilidades, cap, entrenamientoAhora), veteranos: plantilla.veteranos,
+      const crecido = await crecidoDe(jugador, s.lunes);
+      const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, sinDuplicados, { ...opcionesDe(jugador, s.lunes, ent.habilidades, cap, entrenamientoAhora, crecido), veteranos: plantilla.veteranos,
         ...(banca ? { suplentes: banca } : {}), roles: papeles });
       equipo.tactica = t;
       equipo.cesped = campo;
       equipo.entrenamiento = entrenamientoAhora;
+      equipo.crecido = crecido;
       equipo.entrenamientoElegido = !!entGuardar;
       const historial = await almacen.tacticasUsadas(jugador);
       equipo.familiaridadPrevia = familiaridades(historial, s.lunes, { conActual: false });

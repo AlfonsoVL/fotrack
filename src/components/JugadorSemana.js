@@ -40,6 +40,7 @@ export function ComoSeEligeJugadorSemana() {
       h('li', {}, 'Cuenta tu mejor nota del domingo: si juegas varias ligas, la del partido en que mejor estuvo.'),
       h('li', {}, 'A igual nota gana el cromo más modesto: lo que no se espera vale más.'),
       h('li', {}, 'El galón es un recuerdo en la carta: no suma media. Y el sobre de regalo es como el de un reto Normal (sello +2).'),
+      h('li', {}, 'La semana siguiente llega crecido: +2 de forma si lo alineas.'),
       h('li', {}, 'Los canteranos no tienen nota: no son cromos tuyos.')));
 }
 

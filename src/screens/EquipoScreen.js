@@ -112,7 +112,7 @@ export function Campo(e, { onCasilla = null, compacto = false, club = null, escu
 const textoForma = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`;
 function abrirForma(e, vestuario) {
   const jugadores = [...e.casillas, ...(e.banquillo || []).filter(Boolean)].filter((c) => c.cromo)
-    .map((c) => ({ nombre: c.cromo.nombre, pos: c.pos, forma: c.forma || 0, suplente: !e.casillas.includes(c) }))
+    .map((c) => ({ nombre: c.cromo.nombre, pos: c.pos, forma: c.forma || 0, suplente: !e.casillas.includes(c), crecido: !!e.crecido && c.cromo.jugador === e.crecido }))
     .sort((a, b) => b.forma - a.forma);
   abrirHoja({
     titulo: 'Forma de la semana',
@@ -124,11 +124,12 @@ function abrirForma(e, vestuario) {
         h('li', { class: 'is-mala' }, icon('trending-down', { size: 16 }), h('span', {}, h('strong', {}, 'Bajo de forma (−)'), ': juega por debajo y, en el partido, se cansa antes (pierde un punto más por tramo desde el descanso), así que es el primero en salir si tienes un suplente mejor.')),
         h('li', {}, icon('zap', { size: 16 }), h('span', {}, h('strong', {}, 'Presión alta'), ': la forma media del equipo es lo que más pesa en su encaje.')),
         h('li', {}, icon('users', { size: 16 }), h('span', {}, h('strong', {}, 'Gestión de vestuario'), ': cada nivel suaviza un punto la mala forma (con nivel 4, un −4 se queda en 0).'))),
-      h('p', { class: 'texto-suave' }, 'La forma cambia cada lunes y es distinta para cada entrenador: el mismo cromo puede estar +3 contigo y −2 con tu rival. No depende de nada que hagas; elige bien a quién alineas.'),
+      h('p', { class: 'texto-suave' }, 'La forma cambia cada lunes y es distinta para cada entrenador: el mismo cromo puede estar +3 contigo y −2 con tu rival. Encima se suman el entrenamiento de la semana (suave +1, intensa −1) y, si fue tu jugador de la semana el domingo pasado, +2: llega crecido.'),
       vestuario ? h('p', { class: 'texto-suave' }, `Tu Gestión de vestuario (nivel ${vestuario}) ya está aplicada en estas cifras.`) : null,
       jugadores.length ? [h('h3', { class: 'quimica__titulo' }, 'Tus jugadores esta semana'),
         h('ul', { class: 'forma-info__jugadores' }, jugadores.map((j) => h('li', {},
-          h('span', {}, h('strong', {}, j.nombre), ` · ${j.pos}${j.suplente ? ' · suplente' : ''}`),
+          h('span', {}, h('strong', {}, j.nombre), ` · ${j.pos}${j.suplente ? ' · suplente' : ''}`,
+            j.crecido ? h('span', { class: 'forma-info__crecido', title: 'Jugador de la semana pasada: +2 de forma' }, icon('medal', { size: 12 }), ' crecido +2') : null),
           h('b', { class: j.forma > 0 ? 'is-buena' : j.forma < 0 ? 'is-mala' : '' }, j.forma ? textoForma(j.forma) : '='))))] : null),
   });
 }

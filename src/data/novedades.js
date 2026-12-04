@@ -6,6 +6,10 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-crecido', icono: 'medal', titulo: 'El jugador de la semana llega crecido',
+        texto: 'Tu jugador de la semana sube de moral: la semana siguiente tiene +2 de forma si lo alineas. Lo verás en «Forma de la semana… ¿Qué es?» de Mi equipo.' },
+      { id: '2026-12-04-entrenamiento', icono: 'zap', titulo: 'Entrenamiento de la semana',
+        texto: 'En Mi equipo eliges qué táctica entrenas y con qué intensidad. Suave: +10 de familiaridad y tus jugadores llegan frescos (+1 de forma). Normal: +20. Intensa: +35, pero −1 de forma y se cansan antes en la segunda parte. Puedes entrenar una táctica distinta de la que juegas para sorprender: tus rivales solo ven la del domingo pasado.' },
       { id: '2026-12-04-tope-mister', icono: 'scale', titulo: 'Partidos más equilibrados',
         texto: 'Todo lo que pone el entrenador junto (pizarra, encaje, moral, habilidades, estadio, césped y clima) vale ahora como mucho lo que unos 15 puntos de puntuación: ayuda mucho, pero los cromos siguen mandando. Y la moral pesa el doble: hasta un 15 % más (o menos) de ocasiones, así que la charla tras el partido se nota.' },
       { id: '2026-12-04-minutos', icono: 'clock', titulo: 'Partidos sin incoherencias',
