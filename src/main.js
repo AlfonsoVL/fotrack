@@ -15,6 +15,7 @@ import { HomeScreen } from './screens/HomeScreen.js';
 import { RetoScreen } from './screens/RetoScreen.js';
 import { EstadisticasScreen } from './screens/EstadisticasScreen.js';
 import { LogrosScreen } from './screens/LogrosScreen.js';
+import { NovedadesScreen } from './screens/NovedadesScreen.js';
 import { FichajesScreen } from './screens/FichajesScreen.js';
 import { DirectoScreen } from './screens/DirectoScreen.js';
 import { NOMBRE_NIVEL } from './lib/format.js';
@@ -58,6 +59,9 @@ async function enrutar() {
   } else if (ruta === 'estadisticas') {
     document.title = 'Estadísticas · Futrack';
     EstadisticasScreen({ contenedor, onInicio: inicio, onRuta: ir });
+  } else if (ruta === 'novedades') {
+    document.title = 'Novedades · Futrack';
+    NovedadesScreen({ contenedor, onInicio: inicio });
   } else if (ruta === 'logros' || ruta === 'medallas') {
     document.title = 'Logros · Futrack';
     LogrosScreen({ contenedor, onInicio: inicio });

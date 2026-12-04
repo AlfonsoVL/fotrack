@@ -1,0 +1,43 @@
+// Novedades (4 dic): lo que cambia en Futrack, escrito para los jugadores, de lo más nuevo a lo más antiguo.
+// Cada cambio que notan los jugadores lleva aquí una entrada el mismo día, arriba del todo (id único y fijo:
+// la app recuerda el último visto para marcar los nuevos). Texto corto, sin tecnicismos y en segunda persona.
+
+export const NOVEDADES = [
+  {
+    fecha: '2026-12-04',
+    cambios: [
+      { id: '2026-12-04-estadio', icono: 'move-horizontal', titulo: 'Tu estadio, tu césped y el clima',
+        texto: 'En Mi club eliges las medidas de tu estadio: ancho (ayuda a la posesión y al contraataque), normal o estrecho (ayuda a la presión alta y al autobús). Se queda fijo mientras alguna de tus ligas tenga la temporada en juego. Cada semana, en Mi equipo, preparas el césped para tus partidos en casa: corto o alto, regado o seco. Y cada domingo tiene su clima, anunciado desde el lunes en «Rival del domingo»: lluvia, frío, viento o calor cambian qué táctica funciona mejor.' },
+      { id: '2026-12-04-novedades', icono: 'newspaper', titulo: 'Esta página',
+        texto: 'Aquí irás viendo cada cambio del juego. Cuando haya algo nuevo, te avisamos en el inicio.' },
+      { id: '2026-12-04-forma', icono: 'trending-up', titulo: '¿Qué es la forma?',
+        texto: 'Bajo el campo de Mi equipo, «¿Qué es?» explica la forma de la semana (de −4 a +4, se suma a la media) y te enseña cómo está cada uno de tus jugadores.' },
+      { id: '2026-12-04-quimica', icono: 'flask', titulo: 'Química: siempre la mejor combinación',
+        texto: 'Antes, con los mismos jugadores, la química podía cambiar según dónde pusieras a cada uno. Ahora se cuentan siempre los mejores vínculos posibles, así que da igual el sitio. En la hoja de química hay una tabla con todo lo que suma y resta.' },
+      { id: '2026-12-04-favorita', icono: 'star', titulo: 'Alineación favorita',
+        texto: 'Guarda tu equipo tal cual (formación, once, banquillo, capitán y táctica) y recupéralo con un toque después de probar cambios.' },
+      { id: '2026-12-04-puntos', icono: 'sparkle', titulo: 'Más puntos de habilidad',
+        texto: 'Ahora ganas puntos cada 7 aciertos (no hace falta que sean seguidos), con las rachas de 7 días, con cada domingo que ganas en liga y con cada liga que ganas (3). A cambio, cada nivel cuesta su número: el 1 cuesta 1 y el 5 cuesta 5.' },
+    ],
+  },
+  {
+    fecha: '2026-12-03',
+    cambios: [
+      { id: '2026-12-03-moral', icono: 'megaphone', titulo: 'Moral y charla en el vestuario',
+        texto: 'Tu equipo tiene moral en cada liga: sube al ganar, baja al perder y da más o menos ocasiones. Después de cada partido puedes hablar con tus jugadores; unas charlas son seguras y otras arriesgadas.' },
+      { id: '2026-12-03-encaje', icono: 'target', titulo: 'Encaje táctico',
+        texto: 'Cada táctica le va mejor o peor a tu once. Ganar la pizarra con mucho encaje da hasta un 40 % más de ocasiones; con muy poco, la táctica puede salirte mal.' },
+      { id: '2026-12-03-directo', icono: 'radio', titulo: 'Jornada en directo',
+        texto: 'El domingo a las 20:00 la jornada se juega en directo durante 5 minutos, con goles, tarjetas y estadísticas al momento. Si te la pierdes, puedes ver la repetición sin que te destripen el resultado.' },
+      { id: '2026-12-03-banquillo', icono: 'armchair', titulo: 'Banquillo, cambios y tarjetas',
+        texto: 'Dos suplentes que entran solos si un titular se cansa, tarjetas según la dureza de las faltas y un partido de sanción para el expulsado.' },
+      { id: '2026-12-03-marcos', icono: 'medal', titulo: 'Marcos según la calidad del futbolista',
+        texto: 'El color del cromo depende de lo bueno que fue el futbolista (Messi es oro aunque salga en Fácil). Los niveles difíciles dan más sobres de regalo.' },
+      { id: '2026-12-03-fichajes', icono: 'handshake', titulo: 'Fichajes',
+        texto: 'Cambia tus cromos repetidos con los equipos de tus ligas, uno por uno.' },
+    ],
+  },
+];
+
+/** Todos los cambios en orden, del más nuevo al más antiguo. */
+export const CAMBIOS = NOVEDADES.flatMap((d) => d.cambios.map((c) => ({ ...c, fecha: d.fecha })));

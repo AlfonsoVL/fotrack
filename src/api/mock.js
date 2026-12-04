@@ -448,7 +448,8 @@ function entrenadorRival(id) {
   const nombreEquipo = RIVALES.find(([x]) => x === id)?.[1] || 'Rival';
   const habilidades = {};
   ['vestuario', 'quimica', 'ataque', 'defensa', 'contra', 'cantera'].forEach((h) => { habilidades[h] = Math.floor(azarFijo(`${id}${h}`) * 3); });
-  return { nombre: `Míster ${nombreEquipo.split(' ')[0]}`, club: nombreEquipo, colores: ['#d6202a', '#ffffff'], patron: 'liso', habilidades };
+  const estadio = ['ancho', 'normal', 'estrecho'][Math.floor(azarFijo(`estadio|${id}`) * 1e6) % 3];
+  return { nombre: `Míster ${nombreEquipo.split(' ')[0]}`, club: nombreEquipo, colores: ['#d6202a', '#ffffff'], patron: 'liso', habilidades, estadio };
 }
 
 const fichajesDemo = () => ({ ofertas: [], propuestas: [], seq: 1, ...leer('demo.fichajes', {}) });
@@ -482,9 +483,10 @@ const almacen = {
   guardarEntrenador: async (jugador, datos) => { if (jugador === YO) guardar('demo.entrenador', datos); },
   equipoGuardado: async (jugador, lunes) => (jugador === YO
     ? leer('demo.equipos', {})[lunes] || null
-    : { formacion: '2-3-1', alineacion: [], tactica: TACTICAS_DEMO[Math.floor(azarFijo(`${jugador}${lunes}`) * 4)], capitan: null }),
-  guardarEquipo: async (jugador, lunes, formacion, alineacion, tactica, capitan, suplentes = null) => {
-    const t = leer('demo.equipos', {}); t[lunes] = { formacion, alineacion, tactica, capitan, suplentes }; guardar('demo.equipos', t);
+    : { formacion: '2-3-1', alineacion: [], tactica: TACTICAS_DEMO[Math.floor(azarFijo(`${jugador}${lunes}`) * 4)], capitan: null,
+      cesped: { altura: ['corto', 'normal', 'alto'][Math.floor(azarFijo(`altura|${jugador}|${lunes}`) * 1e6) % 3], riego: ['regado', 'normal', 'seco'][Math.floor(azarFijo(`riego|${jugador}|${lunes}`) * 1e6) % 3] } }),
+  guardarEquipo: async (jugador, lunes, formacion, alineacion, tactica, capitan, suplentes = null, cesped = null) => {
+    const t = leer('demo.equipos', {}); t[lunes] = { formacion, alineacion, tactica, capitan, suplentes, cesped }; guardar('demo.equipos', t);
   },
   favorita: async () => leer('demo.favorita', null),
   guardarFavorita: async (jugador, datos) => { guardar('demo.favorita', { ...datos, guardada: new Date().toISOString() }); },
@@ -628,6 +630,7 @@ export const directo = conEspera(servicio.directo);
 export const charla = conEspera(servicio.charla);
 export const guardarFavorita = conEspera(servicio.guardarFavorita);
 export const recuperarFavorita = conEspera(servicio.recuperarFavorita);
+export const guardarEstadio = conEspera(servicio.guardarEstadio);
 export const ofrecerCromo = conEspera(servicio.ofrecerCromo);
 export const proponerFichaje = conEspera(servicio.proponerFichaje);
 export const responderFichaje = conEspera(servicio.responderFichaje);

@@ -6,6 +6,7 @@ import { RachaCards } from '../components/RachaCards.js';
 import { NivelCard } from '../components/NivelCard.js';
 import { Countdown } from '../components/Countdown.js';
 import { Ajustes } from '../components/Ajustes.js';
+import { novedadesSinVer } from './NovedadesScreen.js';
 import { NIVELES } from '../api/index.js';
 import { abrirHoja } from '../components/Hoja.js';
 import { NOMBRE_NIVEL, ICONO_NIVEL } from '../lib/format.js';
@@ -34,6 +35,7 @@ function confirmarNivel(nivel, onSi) {
 export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onReiniciarDemo }) {
   const elegido = NIVELES.find((n) => estados?.[n]) || null;
   const pulsar = (n) => (elegido ? onNivel(n) : confirmarNivel(n, () => onNivel(n)));
+  const sinVer = novedadesSinVer();
   return h('div', { class: 'pantalla pantalla--inicio' },
     h('div', { class: 'inicio__barra' }, Ajustes({ onReiniciarDemo })),
     h('h1', { class: 'inicio__logo' }, Logo()),
@@ -42,6 +44,11 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
       h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, h('span', { class: 'directo__punto' })),
       h('span', {}, h('strong', {}, `¡${l.nombre} juega en directo!`), h('small', {}, 'La jornada se está jugando ahora: 5 minutos de partido')),
       icon('chevron-right', { size: 20 }))),
+    sinVer.length ? h('button', { class: 'aviso-fichajes aviso-novedades', type: 'button', onclick: () => onRuta('novedades') },
+      h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('newspaper', { size: 22 })),
+      h('span', {}, h('strong', {}, sinVer.length === 1 ? `Novedad: ${sinVer[0].titulo}` : `${sinVer.length} novedades en Futrack`),
+        h('small', {}, sinVer.length === 1 ? 'Toca para ver qué cambia' : `La última: ${sinVer[0].titulo}`)),
+      icon('chevron-right', { size: 20 })) : null,
     avisos?.fichajes ? h('button', { class: 'aviso-fichajes', type: 'button', onclick: () => onRuta('fichajes/propuestas') },
       h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('handshake', { size: 22 })),
       h('span', {}, h('strong', {}, avisos.fichajes === 1 ? 'Tienes 1 propuesta de fichaje' : `Tienes ${avisos.fichajes} propuestas de fichaje`),
@@ -60,5 +67,6 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
         h('span', {}, h('strong', {}, 'Álbum de cromos'), h('small', {}, album ? `Mi colección (${album.conseguidos}/${album.total})` : 'Mi colección')))),
     h('div', { class: 'inicio__accesos' },
       h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => onRuta('estadisticas') }, icon('chart-column', { size: 18 }), 'Estadísticas'),
-      h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => onRuta('logros') }, icon('trophy', { size: 18, className: 'icono-oro' }), 'Logros', stats?.medallas ? h('span', { class: 'btn__cuenta' }, String(stats.medallas)) : null)));
+      h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => onRuta('logros') }, icon('trophy', { size: 18, className: 'icono-oro' }), 'Logros', stats?.medallas ? h('span', { class: 'btn__cuenta' }, String(stats.medallas)) : null),
+      h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => onRuta('novedades') }, icon('newspaper', { size: 18 }), 'Novedades', sinVer.length ? h('span', { class: 'btn__cuenta btn__cuenta--nueva' }, String(sinVer.length)) : null)));
 }

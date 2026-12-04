@@ -3,6 +3,7 @@
 // Las jornadas anteriores al 2 dic no traen `hechos` ni `estadisticas`: entonces solo se ven los goles.
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
+import { climaPorId, textoCondiciones } from '../logica/condiciones.js';
 import { abrirHoja } from './Hoja.js';
 import { Escudo } from './Escudo.js';
 import { EscudoEquipo } from './EscudoEquipo.js';
@@ -168,6 +169,13 @@ export function Alineaciones(p, { compacta = false } = {}) {
   return compacta ? { seccion, banquillo: banca } : seccion;
 }
 
+/** Clima, estadio y césped del partido (desde el 4 dic). */
+function Condiciones(p) {
+  if (!p.condiciones) return null;
+  const clima = climaPorId(p.condiciones.clima);
+  return h('p', { class: 'partido__condiciones' }, icon(clima.icono, { size: 16 }), textoCondiciones(p.condiciones));
+}
+
 /** Encaje táctico con que salió cada equipo (partidos desde el 3 dic). */
 const encajeDe = (p, lado) => (p.encaje?.[lado] != null
   ? h('small', { class: ['partido__encaje', p.encaje[lado] >= 70 ? 'is-alto' : p.encaje[lado] < 40 ? 'is-bajo' : null], title: 'Encaje táctico' }, `${p.encaje[lado]} %`) : null);
@@ -190,6 +198,7 @@ export function abrirPartido(p, { jornada, onRepeticion = null } = {}) {
       tl || tv ? h('p', { class: 'partido__tacticas' },
         h('span', {}, icon(tacticaDe(tl).icono, { size: 16 }), tacticaDe(tl).nombre, encajeDe(p, 'local')), h('span', { class: 'texto-suave' }, 'vs'),
         h('span', {}, icon(tacticaDe(tv).icono, { size: 16 }), tacticaDe(tv).nombre, encajeDe(p, 'visitante'))) : null,
+      Condiciones(p),
       onRepeticion ? h('button', { class: 'btn btn--secundario btn--repeticion', type: 'button', onclick: onRepeticion }, icon('play', { size: 18 }), 'Ver la repetición (5 min)') : null,
       h('section', { class: 'partido-seccion' }, h('h3', {}, icon('list-ordered', { size: 18 }), 'Lo que pasó'), Cronologia(p)),
       h('section', { class: 'partido-seccion' }, h('h3', {}, icon('book-open', { size: 18 }), 'Crónica'), h('p', { class: 'cronica__texto' }, p.resumen),

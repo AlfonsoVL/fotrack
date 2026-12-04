@@ -7,6 +7,7 @@
 
 import { tactica, ventajaTactica } from './manager.js';
 import { factorMoral } from './moral.js';
+import { factorCondiciones, cansancioClima, lineaCondiciones, condicionesLimpias } from './condiciones.js';
 
 function hash(texto) {
   let h = 2166136261;
@@ -55,8 +56,8 @@ export function factorPizarra(ventaja, encaje = 0.5) {
   return 0.95 + 0.1 * e;
 }
 
-/** Multiplicador de ocasiones de un equipo frente a otro por táctica (con su encaje), moral y habilidades. */
-export function factorOcasiones(e, rival) {
+/** Multiplicador de ocasiones de un equipo frente a otro por táctica (con su encaje), moral, habilidades y, si se dan, estadio, césped y clima. */
+export function factorOcasiones(e, rival, condiciones = null) {
   const h = e.habilidades || {}; const hr = rival.habilidades || {};
   const v = ventajaTactica(e.tactica, rival.tactica);
   let f = factorPizarra(v, (e.encaje ?? 50) / 100);
@@ -65,6 +66,7 @@ export function factorOcasiones(e, rival) {
   f *= 1 + 0.05 * (h.ataque || 0);
   f *= 1 - 0.05 * (hr.defensa || 0);
   if (['presion', 'posesion'].includes(tactica(rival.tactica).id)) f *= 1 + 0.06 * (h.contra || 0);
+  f *= factorCondiciones(tactica(e.tactica).id, condiciones);
   return f;
 }
 
@@ -130,7 +132,7 @@ export const UMBRAL_TARJETA = 0.8;
  *            suplentes?: [{ id?, nombre, pos, ataque, media, forma? }] }
  * (`pos` del jugador = el sitio que ocupa; `posNatural` = la suya, si juega fuera de su sitio).
  */
-export function simularPartido(local, visitante, semilla) {
+export function simularPartido(local, visitante, semilla, condiciones = null) {
   const r = azar(hash(`${semilla}|v2`));
   const ocupados = new Set();
   const minutoLibre = (desde, hasta) => {
@@ -160,8 +162,9 @@ export function simularPartido(local, visitante, semilla) {
   const porteroDe = (t) => enJuego(t).find((j) => j.sitio === 'POR')?.nombre || 'el portero';
   const hechos = [];
   const goles = [];
-  const fL = factorOcasiones(local, visitante);
-  const fV = factorOcasiones(visitante, local);
+  const fL = factorOcasiones(local, visitante, condiciones);
+  const fV = factorOcasiones(visitante, local, condiciones);
+  const calor = cansancioClima(condiciones); // con calor, un punto más de desgaste por tramo
 
   const valorEnSitio = (s, sitio) => (s.pos === sitio ? s.media : s.media - 10);
   function cambiar(t, desde, hasta) {
@@ -230,7 +233,7 @@ export function simularPartido(local, visitante, semilla) {
       const primerTramo = tactica(t.e.tactica).id === 'presion' && (t.e.encaje ?? 50) < 50 ? 2 : 3;
       if (tramo < primerTramo) continue;
       for (const j of enJuego(t)) {
-        const d = 1 + Math.floor(r() * 3) + ((j.forma || 0) < 0 ? 1 : 0) + (j.amarillas ? 1 : 0);
+        const d = 1 + Math.floor(r() * 3) + ((j.forma || 0) < 0 ? 1 : 0) + (j.amarillas ? 1 : 0) + calor;
         if (j.entro && tramo === 3) continue;
         j.desgaste += d; j.valor -= d;
       }
@@ -285,7 +288,8 @@ export function simularPartido(local, visitante, semilla) {
     if (golSup) resumen += ` ${golSup.autor} salió del banquillo y marcó en el ${golSup.minuto}'.`;
   }
   return {
-    v: 2, tacticas: { local: local.tactica || null, visitante: visitante.tactica || null }, resumen: resumen + lineaTactica(local, visitante),
+    v: 2, tacticas: { local: local.tactica || null, visitante: visitante.tactica || null }, resumen: resumen + lineaTactica(local, visitante) + lineaCondiciones(condiciones, local, visitante),
+    ...(condiciones ? { condiciones: condicionesLimpias(condiciones) } : {}),
     ...(local.encaje != null || visitante.encaje != null ? { encaje: { local: local.encaje ?? null, visitante: visitante.encaje ?? null } } : {}),
     ...(local.moral != null || visitante.moral != null ? { moral: { local: local.moral ?? null, visitante: visitante.moral ?? null } } : {}),
     local: local.id, visitante: visitante.id, golesLocal: golesL, golesVisitante: golesV, goles, mvp, hechos, estadisticas,

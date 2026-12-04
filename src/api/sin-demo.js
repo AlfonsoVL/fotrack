@@ -33,6 +33,7 @@ export const directo = no;
 export const charla = no;
 export const guardarFavorita = no;
 export const recuperarFavorita = no;
+export const guardarEstadio = no;
 export const ofrecerCromo = no;
 export const proponerFichaje = no;
 export const responderFichaje = no;

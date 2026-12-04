@@ -15,6 +15,7 @@ import { Escudo } from '../components/Escudo.js';
 import { tactica as tacticaDe } from '../logica/manager.js';
 import { liderazgoDe } from '../logica/equipo.js';
 import { ComoSeCalculaQuimica } from '../components/ReglasLiga.js';
+import { ALTURAS, RIEGOS, estadioDe, factorCondiciones } from '../logica/condiciones.js';
 
 const NOMBRE_POS = { POR: 'Portero', DEF: 'Defensa', MC: 'Centrocampista', DEL: 'Delantero' };
 const TIPO = {
@@ -327,6 +328,31 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
       h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: confirmarSustituir, 'aria-label': 'Guardar esta alineación como favorita' }, icon('star', { size: 18 }), 'Guardar esta'));
   }
 
+  // ── Césped (4 dic): el local lo prepara cada semana; solo cuenta en tus partidos en casa ──
+  function Cesped() {
+    const c = d.equipo.cesped || { altura: 'normal', riego: 'normal' };
+    const enCasa = (d.rivales || []).filter((r) => r.rival && r.enCasa);
+    const fuera = (d.rivales || []).filter((r) => r.rival && !r.enCasa);
+    const t = d.equipo.tactica;
+    const extra = Math.round((factorCondiciones(t, { estadio: d.entrenador?.estadio, cesped: c, clima: 'despejado' }) - 1) * 100);
+    const fila = (titulo, opciones, clave) => h('div', { class: 'cesped__fila' },
+      h('span', { class: 'cesped__etiqueta' }, titulo),
+      h('div', { class: 'segmentado', role: 'radiogroup', 'aria-label': titulo }, opciones.map((o) => h('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(c[clave] === o.id), class: ['segmentado__opcion', c[clave] === o.id && 'is-activa'],
+        onclick: () => { if (c[clave] !== o.id) guardar(d.equipo.formacion, alineacion(), { cesped: { ...c, [clave]: o.id } }); },
+      }, o.nombre))));
+    return h('section', { class: 'cesped' },
+      h('h3', { class: 'seccion-titulo' }, 'Césped de tu estadio'),
+      fila('Altura', ALTURAS, 'altura'),
+      fila('Riego', RIEGOS, 'riego'),
+      h('p', { class: 'texto-suave cesped__nota' }, 'Corto y regado, el balón corre: ayuda a la posesión y al contraataque. Alto y seco, el partido se frena: ayuda a la presión alta y al autobús. ',
+        d.entrenador?.creado ? `Tu estadio es ${estadioDe(d.entrenador.estadio).nombre.toLowerCase()}. ` : '',
+        extra ? h('strong', {}, `Con ${tacticaDe(t).nombre}, tu campo te da un ${extra} % más de ocasiones en casa.`) : `Con ${tacticaDe(t).nombre}, este campo no te da ventaja.`),
+      h('p', { class: 'cesped__cuando' }, icon('calendar-days', { size: 14 }),
+        enCasa.length ? ` Este domingo juegas en casa en ${enCasa.map((r) => r.liga).join(', ')}.` : ' Este domingo no juegas en casa: el césped lo prepara tu rival y no lo verás hasta el partido.',
+        enCasa.length && fuera.length ? ` En ${fuera.map((r) => r.liga).join(', ')} juegas fuera.` : ''));
+  }
+
   function Cerrado() {
     const e = d.equipo;
     return h('div', { class: 'pantalla pantalla--equipo' },
@@ -375,6 +401,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
       LeyendaForma(e, d.entrenador?.habilidades?.vestuario || 0),
       Banquillo(),
       Tacticas(),
+      Cesped(),
       Rivales(),
       h('p', { class: 'cierre' }, icon('clock', { size: 18 }), `Se cierra en ${duracionCorta(d.semana.segundosParaCierre)} (domingo a las 20:00)`),
       h('div', { class: 'equipo__acciones' },
@@ -422,6 +449,10 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
             h('span', { class: 'rival__pista' }, r.ultimaTactica
               ? [icon(tacticaDe(r.ultimaTactica).icono, { size: 16 }), ` La última jornada jugó con ${tacticaDe(r.ultimaTactica).nombre}. ¿La repetirá?`]
               : 'Aún no sabemos cómo juega: es su primera jornada.')],
+        r.clima ? h('span', { class: 'rival__condiciones', title: r.clima.texto }, icon(r.clima.icono, { size: 16 }),
+          h('span', {}, h('strong', {}, `Pronóstico: ${r.clima.nombre.toLowerCase()}`),
+            r.descansa ? '' : ` · ${r.enCasa ? 'en tu estadio' : 'en su estadio'}, campo ${estadioDe(r.estadio).nombre.toLowerCase()}`,
+            h('br'), h('small', {}, r.clima.texto))) : null,
         (r.sancionados || []).length ? h('span', { class: 'rival__sancion' }, h('span', { class: 'tarjeta tarjeta--roja', 'aria-hidden': 'true' }),
           `${r.sancionados.join(' y ')} ${r.sancionados.length === 1 ? 'está sancionado' : 'están sancionados'} en esta liga: si ${r.sancionados.length === 1 ? 'es titular' : 'son titulares'}, juega un suplente.`) : null))));
   }

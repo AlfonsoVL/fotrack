@@ -105,6 +105,37 @@ export function MiClubScreen({ contenedor, onVolver, onRuta }) {
     });
   }
 
+  // ── Estadio (4 dic): decisión del club; la primera vez cuando quieras, después solo entre temporadas ──
+  function elegirEstadio(est) {
+    if (est.id === d.estadio && d.estadioElegido) return;
+    abrirHoja({
+      titulo: `Estadio ${est.nombre.toLowerCase()}`,
+      contenido: ({ cerrar }) => h('div', { class: 'confirmar' },
+        h('p', {}, est.texto),
+        h('p', { class: 'texto-suave' }, icon('lock', { size: 14 }), ' Cuenta en todos tus partidos en casa, en todas tus ligas. Mientras alguna de tus ligas tenga la temporada en juego no podrás cambiarlo: un estadio no cambia de medidas a mitad de temporada.'),
+        h('button', { class: 'btn btn--primario', type: 'button', onclick: async () => {
+          try { d = { ...d, ...(await api.guardarEstadio(est.id)) }; cerrar(); Toast(`Tu estadio ahora es ${est.nombre.toLowerCase()}.`); pintar(); } catch (e) { Toast(e?.message || 'No se ha podido cambiar.', { tipo: 'error' }); }
+        } }, icon('check', { size: 18 }), `Elegir campo ${est.nombre.toLowerCase()}`),
+        h('button', { class: 'btn btn--secundario', type: 'button', onclick: cerrar }, 'Mejor no')),
+    });
+  }
+  function Estadio() {
+    const bloqueado = d.estadioBloqueado;
+    return h('section', { class: 'estadio' },
+      h('h3', { class: 'seccion-titulo' }, 'Tu estadio'),
+      h('div', { class: 'estadio__opciones', role: 'radiogroup', 'aria-label': 'Medidas del estadio' }, (d.estadios || []).map((est) => {
+        const activo = est.id === d.estadio;
+        return h('button', {
+          type: 'button', role: 'radio', 'aria-checked': String(activo), class: ['estadio__opcion', activo && 'is-activa'],
+          disabled: !!bloqueado && !activo, onclick: () => elegirEstadio(est),
+        }, icon(est.icono, { size: 22 }), h('strong', {}, est.nombre), h('span', {}, est.texto));
+      })),
+      h('p', { class: 'texto-suave estadio__nota' }, bloqueado
+        ? [icon('lock', { size: 14 }), ` No puedes cambiarlo con la temporada en juego (${bloqueado.join(', ')}). Podrás cuando termine.`]
+        : d.estadioElegido ? 'Puedes cambiarlo porque ninguna de tus ligas está en juego. Cuando empiece una temporada se queda fijo hasta que acabe.'
+          : 'Elígelo cuando quieras. Cuando alguna de tus ligas tenga la temporada en juego se quedará fijo hasta que acabe. Mientras no lo elijas, es normal.'));
+  }
+
   function pintar() {
     if (!d.creado) {
       render(contenedor, h('div', { class: 'pantalla pantalla--club' },
@@ -139,6 +170,7 @@ export function MiClubScreen({ contenedor, onVolver, onRuta }) {
           fila('trophy', 'Domingos con victoria en liga', de.victorias),
           fila('crown', 'Ligas ganadas (3 cada una)', de.titulos)),
         h('p', { class: 'texto-suave puntos-hab__nota' }, `${p.ganados} ${p.ganados === 1 ? 'ganado' : 'ganados'} · ${p.gastados} ${p.gastados === 1 ? 'gastado' : 'gastados'}. Cada nivel cuesta su número: el 1 cuesta 1 punto y el 5 cuesta 5. Las victorias cuentan una vez por domingo aunque ganes en varias ligas.`)),
+      Estadio(),
       h('h3', { class: 'seccion-titulo' }, 'Habilidades del míster'),
       h('ul', { class: 'habilidades' }, d.catalogo.map((hab) => {
         const n = d.habilidades[hab.id];
