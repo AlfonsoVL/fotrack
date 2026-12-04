@@ -1,6 +1,7 @@
 // Vestuario (3 dic): moral del equipo en una liga y charla tras el partido.
 // La moral sale de los resultados de la temporada y de las charlas (src/logica/moral.js). La charla se da una
-// vez por partido, hasta el domingo siguiente a las 20:00; lo que sale se sabe al elegir.
+// vez por partido, hasta el domingo siguiente a las 19:50 (HORA_LIMITE); lo que sale se sabe al elegir.
+import { HORA_LIMITE } from '../logica/equipo.js';
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
@@ -29,7 +30,7 @@ const plazo = (iso) => {
   const f = new Date(iso);
   const p = Object.fromEntries(new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'Europe/Madrid' })
     .formatToParts(f).map((x) => [x.type, x.value]));
-  return `hasta el ${p.weekday} ${p.day}/${p.month} a las 20:00`;
+  return `hasta el ${p.weekday} ${p.day}/${p.month} a las ${HORA_LIMITE}`;
 };
 
 /** Lo que pasó tras la charla elegida: frase, reacción del vestuario y efecto. */

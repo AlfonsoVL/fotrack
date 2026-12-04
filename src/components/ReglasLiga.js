@@ -6,7 +6,7 @@ import { icon } from '../lib/icons.js';
 import { ROLES } from '../logica/equipo.js';
 import { abrirHoja } from './Hoja.js';
 import { CICLO_TACTICAS as TACTICAS, FAMILIARIDAD, extraFamiliaridad } from '../logica/manager.js';
-import { CIERRE_HORA } from '../logica/equipo.js';
+import { CIERRE_HORA, HORA_LIMITE } from '../logica/equipo.js';
 import { ComoSeEligeJugadorSemana } from './JugadorSemana.js';
 
 const Regla = (icono, titulo, ...texto) => h('section', { class: 'regla' },
@@ -57,7 +57,7 @@ export function abrirReglasLiga() {
     clase: 'hoja--reglas',
     contenido: h('div', { class: 'reglas' },
       Regla('calendar-days', 'Una jornada por semana',
-        h('p', {}, `Como la liga de verdad: de lunes a domingo consigues cromos y `, h('strong', {}, `el domingo a las ${CIERRE_HORA}:00`), ' se cierra la alineación y se juega la jornada.'),
+        h('p', {}, `Como la liga de verdad: de lunes a domingo consigues cromos y `, h('strong', {}, `el domingo a las ${CIERRE_HORA}:00`), ` se juega la jornada. La alineación, la táctica, el césped, la quiniela y la charla se cierran 10 minutos antes, a las ${HORA_LIMITE}. Los cromos que consigas el domingo antes de esa hora juegan esa misma jornada.`),
         Calendario()),
       Regla('layers-cromos', 'Tu equipo, con los cromos de la semana',
         h('p', {}, h('strong', {}, 'Tus cromos no se pierden nunca'), ': se quedan para siempre en tu álbum.'),
@@ -80,7 +80,7 @@ export function abrirReglasLiga() {
       Regla('swords', 'Duelo de retos',
         h('p', {}, 'Cada liga tiene, además, una clasificación semanal con el reto diario (pestaña «Duelo»). Cada reto que aciertas de lunes a domingo suma 6 puntos a la primera, 5 a la segunda… 1 a la sexta, y +1 en Normal, +2 en Difícil y +3 en Leyenda; si fallas, 0. El que más sume cuando acaba el reto del domingo se lleva un sobre de regalo (si empatan arriba, todos los empatados). Lo abres en el inicio, en «Premios».')),
       Regla('ticket', 'Quiniela del domingo',
-        h('p', {}, 'En «Mi equipo › Liga», en «Rival del domingo», pronostica tu partido de cada liga: gano, empato o pierdo, y si te atreves, el marcador exacto. Puedes cambiarlo hasta el cierre del domingo a las 20:00. Si aciertas el signo, +1 punto de habilidad (como mucho 1 por domingo aunque aciertes en varias ligas); si aciertas el marcador exacto, además un sobre. Tus rivales no ven tu quiniela.')),
+        h('p', {}, 'En «Mi equipo › Liga», en «Rival del domingo», pronostica tu partido de cada liga: gano, empato o pierdo, y si te atreves, el marcador exacto. Puedes cambiarlo hasta el domingo a las 19:50. Si aciertas el signo, +1 punto de habilidad (como mucho 1 por domingo aunque aciertes en varias ligas); si aciertas el marcador exacto, además un sobre. Tus rivales no ven tu quiniela.')),
       Regla('flame', 'Sobre de rescate',
         h('p', {}, 'Si tu equipo cierra 2 jornadas seguidas último de la liga, recibe un sobre de regalo (en el inicio, en «Premios») y el vestuario se conjura: +5 de moral para el siguiente partido. Solo cuentan las jornadas que juegas: la de descanso ni suma ni corta (descansar no te deja último). Si hay empate abajo con más de la mitad de la liga, no hay último. Como mucho un rescate cada 3 jornadas, nunca por la última jornada de la temporada y solo en ligas de 4 equipos o más.')),
       Regla('circle-dot', 'Balón parado',
@@ -108,7 +108,7 @@ export function abrirReglasLiga() {
           h('li', {}, h('strong', {}, 'Moral'), ' (0-100, empieza en 50 cada temporada y es distinta en cada liga): sube al ganar y baja al perder, más si el rival era mejor o peor que tú, con goleadas y con rachas de tres. Con la moral alta tienes hasta un 15 % más de ocasiones y la presión alta encaja mejor; con la moral por los suelos, al revés.'),
           h('li', {}, h('strong', {}, 'Tope del míster'), ': todo lo que pone el entrenador junto (pizarra, encaje, moral, habilidades, estadio, césped y clima) vale como mucho lo que unos 15 puntos de puntuación. Ayuda mucho, pero los cromos siguen mandando.'),
           h('li', {}, h('strong', {}, 'Diferencia de nivel'), ': con 10 puntos más de puntuación ganas algo más de la mitad de los partidos; con 30 más, casi 9 de cada 10 y la mitad por goleada. Pero con 3 goles de ventaja el que gana levanta el pie: goleadas sí, marcadores de escándalo no.'),
-          h('li', {}, h('strong', {}, 'Charla tras el partido'), ': después de cada jornada puedes hablar con tus jugadores una vez, hasta el domingo siguiente a las 20:00, en «Mi equipo › Liga», en «Vestuario» (una tarjeta por liga, con su moral; también al pitido final del directo). Las opciones dependen del resultado: unas son seguras y otras arriesgadas (pueden subir mucho la moral o bajarla). Lo que sale se sabe al elegir.'),
+          h('li', {}, h('strong', {}, 'Charla tras el partido'), ': después de cada jornada puedes hablar con tus jugadores una vez, hasta el domingo siguiente a las 19:50, en «Mi equipo › Liga», en «Vestuario» (una tarjeta por liga, con su moral; también al pitido final del directo). Las opciones dependen del resultado: unas son seguras y otras arriesgadas (pueden subir mucho la moral o bajarla). Lo que sale se sabe al elegir.'),
           h('li', {}, h('strong', {}, 'Gestión de vestuario'), ' (habilidad del míster): cada nivel hace que las charlas salgan mejor y que, si salen mal, la moral baje menos.'))),
       Regla('medal', 'Jugador de la semana',
         h('p', {}, 'Tras la jornada del domingo, cada jugador de tu equipo saca una nota. El de mejor nota es tu ', h('strong', {}, 'jugador de la semana'),

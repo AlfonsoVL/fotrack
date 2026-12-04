@@ -20,7 +20,7 @@
 
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista, coleccion } from './album.js';
 import {
-  FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, candidatosBanquillo, semanaActual, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, calcularEquipo, alinearAutomatico, candidatos, rolesLimpios,
+  FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, candidatosBanquillo, semanaActual, limiteDe, HORA_LIMITE, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, calcularEquipo, alinearAutomatico, candidatos, rolesLimpios,
   lunesDe, semanasEntre, semanaAnterior, directoDe, cierreDe,
 } from './equipo.js';
 import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada, lanzadorAuto, valorBalonParado } from './liga.js';
@@ -207,8 +207,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   }
   const memo = (fn) => { const c = new Map(); return (k) => { if (!c.has(k)) c.set(k, fn(k)); return c.get(k); }; };
 
-  async function equipoDe(jugador, lunes, catalogo) {
-    const todos = await almacen.cromos(jugador);
+  async function equipoDe(jugador, lunes, catalogo, corte = null) {
+    // `corte` (jornadas): fuera los cromos conseguidos después del cierre de la alineación (sin `creado`, los de antes)
+    const todos = (await almacen.cromos(jugador)).filter((c) => !corte || !c.creado || Date.parse(c.creado) <= corte.getTime());
     const semana = cromosDeSemana(todos, lunes);
     const plantilla = plantillaSemana(todos, lunes);
     const guardado = await almacen.equipoGuardado(jugador, lunes);
@@ -346,13 +347,13 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       ultimos: h.pasos.slice(-5).map((p) => ({ numero: p.numero, resultado: p.contexto.resultado, cambio: p.despues - p.antes })) };
   };
   /**
-   * Charla tras el último partido de la temporada en curso: se puede dar hasta el domingo siguiente a las 20:00
+   * Charla tras el último partido de la temporada en curso: se puede dar hasta el domingo siguiente a las 19:50
    * (no tras la última jornada). Devuelve null si no toca; con `elegida` si ya se dio.
    */
   function charlaDe(liga, h) {
     const paso = h.pasos[h.pasos.length - 1];
     if (!paso || liga.estado !== 'jugando') return null;
-    const hasta = cierreDe(sumarSemanas(paso.semana, 1));
+    const hasta = limiteDe(sumarSemanas(paso.semana, 1)); // hasta las 19:50 del domingo siguiente
     const abierta = reloj() < hasta && paso.numero < (paso.total || liga.total);
     if (!abierta && !paso.charla) return null;
     const c = paso.contexto;
@@ -420,7 +421,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const catalogo = await almacen.catalogo();
     const ahora = semanaAhora();
     const hechas = new Set(jugadas.map((j) => j.semana));
-    const ultima = ahora.cerrada ? ahora.lunes : semanaAnterior(ahora.lunes);
+    const ultima = ahora.jugada ? ahora.lunes : semanaAnterior(ahora.lunes);
     const miembros = await miembrosDe(liga.id);
     let charlas = null;
     for (let k = 0; k < liga.total; k += 1) {
@@ -434,7 +435,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const anterior = jugadas.filter((j) => j.semana < w).sort((x, y) => y.semana.localeCompare(x.semana))[0] || null;
       charlas = charlas || await charlasDe(liga.id);
       for (const m of presentes) {
-        const { equipo, entrenador, cesped } = await equipoDe(m.jugador, w, catalogo);
+        // Solo cuentan los cromos que ya tenía a las 19:50 (los del domingo antes de esa hora, sí)
+        const { equipo, entrenador, cesped } = await equipoDe(m.jugador, w, catalogo, limiteDe(w));
         const ficha = fichaPartido(m, equipo, entrenador);
         ficha.cansancio = cansancioEntrenamiento(equipo.entrenamiento); // entrenamiento intenso: se cansan antes
         ficha.estadio = entrenador.estadio; ficha.estadioNombre = entrenador.estadioNombre; ficha.cesped = cesped; // cuentan cuando juega en casa
@@ -861,7 +863,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const q = quinielaLimpia({ signo, mios: mios == null ? null : Number(mios), suyos: suyos == null ? null : Number(suyos) });
       if (!q) throw new ErrorServicio('Elige si ganas, empatas o pierdes');
       const s = semanaAhora();
-      if (s.cerrada) throw new ErrorServicio('La quiniela se cerró a las 20:00 del domingo', 'terminada', 409);
+      if (s.cerrada) throw new ErrorServicio(`La quiniela se cerró a las ${HORA_LIMITE} del domingo`, 'terminada', 409);
       const rival = (await rivalesDe(jugador, s.lunes)).find((r) => String(r.ligaId) === String(id));
       if (!rival) throw new ErrorServicio('Esta semana no juegas en esa liga', 'sin_reto', 404);
       if (rival.descansa) throw new ErrorServicio('Esta jornada descansas: no hay quiniela', 'terminada', 409);
@@ -930,7 +932,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         partidos: j.partidos.map((p) => partidoHasta(p, jugador, minuto, d.terminado)),
       };
     },
-    /** Charla tras el partido: una por partido, hasta el domingo siguiente a las 20:00. Devuelve { charla, moral }. */
+    /** Charla tras el partido: una por partido, hasta el domingo siguiente a las 19:50. Devuelve { charla, moral }. */
     async charla(jugador, { id, opcion }) {
       const liga0 = await almacen.liga(id);
       const miembros = liga0 ? await miembrosDe(liga0.id) : [];

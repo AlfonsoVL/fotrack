@@ -346,7 +346,7 @@ export function LigaScreen({ contenedor, id, onVolver }) {
         ? FilaPartido(p, { jornada: j.numero, onRepeticion: () => irA(`directo/${encodeURIComponent(d.id)}/${j.numero}`) }) : FilaPrevia(p)))),
       j.descansa ? h('p', { class: 'texto-suave texto-centro' }, j.descansa === d.miEquipo ? (j.jugada ? 'Esta jornada tu equipo descansó.' : 'Esta jornada tu equipo descansa.') : `${j.jugada ? 'Descansó' : 'Descansa'}: ${j.descansa}`) : null,
       !j.jugada && jornadaVista === lista.findIndex((x) => !x.jugada)
-        ? h('p', { class: 'texto-suave texto-centro' }, 'Juega con el equipo que tengas alineado el domingo a las 20:00. Si entra alguien nuevo, los cruces que faltan se recolocan.')
+        ? h('p', { class: 'texto-suave texto-centro' }, 'Juega con el equipo que tengas alineado el domingo a las 19:50 (la jornada empieza a las 20:00). Si entra alguien nuevo, los cruces que faltan se recolocan.')
         : null,
       MiCalendario(lista));
   }

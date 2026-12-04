@@ -1,10 +1,15 @@
 // Equipo de la semana: formaciones de 7 (portero + 6), química y puntuación. Funciones puras.
-// La semana va de lunes a domingo (hora de Madrid) y se cierra el domingo a las 20:00.
+// La semana va de lunes a domingo (hora de Madrid). La jornada se juega el domingo a las 20:00 y las decisiones
+// (alineación, táctica, césped, quiniela, charla) se cierran CORTE_MINUTOS antes, a las 19:50 (4 dic, a petición del usuario).
 
 import { atributosCromo, POS_CORTA } from './atributos.js';
 import { mejoresCromos, cromoVista } from './album.js';
 
 export const CIERRE_HORA = 20;
+/** Minutos antes de la jornada en los que se cierran alineación, táctica, césped, quiniela y charla. */
+export const CORTE_MINUTOS = 10;
+/** Hora límite para tocar el equipo, en texto («19:50»). */
+export const HORA_LIMITE = `${CORTE_MINUTOS ? CIERRE_HORA - 1 : CIERRE_HORA}:${String(CORTE_MINUTOS ? 60 - CORTE_MINUTOS : 0).padStart(2, '0')}`;
 /** Chavales inventados de la cantera, uno por sitio de la alineación (para la crónica y las alineaciones de la liga). */
 export const CANTERANOS = ['Dani Robles', 'Hugo Navas', 'Unai Ortega', 'Adri Lozano', 'Iván Crespo', 'Marcos Peral', 'Rubén Sastre'];
 export const MEDIA_CANTERANO = 60;
@@ -43,14 +48,20 @@ function diaSemana(iso) { // 0 = lunes … 6 = domingo
 }
 export function lunesDe(iso) { return sumar(iso, -diaSemana(iso)); }
 
-/** Semana en juego ahora: { lunes, domingo, cerrada, segundosParaCierre }. Tras el cierre del domingo sigue siendo la misma semana (cerrada) hasta el lunes. */
+/**
+ * Semana en juego ahora: { lunes, domingo, cerrada, segundosParaCierre, jugada, segundosParaJornada }. `cerrada`: ya no se
+ * puede tocar el equipo (domingo desde las 19:50); `jugada`: ya ha empezado la jornada (domingo desde las 20:00). Tras el
+ * cierre sigue siendo la misma semana hasta el lunes.
+ */
 export function semanaActual(ahora = new Date()) {
   const p = partes(ahora);
   const hoy = `${p.year}-${p.month}-${p.day}`;
   const lunes = lunesDe(hoy);
   const segundosHoy = Number(p.hour) * 3600 + Number(p.minute) * 60 + Number(p.second);
   const restantes = (6 - diaSemana(hoy)) * 86400 + CIERRE_HORA * 3600 - segundosHoy;
-  return { lunes, domingo: sumar(lunes, 6), cerrada: restantes <= 0, segundosParaCierre: Math.max(0, restantes), hoy };
+  const corte = restantes - CORTE_MINUTOS * 60;
+  return { lunes, domingo: sumar(lunes, 6), cerrada: corte <= 0, segundosParaCierre: Math.max(0, corte),
+    jugada: restantes <= 0, segundosParaJornada: Math.max(0, restantes), hoy };
 }
 export function semanaAnterior(lunes) { return sumar(lunes, -7); }
 
@@ -68,6 +79,8 @@ export function cierreDe(lunes) {
   }
   return new Date(Date.UTC(y, m - 1, d, CIERRE_HORA - 1));
 }
+/** Instante (Date) en que se cierran las decisiones de la semana `lunes`: CORTE_MINUTOS antes de la jornada. */
+export function limiteDe(lunes) { return new Date(cierreDe(lunes).getTime() - CORTE_MINUTOS * 60000); }
 /** Directo de la jornada de la semana `lunes`: { inicio, fin (ms), enCurso, terminado, minuto 0-90 }. */
 export function directoDe(lunes, ahora = new Date()) {
   const inicio = cierreDe(lunes).getTime();

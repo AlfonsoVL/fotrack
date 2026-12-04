@@ -15,7 +15,7 @@ import { duracionCorta } from '../lib/format.js';
 import { escudoPropio, SinClub, CabeceraEditable, PuntosYHabilidades, EstadioClub } from './MiClubScreen.js';
 import { Escudo } from '../components/Escudo.js';
 import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento } from '../logica/manager.js';
-import { liderazgoDe, FORMACIONES, zonasDe, ROLES } from '../logica/equipo.js';
+import { liderazgoDe, FORMACIONES, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA } from '../logica/equipo.js';
 import { ComoSeCalculaQuimica } from '../components/ReglasLiga.js';
 import { ALTURAS, RIEGOS, estadioDe, factorCondiciones } from '../logica/condiciones.js';
 
@@ -533,8 +533,9 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     return [
       h('section', { class: 'cerrado' },
         h('div', { class: 'cerrado__candado', 'aria-hidden': 'true' }, icon('lock', { size: 64 })),
-        h('h2', {}, 'Equipo cerrado'),
-        h('p', {}, 'Los partidos de la jornada ya se han simulado y la clasificación está actualizada.')),
+        h('h2', {}, d.semana.jugada ? 'Equipo cerrado' : 'Alineaciones cerradas'),
+        h('p', {}, d.semana.jugada ? 'Los partidos de la jornada ya se han simulado y la clasificación está actualizada.'
+          : `Desde las ${HORA_LIMITE} ya no se puede tocar el equipo. La jornada empieza a las ${CIERRE_HORA}:00 y se juega en directo en tus ligas.`)),
       d.jugadorSemana ? TarjetaJugadorSemana({ ...d.jugadorSemana.ultimo, pendientes: d.jugadorSemana.pendientes }, { onClick: () => onRuta('jugador-semana') }) : null,
       h('section', { class: 'resumen-semana' },
         h('h3', {}, 'Resumen de la semana'),
@@ -575,7 +576,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     ];
   }
   const Cierre = () => (d.semana.cerrada ? null
-    : h('p', { class: 'cierre' }, icon('clock', { size: 18 }), `Se cierra en ${duracionCorta(d.semana.segundosParaCierre)} (domingo a las 20:00)`));
+    : h('p', { class: 'cierre' }, icon('clock', { size: 18 }), `Se cierra en ${duracionCorta(d.semana.segundosParaCierre)} (domingo a las ${HORA_LIMITE}; la jornada, a las ${CIERRE_HORA}:00)`));
 
   // ── Pestaña Entrenador: el míster, cómo juega y cómo entrena; puntos y habilidades ──
   function SeccionEntrenador() {
@@ -598,7 +599,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
 
   // ── Pestaña Liga: el domingo en cada liga (rival, clima, sancionados, quiniela) y el vestuario ──
   function SeccionLiga() {
-    const rivales = d.semana.cerrada ? null : Rivales();
+    const rivales = d.semana.jugada ? null : Rivales(); // de 19:50 a 20:00 se ven, sin poder tocar la quiniela
     const vestuario = Vestuario();
     return [
       rivales,
@@ -607,7 +608,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         h('h2', {}, d.semana.cerrada ? 'Jornada jugada' : 'Sin partido este domingo'),
         h('p', {}, d.semana.cerrada ? 'Mira cómo ha ido en tus ligas.' : 'Cuando juegues una liga con la temporada en juego, aquí verás tu rival del domingo, la quiniela y el vestuario.')) : null,
       h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => onRuta('ligas') }, icon('trophy', { size: 20 }), 'Clasificación y jornadas'),
-      rivales ? Cierre() : null,
+      rivales && !d.semana.cerrada ? Cierre() : null,
     ];
   }
 
@@ -731,7 +732,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const SIGNO = { G: 'Gano', E: 'Empato', P: 'Pierdo' };
     if (q.cerrada) {
       return h('div', { class: 'quiniela is-cerrada' }, icon('ticket', { size: 16 }),
-        h('span', {}, p ? ['Tu quiniela: ', h('strong', {}, SIGNO[p.signo]), p.mios != null ? ` (${p.mios}-${p.suyos})` : '', ' · cerrada'] : 'Sin quiniela esta jornada: se cerró a las 20:00.'));
+        h('span', {}, p ? ['Tu quiniela: ', h('strong', {}, SIGNO[p.signo]), p.mios != null ? ` (${p.mios}-${p.suyos})` : '', ' · cerrada'] : `Sin quiniela esta jornada: se cerró a las ${HORA_LIMITE}.`));
     }
     const guardarQ = async (signo, mios = null, suyos = null) => {
       try { r.quiniela = await api.guardarQuiniela(r.ligaId, signo, mios, suyos); pintar(); } catch (e) { Toast(e.message || 'No se ha podido guardar', { tipo: 'error' }); }

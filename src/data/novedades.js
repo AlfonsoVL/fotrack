@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-cierre-1950', icono: 'clock', titulo: 'El equipo se cierra a las 19:50',
+        texto: 'La jornada sigue siendo el domingo a las 20:00, pero la alineación, la táctica, el césped, la quiniela y la charla se cierran 10 minutos antes, a las 19:50. Los cromos que consigas el domingo antes de esa hora juegan esa misma jornada (si tienes la alineación guardada, recuerda meterlos).' },
       { id: '2026-12-04-mi-equipo-pestanas', icono: 'shirt', titulo: 'Mi equipo, ordenado en cuatro pestañas',
         texto: 'Equipo: tu once, la pizarra, el banquillo y el balón parado. Entrenador: tu club, la táctica y el entrenamiento de la semana, tus puntos y las habilidades del míster (lo que antes era «Mi club»). Estadio: nombre, medidas y el césped de la semana. Liga: tu rival del domingo con el clima y la quiniela, y el vestuario de cada liga.' },
       { id: '2026-12-04-rescate', icono: 'flame', titulo: 'Sobre de rescate',

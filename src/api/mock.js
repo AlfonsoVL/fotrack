@@ -193,7 +193,7 @@ export async function responder(retoId, { id, texto } = {}) {
 function guardarCromo(j, nivel, fecha, intentos) {
   const cromos = leer('demo.cromos', []);
   const reto = clave(fecha, nivel);
-  cromos.push({ id: `c${Date.now()}${cromos.length}`, jugador: j.id, rareza: rarezaJugador(CATALOGO_DEMO.futbolistas[j.id]), nivel, aLaPrimera: intentos === 1, intentos, fecha, origen: 'reto', reto });
+  cromos.push({ id: `c${Date.now()}${cromos.length}`, jugador: j.id, rareza: rarezaJugador(CATALOGO_DEMO.futbolistas[j.id]), nivel, aLaPrimera: intentos === 1, intentos, fecha, origen: 'reto', reto, creado: reloj().toISOString() });
   // Sobre de regalo: un cromo al azar de un reto ya pasado o ya terminado (nunca de uno por jugar),
   // con más probabilidad de portero o defensa si esa semana faltan (sobreRellenaHuecos).
   const hoy = hoyMadrid();
@@ -211,7 +211,7 @@ function guardarCromo(j, nivel, fecha, intentos) {
     const rarezaDe = (id) => rarezaJugador(CATALOGO_DEMO.futbolistas[id]);
     const elegido = elegirSobre(lista, { nivel, rarezaDe, posicionDe, deSemana: cromosDeSemana(cromos, lunesDe(fecha)) });
     pool.delete(elegido);
-    cromos.push({ id: `s${Date.now()}${cromos.length}`, jugador: elegido, rareza: rarezaDe(elegido), nivel, aLaPrimera: false, fecha, origen: 'sobre', reto });
+    cromos.push({ id: `s${Date.now()}${cromos.length}`, jugador: elegido, rareza: rarezaDe(elegido), nivel, aLaPrimera: false, fecha, origen: 'sobre', reto, creado: reloj().toISOString() });
   }
   guardar('demo.cromos', cromos);
 }
@@ -436,7 +436,7 @@ function sobrePremioDemo() {
     const posicionDe = (id) => JUGADORES.find((x) => x.id === id)?.posicion;
     const rarezaDe = (id) => rarezaJugador(CATALOGO_DEMO.futbolistas[id]);
     const elegido = elegirSobre(lista2, { nivel: 'normal', rarezaDe, posicionDe, deSemana: cromosDeSemana(cromos, lunesDe(dia)) });
-    cromos.push({ id: `p${Date.now()}${cromos.length}`, jugador: elegido, rareza: rarezaDe(elegido), nivel: 'normal', aLaPrimera: false, fecha: dia, origen: 'premio', reto: clave(dia, 'normal') });
+    cromos.push({ id: `p${Date.now()}${cromos.length}`, jugador: elegido, rareza: rarezaDe(elegido), nivel: 'normal', aLaPrimera: false, fecha: dia, origen: 'premio', reto: clave(dia, 'normal'), creado: reloj().toISOString() });
     guardar('demo.cromos', cromos);
   return elegido;
 }
