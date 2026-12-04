@@ -31,6 +31,7 @@ import {
   puntosEntrenador, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, encajeTactico,
 } from './manager.js';
 import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLimpio } from './condiciones.js';
+import { JUGADOR_SEMANA_DESDE, jugadorDeLaSemana, galonesDe } from './notas.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
 /** Referencia opaca de un miembro para el navegador (al navegador no llegan los ids de los demás jugadores). */
@@ -386,6 +387,58 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   }
 
   /**
+   * Jugador de la semana: para cada semana desde JUGADOR_SEMANA_DESDE cuyo directo ya terminó y que aún no tiene fila,
+   * la mejor nota del entrenador en sus partidos de ese domingo (`jugadorDeLaSemana` en notas.js). Se guarda aunque no
+   * jugara (futbolista null) para no recalcular. Quien no tiene ligas no guarda nada. `previas` = [{ liga, jornadas }]
+   * ya puestas al día (desde `ligas`), para no repetir el trabajo. Devuelve todas las filas.
+   */
+  async function jugadoresSemanaAlDia(jugador, previas = null) {
+    const s = semanaAhora();
+    const ultima = s.cerrada && directoDe(s.lunes, reloj()).terminado ? s.lunes : semanaAnterior(s.lunes);
+    const filas = await almacen.jugadoresSemana(jugador);
+    if (ultima < JUGADOR_SEMANA_DESDE) return filas;
+    const hechas = new Set(filas.map((f) => f.semana));
+    const faltan = [];
+    for (let w = JUGADOR_SEMANA_DESDE; w <= ultima; w = sumarSemanas(w, 1)) if (!hechas.has(w)) faltan.push(w);
+    if (!faltan.length) return filas;
+    let ligas = previas;
+    if (!ligas) {
+      ligas = [];
+      for (const l0 of await almacen.ligasDe(jugador)) {
+        const { liga, jornadas } = await ponerAlDia(l0);
+        ligas.push({ liga, jornadas });
+      }
+    }
+    if (!ligas.length) return filas;
+    for (const w of faltan) {
+      const partidos = [];
+      for (const { liga, jornadas } of ligas) {
+        const p = (jornadas.find((j) => j.semana === w)?.partidos || []).find((x) => x.local === jugador || x.visitante === jugador);
+        if (p) partidos.push({ liga, partido: p, lado: p.local === jugador ? 'local' : 'visitante' });
+      }
+      const mejor = jugadorDeLaSemana(partidos);
+      await almacen.guardarJugadorSemana(jugador, w, mejor);
+      filas.push({ semana: w, futbolista: mejor?.futbolista || null, datos: mejor || {}, sobreAbierto: false });
+    }
+    return filas.sort((a, b) => a.semana.localeCompare(b.semana));
+  }
+  /** Lo que ve el navegador: el último jugador de la semana, los sobres por abrir y el historial. */
+  function vistaJugadorSemana(filas) {
+    const con = filas.filter((f) => f.futbolista);
+    const fila = (f) => ({ semana: f.semana, futbolista: f.futbolista, nombre: f.datos.nombre, nota: f.datos.nota, motivo: f.datos.motivo || [],
+      pos: f.datos.pos, rareza: f.datos.rareza, liga: f.datos.liga?.nombre || null, rival: f.datos.rival || null, marcador: f.datos.marcador || null,
+      sobreAbierto: !!f.sobreAbierto });
+    const ultimo = con[con.length - 1];
+    return {
+      ultimo: ultimo ? fila(ultimo) : null,
+      pendientes: con.filter((f) => !f.sobreAbierto).map((f) => f.semana),
+      historial: con.map(fila).reverse(),
+      galones: galonesDe(con),
+    };
+  }
+  const conGalones = (lista, galones) => lista.map((c) => (galones[c.jugador] ? { ...c, galones: galones[c.jugador] } : c));
+
+  /**
    * Un partido visto hasta el minuto `minuto` del directo: goles, hechos y estadísticas hasta ese minuto; sin MVP
    * ni crónica hasta el final. Con `completo`, el partido entero (repetición). Sin los ids de los jugadores (usuarios).
    */
@@ -423,7 +476,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     },
     /** «Mis cromos»: el mejor cromo de cada futbolista conseguido, con fechas y copias. */
     async coleccion(jugador) {
-      return coleccion(await almacen.catalogo(), await almacen.cromos(jugador));
+      const g = galonesDe(await almacen.jugadoresSemana(jugador));
+      return conGalones(coleccion(await almacen.catalogo(), await almacen.cromos(jugador)), g);
     },
     async paginaClub(jugador, { club }) {
       const p = paginaClub(await almacen.catalogo(), await almacen.cromos(jugador), String(club || ''));
@@ -433,7 +487,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     async cromo(jugador, { futbolista }) {
       const d = detalleCromo(await almacen.catalogo(), await almacen.cromos(jugador), String(futbolista || ''));
       if (!d) throw new ErrorServicio('Todavía no tienes ese cromo', 'sin_reto', 404);
-      return d;
+      const g = galonesDe(await almacen.jugadoresSemana(jugador))[d.jugador];
+      return g ? { ...d, galones: g } : d;
     },
     async repetidos(jugador) {
       return repetidos(await almacen.catalogo(), await almacen.cromos(jugador));
@@ -447,7 +502,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const veteranos = [...plantilla.veteranos].filter((id) => catalogo.futbolistas[id]).length;
       const rivales = await rivalesDe(jugador, s.lunes);
       equipo.encajes = encajesDe(equipo, entrenador.habilidades, moralPizarra(rivales));
+      const js = vistaJugadorSemana(await jugadoresSemanaAlDia(jugador));
+      for (const c of [...equipo.casillas, ...(equipo.banquillo || [])]) if (c?.cromo && js.galones[c.cromo.jugador]) c.cromo.galones = js.galones[c.cromo.jugador];
       return {
+        jugadorSemana: js.ultimo ? { ultimo: js.ultimo, pendientes: js.pendientes.length } : null,
         semana: s, equipo, guardado, cromosSemana: Object.keys(mejoresCromos(semana)).length, veteranosDisponibles: veteranos, maxVeteranos: MAX_VETERANOS,
         noDisponibles: [], formaciones: Object.keys(FORMACIONES),
         entrenador: await entrenadorDe(jugador, null, { conLigas: true }), tacticas: TACTICAS, rivales,
@@ -651,7 +709,25 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           if (l.estado === 'jugando' && l.inicio && l.inicio <= s.lunes && semanasEntre(l.inicio, s.lunes) < l.total) directo.push({ id: l.id, nombre: l.nombre });
         }
       }
-      return { fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo };
+      // Jugador de la semana con el sobre sin abrir (nunca durante el directo: aún no está decidido)
+      const js = vistaJugadorSemana(await jugadoresSemanaAlDia(jugador));
+      const jugadorSemana = js.pendientes.length && js.ultimo
+        ? { nombre: js.ultimo.nombre, nota: js.ultimo.nota, pendientes: js.pendientes.length } : null;
+      return { fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, jugadorSemana };
+    },
+
+    /** Jugador de la semana: el último, los sobres por abrir y el historial (galones). */
+    async jugadorSemana(jugador) {
+      return vistaJugadorSemana(await jugadoresSemanaAlDia(jugador));
+    },
+    /** Abre el sobre de regalo del jugador de la semana (el más antiguo sin abrir, o el de `semana`). */
+    async abrirSobreSemana(jugador, { semana } = {}) {
+      const js = vistaJugadorSemana(await jugadoresSemanaAlDia(jugador));
+      const w = semana && js.pendientes.includes(String(semana)) ? String(semana) : js.pendientes[0];
+      if (!w) throw new ErrorServicio('No tienes ningún sobre por abrir', 'limite', 409);
+      const futbolista = await almacen.abrirSobreSemana(jugador, w);
+      if (!futbolista) throw new ErrorServicio('No se ha podido abrir el sobre', 'servidor', 500);
+      return { futbolista, semana: w, quedan: js.pendientes.length - 1 };
     },
 
     /**
@@ -768,8 +844,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
 
     async ligas(jugador) {
       const out = [];
+      const previas = [];
       for (const l0 of await almacen.ligasDe(jugador)) {
         const { liga: l, jornadas, directo } = await ponerAlDia(l0);
+        previas.push({ liga: l, jornadas });
         const miembros = await miembrosDe(l.id);
         const { tabla, deEsta } = tablaTemporada(l, miembros, jornadas);
         const yo = tabla.find((x) => x.id === jugador);
@@ -780,6 +858,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           ultimaSemana: deEsta[deEsta.length - 1]?.semana || null, enDirecto: !!directo,
         });
       }
+      await jugadoresSemanaAlDia(jugador, previas); // deja guardado el jugador de la semana (para el aviso del inicio)
       return out;
     },
     async crearLiga(jugador, { nombre, equipo }) {

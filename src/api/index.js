@@ -92,6 +92,10 @@ export const guardarFavorita = () => a().guardarFavorita({});
 export const recuperarFavorita = () => a().recuperarFavorita({});
 export const guardarEstadio = (estadio) => a().guardarEstadio({ estadio });
 export const nombrarEstadio = (nombre) => a().guardarEstadio({ nombre });
+/** Jugador de la semana: { ultimo, pendientes: [semanas], historial, galones }. */
+export const jugadorSemana = () => a().jugadorSemana();
+/** Abre el sobre de regalo del jugador de la semana: { futbolista, semana, quedan }. */
+export const abrirSobreSemana = (semana) => a().abrirSobreSemana({ semana });
 export const ofrecerCromo = (futbolista, ofrecer = true) => a().ofrecerCromo({ futbolista, ofrecer });
 export const proponerFichaje = (oferta, da) => a().proponerFichaje({ oferta, da });
 export const responderFichaje = (propuesta, acepta) => a().responderFichaje({ propuesta, acepta });

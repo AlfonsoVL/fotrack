@@ -1,6 +1,7 @@
 // Partidos de la liga: la fila de resultado de la jornada y la ficha del partido (hoja inferior) con el
 // marcador, las estadísticas, lo que pasó minuto a minuto, la crónica, el MVP y las dos alineaciones.
 // Las jornadas anteriores al 2 dic no traen `hechos` ni `estadisticas`: entonces solo se ven los goles.
+import { NotasPartido } from './JugadorSemana.js';
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { climaPorId, textoCondiciones, nombreEstadioDe } from '../logica/condiciones.js';
@@ -208,6 +209,7 @@ export function abrirPartido(p, { jornada, onRepeticion = null } = {}) {
           p.mvp.pos ? ` · ${p.mvp.pos}${p.mvp.media ? ` · media ${p.mvp.media}` : ''}` : '') : null),
       // Una sección debajo de otra (en el móvil no caben lado a lado): estadísticas, alineación y banquillo
       Estadisticas(p),
-      Alineaciones(p)),
+      Alineaciones(p),
+      NotasPartido(p)),
   });
 }

@@ -412,7 +412,7 @@ export async function buscarFuente(q) {
 }
 
 export function reiniciarDemo() {
-  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas', 'demo.favorita'].forEach(borrar);
+  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas', 'demo.favorita', 'demo.jugadoresSemana'].forEach(borrar);
 }
 
 // ── Álbum, equipo de la semana y ligas (lógica común en src/logica/servicio.js) ──
@@ -584,6 +584,36 @@ const almacen = {
   },
   miembros: async (ligaId) => ligasDemo().find((l) => l.id === ligaId)?.miembros || [],
   jornadas: async (ligaId) => [...(ligasDemo().find((l) => l.id === ligaId)?.jornadas || [])],
+  // Jugador de la semana (solo el de la demo; los rivales no lo necesitan)
+  jugadoresSemana: async (jugador) => (jugador === YO ? leer('demo.jugadoresSemana', []) : []),
+  guardarJugadorSemana: async (jugador, semana, datos) => {
+    if (jugador !== YO) return;
+    const lista = leer('demo.jugadoresSemana', []);
+    if (lista.some((x) => x.semana === semana)) return;
+    lista.push({ semana, futbolista: datos?.futbolista || null, datos: datos || {}, sobreAbierto: false });
+    guardar('demo.jugadoresSemana', lista.sort((a, b) => a.semana.localeCompare(b.semana)));
+  },
+  abrirSobreSemana: async (jugador, semana) => {
+    const lista = leer('demo.jugadoresSemana', []);
+    const fila = lista.find((x) => x.semana === semana && x.futbolista && !x.sobreAbierto);
+    if (jugador !== YO || !fila) return null;
+    const hoy = hoyMadrid();
+    // El domingo después del cierre el cromo ya cuenta para la semana siguiente (como en futrack.abrir_sobre_semana)
+    const ahora = new Date(); const cierre = cierreDe(lunesDe(hoy));
+    const dia = ahora >= cierre ? sumarDias(lunesDe(hoy), 7) : hoy;
+    const cromos = leer('demo.cromos', []);
+    const pool = new Set();
+    for (let f = PRIMER_DIA; f < hoy; f = sumarDias(f, 1)) for (const n of NIVELES) pool.add(jugadorDelDia(n, f).id);
+    const lista2 = [...pool];
+    if (!lista2.length) return null;
+    const posicionDe = (id) => JUGADORES.find((x) => x.id === id)?.posicion;
+    const rarezaDe = (id) => rarezaJugador(CATALOGO_DEMO.futbolistas[id]);
+    const elegido = elegirSobre(lista2, { nivel: 'normal', rarezaDe, posicionDe, deSemana: cromosDeSemana(cromos, lunesDe(dia)) });
+    cromos.push({ id: `p${Date.now()}${cromos.length}`, jugador: elegido, rareza: rarezaDe(elegido), nivel: 'normal', aLaPrimera: false, fecha: dia, origen: 'premio', reto: clave(dia, 'normal') });
+    guardar('demo.cromos', cromos);
+    fila.sobreAbierto = true; guardar('demo.jugadoresSemana', lista);
+    return elegido;
+  },
   charlas: async (ligaId) => leer('demo.charlas', []).filter((c) => c.liga === ligaId),
   guardarCharla: async (ligaId, jugador, semana, datos) => {
     const lista = leer('demo.charlas', []);
@@ -633,6 +663,8 @@ export const charla = conEspera(servicio.charla);
 export const guardarFavorita = conEspera(servicio.guardarFavorita);
 export const recuperarFavorita = conEspera(servicio.recuperarFavorita);
 export const guardarEstadio = conEspera(servicio.guardarEstadio);
+export const jugadorSemana = conEspera(servicio.jugadorSemana);
+export const abrirSobreSemana = conEspera(servicio.abrirSobreSemana);
 export const ofrecerCromo = conEspera(servicio.ofrecerCromo);
 export const proponerFichaje = conEspera(servicio.proponerFichaje);
 export const responderFichaje = conEspera(servicio.responderFichaje);

@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-jugador-semana', icono: 'medal', titulo: 'Jugador de la semana',
+        texto: 'Desde la jornada de este domingo, cada jugador de tu equipo saca una nota en cada partido. El de mejor nota es tu jugador de la semana: se lleva un galón en su carta y tú, un sobre de regalo. Un gol vale más cuanto más atrás juega quien lo marca, y un cromo de bronce o plata que destaca suma un extra. Lo verás en el inicio y en Mi equipo, y en cada partido salen las mejores notas.' },
       { id: '2026-12-04-leyenda-dura', icono: 'crown', titulo: 'Leyenda, más difícil',
         texto: 'Desde el reto del 5 de diciembre, en Leyenda cada fallo solo destapa el siguiente escudo: las pistas de texto llegan a partir del 4.º fallo. Y el premio depende de lo rápido que aciertes: en el 1.º o 2.º intento, el cromo y 2 sobres; en el 3.º o 4.º, el cromo y 1 sobre; en el 5.º o 6.º, solo el cromo. Mientras juegas ves qué te llevas si aciertas ahora.' },
       { id: '2026-12-04-pizarra', icono: 'hand', titulo: 'La pizarra: formación y roles',

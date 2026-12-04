@@ -7,6 +7,7 @@ import { ROLES } from '../logica/equipo.js';
 import { abrirHoja } from './Hoja.js';
 import { TACTICAS } from '../logica/manager.js';
 import { CIERRE_HORA } from '../logica/equipo.js';
+import { ComoSeEligeJugadorSemana } from './JugadorSemana.js';
 
 const Regla = (icono, titulo, ...texto) => h('section', { class: 'regla' },
   h('span', { class: 'regla__icono', 'aria-hidden': 'true' }, icon(icono, { size: 20 })),
@@ -95,6 +96,10 @@ export function abrirReglasLiga() {
           h('li', {}, h('strong', {}, 'Moral'), ' (0-100, empieza en 50 cada temporada y es distinta en cada liga): sube al ganar y baja al perder, más si el rival era mejor o peor que tú, con goleadas y con rachas de tres. Con la moral alta tienes hasta un 8 % más de ocasiones y la presión alta encaja mejor; con la moral por los suelos, al revés.'),
           h('li', {}, h('strong', {}, 'Charla tras el partido'), ': después de cada jornada puedes hablar con tus jugadores una vez, hasta el domingo siguiente a las 20:00. Las opciones dependen del resultado: unas son seguras y otras arriesgadas (pueden subir mucho la moral o bajarla). Lo que sale se sabe al elegir.'),
           h('li', {}, h('strong', {}, 'Gestión de vestuario'), ' (habilidad del míster): cada nivel hace que las charlas salgan mejor y que, si salen mal, la moral baje menos.'))),
+      Regla('medal', 'Jugador de la semana',
+        h('p', {}, 'Tras la jornada del domingo, cada jugador de tu equipo saca una nota. El de mejor nota es tu ', h('strong', {}, 'jugador de la semana'),
+          ': se lleva un galón en su carta y tú, ', h('strong', {}, '1 sobre de regalo'), '. Un gol vale más cuanto más atrás juega quien lo marca, y un cromo modesto que destaca suma un extra.'),
+        ComoSeEligeJugadorSemana()),
       Regla('trophy', 'La temporada',
         h('ul', {},
           h('li', {}, 'Quien crea la liga la empieza cuando estéis todos (mínimo 2 equipos, máximo 20).'),

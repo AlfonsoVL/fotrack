@@ -3,6 +3,7 @@
 import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
+import { TarjetaJugadorSemana } from '../components/JugadorSemana.js';
 import { TopBar } from '../components/TopBar.js';
 import { Cromo } from '../components/Cromo.js';
 import { Retrato } from '../components/Retrato.js';
@@ -483,6 +484,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
         h('div', { class: 'cerrado__candado', 'aria-hidden': 'true' }, icon('lock', { size: 64 })),
         h('h2', {}, 'Equipo cerrado'),
         h('p', {}, 'Los partidos de la jornada ya se han simulado y la clasificación está actualizada.')),
+      d.jugadorSemana ? TarjetaJugadorSemana({ ...d.jugadorSemana.ultimo, pendientes: d.jugadorSemana.pendientes }, { onClick: () => onRuta('jugador-semana') }) : null,
       h('section', { class: 'resumen-semana' },
         h('h3', {}, 'Resumen de la semana'),
         h('dl', {},
@@ -513,6 +515,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
       pocos ? h('p', { class: 'aviso-equipo', role: 'status' }, icon('info', { size: 20 }),
         `${d.cromosSemana ? `Esta semana tienes ${d.cromosSemana} ${d.cromosSemana === 1 ? 'cromo' : 'cromos'}.` : 'Esta semana aún no tienes cromos.'} `
         + (d.veteranosDisponibles ? `Puedes alinear hasta ${d.maxVeteranos} de semanas anteriores (llevas ${e.veteranos || 0}); el resto de huecos, canteranos.` : 'Los huecos los cubren canteranos: juega los retos diarios para reforzar tu equipo.')) : null,
+      d.jugadorSemana ? TarjetaJugadorSemana({ ...d.jugadorSemana.ultimo, pendientes: d.jugadorSemana.pendientes }, { onClick: () => onRuta('jugador-semana') }) : null,
       Metricas(e),
       BotonPizarra(e),
       Favorita(),

@@ -171,6 +171,20 @@ const almacen = {
       on conflict do nothing returning 1`, [ligaId, jugador, semana, opcion, efecto, reaccion || null]);
     return r.length > 0;
   },
+  // Jugador de la semana (migración 027): una fila por entrenador y semana; futbolista null = no jugó con cromos
+  async jugadoresSemana(jugador) {
+    return db().query(`select to_char(semana, 'YYYY-MM-DD') as semana, futbolista_id as futbolista, datos, sobre_abierto as "sobreAbierto"
+      from futrack.jugadores_semana where jugador_id = $1 order by semana`, [jugador]);
+  },
+  async guardarJugadorSemana(jugador, semana, datos) {
+    await db().query(`insert into futrack.jugadores_semana (jugador_id, semana, futbolista_id, datos) values ($1, $2, $3, $4::jsonb)
+      on conflict do nothing`, [jugador, semana, datos?.futbolista || null, JSON.stringify(datos || {})]);
+  },
+  /** Abre el sobre del jugador de la semana (una sola vez); devuelve el futbolista que sale o null. */
+  async abrirSobreSemana(jugador, semana) {
+    const [x] = await db().query('select futrack.abrir_sobre_semana($1, $2) as f', [jugador, semana]);
+    return x?.f || null;
+  },
   async guardarJornada(ligaId, semana, datos) {
     await db().query('insert into futrack.jornadas (liga_id, semana, datos) values ($1, $2, $3::jsonb) on conflict do nothing', [ligaId, semana, JSON.stringify(datos)]);
   },

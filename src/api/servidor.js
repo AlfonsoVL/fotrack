@@ -66,6 +66,8 @@ export const charla = (d) => llamar('charla', d);
 export const guardarFavorita = (d) => llamar('guardar_favorita', d);
 export const recuperarFavorita = (d) => llamar('recuperar_favorita', d);
 export const guardarEstadio = (d) => llamar('guardar_estadio', d);
+export const jugadorSemana = () => llamar('jugador_semana');
+export const abrirSobreSemana = (d) => llamar('abrir_sobre_semana', d);
 export const ofrecerCromo = (d) => llamar('ofrecer_cromo', d);
 export const proponerFichaje = (d) => llamar('proponer_fichaje', d);
 export const responderFichaje = (d) => llamar('responder_fichaje', d);

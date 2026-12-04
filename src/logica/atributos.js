@@ -90,7 +90,7 @@ export function media(attrs, posicion) {
 export const CALIDAD_EXTRA = { 1: 0, 2: 1, 3: 3 };
 export function calidadCromo(cromo) {
   if (cromo?.calidadFija) return cromo.calidadFija; // fichajes: la calidad viaja con el cromo
-  if (cromo?.origen === 'sobre') return 1;
+  if (cromo?.origen === 'sobre' || cromo?.origen === 'premio') return 1; // premio: sobre del jugador de la semana
   const n = Number(cromo?.intentos) || 0;
   if (n) return n === 1 ? 3 : n <= 3 ? 2 : 1;
   return cromo?.aLaPrimera ? 3 : 2;

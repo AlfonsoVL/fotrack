@@ -1,4 +1,5 @@
 // Inicio (diseño 1): ajustes, logo, rachas, reto del día, los cuatro niveles, cuenta atrás y accesos.
+import { TarjetaJugadorSemana } from '../components/JugadorSemana.js';
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { Logo } from '../components/Logo.js';
@@ -49,6 +50,7 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
       h('span', {}, h('strong', {}, sinVer.length === 1 ? `Novedad: ${sinVer[0].titulo}` : `${sinVer.length} novedades en Futrack`),
         h('small', {}, sinVer.length === 1 ? 'Toca para ver qué cambia' : `La última: ${sinVer[0].titulo}`)),
       icon('chevron-right', { size: 20 })) : null,
+    avisos?.jugadorSemana ? TarjetaJugadorSemana(avisos.jugadorSemana, { onClick: () => onRuta('jugador-semana') }) : null,
     avisos?.fichajes ? h('button', { class: 'aviso-fichajes', type: 'button', onclick: () => onRuta('fichajes/propuestas') },
       h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('handshake', { size: 22 })),
       h('span', {}, h('strong', {}, avisos.fichajes === 1 ? 'Tienes 1 propuesta de fichaje' : `Tienes ${avisos.fichajes} propuestas de fichaje`),
