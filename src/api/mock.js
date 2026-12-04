@@ -413,7 +413,7 @@ export async function buscarFuente(q) {
 }
 
 export function reiniciarDemo() {
-  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas', 'demo.favorita', 'demo.jugadoresSemana'].forEach(borrar);
+  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas', 'demo.favorita', 'demo.jugadoresSemana', 'demo.quinielas', 'demo.premios'].forEach(borrar);
 }
 
 // ── Álbum, equipo de la semana y ligas (lógica común en src/logica/servicio.js) ──
@@ -422,6 +422,25 @@ const CATALOGO_DEMO = {
   clubes: Object.fromEntries(Object.entries(CLUBES).map(([id, c]) => [id, { ...c }])),
 };
 const YO = 'yo';
+/** Sobre de premio de la demo (jugador de la semana, duelo, quiniela): como el de un reto Normal. */
+function sobrePremioDemo() {
+    const hoy = hoyMadrid();
+    // El domingo después del cierre el cromo ya cuenta para la semana siguiente (como en futrack.abrir_sobre_semana)
+    const ahora = new Date(); const cierre = cierreDe(lunesDe(hoy));
+    const dia = ahora >= cierre ? sumarDias(lunesDe(hoy), 7) : hoy;
+    const cromos = leer('demo.cromos', []);
+    const pool = new Set();
+    for (let f = PRIMER_DIA; f < hoy; f = sumarDias(f, 1)) for (const n of NIVELES) pool.add(jugadorDelDia(n, f).id);
+    const lista2 = [...pool];
+    if (!lista2.length) return null;
+    const posicionDe = (id) => JUGADORES.find((x) => x.id === id)?.posicion;
+    const rarezaDe = (id) => rarezaJugador(CATALOGO_DEMO.futbolistas[id]);
+    const elegido = elegirSobre(lista2, { nivel: 'normal', rarezaDe, posicionDe, deSemana: cromosDeSemana(cromos, lunesDe(dia)) });
+    cromos.push({ id: `p${Date.now()}${cromos.length}`, jugador: elegido, rareza: rarezaDe(elegido), nivel: 'normal', aLaPrimera: false, fecha: dia, origen: 'premio', reto: clave(dia, 'normal') });
+    guardar('demo.cromos', cromos);
+  return elegido;
+}
+
 const RIVALES = [['bot-1', 'Los Balcones'], ['bot-2', 'Trivela FC'], ['bot-3', 'Rayo Norte']];
 
 /** Cromos inventados para los rivales de la demo: 5-7 por semana, siempre los mismos. */
@@ -604,21 +623,52 @@ const almacen = {
     const lista = leer('demo.jugadoresSemana', []);
     const fila = lista.find((x) => x.semana === semana && x.futbolista && !x.sobreAbierto);
     if (jugador !== YO || !fila) return null;
-    const hoy = hoyMadrid();
-    // El domingo después del cierre el cromo ya cuenta para la semana siguiente (como en futrack.abrir_sobre_semana)
-    const ahora = new Date(); const cierre = cierreDe(lunesDe(hoy));
-    const dia = ahora >= cierre ? sumarDias(lunesDe(hoy), 7) : hoy;
-    const cromos = leer('demo.cromos', []);
-    const pool = new Set();
-    for (let f = PRIMER_DIA; f < hoy; f = sumarDias(f, 1)) for (const n of NIVELES) pool.add(jugadorDelDia(n, f).id);
-    const lista2 = [...pool];
-    if (!lista2.length) return null;
-    const posicionDe = (id) => JUGADORES.find((x) => x.id === id)?.posicion;
-    const rarezaDe = (id) => rarezaJugador(CATALOGO_DEMO.futbolistas[id]);
-    const elegido = elegirSobre(lista2, { nivel: 'normal', rarezaDe, posicionDe, deSemana: cromosDeSemana(cromos, lunesDe(dia)) });
-    cromos.push({ id: `p${Date.now()}${cromos.length}`, jugador: elegido, rareza: rarezaDe(elegido), nivel: 'normal', aLaPrimera: false, fecha: dia, origen: 'premio', reto: clave(dia, 'normal') });
-    guardar('demo.cromos', cromos);
+    const elegido = sobrePremioDemo();
+    if (!elegido) return null;
     fila.sobreAbierto = true; guardar('demo.jugadoresSemana', lista);
+    return elegido;
+  },
+  // Duelo de retos y quiniela (los rivales de la demo «juegan» los retos por semilla: 80 % de aciertos)
+  retosDeJugadores: async (jugadores, desde, hasta) => {
+    const out = [];
+    const hoy = hoyMadrid();
+    for (const j of jugadores) {
+      if (j === YO) {
+        for (const [k, p] of Object.entries(partidas())) {
+          const [fecha, nivel] = k.split(':');
+          if (fecha >= desde && fecha <= hasta && p.estado !== 'jugando') out.push({ jugador: j, fecha, nivel, estado: p.estado, intentos: p.intentos.length });
+        }
+        continue;
+      }
+      for (let f = desde; f <= hasta && f < hoy; f = sumarDias(f, 1)) {
+        if (azarFijo(`juega|${j}|${f}`) < 0.15) continue;
+        const nivel = NIVELES[Math.floor(azarFijo(`nivel|${j}|${f}`) * 4)];
+        const gana = azarFijo(`gana|${j}|${f}`) < 0.8;
+        out.push({ jugador: j, fecha: f, nivel, estado: gana ? 'ganado' : 'perdido', intentos: gana ? 1 + Math.floor(azarFijo(`int|${j}|${f}`) * 6) : 6 });
+      }
+    }
+    return out;
+  },
+  quinielasDe: async (jugador) => (jugador === YO ? leer('demo.quinielas', []) : []),
+  guardarQuiniela: async (ligaId, jugador, semana, q) => {
+    if (jugador !== YO) return;
+    const lista = leer('demo.quinielas', []).filter((x) => !(x.liga === ligaId && x.semana === semana));
+    lista.push({ liga: ligaId, semana, ...q }); guardar('demo.quinielas', lista);
+  },
+  premios: async (jugador) => (jugador === YO ? leer('demo.premios', []) : []),
+  darPremio: async (jugador, tipo, clave, datos) => {
+    if (jugador !== YO) return;
+    const lista = leer('demo.premios', []);
+    if (lista.some((x) => x.tipo === tipo && x.clave === clave)) return;
+    lista.push({ tipo, clave, datos: datos || {}, sobreAbierto: false, creado: new Date().toISOString() }); guardar('demo.premios', lista);
+  },
+  abrirPremio: async (jugador, tipo, clave) => {
+    const lista = leer('demo.premios', []);
+    const fila = lista.find((x) => x.tipo === tipo && x.clave === clave && !x.sobreAbierto);
+    if (jugador !== YO || !fila) return null;
+    const elegido = sobrePremioDemo();
+    if (!elegido) return null;
+    fila.sobreAbierto = true; guardar('demo.premios', lista);
     return elegido;
   },
   charlas: async (ligaId) => leer('demo.charlas', []).filter((c) => c.liga === ligaId),
@@ -672,6 +722,9 @@ export const recuperarFavorita = conEspera(servicio.recuperarFavorita);
 export const guardarEstadio = conEspera(servicio.guardarEstadio);
 export const jugadorSemana = conEspera(servicio.jugadorSemana);
 export const abrirSobreSemana = conEspera(servicio.abrirSobreSemana);
+export const guardarQuiniela = conEspera(servicio.guardarQuiniela);
+export const premios = conEspera(servicio.premios);
+export const abrirPremio = conEspera(servicio.abrirPremio);
 export const ofrecerCromo = conEspera(servicio.ofrecerCromo);
 export const proponerFichaje = conEspera(servicio.proponerFichaje);
 export const responderFichaje = conEspera(servicio.responderFichaje);

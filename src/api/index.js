@@ -96,6 +96,11 @@ export const nombrarEstadio = (nombre) => a().guardarEstadio({ nombre });
 export const jugadorSemana = () => a().jugadorSemana();
 /** Abre el sobre de regalo del jugador de la semana: { futbolista, semana, quedan }. */
 export const abrirSobreSemana = (semana) => a().abrirSobreSemana({ semana });
+/** Quiniela del domingo de una liga: signo G|E|P y, si quieres, el marcador (tus goles y los del rival). */
+export const guardarQuiniela = (id, signo, mios = null, suyos = null) => a().guardarQuiniela({ id, signo, mios, suyos });
+/** Sobres de premio (duelo de retos y quiniela): { pendientes, abiertos }. */
+export const premios = () => a().premios();
+export const abrirPremio = (tipo, clave) => a().abrirPremio({ tipo, clave });
 export const ofrecerCromo = (futbolista, ofrecer = true) => a().ofrecerCromo({ futbolista, ofrecer });
 export const proponerFichaje = (oferta, da) => a().proponerFichaje({ oferta, da });
 export const responderFichaje = (propuesta, acepta) => a().responderFichaje({ propuesta, acepta });

@@ -32,6 +32,7 @@ import {
 } from './manager.js';
 import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLimpio } from './condiciones.js';
 import { JUGADOR_SEMANA_DESDE, FORMA_CRECIDO, jugadorDeLaSemana, galonesDe } from './notas.js';
+import { DUELO_DESDE, tablaDuelo, ganadoresDuelo, quinielaLimpia, resultadoQuiniela, SIGNOS } from './duelo.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
 /** Referencia opaca de un miembro para el navegador (al navegador no llegan los ids de los demás jugadores). */
@@ -75,8 +76,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
    */
   async function puntosDeLiga(jugador) {
     const domingos = new Set();
+    const quinielasBien = new Set(); // domingos con algún signo acertado (como mucho 1 punto por domingo)
     let titulos = 0;
     const ahora = reloj();
+    const quinielas = await almacen.quinielasDe(jugador);
     for (const l of await almacen.ligasDe(jugador)) {
       const jornadas = (await almacen.jornadas(l.id)).filter((j) => directoDe(j.semana, ahora).terminado);
       for (const j of jornadas) {
@@ -85,6 +88,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         const mios = p.local === jugador ? p.golesLocal : p.golesVisitante;
         const suyos = p.local === jugador ? p.golesVisitante : p.golesLocal;
         if (mios > suyos) domingos.add(j.semana);
+        const q = quinielas.find((x) => String(x.liga) === String(l.id) && x.semana === j.semana);
+        if (q && resultadoQuiniela(q, mios, suyos)?.signo) quinielasBien.add(j.semana);
       }
       const terminadas = (l.palmares || []).map((x) => x.temporada);
       if (!terminadas.length) continue;
@@ -96,7 +101,45 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         if (tabla[0]?.id === jugador) titulos += 1;
       }
     }
-    return { victorias: domingos.size, titulos };
+    return { victorias: domingos.size, titulos, quinielas: quinielasBien.size };
+  }
+
+  // ── Duelo de retos y quiniela (4 dic) ──
+  const sumaDias = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  /** Clasificación del duelo de retos de una liga en la semana `lunes` (lunes a domingo). */
+  async function dueloDe(ligaId, miembros, lunes) {
+    const partidas = await almacen.retosDeJugadores(miembros.map((m) => m.jugador), lunes, sumaDias(lunes, 6));
+    return tablaDuelo(miembros, partidas);
+  }
+  /**
+   * Premios pendientes de dar: el duelo de las dos últimas semanas cerradas (si fuiste el que más sumó, o empataste
+   * arriba) y los marcadores exactos de la quiniela. Los apunta (una sola vez cada uno) y devuelve todos los premios.
+   */
+  async function premiosAlDia(jugador) {
+    const s = semanaAhora();
+    const quinielas = await almacen.quinielasDe(jugador);
+    const ahora = reloj();
+    for (const l of await almacen.ligasDe(jugador)) {
+      const miembros = await miembrosDe(l.id);
+      if (!miembros.some((m) => m.jugador === jugador)) continue;
+      for (const w of [semanaAnterior(s.lunes), semanaAnterior(semanaAnterior(s.lunes))]) {
+        if (w < DUELO_DESDE) continue;
+        const tabla = await dueloDe(l.id, miembros, w);
+        const yo = ganadoresDuelo(tabla).find((f) => f.jugador === jugador);
+        if (yo) await almacen.darPremio(jugador, 'duelo', `${l.id}|${w}`, { liga: l.nombre, semana: w, puntos: yo.puntos, empate: ganadoresDuelo(tabla).length > 1 });
+      }
+      const mias = quinielas.filter((q) => String(q.liga) === String(l.id) && q.mios != null);
+      if (!mias.length) continue;
+      const jornadas = (await almacen.jornadas(l.id)).filter((j) => directoDe(j.semana, ahora).terminado);
+      for (const q of mias) {
+        const p = (jornadas.find((j) => j.semana === q.semana)?.partidos || []).find((x) => x.local === jugador || x.visitante === jugador);
+        if (!p) continue;
+        const mios = p.local === jugador ? p.golesLocal : p.golesVisitante;
+        const suyos = p.local === jugador ? p.golesVisitante : p.golesLocal;
+        if (resultadoQuiniela(q, mios, suyos)?.exacto) await almacen.darPremio(jugador, 'quiniela', `${l.id}|${q.semana}`, { liga: l.nombre, semana: q.semana, marcador: `${mios}-${suyos}` });
+      }
+    }
+    return almacen.premios(jugador);
   }
   const vistaEntrenador = async (jugador) => {
     const ent = await entrenadorDe(jugador, null, { conLigas: true });
@@ -203,6 +246,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   /** Rival de esta semana en cada liga (solo con temporada en juego) y la táctica que usó en su último partido. */
   async function rivalesDe(jugador, lunes) {
     const out = [];
+    const quinielas = await almacen.quinielasDe(jugador);
+    const cerrada = semanaAhora().lunes !== lunes || semanaAhora().cerrada;
     for (const l0 of await almacen.ligasDe(jugador)) {
       const { liga: l, jornadas } = await ponerAlDia(l0);
       if (l.estado !== 'jugando' || !l.inicio) continue;
@@ -229,8 +274,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const delLocal = await entrenadorDe(enCasa ? jugador : rival);
       const estadio = delLocal.estadio;
       const estadioNombre = delLocal.estadioNombre || `Estadio de ${enCasa ? (miembros.find((m) => m.jugador === jugador)?.equipo || 'tu club') : (miembros.find((m) => m.jugador === rival)?.equipo || 'tu rival')}`;
+      // Quiniela del domingo (4 dic): tu pronóstico de este partido; se puede cambiar hasta el cierre
+      const q = quinielas.find((x) => String(x.liga) === String(l.id) && x.semana === lunes);
       out.push({ liga: l.nombre, ligaId: l.id, rival: miembros.find((m) => m.jugador === rival)?.equipo || 'Rival', enCasa, ultimaTactica: ultima, sancionados,
-        moral: { valor: moral, estado: estadoMoral(moral) }, estadio, estadioNombre, clima: climaPorId(climaDe(l.id, lunes)) });
+        moral: { valor: moral, estado: estadoMoral(moral) }, estadio, estadioNombre, clima: climaPorId(climaDe(l.id, lunes)),
+        quiniela: { pronostico: q ? { signo: q.signo, mios: q.mios, suyos: q.suyos } : null, cerrada } });
     }
     return out;
   }
@@ -549,7 +597,17 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         const { liga: l, jornadas: js } = await ponerAlDia(l0);
         if (l.estado !== 'jugando') continue;
         const hm = moralEnLiga(l, js, jugador, await charlasDe(l.id));
-        vestuario.push({ liga: { id: l.id, nombre: l.nombre }, moral: vistaMoral(hm), charla: charlaDe(l, hm) });
+        // La quiniela del último partido jugado, si la hiciste
+        const ultima = [...js].filter((j) => (j.partidos || []).some((x) => x.local === jugador || x.visitante === jugador)).sort((a, b) => b.semana.localeCompare(a.semana))[0];
+        const qs = await almacen.quinielasDe(jugador);
+        const q = ultima && qs.find((x) => String(x.liga) === String(l.id) && x.semana === ultima.semana);
+        let quiniela = null;
+        if (q) {
+          const p = ultima.partidos.find((x) => x.local === jugador || x.visitante === jugador);
+          const mios = p.local === jugador ? p.golesLocal : p.golesVisitante; const suyos = p.local === jugador ? p.golesVisitante : p.golesLocal;
+          quiniela = { pronostico: { signo: q.signo, mios: q.mios, suyos: q.suyos }, resultado: `${mios}-${suyos}`, ...resultadoQuiniela(q, mios, suyos) };
+        }
+        vestuario.push({ liga: { id: l.id, nombre: l.nombre }, moral: vistaMoral(hm), charla: charlaDe(l, hm), quiniela });
       }
       const historial = await almacen.tacticasUsadas(jugador);
       equipo.familiaridadPrevia = familiaridades(historial, s.lunes, { conActual: false });
@@ -785,7 +843,37 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       // Puntos de habilidad: por gastar (globo en «Mi equipo», tarjeta en el inicio) y lo que falta para el próximo
       const ent = await entrenadorDe(jugador, null, { conLigas: true });
       const entrenador = { creado: ent.creado, ganados: ent.puntos.ganados, disponibles: ent.puntos.disponibles, proximo: ent.puntos.proximo };
-      return { fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, jugadorSemana, entrenador };
+      // Sobres de premio (duelo de retos y quiniela exacta) sin abrir
+      const premios = (await premiosAlDia(jugador)).filter((p) => !p.sobreAbierto).length;
+      return { fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, jugadorSemana, entrenador, premios };
+    },
+
+    /** Quiniela del domingo de una liga: { id, signo: G|E|P, mios?, suyos? }; hasta el cierre del domingo. */
+    async guardarQuiniela(jugador, { id, signo, mios, suyos }) {
+      const q = quinielaLimpia({ signo, mios: mios == null ? null : Number(mios), suyos: suyos == null ? null : Number(suyos) });
+      if (!q) throw new ErrorServicio('Elige si ganas, empatas o pierdes');
+      const s = semanaAhora();
+      if (s.cerrada) throw new ErrorServicio('La quiniela se cerró a las 20:00 del domingo', 'terminada', 409);
+      const rival = (await rivalesDe(jugador, s.lunes)).find((r) => String(r.ligaId) === String(id));
+      if (!rival) throw new ErrorServicio('Esta semana no juegas en esa liga', 'sin_reto', 404);
+      if (rival.descansa) throw new ErrorServicio('Esta jornada descansas: no hay quiniela', 'terminada', 409);
+      await almacen.guardarQuiniela(rival.ligaId, jugador, s.lunes, q);
+      return { pronostico: q, cerrada: false };
+    },
+    /** Premios (sobres del duelo de retos y de la quiniela exacta): pendientes y abiertos. */
+    async premios(jugador) {
+      const lista = await premiosAlDia(jugador);
+      const vista = (p) => ({ tipo: p.tipo, clave: p.clave, sobreAbierto: !!p.sobreAbierto, liga: p.datos?.liga || null, semana: p.datos?.semana || null,
+        puntos: p.datos?.puntos ?? null, marcador: p.datos?.marcador || null, empate: !!p.datos?.empate });
+      return { pendientes: lista.filter((p) => !p.sobreAbierto).map(vista), abiertos: lista.filter((p) => p.sobreAbierto).map(vista).reverse().slice(0, 10) };
+    },
+    async abrirPremio(jugador, { tipo, clave }) {
+      const lista = await premiosAlDia(jugador);
+      const p = lista.find((x) => x.tipo === tipo && x.clave === clave && !x.sobreAbierto);
+      if (!p) throw new ErrorServicio('Ese sobre ya está abierto', 'terminada', 409);
+      const futbolista = await almacen.abrirPremio(jugador, tipo, clave);
+      if (!futbolista) throw new ErrorServicio('No se ha podido abrir el sobre', 'servidor', 500);
+      return { futbolista };
     },
 
     /** Jugador de la semana: el último, los sobres por abrir y el historial (galones). */
@@ -1023,6 +1111,16 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           ...(liga.creador === jugador && x.id !== jugador ? { ref: refMiembro(liga.id, x.id) } : {}),
         })),
         jornadas: deEsta.map(anonimo), semana: s,
+        // Duelo de retos (4 dic): clasificación de esta semana y ganador(es) de la anterior
+        duelo: await (async () => {
+          const s2 = semanaAhora();
+          const anon = (t) => t.map((f, i) => ({ puesto: i + 1, equipo: f.equipo, puntos: f.puntos, jugados: f.jugados, aciertos: f.aciertos, soyYo: f.jugador === jugador, escudo: escudos[f.jugador] || null }));
+          const actual = await dueloDe(liga.id, miembros, s2.lunes);
+          const ant = semanaAnterior(s2.lunes);
+          const anterior = ant >= DUELO_DESDE ? await dueloDe(liga.id, miembros, ant) : null;
+          return { semana: s2.lunes, fin: sumaDias(s2.lunes, 7), tabla: anon(actual),
+            anterior: anterior ? { semana: ant, ganadores: ganadoresDuelo(anterior).map((f) => ({ equipo: f.equipo, puntos: f.puntos, soyYo: f.jugador === jugador })) } : null };
+        })(),
         // Vestuario: moral de tu equipo en esta liga y la charla tras el último partido (si toca)
         moral: hMoral ? vistaMoral(hMoral) : null,
         charla: hMoral ? charlaDe(liga, hMoral) : null,

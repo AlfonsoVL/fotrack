@@ -186,12 +186,13 @@ export function habilidadesLimpias(h = {}) {
  * liga; titulos = ligas ganadas. Devuelve { ganados, desglose, racha, faltan (días para el extra de racha),
  * aciertos, faltanAciertos }.
  */
-export function puntosEntrenador(cromos, hoy, { victorias = 0, titulos = 0 } = {}) {
+export function puntosEntrenador(cromos, hoy, { victorias = 0, titulos = 0, quinielas = 0 } = {}) {
   const r = puntosDeRacha(cromos, hoy);
   const aciertos = cromos.filter((c) => !c.origen || c.origen === 'reto').length;
-  const desglose = { aciertos: Math.floor(aciertos / ACIERTOS_POR_PUNTO), racha: r.ganados, victorias, titulos: titulos * PUNTOS_TITULO };
+  // quinielas (4 dic): 1 por cada domingo con el signo de la quiniela acertado en alguna liga
+  const desglose = { aciertos: Math.floor(aciertos / ACIERTOS_POR_PUNTO), racha: r.ganados, victorias, titulos: titulos * PUNTOS_TITULO, quinielas };
   return {
-    ganados: desglose.aciertos + desglose.racha + desglose.victorias + desglose.titulos, desglose,
+    ganados: desglose.aciertos + desglose.racha + desglose.victorias + desglose.titulos + desglose.quinielas, desglose,
     racha: r.racha, faltan: r.faltan, aciertos, faltanAciertos: ACIERTOS_POR_PUNTO - (aciertos % ACIERTOS_POR_PUNTO),
   };
 }

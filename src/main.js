@@ -17,6 +17,7 @@ import { EstadisticasScreen } from './screens/EstadisticasScreen.js';
 import { LogrosScreen } from './screens/LogrosScreen.js';
 import { NovedadesScreen } from './screens/NovedadesScreen.js';
 import { JugadorSemanaScreen } from './screens/JugadorSemanaScreen.js';
+import { PremiosScreen } from './screens/PremiosScreen.js';
 import { FichajesScreen } from './screens/FichajesScreen.js';
 import { DirectoScreen } from './screens/DirectoScreen.js';
 import { NOMBRE_NIVEL } from './lib/format.js';
@@ -62,6 +63,9 @@ async function enrutar() {
   } else if (ruta === 'estadisticas') {
     document.title = 'Estadísticas · Futrack';
     EstadisticasScreen({ contenedor, onInicio: inicio, onRuta: ir });
+  } else if (ruta === 'premios') {
+    document.title = 'Premios · Futrack';
+    PremiosScreen({ contenedor, onVolver: () => (window.history.length > 1 ? window.history.back() : inicio()) });
   } else if (ruta === 'jugador-semana') {
     document.title = 'Jugador de la semana · Futrack';
     JugadorSemanaScreen({ contenedor, onVolver: () => (window.history.length > 1 ? window.history.back() : inicio()), onRuta: ir });

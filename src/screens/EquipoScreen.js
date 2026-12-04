@@ -370,7 +370,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
     if (!lista.length) return null;
     return h('section', { class: 'vestuario-equipo' },
       lista.map((v, i) => TarjetaVestuario({
-        ligaId: v.liga.id, moral: v.moral, charla: v.charla, titulo: lista.length > 1 ? `Vestuario · ${v.liga.nombre}` : 'Vestuario',
+        ligaId: v.liga.id, moral: v.moral, charla: v.charla, quiniela: v.quiniela, titulo: lista.length > 1 ? `Vestuario · ${v.liga.nombre}` : 'Vestuario',
         onCambio: (r) => { d.vestuario[i] = { ...v, moral: r.moral, charla: r.charla }; pintar(); },
       })),
       lista.length > 1 ? h('p', { class: 'texto-suave vestuario-equipo__nota' }, 'La moral es distinta en cada liga: sube y baja con los resultados y las charlas de esa liga.') : null);
@@ -658,7 +658,43 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
             r.descansa ? '' : ` · ${r.enCasa ? 'en casa' : 'fuera'}: ${r.estadioNombre || (r.enCasa ? 'tu estadio' : 'su estadio')}, campo ${estadioDe(r.estadio).nombre.toLowerCase()}`,
             h('br'), h('small', {}, r.clima.texto))) : null,
         (r.sancionados || []).length ? h('span', { class: 'rival__sancion' }, h('span', { class: 'tarjeta tarjeta--roja', 'aria-hidden': 'true' }),
-          `${r.sancionados.join(' y ')} ${r.sancionados.length === 1 ? 'está sancionado' : 'están sancionados'} en esta liga: si ${r.sancionados.length === 1 ? 'es titular' : 'son titulares'}, juega un suplente.`) : null))));
+          `${r.sancionados.join(' y ')} ${r.sancionados.length === 1 ? 'está sancionado' : 'están sancionados'} en esta liga: si ${r.sancionados.length === 1 ? 'es titular' : 'son titulares'}, juega un suplente.`) : null,
+        !r.descansa && r.quiniela ? Quiniela(r) : null))));
+  }
+
+  // ── Quiniela del domingo (4 dic): tu pronóstico del partido; signo = +1 punto de habilidad, exacto = sobre ──
+  function Quiniela(r) {
+    const q = r.quiniela;
+    const p = q.pronostico;
+    const SIGNO = { G: 'Gano', E: 'Empato', P: 'Pierdo' };
+    if (q.cerrada) {
+      return h('div', { class: 'quiniela is-cerrada' }, icon('ticket', { size: 16 }),
+        h('span', {}, p ? ['Tu quiniela: ', h('strong', {}, SIGNO[p.signo]), p.mios != null ? ` (${p.mios}-${p.suyos})` : '', ' · cerrada'] : 'Sin quiniela esta jornada: se cerró a las 20:00.'));
+    }
+    const guardarQ = async (signo, mios = null, suyos = null) => {
+      try { r.quiniela = await api.guardarQuiniela(r.ligaId, signo, mios, suyos); pintar(); } catch (e) { Toast(e.message || 'No se ha podido guardar', { tipo: 'error' }); }
+    };
+    let mios = p?.mios ?? (p?.signo === 'P' ? 0 : 1); let suyos = p?.suyos ?? (p?.signo === 'G' ? 0 : p?.signo === 'P' ? 1 : mios);
+    const cuadra = () => (p ? (p.signo === 'G' ? mios > suyos : p.signo === 'E' ? mios === suyos : mios < suyos) : false);
+    const marcador = h('span', { class: 'quiniela__marcador' });
+    const pintarMarcador = () => {
+      const paso = (cual, d) => h('button', { type: 'button', class: 'quiniela__paso', 'aria-label': `${d > 0 ? 'Más' : 'Menos'} goles ${cual === 'mios' ? 'tuyos' : 'del rival'}`,
+        onclick: () => { if (cual === 'mios') mios = Math.max(0, Math.min(9, mios + d)); else suyos = Math.max(0, Math.min(9, suyos + d)); pintarMarcador(); } }, d > 0 ? '+' : '−');
+      marcador.replaceChildren(
+        h('span', { class: 'quiniela__goles' }, paso('mios', -1), h('b', {}, String(mios)), paso('mios', 1)),
+        h('span', {}, '-'),
+        h('span', { class: 'quiniela__goles' }, paso('suyos', -1), h('b', {}, String(suyos)), paso('suyos', 1)),
+        h('button', { type: 'button', class: 'btn btn--secundario btn--compacto', disabled: !cuadra(), onclick: () => guardarQ(p.signo, mios, suyos) },
+          p?.mios != null && p.mios === mios && p.suyos === suyos ? 'Apostado' : cuadra() ? 'Apostar marcador' : `No cuadra con «${SIGNO[p.signo]}»`));
+    };
+    if (p) pintarMarcador();
+    return h('div', { class: 'quiniela' },
+      h('p', { class: 'quiniela__titulo' }, icon('ticket', { size: 16 }), h('strong', {}, 'Tu quiniela'), h('small', {}, 'Aciertas el signo: +1 punto de habilidad. El marcador exacto: además, un sobre.')),
+      h('div', { class: 'quiniela__signos', role: 'radiogroup', 'aria-label': 'Pronóstico' }, Object.entries(SIGNO).map(([k, t]) => h('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(p?.signo === k), class: ['quiniela__signo', p?.signo === k && 'is-activa'],
+        onclick: () => { if (p?.signo !== k) guardarQ(k); },
+      }, t))),
+      p ? h('div', { class: 'quiniela__exacto' }, h('small', {}, `¿Te atreves con el marcador? (tus goles - los de ${r.rival})`), marcador) : null);
   }
 
   async function cargar() {

@@ -139,6 +139,30 @@ export function LigaScreen({ contenedor, id, onVolver }) {
       d.clasificacion.some((x) => x.entroTarde) ? h('p', { class: 'texto-suave tabla__nota' }, '* Entró con la temporada empezada: empieza con los puntos, partidos y goles del último en ese momento.') : null);
   }
 
+  // ── Duelo de retos (4 dic): quién acierta mejor el reto diario esta semana ──
+  function Duelo() {
+    const du = d.duelo;
+    if (!du) return null;
+    const dias = Math.max(0, Math.round((Date.parse(`${du.fin}T00:00:00`) - Date.now()) / 86400000));
+    const ant = du.anterior;
+    return h('section', { class: 'duelo' },
+      h('p', { class: 'duelo__intro' }, icon('swords', { size: 18 }),
+        h('span', {}, 'Cada reto que aciertas esta semana suma: 6 puntos a la primera, 5 a la segunda… 1 a la sexta, y además +1 en Normal, +2 en Difícil y +3 en Leyenda. ',
+          h('strong', {}, 'El que más sume el domingo se lleva un sobre.'))),
+      h('div', { class: 'tabla-scroll' }, h('table', { class: 'tabla tabla--duelo' },
+        h('thead', {}, h('tr', {}, ['#', 'Equipo', 'Pts', 'Retos'].map((t) => h('th', { scope: 'col' }, t)))),
+        h('tbody', {}, du.tabla.map((x) => h('tr', { class: x.soyYo ? 'is-yo' : null },
+          h('td', {}, String(x.puesto)),
+          h('td', { class: 'tabla__equipo' }, x.escudo ? Escudo(x.escudo, { tamano: 'sm', etiqueta: `Escudo de ${x.equipo}` }) : EscudoEquipo(x.equipo, { tamano: 'sm' }),
+            h('span', {}, x.soyYo ? `${x.equipo} (tú)` : x.equipo)),
+          h('td', { class: 'tabla__pts' }, String(x.puntos)),
+          h('td', {}, `${x.aciertos}/${x.jugados}`)))))),
+      h('p', { class: 'texto-suave duelo__nota' }, dias <= 1 ? 'Se cierra esta noche, cuando acaba el reto del domingo.' : `Quedan ${dias} días: se cierra el domingo a medianoche.`, ' «Retos» = aciertos / jugados.'),
+      ant && ant.ganadores.length ? h('p', { class: 'duelo__anterior' }, icon('trophy', { size: 16 }),
+        h('span', {}, 'La semana pasada ganó ', h('strong', {}, ant.ganadores.map((g) => (g.soyYo ? `${g.equipo} (tú)` : g.equipo)).join(' y ')), ` con ${ant.ganadores[0].puntos} puntos.`,
+          ant.ganadores.some((g) => g.soyYo) ? ' ¡Tu sobre te espera en el inicio!' : '')) : null);
+  }
+
   function Temporada() {
     const nombreJornadas = (n) => `${n} ${n === 1 ? 'jornada' : 'jornadas'}`;
     const boton = (texto) => (d.soyCreador ? h('button', { class: 'btn btn--primario', type: 'button', disabled: d.equipos < 2, onclick: () => confirmarInicio() }, icon('play', { size: 18 }), texto) : null);
@@ -362,8 +386,8 @@ export function LigaScreen({ contenedor, id, onVolver }) {
         h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('megaphone', { size: 22 })),
         h('span', {}, h('strong', {}, 'Charla pendiente con el vestuario'), h('small', {}, 'Está en Mi equipo, en «Vestuario»')),
         icon('chevron-right', { size: 20 })) : null,
-      h('div', { class: 'tabs tabs--2', role: 'tablist' }, tab('clasificacion', 'Clasificación'), tab('jornadas', 'Jornadas')),
-      pestana === 'clasificacion' ? Clasificacion() : Jornadas(),
+      h('div', { class: 'tabs tabs--3', role: 'tablist' }, tab('clasificacion', 'Clasificación'), tab('jornadas', 'Jornadas'), tab('retos', 'Duelo')),
+      pestana === 'clasificacion' ? Clasificacion() : pestana === 'retos' ? Duelo() : Jornadas(),
       Trofeos(),
       Palmares(),
       TarjetaCodigo(d),

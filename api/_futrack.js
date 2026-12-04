@@ -175,6 +175,33 @@ const almacen = {
       on conflict do nothing returning 1`, [ligaId, jugador, semana, opcion, efecto, reaccion || null]);
     return r.length > 0;
   },
+  // Duelo de retos y quiniela (migración 031)
+  /** Retos terminados de varios jugadores entre dos fechas: [{ jugador, fecha, nivel, estado, intentos }]. */
+  async retosDeJugadores(jugadores, desde, hasta) {
+    if (!jugadores.length) return [];
+    return db().query(`select p.jugador_id as jugador, to_char(r.fecha, 'YYYY-MM-DD') as fecha, r.nivel, p.estado,
+        (select count(*)::int from futrack.intentos i where i.partida_id = p.id) as intentos
+      from futrack.partidas p join futrack.retos r on r.id = p.reto_id
+      where p.jugador_id = any($1::uuid[]) and r.fecha between $2 and $3 and p.estado in ('ganado', 'perdido')`, [jugadores, desde, hasta]);
+  },
+  async quinielasDe(jugador) {
+    return db().query(`select liga_id as liga, to_char(semana, 'YYYY-MM-DD') as semana, signo, mios, suyos from futrack.quinielas where jugador_id = $1`, [jugador]);
+  },
+  async guardarQuiniela(ligaId, jugador, semana, q) {
+    await db().query(`insert into futrack.quinielas (liga_id, jugador_id, semana, signo, mios, suyos) values ($1, $2, $3, $4, $5, $6)
+      on conflict (liga_id, jugador_id, semana) do update set signo = excluded.signo, mios = excluded.mios, suyos = excluded.suyos, actualizado_at = now()`,
+    [ligaId, jugador, semana, q.signo, q.mios, q.suyos]);
+  },
+  async premios(jugador) {
+    return db().query(`select tipo, clave, datos, sobre_abierto as "sobreAbierto", creado_at as creado from futrack.premios where jugador_id = $1 order by creado_at`, [jugador]);
+  },
+  async darPremio(jugador, tipo, clave, datos) {
+    await db().query(`insert into futrack.premios (jugador_id, tipo, clave, datos) values ($1, $2, $3, $4::jsonb) on conflict do nothing`, [jugador, tipo, clave, JSON.stringify(datos || {})]);
+  },
+  async abrirPremio(jugador, tipo, clave) {
+    const [x] = await db().query('select futrack.abrir_premio($1, $2, $3) as f', [jugador, tipo, clave]);
+    return x?.f || null;
+  },
   // Jugador de la semana (migración 027): una fila por entrenador y semana; futbolista null = no jugó con cromos
   async jugadoresSemana(jugador) {
     return db().query(`select to_char(semana, 'YYYY-MM-DD') as semana, futbolista_id as futbolista, datos, sobre_abierto as "sobreAbierto"

@@ -89,7 +89,7 @@ export function abrirCharla({ ligaId, charla, onHecha }) {
 }
 
 /** Tarjeta «Vestuario» de una liga: moral, últimos resultados y la charla pendiente o la que diste. */
-export function TarjetaVestuario({ ligaId, moral, charla, onCambio, soloCharla = false, titulo = 'Vestuario' }) {
+export function TarjetaVestuario({ ligaId, moral, charla, onCambio, soloCharla = false, titulo = 'Vestuario', quiniela = null }) {
   if (!moral && !charla) return null;
   const hecha = (r) => onCambio?.(r);
   const ultimos = moral?.ultimos?.length ? h('span', { class: 'vestuario__ultimos', 'aria-label': 'Últimos resultados' },
@@ -103,5 +103,9 @@ export function TarjetaVestuario({ ligaId, moral, charla, onCambio, soloCharla =
       h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: () => abrirCharla({ ligaId, charla, onHecha: hecha }) },
         icon('megaphone', { size: 18 }), 'Hablar con el vestuario')) : null,
     charla?.elegida ? h('div', { class: 'vestuario__charla' },
-      h('small', { class: 'vestuario__cuando' }, `Tras la jornada ${charla.numero}`), Elegida(charla)) : null);
+      h('small', { class: 'vestuario__cuando' }, `Tras la jornada ${charla.numero}`), Elegida(charla)) : null,
+    // Cómo salió la quiniela del último partido (4 dic)
+    quiniela ? h('p', { class: ['vestuario__quiniela', quiniela.signo && 'is-acierto'] }, icon('ticket', { size: 16 }),
+      h('span', {}, `Quiniela: dijiste «${{ G: 'gano', E: 'empato', P: 'pierdo' }[quiniela.pronostico.signo]}»${quiniela.pronostico.mios != null ? ` (${quiniela.pronostico.mios}-${quiniela.pronostico.suyos})` : ''} y quedó ${quiniela.resultado}. `,
+        h('strong', {}, quiniela.exacto ? '¡Pleno! +1 punto de habilidad y un sobre.' : quiniela.signo ? '¡Acertaste! +1 punto de habilidad.' : 'Esta vez no.'))) : null);
 }

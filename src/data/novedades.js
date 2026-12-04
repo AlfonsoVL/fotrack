@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-duelo-quiniela', icono: 'swords', titulo: 'Duelo de retos y quiniela',
+        texto: 'Dos piques nuevos con tus amigos de liga. Duelo de retos: cada liga tiene una clasificación semanal con el reto diario (pestaña «Duelo»): a la primera suma 6, a la sexta 1, y más en los niveles difíciles; el que más sume el domingo se lleva un sobre. Quiniela: en «Rival del domingo» pronostica tu partido (gano, empato o pierdo, y si quieres el marcador); el signo da +1 punto de habilidad y el marcador exacto, un sobre. Los sobres se abren en el inicio, en «Premios».' },
       { id: '2026-12-04-vestuario-equipo', icono: 'users', titulo: 'El vestuario, en Mi equipo',
         texto: 'La moral de tu equipo y la charla tras el partido están ahora en Mi equipo, en «Vestuario» (una tarjeta por liga si juegas varias), junto al resto de decisiones de la semana. En la liga solo verás un aviso si tienes una charla pendiente.' },
       { id: '2026-12-04-goleadas', icono: 'goal', titulo: 'Cuando hay mucha diferencia, se nota',

@@ -1481,3 +1481,37 @@ button.carta:active { transform: scale(0.97); }
   font-family: var(--font-ui); font-weight: 900; font-size: var(--fs-md); }
 .vestuario-equipo { display: flex; flex-direction: column; gap: var(--sp-3); }
 .vestuario-equipo__nota { margin: 0; font-size: var(--fs-xs); }
+
+/* ── Duelo de retos, quiniela y premios (4 dic) ── */
+.tabs--3 { grid-template-columns: repeat(3, 1fr); }
+.duelo { display: flex; flex-direction: column; gap: var(--sp-3); }
+.duelo__intro, .duelo__anterior { display: flex; align-items: flex-start; gap: var(--sp-2); margin: 0; font-size: var(--fs-sm); }
+.duelo__intro .icon, .duelo__anterior .icon { flex: none; margin-top: 2px; color: #ffd34d; }
+.duelo__anterior { padding: var(--sp-3); border-radius: var(--r-md); background: rgba(255, 211, 77, 0.08); border: 1px solid rgba(255, 211, 77, 0.35); }
+.duelo__nota { margin: 0; font-size: var(--fs-xs); }
+.quiniela { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-md); background: rgba(255, 255, 255, 0.04); border: 1px dashed var(--c-borde-fuerte); }
+.quiniela__titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; }
+.quiniela__titulo small { flex-basis: 100%; color: var(--c-texto-suave); font-size: var(--fs-xs); }
+.quiniela__signos { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+.quiniela__signo { padding: 8px 4px; border-radius: var(--r-md); border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); color: var(--c-texto); font: inherit; font-weight: var(--fw-bold); }
+.quiniela__signo.is-activa { border-color: var(--c-acento); background: var(--c-acento-suave); color: var(--c-acento); }
+.quiniela__exacto { display: flex; flex-direction: column; gap: 6px; }
+.quiniela__exacto small { color: var(--c-texto-suave); font-size: var(--fs-xs); }
+.quiniela__marcador { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.quiniela__goles { display: inline-flex; align-items: center; gap: 4px; }
+.quiniela__goles b { min-width: 20px; text-align: center; font-family: var(--font-ui); font-size: var(--fs-lg); }
+.quiniela__paso { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); color: var(--c-texto); font: inherit; font-weight: 900; }
+.quiniela.is-cerrada { flex-direction: row; align-items: center; border-style: solid; font-size: var(--fs-sm); }
+.vestuario__quiniela { display: flex; align-items: flex-start; gap: var(--sp-2); margin: 0; font-size: var(--fs-sm); color: var(--c-texto-suave); }
+.vestuario__quiniela.is-acierto strong { color: #ffd34d; }
+.vestuario__quiniela .icon { flex: none; margin-top: 2px; }
+.premios { display: flex; flex-direction: column; gap: var(--sp-4); }
+.premios__lista { display: flex; flex-direction: column; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.premio { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-md); background: var(--c-superficie); }
+.premio.is-pendiente { border: 1px solid rgba(255, 211, 77, 0.5); background: rgba(255, 211, 77, 0.07); }
+.premio__icono { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 211, 77, 0.15); color: #ffd34d; }
+.premio__texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.premio__texto small { color: var(--c-texto-suave); font-size: var(--fs-xs); }
+.premio__hecho { display: inline-flex; align-items: center; gap: 4px; color: var(--c-texto-suave); font-size: var(--fs-sm); }
+.premios__vacio { text-align: center; color: var(--c-texto-suave); }
+.premios__como p { display: flex; align-items: flex-start; gap: 4px; flex-wrap: wrap; font-size: var(--fs-sm); }
