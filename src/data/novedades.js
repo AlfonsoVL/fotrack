@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-goleadas', icono: 'goal', titulo: 'Cuando hay mucha diferencia, se nota',
+        texto: 'Si tu equipo es mucho mejor que el rival, ahora lo normal es que gane y, a menudo, por goleada: con 30 puntos más de puntuación ganas casi 9 de cada 10 partidos y la mitad por 3 goles o más. A cambio, con 3 goles de ventaja el que gana levanta el pie, así que no verás marcadores de escándalo. Entre equipos parecidos todo sigue igual de reñido.' },
       { id: '2026-12-04-balon-parado', icono: 'circle-dot', titulo: 'Penaltis, faltas y córners',
         texto: 'Los partidos tienen ahora jugadas a balón parado: penaltis, faltas directas y goles de cabeza tras un córner. En Mi equipo, en «Balón parado», eliges quién tira las faltas y los penaltis (o lo dejas en automático). Un buen lanzador mete más, y un penalti parado sube mucho la nota del portero. La ficha del partido cuenta también los córners.' },
       { id: '2026-12-04-crecido', icono: 'medal', titulo: 'El jugador de la semana llega crecido',

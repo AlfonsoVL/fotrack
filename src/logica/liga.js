@@ -148,6 +148,9 @@ function lineaTactica(local, visitante) {
 // y la segunda amarilla también es roja. Calibrado (4.000 partidos de 80 contra 80): 2,9 goles, 3,7 amarillas,
 // unas 0,15 rojas y 21 faltas por partido. El expulsado no se sustituye y se pierde la siguiente jornada de esa liga (servicio.js).
 
+// Goles según la diferencia de puntuación (4 dic, revisado con el usuario): λ = 1,35·(ratio^EXPONENTE) (+0,15 en casa),
+// como mucho lambdaMax por partido; con 3 goles de ventaja el que gana marca a ×relaja3 y con 4 o más, a ×relaja4.
+export const GOLES = { exponente: 2.5, lambdaMax: 4.5, relaja3: 0.6, relaja4: 0.35, relaja5: 0.15 };
 const TRAMOS = [[1, 15], [16, 30], [31, 45], [46, 60], [61, 75], [76, 90]];
 const AGRESIVIDAD = { presion: 1.25, contra: 1.12, autobus: 1.05, posesion: 0.85 };
 const DUREZA = { DEF: 0.08, MC: 0.04, DEL: 0, POR: 0 };
@@ -200,6 +203,9 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     for (const [lado, nombre] of quienes) { const k = clave(lado, nombre); ultimo.set(k, Math.max(ultimo.get(k) || 0, m)); }
     return m;
   };
+  // Con 3 o más goles de ventaja, el que gana levanta el pie (4 dic): cada gol más solo entra con probabilidad
+  // relaja3 / relaja4 / relaja5 (goleadas sí, marcadores de 10-0 no). Se mira antes de cada gol, no por tramo.
+  const levantaPie = (t, rival) => { const v = t.goles - rival.goles; const p = v >= 5 ? GOLES.relaja5 : v >= 4 ? GOLES.relaja4 : v >= 3 ? GOLES.relaja3 : 1; return p < 1 && r() >= p; };
   const elegir = (lista, peso) => {
     const total = lista.reduce((t, j) => t + peso(j), 0);
     if (!lista.length || total <= 0) return null;
@@ -275,6 +281,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     const peso = (j) => (PESO_TIRO[j.sitio] || 1) * (ROL_TIRO[j.rol] || 1) * (j.ataque || 50) * (j.valor / Math.max(1, j.inicial));
     const nGoles = poisson(lambda * BALON_PARADO.jugada, r);
     for (let i = 0; i < nGoles; i += 1) {
+      if (levantaPie(t, rival)) continue;
       const autor = elegir(tiradores, peso);
       t.goles += 1;
       goles.push({ minuto: autor ? minutoDe([[t.lado, autor.nombre]], desde, hasta) : minutoLibre(desde, hasta), equipo: t.lado, autor: autor?.nombre || 'un canterano', id: autor?.id || null });
@@ -301,6 +308,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     const q = calidadLanzador(lanzador);
     const autor = lanzador?.nombre || 'un canterano';
     const tiro = (tipoJugada, pGol, fallos) => {
+      if (levantaPie(t, rival)) return;
       const portero = porteroDe(rival);
       if (r() < pGol) {
         t.goles += 1;
@@ -318,6 +326,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     for (let i = poisson(lambda * BALON_PARADO.faltas, r); i > 0; i -= 1) tiro('falta', 0.05 + 0.1 * q, [['parada', 0.45], ['palo', 0.6]]);
     const rematadores = enJuego(t).filter((j) => j.sitio !== 'POR');
     for (let i = poisson(lambda * BALON_PARADO.corners, r); i > 0; i -= 1) {
+      if (levantaPie(t, rival)) continue;
       const cabeza = elegir(rematadores, (j) => (PESO_CABEZA[j.sitio] || 1) * (j.valor / Math.max(1, j.inicial)));
       t.goles += 1;
       goles.push({ minuto: cabeza ? minutoDe([[t.lado, cabeza.nombre]], desde, hasta) : minutoLibre(desde, hasta), equipo: t.lado, autor: cabeza?.nombre || 'un canterano', id: cabeza?.id || null, jugada: 'corner' });
@@ -338,8 +347,8 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     }
     if (tramo >= 4) { cambiar(L, desde, desde + 8); cambiar(V, desde, desde + 8); }
     const ratio = fuerza(L) / fuerza(V);
-    const lambdaL = Math.min(4, Math.max(0.3, (1.35 * ratio ** 2.2 + 0.15) * fL)) / 6;
-    const lambdaV = Math.min(4, Math.max(0.3, (1.35 / ratio ** 2.2) * fV)) / 6;
+    const lambdaL = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 * ratio ** GOLES.exponente + 0.15) * fL)) / 6;
+    const lambdaV = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 / ratio ** GOLES.exponente) * fV)) / 6;
     ocasiones(L, V, lambdaL, desde, hasta);
     ocasiones(V, L, lambdaV, desde, hasta);
     balonParado(L, V, lambdaL, desde, hasta);
