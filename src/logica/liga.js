@@ -91,7 +91,10 @@ function lineaTactica(local, visitante) {
   const v = ventajaTactica(tl.id, tv.id);
   let texto;
   if (v === 0) {
-    texto = tl.id === tv.id
+    const eq = tl.id === 'equilibrada' ? local : tv.id === 'equilibrada' ? visitante : null;
+    texto = eq && tl.id !== tv.id
+      ? ` ${eq.nombre} salió con un planteamiento equilibrado: sin ganar ni perder la pizarra.`
+      : tl.id === tv.id
       ? ` Los dos salieron con ${tl.con} y se anularon.`
       : ` ${tl.con[0].toUpperCase()}${tl.con.slice(1)} de ${local.nombre} y ${tv.con} de ${visitante.nombre} se neutralizaron.`;
   } else {
@@ -101,7 +104,7 @@ function lineaTactica(local, visitante) {
       : ` La pizarra la ganó ${g.nombre}: ${tactica(g.tactica).con} desarmó ${tactica(p.tactica).con} de ${p.nombre}${(g.encaje ?? 50) >= 80 ? ', con un once hecho a su medida' : ''}.`;
   }
   for (const e of [local, visitante]) {
-    if (e.encaje != null && e.encaje < 40 && !(v !== 0 && e === (v > 0 ? local : visitante))) texto += ` ${e.nombre} ${SALE_MAL[tactica(e.tactica).id]}.`;
+    if (e.encaje != null && e.encaje < 40 && SALE_MAL[tactica(e.tactica).id] && !(v !== 0 && e === (v > 0 ? local : visitante))) texto += ` ${e.nombre} ${SALE_MAL[tactica(e.tactica).id]}.`;
   }
   for (const e of [local, visitante]) {
     if (e.moral == null) continue;

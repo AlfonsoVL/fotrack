@@ -5,7 +5,7 @@ import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { ROLES } from '../logica/equipo.js';
 import { abrirHoja } from './Hoja.js';
-import { TACTICAS } from '../logica/manager.js';
+import { CICLO_TACTICAS as TACTICAS, FAMILIARIDAD } from '../logica/manager.js';
 import { CIERRE_HORA } from '../logica/equipo.js';
 import { ComoSeEligeJugadorSemana } from './JugadorSemana.js';
 
@@ -81,6 +81,8 @@ export function abrirReglasLiga() {
         h('p', {}, 'Elige táctica cada semana. Funciona como piedra, papel o tijera: cada una gana a la siguiente.'),
         CicloTacticas(),
         h('p', {}, h('strong', {}, 'Encaje'), ': cada táctica le va mejor o peor a tu once. La presión alta pide jugadores en forma, moral y delanteros que ayuden atrás; la posesión, medios que muevan el balón y química; el contraataque, gol arriba y un buen pasador; el autobús, buena defensa, portero y tres atrás. Si ganas la pizarra con mucho encaje tienes hasta un 40 % más de ocasiones; con muy poco (menos del 40 %) la táctica puede salirte mal aunque la ganes. En «Mi equipo» ves el encaje de cada una.'),
+        h('p', {}, h('strong', {}, 'Equilibrada'), ': queda fuera del círculo. No gana ni pierde la pizarra contra nadie y su encaje depende de la media de tu once. Es la opción segura cuando no sabes qué hará el rival.'),
+        h('p', {}, h('strong', {}, 'Familiaridad'), `: cada domingo que juegas una táctica sube ${FAMILIARIDAD.sube} puntos (hasta 100) y cada domingo que no la usas baja ${FAMILIARIDAD.baja}. Con 100 suma +${FAMILIARIDAD.maxEncaje} a su encaje. El precio: tus rivales ven la táctica de tu última jornada, así que si siempre juegas la misma te pueden pillar.`),
         h('p', {}, 'Puedes ver qué táctica usó tu rival la jornada pasada, nunca la de esta semana. Si no guardas alineación, se pone la mejor automática.')),
       Regla('hand', 'Pizarra: formación y roles',
         h('p', {}, 'En «Mi equipo», toca «Formación y roles» para abrir la pizarra. Además de la formación, puedes arrastrar cada ficha a otra zona de su línea para darle un rol (o tocarla y elegirlo). El rol es del sitio: si cambias al jugador, el sitio lo mantiene. Pesa poco, como el estadio: cambia el encaje de las tácticas, quién remata, quién se cansa y quién hace faltas.'),

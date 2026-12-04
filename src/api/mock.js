@@ -491,6 +491,12 @@ const almacen = {
   guardarEquipo: async (jugador, lunes, formacion, alineacion, tactica, capitan, suplentes = null, cesped = null, roles = null) => {
     const t = leer('demo.equipos', {}); t[lunes] = { formacion, alineacion, tactica, capitan, suplentes, cesped, roles }; guardar('demo.equipos', t);
   },
+  // Familiaridad: táctica de cada semana guardada (los rivales, la de su semilla de las últimas 10 semanas)
+  tacticasUsadas: async (jugador) => {
+    if (jugador === YO) return Object.entries(leer('demo.equipos', {})).map(([semana, e]) => ({ semana, tactica: e?.tactica || null }));
+    const lunes = lunesDe(hoyMadrid());
+    return Array.from({ length: 10 }, (_, k) => sumarDias(lunes, -7 * (k + 1))).map((w) => ({ semana: w, tactica: TACTICAS_DEMO[Math.floor(azarFijo(`${jugador}${w}`) * 4)] }));
+  },
   favorita: async () => leer('demo.favorita', null),
   guardarFavorita: async (jugador, datos) => { guardar('demo.favorita', { ...datos, guardada: new Date().toISOString() }); },
   ligasDe: async (jugador) => ligasDemo().filter((l) => l.miembros.some((m) => m.jugador === jugador)),

@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-equilibrada-familiaridad', icono: 'scale', titulo: 'Táctica Equilibrada y familiaridad',
+        texto: 'Hay una quinta táctica, la Equilibrada: no gana ni pierde la pizarra contra nadie y rinde según el nivel de tu once. Es la opción segura cuando no sabes qué hará el rival. Además, cada domingo que juegas una táctica gana familiaridad (+25, hasta 100) y la que no usas la pierde poco a poco (−10). Con familiaridad alta su encaje sube hasta +12. Pero cuidado: tus rivales ven la táctica de tu última jornada.' },
       { id: '2026-12-04-puntos-visibles', icono: 'sparkle', titulo: 'Mejora a tu entrenador',
         texto: 'Los puntos de habilidad ya no pasan desapercibidos. En el inicio ves cuánto te falta para el próximo («Te faltan 2 aciertos…») o cuántos tienes por gastar, «Mi equipo» lleva un globo cuando tienes puntos y te avisamos al ganar uno. En Mi club, cada habilidad dice qué da su siguiente nivel y cuánto cuesta, y las que puedes mejorar ya salen resaltadas.' },
       { id: '2026-12-04-medallas-jsemana', icono: 'medal', titulo: 'Tres medallas nuevas',

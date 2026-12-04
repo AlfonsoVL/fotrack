@@ -70,6 +70,10 @@ const almacen = {
         tactica = excluded.tactica, capitan = excluded.capitan, suplentes = excluded.suplentes, cesped = excluded.cesped, roles = excluded.roles, actualizado_at = now()`,
     [jugador, lunes, formacion, JSON.stringify(alineacion), tactica || null, capitan || null, suplentes ? JSON.stringify(suplentes) : null, cesped ? JSON.stringify(cesped) : null, roles ? JSON.stringify(roles) : null]);
   },
+  /** Táctica de cada semana con equipo guardado (para la familiaridad). */
+  async tacticasUsadas(jugador) {
+    return db().query(`select to_char(semana, 'YYYY-MM-DD') as semana, tactica from futrack.equipos_semana where jugador_id = $1 order by semana`, [jugador]);
+  },
   async favorita(jugador) {
     const [x] = await db().query(`select datos, ${fecha('guardada_at')} as guardada from futrack.alineaciones_favoritas where jugador_id = $1`, [jugador]);
     return x ? { ...x.datos, guardada: x.guardada } : null;

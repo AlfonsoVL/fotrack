@@ -28,7 +28,7 @@ import { MAX_FICHAJES_SEMANA, MAX_PENDIENTES, CADUCA_HORAS, copias, copiaParaCam
 import { calidadCromo as calidadDe } from './atributos.js';
 import {
   HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias,
-  puntosEntrenador, proximoPunto, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, encajeTactico,
+  puntosEntrenador, proximoPunto, familiaridades, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, encajeTactico,
 } from './manager.js';
 import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLimpio } from './condiciones.js';
 import { JUGADOR_SEMANA_DESDE, jugadorDeLaSemana, galonesDe } from './notas.js';
@@ -231,9 +231,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return { ataque: a.ataque, creacion: a.creacion, defensa: a.defensa, porteria: a.porteria };
   };
   /** Jugadores de `calcularEquipo` en el formato de `encajeTactico`. */
-  const paraEncaje = (equipo) => equipo.casillas.map((c) => ({ pos: c.pos, posNatural: c.cromo?.pos, forma: c.forma || 0, atributos: c.cromo ? atributosDe(c.cromo) : null, rol: c.rol }));
-  /** Encaje de cada táctica con este equipo: { presion: { valor, motivo }, … }. */
-  const encajesDe = (equipo, habilidades, moral) => encajeTactico(paraEncaje(equipo), { quimica: equipo.quimica, moral, cantera: habilidades?.cantera || 0 });
+  const paraEncaje = (equipo) => equipo.casillas.map((c) => ({ pos: c.pos, posNatural: c.cromo?.pos, forma: c.forma || 0, atributos: c.cromo ? atributosDe(c.cromo) : null, rol: c.rol, media: c.media }));
+  /** Encaje de cada táctica con este equipo: { presion: { valor, motivo, familiaridad, extra }, … }. */
+  const encajesDe = (equipo, habilidades, moral, familiaridad = null) => encajeTactico(paraEncaje(equipo), { quimica: equipo.quimica, moral, cantera: habilidades?.cantera || 0, familiaridad });
+  /** Familiaridad de cada táctica de un entrenador antes de la semana `lunes` (de sus equipos guardados). */
+  const familiaridadDe = async (jugador, lunes) => familiaridades(await almacen.tacticasUsadas(jugador), lunes);
 
   /** Charlas guardadas de una liga: { jugador: { semana: { opcion, efecto, reaccion } } }. */
   async function charlasDe(ligaId) {
@@ -348,7 +350,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         ficha.sanciones = aplicarSanciones(ficha, sancionadosDe(anterior, m.jugador));
         // Moral de esta liga (resultados y charlas de la temporada) y encaje de su táctica con el once que sale
         ficha.moral = moralEnLiga(liga, jugadas, m.jugador, charlas, w).valor;
-        ficha.encaje = encajeTactico(ficha.jugadores, { quimica: ficha.quimica, moral: ficha.moral, cantera: entrenador.habilidades.cantera || 0 })[ficha.tactica]?.valor ?? 50;
+        ficha.encaje = encajeTactico(ficha.jugadores, { quimica: ficha.quimica, moral: ficha.moral, cantera: entrenador.habilidades.cantera || 0,
+          familiaridad: await familiaridadDe(m.jugador, w) })[ficha.tactica]?.valor ?? 50;
         fichas[m.jugador] = ficha;
       }
       const sinAtributos = (l) => l.map(({ atributos, ...j }) => j); // eslint-disable-line no-unused-vars
@@ -501,7 +504,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       equipo.cesped = cesped;
       const veteranos = [...plantilla.veteranos].filter((id) => catalogo.futbolistas[id]).length;
       const rivales = await rivalesDe(jugador, s.lunes);
-      equipo.encajes = encajesDe(equipo, entrenador.habilidades, moralPizarra(rivales));
+      equipo.encajes = encajesDe(equipo, entrenador.habilidades, moralPizarra(rivales), await familiaridadDe(jugador, s.lunes));
       const js = vistaJugadorSemana(await jugadoresSemanaAlDia(jugador));
       for (const c of [...equipo.casillas, ...(equipo.banquillo || [])]) if (c?.cromo && js.galones[c.cromo.jugador]) c.cromo.galones = js.galones[c.cromo.jugador];
       return {
@@ -605,7 +608,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         ...(banca ? { suplentes: banca } : {}), roles: papeles });
       equipo.tactica = t;
       equipo.cesped = campo;
-      equipo.encajes = encajesDe(equipo, ent.habilidades, moralPizarra(await rivalesDe(jugador, s.lunes)));
+      equipo.encajes = encajesDe(equipo, ent.habilidades, moralPizarra(await rivalesDe(jugador, s.lunes)), await familiaridadDe(jugador, s.lunes));
       return equipo;
     },
 

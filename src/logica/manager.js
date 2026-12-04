@@ -34,7 +34,11 @@ export const TACTICAS = [
   { id: 'posesion', nombre: 'Posesión', con: 'la posesión', icono: 'repeat', gana: 'autobus', ritmo: 1, descripcion: 'Balón y paciencia. Desmonta a los que se encierran.' },
   { id: 'autobus', nombre: 'Autobús', con: 'el autobús', icono: 'bus', gana: 'contra', ritmo: 0.78, descripcion: 'Todos atrás. Deja sin espacios al que vive de la contra.' },
   { id: 'contra', nombre: 'Contraataque', con: 'el contraataque', icono: 'zap', gana: 'presion', ritmo: 1.04, descripcion: 'Esperar y salir rápido. Castiga a los que presionan.' },
+  // Fuera del círculo (4 dic): no gana ni pierde contra ninguna; su encaje sale de la media del once. La opción segura.
+  { id: 'equilibrada', nombre: 'Equilibrada', con: 'el planteamiento equilibrado', icono: 'scale', gana: null, ritmo: 1, descripcion: 'Ni arriesgas ni te pillan: no gana ni pierde la pizarra contra nadie. Rinde según el nivel de tu once.' },
 ];
+/** Las cuatro del círculo piedra-papel-tijera (sin la equilibrada). */
+export const CICLO_TACTICAS = TACTICAS.filter((t) => t.gana);
 export const TACTICA_INICIAL = 'posesion';
 const TACTICA = Object.fromEntries(TACTICAS.map((t) => [t.id, t]));
 export const tactica = (id) => TACTICA[id] || TACTICA[TACTICA_INICIAL];
@@ -58,11 +62,11 @@ const promedio = (l) => (l.length ? l.reduce((t, x) => t + x, 0) / l.length : 0)
 const mayus = (t) => t[0].toUpperCase() + t.slice(1);
 
 /** jugadores = [{ pos (sitio), posNatural?, forma?, atributos? }] · opciones = { quimica, moral (0-100), cantera (nivel) }. */
-export function encajeTactico(jugadores = [], { quimica = 0, moral = 50, cantera = 0 } = {}) {
+export function encajeTactico(jugadores = [], { quimica = 0, moral = 50, cantera = 0, familiaridad = null } = {}) {
   const lista = jugadores.map((j) => {
     const a = j.atributos || { ataque: 55, creacion: 55, defensa: 55, porteria: 55 };
     const extra = j.atributos ? (j.posNatural && j.posNatural !== j.pos ? -10 : 0) : 2 * cantera;
-    return { pos: j.pos, rol: j.rol || null, forma: j.forma || 0, ataque: a.ataque + extra, creacion: a.creacion + extra, defensa: a.defensa + extra, porteria: a.porteria + extra };
+    return { pos: j.pos, rol: j.rol || null, forma: j.forma || 0, media: j.media ?? 75, ataque: a.ataque + extra, creacion: a.creacion + extra, defensa: a.defensa + extra, porteria: a.porteria + extra };
   });
   const de = (...pos) => lista.filter((j) => pos.includes(j.pos));
   // Roles de la pizarra (4 dic): el falso 9 y el lateral que sube cuentan en la posesión; el llegador, en el
@@ -92,14 +96,44 @@ export function encajeTactico(jugadores = [], { quimica = 0, moral = 50, cantera
       [0.25, entre(Math.max(0, ...de('POR').map((j) => j.porteria)), 80, 99), 'el portero da seguridad', 'el portero no da seguridad'],
       [0.25, zagueros.length >= 3 ? 1 : zagueros.length === 2 ? 0.5 : 0, 'juegas con tres atrás', 'con dos defensas cuesta encerrarse'],
     ],
+    equilibrada: [
+      [1, entre(promedio(lista.map((j) => j.media)), 72, 92), 'el once tiene nivel para todo', 'al once le falta nivel'],
+    ],
   };
   return Object.fromEntries(Object.entries(factores).map(([id, fs]) => {
-    const valor = Math.round(100 * fs.reduce((t, [p, v]) => t + p * v, 0));
+    const base = Math.round(100 * fs.reduce((t, [p, v]) => t + p * v, 0));
     const orden = [...fs].sort((a, b) => b[1] - a[1]);
     const mejor = orden[0]; const peor = orden[orden.length - 1];
-    const motivo = valor >= 60 ? mayus(mejor[2]) : valor < 40 ? mayus(peor[3]) : `${mayus(mejor[2])}, pero ${peor[3]}`;
-    return [id, { valor, motivo }];
+    const motivo = base >= 60 ? mayus(mejor[2]) : base < 40 ? mayus(peor[3]) : `${mayus(mejor[2])}, pero ${peor[3]}`;
+    // Familiaridad (4 dic): lo que suma haberla usado los domingos anteriores
+    const f = familiaridad?.[id] || 0;
+    const extra = extraFamiliaridad(f);
+    return [id, { valor: Math.min(100, base + extra), motivo, familiaridad: f, extra }];
   }));
+}
+
+// ── Familiaridad (4 dic, decidido con el usuario) ──
+// Cada táctica tiene una familiaridad de 0 a 100 por entrenador: +25 cada domingo que se juega con ella y −10 cada
+// domingo que no (desde la primera semana con equipo guardado; las semanas sin guardar cuentan como la táctica de
+// serie, que es la que se juega). Suma al encaje hasta +12 con 100. El precio: en «Rival del domingo» los demás ven la
+// táctica de tu última jornada, así que especializarte te hace previsible.
+export const FAMILIARIDAD = { sube: 25, baja: 10, maxEncaje: 12 };
+export const extraFamiliaridad = (f) => Math.round((FAMILIARIDAD.maxEncaje * Math.max(0, Math.min(100, f || 0))) / 100);
+const sumaSemana = (lunes, n) => new Date(Date.parse(`${lunes}T12:00:00Z`) + n * 7 * 86400000).toISOString().slice(0, 10);
+/**
+ * Familiaridad de cada táctica antes de la semana `lunes`. historial = [{ semana (lunes), tactica }] de las semanas
+ * con equipo guardado. Devuelve { presion: 0-100, … } con todas las tácticas.
+ */
+export function familiaridades(historial = [], lunes) {
+  const f = Object.fromEntries(TACTICAS.map((t) => [t.id, 0]));
+  const usadas = new Map((historial || []).map((x) => [String(x.semana).slice(0, 10), x.tactica]));
+  const semanas = [...usadas.keys()].filter((w) => w < lunes).sort();
+  if (!semanas.length) return f;
+  for (let w = semanas[0]; w < lunes; w = sumaSemana(w, 1)) {
+    const t = tactica(usadas.get(w) || TACTICA_INICIAL).id;
+    for (const id of Object.keys(f)) f[id] = id === t ? Math.min(100, f[id] + FAMILIARIDAD.sube) : Math.max(0, f[id] - FAMILIARIDAD.baja);
+  }
+  return f;
 }
 
 /** Nivel del encaje para pintarlo: alto (≥ 70), medio o bajo (< 40, la táctica puede salir mal). */

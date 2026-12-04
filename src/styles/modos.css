@@ -1439,3 +1439,7 @@ button.carta:active { transform: scale(0.97); }
 .habilidad__siguiente.is-puede b { color: #ffd34d; }
 .habilidad__precio { opacity: 0.85; }
 .habilidad .btn--mejorar { flex: none; width: auto; align-self: center; min-height: 36px; padding: 6px 12px; gap: 4px; font-size: var(--fs-sm); }
+
+/* ── Táctica equilibrada y familiaridad (4 dic) ── */
+.tactica--neutral { grid-column: 1 / -1; }
+.tactica .tactica__familiaridad { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: var(--fs-2xs); font-weight: var(--fw-semibold); color: #ffd34d; }

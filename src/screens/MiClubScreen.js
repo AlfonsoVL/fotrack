@@ -204,8 +204,8 @@ export function MiClubScreen({ contenedor, onVolver, onRuta, foco = null }) {
             : h('button', { class: 'btn-icono btn-icono--mas', type: 'button', disabled: true, 'aria-label': `Subir ${hab.nombre}` }, icon('plus', { size: 20 })));
       })),
       h('h3', { class: 'seccion-titulo' }, 'Tácticas'),
-      h('ul', { class: 'circulo-tacticas' }, TACTICAS.map((t) => h('li', {}, icon(t.icono, { size: 18 }), h('strong', {}, t.nombre), h('span', {}, ` gana a ${tactica(t.gana).nombre}`)))),
-      h('p', { class: 'texto-suave' }, 'Presión alta y Autobús se anulan entre sí, igual que Posesión y Contraataque. La táctica se elige cada semana en tu equipo.'),
+      h('ul', { class: 'circulo-tacticas' }, TACTICAS.map((t) => h('li', {}, icon(t.icono, { size: 18 }), h('strong', {}, t.nombre), h('span', {}, t.gana ? ` gana a ${tactica(t.gana).nombre}` : ': no gana ni pierde contra nadie')))),
+      h('p', { class: 'texto-suave' }, 'Presión alta y Autobús se anulan entre sí, igual que Posesión y Contraataque; la Equilibrada es la opción segura. Cada domingo que juegas una táctica gana familiaridad (más encaje). La táctica se elige cada semana en tu equipo.'),
       h('button', { class: 'btn btn--primario', type: 'button', onclick: () => onRuta('equipo') }, icon('shirt', { size: 20 }), 'Preparar el equipo de la semana')));
   }
 

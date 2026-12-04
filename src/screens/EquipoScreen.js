@@ -546,18 +546,21 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
       h('div', { class: 'tacticas__lista', role: 'radiogroup', 'aria-label': 'Táctica de la semana' }, d.tacticas.map((t) => {
         const e = encajes?.[t.id];
         return h('button', {
-          type: 'button', role: 'radio', 'aria-checked': String(t.id === actual), class: ['tactica', t.id === actual && 'is-activa'],
+          type: 'button', role: 'radio', 'aria-checked': String(t.id === actual), class: ['tactica', t.id === actual && 'is-activa', !t.gana && 'tactica--neutral'],
           onclick: () => { if (t.id !== actual) guardar(d.equipo.formacion, alineacion(), { tactica: t.id }); },
-        }, icon(t.icono, { size: 22 }), h('strong', {}, t.nombre), h('span', {}, `Gana a ${tacticaDe(t.gana).nombre}`),
+        }, icon(t.icono, { size: 22 }), h('strong', {}, t.nombre), h('span', {}, t.gana ? `Gana a ${tacticaDe(t.gana).nombre}` : 'No gana ni pierde contra nadie'),
         e ? h('span', { class: ['tactica__encaje', `is-${nivel(e.valor)}`], 'aria-label': `Encaje con tu once: ${e.valor} %` },
-          h('span', { class: 'tactica__barra' }, h('span', { style: { width: `${e.valor}%` } })), h('b', {}, `${e.valor} %`)) : null);
+          h('span', { class: 'tactica__barra' }, h('span', { style: { width: `${e.valor}%` } })), h('b', {}, `${e.valor} %`)) : null,
+        e?.familiaridad ? h('span', { class: 'tactica__familiaridad', title: 'Familiaridad: sube cada domingo que la juegas' },
+          icon('repeat', { size: 12 }), `Familiaridad ${e.familiaridad} %${e.extra ? ` · +${e.extra}` : ''}`) : null);
       })),
       h('p', { class: 'texto-suave' }, tacticaDe(actual).descripcion),
       enc ? h('p', { class: ['tacticas__encaje', `is-${nivel(enc.valor)}`] },
-        h('strong', {}, `Encaje ${enc.valor} %`), ` · ${enc.motivo}.`,
+        h('strong', {}, `Encaje ${enc.valor} %`), ` · ${enc.motivo}${enc.extra ? ` · +${enc.extra} por familiaridad` : ''}.`,
         enc.valor < 40 ? ' Con tan poco encaje, la táctica puede salirte mal aunque ganes la pizarra.' : '') : null,
       encajes ? h('p', { class: 'texto-suave tacticas__nota' }, 'El encaje sale de tu once (forma, atributos, química, defensas) y, en la presión alta, de la moral',
-        variasLigas ? ' (aquí, la media de tus ligas; en cada partido cuenta la de esa liga).' : '.') : null);
+        variasLigas ? ' (aquí, la media de tus ligas; en cada partido cuenta la de esa liga).' : '.',
+        ' La familiaridad sube cada domingo que juegas una táctica (hasta +12 de encaje) y baja si no la usas. Ojo: tus rivales ven la táctica de tu última jornada.') : null);
   }
 
   function Rivales() {
