@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-minutos', icono: 'clock', titulo: 'Partidos sin incoherencias',
+        texto: 'Hemos revisado miles de partidos: a veces un suplente marcaba antes de entrar o un expulsado seguía jugando unos minutos. Ya no pasa, y el MVP nunca es un jugador expulsado.' },
       { id: '2026-12-04-equilibrada-familiaridad', icono: 'scale', titulo: 'Táctica Equilibrada y familiaridad',
         texto: 'Hay una quinta táctica, la Equilibrada: no gana ni pierde la pizarra contra nadie y rinde según el nivel de tu once. Es la opción segura cuando no sabes qué hará el rival. Además, todas las tácticas empiezan con familiaridad 40 (tu equipo las entrena: +5 de encaje). Cada domingo que juegas una gana 25 (al máximo, 100, en 3 domingos: +12 de encaje) y la que no usas pierde 10, sin bajar de 40. Pero cuidado: tus rivales ven la táctica de tu última jornada.' },
       { id: '2026-12-04-puntos-visibles', icono: 'sparkle', titulo: 'Mejora a tu entrenador',

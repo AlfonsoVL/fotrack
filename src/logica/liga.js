@@ -151,6 +151,22 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     do { m = desde + Math.floor(r() * (hasta - desde + 1)); n += 1; } while (ocupados.has(m) && n < 40);
     ocupados.add(m); return m;
   };
+  // Minutos coherentes (4 dic, revisión de partidos): quien entra de suplente no hace nada antes de entrar, y la roja
+  // va después de todo lo que hizo ese jugador en el tramo (sin esto, en un 15 % de los partidos salía un gol o una
+  // tarjeta fuera de orden). Por lado y nombre: dos equipos pueden tener al mismo futbolista.
+  const entrada = new Map(); const ultimo = new Map();
+  const clave = (lado, nombre) => `${lado}|${nombre}`;
+  const minutoDe = (quienes, desde, hasta, { tras = false } = {}) => {
+    let lo = desde;
+    for (const [lado, nombre] of quienes) {
+      const k = clave(lado, nombre);
+      if (entrada.has(k)) lo = Math.max(lo, entrada.get(k) + 1);
+      if (tras && ultimo.has(k)) lo = Math.max(lo, ultimo.get(k) + 1);
+    }
+    const m = minutoLibre(Math.min(lo, hasta), hasta);
+    for (const [lado, nombre] of quienes) { const k = clave(lado, nombre); ultimo.set(k, Math.max(ultimo.get(k) || 0, m)); }
+    return m;
+  };
   const elegir = (lista, peso) => {
     const total = lista.reduce((t, j) => t + peso(j), 0);
     if (!lista.length || total <= 0) return null;
@@ -195,7 +211,9 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       t.campo[i] = nuevo;
       t.banquillo.splice(t.banquillo.indexOf(s), 1);
       t.cambios += 1;
-      hechos.push({ minuto: minutoLibre(desde, hasta), equipo: t.lado, tipo: 'cambio', entra: s.nombre, sale: tit.nombre, id: s.id || null, saleId: tit.id || null,
+      const minutoCambio = minutoLibre(desde, hasta);
+      entrada.set(clave(t.lado, s.nombre), minutoCambio);
+      hechos.push({ minuto: minutoCambio, equipo: t.lado, tipo: 'cambio', entra: s.nombre, sale: tit.nombre, id: s.id || null, saleId: tit.id || null,
         motivo: tit.amarillas ? 'amonestado y cansado' : tit.forma < 0 ? 'sin chispa' : 'cansado' });
     }
   }
@@ -208,9 +226,9 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     const intensidad = r() * 0.9 + (DUREZA[autor.sitio] || 0) + (tactica(t.e.tactica).id === 'presion' ? 0.05 : 0)
       + cansado + (tramo === 5 ? 0.05 : 0) - (autor.amarillas ? 0.2 : 0);
     if (intensidad < UMBRAL_TARJETA) return;
-    const minuto = minutoLibre(desde, hasta);
     t.tarjetas += 1;
     const temeraria = r() < (cansado ? 0.03 : 0.02);
+    const minuto = minutoDe([[t.lado, autor.nombre]], desde, hasta, { tras: temeraria || !!autor.amarillas });
     const motivo = intensidad < 0.88 ? 'falta táctica' : intensidad < 0.95 ? 'entrada a destiempo' : 'entrada dura';
     if (temeraria || autor.amarillas) {
       autor.expulsado = true; t.expulsados += 1;
@@ -227,14 +245,17 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     for (let i = 0; i < nGoles; i += 1) {
       const autor = elegir(tiradores, peso);
       t.goles += 1;
-      goles.push({ minuto: minutoLibre(desde, hasta), equipo: t.lado, autor: autor?.nombre || 'un canterano', id: autor?.id || null });
+      goles.push({ minuto: autor ? minutoDe([[t.lado, autor.nombre]], desde, hasta) : minutoLibre(desde, hasta), equipo: t.lado, autor: autor?.nombre || 'un canterano', id: autor?.id || null });
     }
     const nFallos = poisson(Math.min(1.5, lambda * 1.1 + 0.07), r);
     for (let i = 0; i < nFallos; i += 1) {
       const x = r();
       const tipo = x < 0.55 ? 'parada' : x < 0.67 ? 'palo' : 'fuera';
       t.fallos += 1; if (tipo === 'parada') t.paradas += 1;
-      hechos.push({ minuto: minutoLibre(desde, hasta), equipo: t.lado, tipo, autor: elegir(tiradores, peso)?.nombre || 'un canterano', ...(tipo === 'parada' ? { portero: porteroDe(rival) } : {}) });
+      const tirador = elegir(tiradores, peso)?.nombre || 'un canterano';
+      const portero = tipo === 'parada' ? porteroDe(rival) : null;
+      const quienes = [[t.lado, tirador], ...(portero ? [[rival.lado, portero]] : [])];
+      hechos.push({ minuto: minutoDe(quienes, desde, hasta), equipo: t.lado, tipo, autor: tirador, ...(portero ? { portero } : {}) });
     }
   }
 
@@ -269,7 +290,8 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   const golesL = L.goles; const golesV = V.goles;
   const ganador = golesL > golesV ? L : golesV > golesL ? V : null;
   const cuenta = {};
-  for (const g of goles) if (!ganador || g.equipo === ganador.lado) cuenta[g.autor] = (cuenta[g.autor] || 0) + 1;
+  const expulsadoEn = (lado, nombre) => hechos.some((h) => h.tipo === 'roja' && h.equipo === lado && h.autor === nombre);
+  for (const g of goles) if ((!ganador || g.equipo === ganador.lado) && !expulsadoEn(g.equipo, g.autor)) cuenta[g.autor] = (cuenta[g.autor] || 0) + 1;
   const masGoles = Object.entries(cuenta).sort((a, b) => b[1] - a[1])[0]?.[0];
   const equipoMvp = ganador || L;
   const jugaron = [...(equipoMvp.e.jugadores || []), ...equipoMvp.campo.filter((j) => j.entro)];
