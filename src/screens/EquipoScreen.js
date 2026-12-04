@@ -114,7 +114,7 @@ function abrirQuimica(e) {
         h('span', { class: 'vinculo__puntos' }, `+${g.lista.reduce((s, v) => s + v.puntos, 0)}`)))) : h('p', { class: 'texto-suave' }, 'Todavía no hay vínculos entre tus jugadores.'),
       (e.relaciones || []).length ? h('div', { class: 'quimica__otras' },
         h('h3', { class: 'quimica__titulo' }, `Otras relaciones (${e.relaciones.length}) · no suman`),
-        h('p', { class: 'texto-suave' }, 'Cada jugador aporta solo su vínculo más fuerte. Estas relaciones también existen (líneas finas discontinuas en el campo), pero esos jugadores ya suman con otro.'),
+        h('p', { class: 'texto-suave' }, 'Cada jugador aporta un vínculo: se cuentan los más fuertes sin cerrar círculos, así que da igual en qué sitio pongas a cada uno. Estas relaciones también existen (líneas finas discontinuas en el campo), pero no suman porque esos jugadores ya están unidos por otros vínculos.'),
         h('ul', {}, e.relaciones.map((v) => h('li', {}, `${v.nombreA} y ${v.nombreB}: ${TIPO[v.tipo].texto(v)}`)))) : null,
       h('p', { class: 'quimica__capitan' }, e.capitan
         ? `Liderazgo del capitán (${e.casillas.find((c) => c.capitan)?.cromo?.nombre}): +${e.liderazgo || 0}. Suma +2 por cada compañero de su misma época en un club y +1 por cada uno de su selección o de su club en otra época.`

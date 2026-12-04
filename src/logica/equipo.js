@@ -170,8 +170,10 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
   });
   const capitan = casillas.find((c) => c.cromo && c.cromo.jugador === opciones.capitan) || null;
   if (capitan) capitan.capitan = true;
-  // Todas las parejas con vínculo; luego cada jugador aporta solo su vínculo más fuerte
-  // (se eligen de más fuerte a más débil, siempre que uno de los dos aún no tenga vínculo).
+  // Todas las parejas con vínculo; luego cada jugador aporta un vínculo: se eligen de más fuerte a más débil
+  // sin cerrar círculos (árbol de máximo peso, algoritmo de Kruskal). Así la química no depende del sitio en que
+  // pongas a cada uno (4 dic: antes, con vínculos empatados, el orden de las casillas cambiaba el total) y siempre
+  // es la mejor posible con esos jugadores.
   const posibles = [];
   const conCromo = casillas.filter((c) => c.cromo);
   for (let i = 0; i < conCromo.length; i += 1) {
@@ -182,11 +184,13 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
     }
   }
   posibles.sort((x, y) => y.puntos - x.puntos);
-  const conVinculo = new Set();
+  const grupo = new Map();
+  const raiz = (x) => { let r = x; while (grupo.has(r) && grupo.get(r) !== r) r = grupo.get(r); return r; };
   const vinculos = [];
   for (const v of posibles) {
-    if (conVinculo.has(v.a) && conVinculo.has(v.b)) continue;
-    conVinculo.add(v.a); conVinculo.add(v.b);
+    const ra = raiz(v.a); const rb = raiz(v.b);
+    if (ra === rb) continue; // ya están unidos por otros vínculos: este cerraría un círculo
+    grupo.set(ra, rb); grupo.set(v.a, rb); grupo.set(v.b, rb);
     vinculos.push(v);
   }
   // Las demás relaciones (no suman porque esos jugadores ya aportan otro vínculo): se dibujan tenues.
