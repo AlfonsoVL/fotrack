@@ -281,7 +281,8 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       const primerTramo = tactica(t.e.tactica).id === 'presion' && (t.e.encaje ?? 50) < 50 ? 2 : 3;
       if (tramo < primerTramo) continue;
       for (const j of enJuego(t)) {
-        const d = 1 + Math.floor(r() * 3) + ((j.forma || 0) < 0 ? 1 : 0) + (j.amarillas ? 1 : 0) + calor + (ROL_CANSA.has(j.rol) && tramo >= 4 ? 1 : 0);
+        const d = 1 + Math.floor(r() * 3) + ((j.forma || 0) < 0 ? 1 : 0) + (j.amarillas ? 1 : 0) + calor + (ROL_CANSA.has(j.rol) && tramo >= 4 ? 1 : 0)
+          + (t.e.cansancio || 0); // entrenamiento intenso esa semana
         if (j.entro && tramo === 3) continue;
         j.desgaste += d; j.valor -= d;
       }

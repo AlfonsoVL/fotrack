@@ -14,7 +14,7 @@ import { Toast } from '../components/Toast.js';
 import { duracionCorta } from '../lib/format.js';
 import { CabeceraClub, abrirFormClub, escudoPropio } from './MiClubScreen.js';
 import { Escudo } from '../components/Escudo.js';
-import { tactica as tacticaDe, FAMILIARIDAD } from '../logica/manager.js';
+import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento } from '../logica/manager.js';
 import { liderazgoDe, FORMACIONES, zonasDe, ROLES } from '../logica/equipo.js';
 import { ComoSeCalculaQuimica } from '../components/ReglasLiga.js';
 import { ALTURAS, RIEGOS, estadioDe, factorCondiciones } from '../logica/condiciones.js';
@@ -525,6 +525,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
       LeyendaForma(e, d.entrenador?.habilidades?.vestuario || 0),
       Banquillo(),
       Tacticas(),
+      Entrenamiento(),
       Cesped(),
       Rivales(),
       h('p', { class: 'cierre' }, icon('clock', { size: 18 }), `Se cierra en ${duracionCorta(d.semana.segundosParaCierre)} (domingo a las 20:00)`),
@@ -561,6 +562,39 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
       encajes ? h('p', { class: 'texto-suave tacticas__nota' }, 'El encaje sale de tu once (forma, atributos, química, defensas) y, en la presión alta, de la moral',
         variasLigas ? ' (aquí, la media de tus ligas; en cada partido cuenta la de esa liga).' : '.',
         ' La familiaridad empieza en 40 en todas (+5 de encaje), sube cada domingo que juegas una táctica (hasta +12 en 3 domingos) y baja si no la usas, sin pasar de 40. Ojo: tus rivales ven la táctica de tu última jornada.') : null);
+  }
+
+  // ── Entrenamiento de la semana (4 dic): táctica que se entrena e intensidad ──
+  function Entrenamiento() {
+    const ent = d.equipo.entrenamiento;
+    if (!ent) return null;
+    const previa = d.equipo.familiaridadPrevia || {};
+    const int = intensidadDe(ent.intensidad);
+    const antes = previa[ent.tactica] ?? FAMILIARIDAD.base;
+    const despues = Math.min(100, antes + int.familiaridad);
+    const vestuario = d.entrenador?.habilidades?.vestuario || 0;
+    const forma = formaEntrenamiento(ent, vestuario);
+    const elegir = (cambio) => guardar(d.equipo.formacion, alineacion(), { entrenamiento: { ...ent, ...cambio } });
+    const coste = [
+      forma > 0 ? `+${forma} de forma a todos` : forma < 0 ? `−${-forma} de forma a todos` : null,
+      int.cansancio ? 'se cansan antes en la segunda parte' : null,
+      int.id === 'intensa' && forma === 0 ? 'tu gestión de vestuario evita que pierdan forma' : null,
+    ].filter(Boolean);
+    return h('section', { class: 'entreno' },
+      h('h3', { class: 'seccion-titulo' }, 'Entrenamiento de la semana'),
+      h('p', { class: 'texto-suave' }, 'Entrena una táctica (no tiene por qué ser la que juegas): gana familiaridad ya para este domingo y se le queda.'),
+      h('div', { class: 'entreno__tacticas', role: 'radiogroup', 'aria-label': 'Táctica que entrenas' }, d.tacticas.map((t) => h('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(t.id === ent.tactica), class: ['entreno__tactica', t.id === ent.tactica && 'is-activa'],
+        onclick: () => { if (t.id !== ent.tactica) elegir({ tactica: t.id }); },
+      }, icon(t.icono, { size: 18 }), h('span', {}, t.nombre)))),
+      h('div', { class: 'entreno__intensidades', role: 'radiogroup', 'aria-label': 'Intensidad' }, INTENSIDADES.map((x) => h('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(x.id === ent.intensidad), class: ['entreno__intensidad', `is-${x.id}`, x.id === ent.intensidad && 'is-activa'],
+        onclick: () => { if (x.id !== ent.intensidad) elegir({ intensidad: x.id }); },
+      }, h('strong', {}, x.nombre), h('small', {}, `+${x.familiaridad} familiaridad`)))),
+      h('p', { class: 'entreno__resumen' }, icon(tacticaDe(ent.tactica).icono, { size: 16 }),
+        h('span', {}, h('strong', {}, tacticaDe(ent.tactica).nombre), `: familiaridad ${antes} → ${despues} este domingo`,
+          coste.length ? ` · ${coste.join(' · ')}` : ' · sin coste', '.')),
+      d.equipo.entrenamientoElegido ? null : h('p', { class: 'texto-suave entreno__nota' }, 'Si no eliges, se entrena en normal la táctica que tengas puesta.'));
   }
 
   function Rivales() {

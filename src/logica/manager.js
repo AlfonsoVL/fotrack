@@ -121,18 +121,52 @@ export function encajeTactico(jugadores = [], { quimica = 0, moral = 50, cantera
 export const FAMILIARIDAD = { base: 40, sube: 25, baja: 10, maxEncaje: 12 };
 export const extraFamiliaridad = (f) => Math.round((FAMILIARIDAD.maxEncaje * Math.max(0, Math.min(100, f || 0))) / 100);
 const sumaSemana = (lunes, n) => new Date(Date.parse(`${lunes}T12:00:00Z`) + n * 7 * 86400000).toISOString().slice(0, 10);
+// ── Entrenamiento de la semana (4 dic, decidido con el usuario) ──
+// Cada semana se entrena una táctica (no hace falta que sea la que se juega) con una intensidad: suma familiaridad a
+// esa táctica (cuenta ya para el domingo de esa semana y se queda, como la que se gana jugando) y cambia la forma y el
+// cansancio del domingo. La intensa quita 1 de forma (no con «Gestión de vestuario» 3 o más) y cansa: +1 de desgaste
+// por tramo en la segunda parte. Sin elegir: normal, de la táctica puesta.
+export const INTENSIDADES = [
+  { id: 'suave', nombre: 'Suave', familiaridad: 10, forma: 1, cansancio: 0, texto: 'Llegan frescos: +1 de forma a todos.' },
+  { id: 'normal', nombre: 'Normal', familiaridad: 20, forma: 0, cansancio: 0, texto: 'Sin coste.' },
+  { id: 'intensa', nombre: 'Intensa', familiaridad: 35, forma: -1, cansancio: 1, texto: '−1 de forma a todos y se cansan antes en la segunda parte.' },
+];
+const INTENSIDAD = Object.fromEntries(INTENSIDADES.map((x) => [x.id, x]));
+export const intensidadDe = (id) => INTENSIDAD[id] || INTENSIDAD.normal;
+/** Entrenamiento válido: { tactica, intensidad }; sin elegir, normal de la táctica que se juega. */
+export function entrenamientoLimpio(e, tacticaJugada = TACTICA_INICIAL) {
+  return { tactica: TACTICA[e?.tactica] ? e.tactica : tactica(tacticaJugada).id, intensidad: INTENSIDAD[e?.intensidad] ? e.intensidad : 'normal' };
+}
+/** Cambio de forma por el entrenamiento (la intensa no quita forma con vestuario 3 o más). */
+export const formaEntrenamiento = (e, vestuario = 0) => { const x = intensidadDe(e?.intensidad).forma; return x < 0 && vestuario >= 3 ? 0 : x; };
+export const cansancioEntrenamiento = (e) => intensidadDe(e?.intensidad).cansancio;
+
 /**
- * Familiaridad de cada táctica antes de la semana `lunes`. historial = [{ semana (lunes), tactica }] de las semanas
- * con equipo guardado. Devuelve { presion: 40-100, … } con todas las tácticas.
+ * Familiaridad de cada táctica para el domingo de la semana `lunes`. historial = [{ semana (lunes), tactica,
+ * entrenamiento }] de las semanas con equipo guardado. Las semanas anteriores cuentan entero (entrenamiento + domingo
+ * jugado; −10 a las que ni se entrenan ni se juegan) desde la primera guardada; la semana `lunes`, solo su
+ * entrenamiento (el domingo aún no se ha jugado), salvo con `conActual: false`. Devuelve { presion: 40-100, … }.
  */
-export function familiaridades(historial = [], lunes) {
+export function familiaridades(historial = [], lunes, { conActual = true } = {}) {
   const f = Object.fromEntries(TACTICAS.map((t) => [t.id, FAMILIARIDAD.base]));
-  const usadas = new Map((historial || []).map((x) => [String(x.semana).slice(0, 10), x.tactica]));
-  const semanas = [...usadas.keys()].filter((w) => w < lunes).sort();
-  if (!semanas.length) return f;
-  for (let w = semanas[0]; w < lunes; w = sumaSemana(w, 1)) {
-    const t = tactica(usadas.get(w) || TACTICA_INICIAL).id;
-    for (const id of Object.keys(f)) f[id] = id === t ? Math.min(100, f[id] + FAMILIARIDAD.sube) : Math.max(FAMILIARIDAD.base, f[id] - FAMILIARIDAD.baja);
+  const filas = new Map((historial || []).map((x) => [String(x.semana).slice(0, 10), x]));
+  const tope = (x) => Math.max(FAMILIARIDAD.base, Math.min(100, x));
+  const semanas = [...filas.keys()].filter((w) => w < lunes).sort();
+  if (semanas.length) {
+    for (let w = semanas[0]; w < lunes; w = sumaSemana(w, 1)) {
+      const fila = filas.get(w);
+      const t = tactica(fila?.tactica || TACTICA_INICIAL).id;
+      const e = entrenamientoLimpio(fila?.entrenamiento, t);
+      for (const id of Object.keys(f)) {
+        const suma = (id === t ? FAMILIARIDAD.sube : 0) + (id === e.tactica ? intensidadDe(e.intensidad).familiaridad : 0);
+        f[id] = tope(suma ? f[id] + suma : f[id] - FAMILIARIDAD.baja);
+      }
+    }
+  }
+  if (conActual) {
+    const fila = filas.get(lunes);
+    const e = entrenamientoLimpio(fila?.entrenamiento, fila?.tactica || TACTICA_INICIAL);
+    f[e.tactica] = tope(f[e.tactica] + intensidadDe(e.intensidad).familiaridad);
   }
   return f;
 }
