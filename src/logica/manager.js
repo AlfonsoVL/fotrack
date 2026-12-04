@@ -62,9 +62,15 @@ export function encajeTactico(jugadores = [], { quimica = 0, moral = 50, cantera
   const lista = jugadores.map((j) => {
     const a = j.atributos || { ataque: 55, creacion: 55, defensa: 55, porteria: 55 };
     const extra = j.atributos ? (j.posNatural && j.posNatural !== j.pos ? -10 : 0) : 2 * cantera;
-    return { pos: j.pos, forma: j.forma || 0, ataque: a.ataque + extra, creacion: a.creacion + extra, defensa: a.defensa + extra, porteria: a.porteria + extra };
+    return { pos: j.pos, rol: j.rol || null, forma: j.forma || 0, ataque: a.ataque + extra, creacion: a.creacion + extra, defensa: a.defensa + extra, porteria: a.porteria + extra };
   });
   const de = (...pos) => lista.filter((j) => pos.includes(j.pos));
+  // Roles de la pizarra (4 dic): el falso 9 y el lateral que sube cuentan en la posesión; el llegador, en el
+  // contraataque; el pivote, en el autobús (y el lateral que sube deja de contar en él).
+  const deRol = (...roles) => lista.filter((j) => roles.includes(j.rol));
+  const creadores = [...de('MC'), ...deRol('falso9', 'lateral')];
+  const rematadores = [...de('DEL').filter((j) => j.rol !== 'falso9'), ...deRol('llegador')];
+  const zagueros = [...de('DEF').filter((j) => j.rol !== 'lateral'), ...deRol('pivote')];
   const o = (l, alt) => (l.length ? l : alt);
   const campo = de('DEF', 'MC', 'DEL');
   const factores = {
@@ -74,17 +80,17 @@ export function encajeTactico(jugadores = [], { quimica = 0, moral = 50, cantera
       [0.3, entre(promedio(o(de('MC', 'DEL'), campo).map((j) => j.defensa)), 45, 80), 'medios y delanteros ayudan atrás', 'arriba no ayudan a defender'],
     ],
     posesion: [
-      [0.6, entre(promedio(o(de('MC'), campo).map((j) => j.creacion)), 80, 99), 'tus medios mueven bien el balón', 'te falta un medio que mueva el balón'],
+      [0.6, entre(promedio(o(creadores, campo).map((j) => j.creacion)), 80, 99), 'tus medios mueven bien el balón', 'te falta un medio que mueva el balón'],
       [0.4, entre(quimica, 0, 14), 'el equipo se entiende', 'falta química para tocar'],
     ],
     contra: [
-      [0.6, entre(promedio(o(de('DEL'), o(de('MC'), campo)).map((j) => j.ataque)), 85, 99), 'tus delanteros tienen gol', 'arriba falta pegada'],
+      [0.6, entre(promedio(o(rematadores, o(de('DEL'), o(de('MC'), campo))).map((j) => j.ataque)), 85, 99), 'tus delanteros tienen gol', 'arriba falta pegada'],
       [0.4, entre(Math.max(0, ...o(de('MC', 'DEL'), campo).map((j) => j.creacion)), 88, 99), 'tienes quien dé el último pase', 'nadie da el último pase'],
     ],
     autobus: [
-      [0.5, entre(promedio(o(de('DEF'), campo).map((j) => j.defensa)), 80, 99), 'tu defensa es sólida', 'tu defensa hace aguas'],
+      [0.5, entre(promedio(o(zagueros, o(de('DEF'), campo)).map((j) => j.defensa)), 80, 99), 'tu defensa es sólida', 'tu defensa hace aguas'],
       [0.25, entre(Math.max(0, ...de('POR').map((j) => j.porteria)), 80, 99), 'el portero da seguridad', 'el portero no da seguridad'],
-      [0.25, de('DEF').length >= 3 ? 1 : de('DEF').length === 2 ? 0.5 : 0, 'juegas con tres atrás', 'con dos defensas cuesta encerrarse'],
+      [0.25, zagueros.length >= 3 ? 1 : zagueros.length === 2 ? 0.5 : 0, 'juegas con tres atrás', 'con dos defensas cuesta encerrarse'],
     ],
   };
   return Object.fromEntries(Object.entries(factores).map(([id, fs]) => {

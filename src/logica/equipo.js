@@ -143,10 +143,48 @@ export function liderazgoDe(relacionesTodas, indice) {
   return relacionesTodas.filter((v) => v.a === indice || v.b === indice).reduce((s, v) => s + PUNTOS_LIDERAZGO[v.tipo], 0);
 }
 
+// ── Roles en la pizarra (4 dic) ──
+// Cada jugador de campo puede moverse dentro de su línea a una zona que es un rol. El efecto es pequeño:
+// cambia el encaje de las tácticas (manager.js), quién tira y marca, quién se cansa, quién hace faltas y, el lateral
+// que sube, deja un hueco (un 2 % más de ocasiones para el rival). dx/dy = desplazamiento en % del campo.
+export const ROLES = {
+  POR: [{ id: 'portero', nombre: 'Portero', dx: 0, dy: 0, defecto: true, texto: 'Bajo palos.' }],
+  DEF: [
+    { id: 'central', nombre: 'Central', dx: 0, dy: 0, defecto: true, texto: 'Se queda atrás: no deja huecos y cuenta entero para el autobús.' },
+    { id: 'lateral', nombre: 'Lateral que sube', lado: true, dx: 13, dy: -9, texto: 'Sube por la banda: ayuda a la posesión y llega al área, pero deja hueco atrás y se cansa antes.' },
+  ],
+  MC: [
+    { id: 'pivote', nombre: 'Pivote', dentro: 10, dy: 10, texto: 'Delante de la defensa: ayuda al autobús y corta con faltas tácticas, pero apenas tira.' },
+    { id: 'mixto', nombre: 'Box to box', dx: 0, dy: 0, defecto: true, texto: 'Va y viene: hace de todo un poco.' },
+    { id: 'llegador', nombre: 'Llegador', centro: 10, dy: -11, texto: 'Pisa el área: más tiros y goles y cuenta en el contraataque, pero se cansa antes.' },
+  ],
+  DEL: [
+    { id: 'referencia', nombre: 'Referencia', dx: 0, dy: 0, defecto: true, texto: 'Fijo arriba: el que más remata y cuenta entero en el contraataque.' },
+    { id: 'falso9', nombre: 'Falso 9', centro: -10, dy: 12, texto: 'Baja a recibir entre líneas: cuenta como un medio más en la posesión y reparte los goles con los demás.' },
+  ],
+};
+/** Rol válido para un sitio (posición de la formación y su x): el pedido si existe, si no el de por defecto. */
+export function rolDe(sitio, pedido) {
+  const lista = (ROLES[sitio.pos] || ROLES.POR).filter((r) => !(r.lado && sitio.x === 50)); // por el centro no hay banda
+  return (lista.find((r) => r.id === pedido) || lista.find((r) => r.defecto) || lista[0]).id;
+}
+/** Roles que admite un sitio, con la posición (x, y en %) de su zona en el campo. */
+// lado: se abre hacia su banda; dentro: se cierra hacia el centro; centro: solo si juega por el centro, se aparta
+// a un lado (el llegador a la derecha y el falso 9 a la izquierda, para que no se pisen si coinciden).
+export function zonasDe(sitio) {
+  return (ROLES[sitio.pos] || ROLES.POR).filter((r) => !(r.lado && sitio.x === 50)).map((r) => {
+    const haciaFuera = sitio.x < 50 ? -1 : 1;
+    const dx = r.lado ? haciaFuera * r.dx : r.dentro ? (sitio.x === 50 ? 0 : -haciaFuera * r.dentro) : r.centro ? (sitio.x === 50 ? r.centro : 0) : (r.dx || 0);
+    return { ...r, x: Math.max(9, Math.min(91, sitio.x + dx)), y: Math.max(9, Math.min(91, sitio.y + r.dy)) };
+  });
+}
+/** Lista de roles limpia para una formación: un id por sitio (los que no valen, al de por defecto). */
+export const rolesLimpios = (formacion, roles = []) => (FORMACIONES[formacion] || FORMACIONES[FORMACION_INICIAL]).map((s, i) => rolDe(s, roles?.[i]));
+
 /**
  * Calcula el equipo: casillas con su cromo (o canterano), vínculos de química y puntuación.
  * alineacion = [futbolistaId | null] en el orden de FORMACIONES[formacion].
- * opciones (mánager): { habilidades, capitan, forma(futbolistaId) → −4…+4 }.
+ * opciones (mánager): { habilidades, capitan, forma(futbolistaId) → −4…+4, roles: [rol por sitio] }.
  */
 export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [], opciones = {}) {
   const sitios = FORMACIONES[formacion] || FORMACIONES[FORMACION_INICIAL];
@@ -156,7 +194,11 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
   const veteranos = opciones.veteranos || new Set();
   const usados = new Set();
   let nVeteranos = 0;
-  const casillas = sitios.map((s, i) => {
+  const roles = rolesLimpios(formacion, opciones.roles);
+  const casillas = sitios.map((s0, i) => {
+    // El rol mueve la ficha a su zona (x, y) dentro de la línea
+    const zona = zonasDe(s0).find((z) => z.id === roles[i]) || s0;
+    const s = { ...s0, x: zona.x, y: zona.y, rol: roles[i], base: { x: s0.x, y: s0.y } };
     const id = alineacion[i];
     const veterano = veteranos.has(id);
     if (id && mejor[id] && !usados.has(id) && catalogo.futbolistas[id] && (!veterano || nVeteranos < MAX_VETERANOS)) {
@@ -215,7 +257,7 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
   const banquillo = calcularBanquillo(catalogo, cromosSemana, titulares,
     auto ? banquilloAutomatico(catalogo, cromosSemana, titulares, opciones) : opciones.suplentes, opciones);
   return {
-    formacion, casillas, vinculos, relaciones, refuerzo, quimica, liderazgo, media, puntuacion: media + quimica, banquillo, banquilloAuto: auto,
+    formacion, roles, casillas, vinculos, relaciones, refuerzo, quimica, liderazgo, media, puntuacion: media + quimica, banquillo, banquilloAuto: auto,
     canteranos: casillas.filter((c) => !c.cromo).length, capitan: capitan ? capitan.cromo.jugador : null,
     veteranos: nVeteranos, maxVeteranos: MAX_VETERANOS,
   };

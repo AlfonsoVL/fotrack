@@ -56,6 +56,13 @@ export function factorPizarra(ventaja, encaje = 0.5) {
   return 0.95 + 0.1 * e;
 }
 
+// Roles de la pizarra (4 dic): cuánto remata cada rol (sobre el peso de su posición), quién hace más faltas
+// y quién se cansa antes. El lateral que sube deja hueco: un 2 % más de ocasiones para el rival por cada uno.
+const ROL_TIRO = { referencia: 1.25, falso9: 0.7, llegador: 1.5, pivote: 0.5, lateral: 1.6 };
+const ROL_FALTA = { pivote: 1.5 };
+const ROL_CANSA = new Set(['llegador', 'lateral']);
+const HUECO_LATERAL = 0.02;
+
 /** Multiplicador de ocasiones de un equipo frente a otro por táctica (con su encaje), moral, habilidades y, si se dan, estadio, césped y clima. */
 export function factorOcasiones(e, rival, condiciones = null) {
   const h = e.habilidades || {}; const hr = rival.habilidades || {};
@@ -67,6 +74,7 @@ export function factorOcasiones(e, rival, condiciones = null) {
   f *= 1 - 0.05 * (hr.defensa || 0);
   if (['presion', 'posesion'].includes(tactica(rival.tactica).id)) f *= 1 + 0.06 * (h.contra || 0);
   f *= factorCondiciones(tactica(e.tactica).id, condiciones);
+  f *= 1 + HUECO_LATERAL * (rival.jugadores || []).filter((j) => j.rol === 'lateral').length;
   return f;
 }
 
@@ -180,7 +188,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       if (!mejor) return;
       const { tit, s } = mejor;
       const i = t.campo.indexOf(tit);
-      const nuevo = { ...s, sitio: tit.sitio, valor: valorEnSitio(s, tit.sitio), inicial: tit.inicial, amarillas: 0, desgaste: 0, entro: true };
+      const nuevo = { ...s, sitio: tit.sitio, rol: tit.rol, valor: valorEnSitio(s, tit.sitio), inicial: tit.inicial, amarillas: 0, desgaste: 0, entro: true };
       t.campo[i] = nuevo;
       t.banquillo.splice(t.banquillo.indexOf(s), 1);
       t.cambios += 1;
@@ -190,7 +198,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   }
   function falta(t, rival, tramo, desde, hasta) {
     const lista = enJuego(t);
-    const autor = elegir(lista, (j) => (PESO_FALTA[j.sitio] || 1) * (j.amarillas ? 0.4 : 1) * (1 + j.desgaste / 12));
+    const autor = elegir(lista, (j) => (PESO_FALTA[j.sitio] || 1) * (ROL_FALTA[j.rol] || 1) * (j.amarillas ? 0.4 : 1) * (1 + j.desgaste / 12));
     if (!autor) return;
     t.faltas += 1;
     const cansado = autor.desgaste >= 5 ? 0.06 : 0;
@@ -211,7 +219,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   }
   function ocasiones(t, rival, lambda, desde, hasta) {
     const tiradores = enJuego(t).filter((j) => j.sitio !== 'POR');
-    const peso = (j) => (PESO_TIRO[j.sitio] || 1) * (j.ataque || 50) * (j.valor / Math.max(1, j.inicial));
+    const peso = (j) => (PESO_TIRO[j.sitio] || 1) * (ROL_TIRO[j.rol] || 1) * (j.ataque || 50) * (j.valor / Math.max(1, j.inicial));
     const nGoles = poisson(lambda, r);
     for (let i = 0; i < nGoles; i += 1) {
       const autor = elegir(tiradores, peso);
@@ -233,7 +241,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       const primerTramo = tactica(t.e.tactica).id === 'presion' && (t.e.encaje ?? 50) < 50 ? 2 : 3;
       if (tramo < primerTramo) continue;
       for (const j of enJuego(t)) {
-        const d = 1 + Math.floor(r() * 3) + ((j.forma || 0) < 0 ? 1 : 0) + (j.amarillas ? 1 : 0) + calor;
+        const d = 1 + Math.floor(r() * 3) + ((j.forma || 0) < 0 ? 1 : 0) + (j.amarillas ? 1 : 0) + calor + (ROL_CANSA.has(j.rol) && tramo >= 4 ? 1 : 0);
         if (j.entro && tramo === 3) continue;
         j.desgaste += d; j.valor -= d;
       }

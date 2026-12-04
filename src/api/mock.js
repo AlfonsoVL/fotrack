@@ -486,8 +486,8 @@ const almacen = {
     ? leer('demo.equipos', {})[lunes] || null
     : { formacion: '2-3-1', alineacion: [], tactica: TACTICAS_DEMO[Math.floor(azarFijo(`${jugador}${lunes}`) * 4)], capitan: null,
       cesped: { altura: ['corto', 'normal', 'alto'][Math.floor(azarFijo(`altura|${jugador}|${lunes}`) * 1e6) % 3], riego: ['regado', 'normal', 'seco'][Math.floor(azarFijo(`riego|${jugador}|${lunes}`) * 1e6) % 3] } }),
-  guardarEquipo: async (jugador, lunes, formacion, alineacion, tactica, capitan, suplentes = null, cesped = null) => {
-    const t = leer('demo.equipos', {}); t[lunes] = { formacion, alineacion, tactica, capitan, suplentes, cesped }; guardar('demo.equipos', t);
+  guardarEquipo: async (jugador, lunes, formacion, alineacion, tactica, capitan, suplentes = null, cesped = null, roles = null) => {
+    const t = leer('demo.equipos', {}); t[lunes] = { formacion, alineacion, tactica, capitan, suplentes, cesped, roles }; guardar('demo.equipos', t);
   },
   favorita: async () => leer('demo.favorita', null),
   guardarFavorita: async (jugador, datos) => { guardar('demo.favorita', { ...datos, guardada: new Date().toISOString() }); },

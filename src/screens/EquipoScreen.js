@@ -13,7 +13,7 @@ import { duracionCorta } from '../lib/format.js';
 import { CabeceraClub, abrirFormClub, escudoPropio } from './MiClubScreen.js';
 import { Escudo } from '../components/Escudo.js';
 import { tactica as tacticaDe } from '../logica/manager.js';
-import { liderazgoDe } from '../logica/equipo.js';
+import { liderazgoDe, FORMACIONES, zonasDe, ROLES } from '../logica/equipo.js';
 import { ComoSeCalculaQuimica } from '../components/ReglasLiga.js';
 import { ALTURAS, RIEGOS, estadioDe, factorCondiciones } from '../logica/condiciones.js';
 
@@ -55,10 +55,14 @@ function Canterano(c, i, club) {
  * Cada línea es un tubo de neón del color de su vínculo: halo difuso + núcleo brillante, que se dibuja al aparecer.
  * Fuerte (compañeros de verdad): verde, late y lleva chispas que corren por la línea. Medio (selección): dorado,
  * con chispas más lentas. Débil (mismo club en otra época): blanco tenue que parpadea de vez en cuando. */
+// Rol de la pizarra en la etiqueta de cada cromo del campo (4 dic)
+const ROL_CORTO = { lateral: 'LAT', pivote: 'PIV', llegador: 'LLE', falso9: 'F9' };
+
 export function Campo(e, { onCasilla = null, compacto = false, club = null, escudo = null } = {}) {
-  // Coordenadas con la proporción del campo (2:3, o 1:1,1 en compacto) para que grosores y chispas no se deformen
+  // Coordenadas con la proporción del campo (2:3, o 1:1,1 en compacto) para que grosores y chispas no se deformen.
+  // El campo grande usa el sitio de la formación (`base`), no la zona del rol: los cromos no caben si se mueven.
   const alto = compacto ? 330 : 450;
-  const P = (c) => [c.x * 3, (c.y * alto) / 100];
+  const P = (c) => [(c.base || c).x * 3, ((c.base || c).y * alto) / 100];
   // Si la recta pasa por detrás de otro cromo, se curva para que no parezca que llega a él.
   const trazo = (a, b) => {
     const [x1, y1] = P(a); const [x2, y2] = P(b);
@@ -90,11 +94,12 @@ export function Campo(e, { onCasilla = null, compacto = false, club = null, escu
       const contenido = c.cromo
         ? Cromo(c.cromo, { tamano: 'mini', etiqueta: `${NOMBRE_POS[c.pos]}: ${c.cromo.nombre}, media ${c.media}${c.fueraDePosicion ? ', fuera de su posición' : ''}` })
         : Canterano(c, i, club);
-      const etiqueta = h('span', { class: ['casilla__pos', c.fueraDePosicion && 'is-fuera'] }, `${c.pos} ${c.media}`,
+      const etiqueta = h('span', { class: ['casilla__pos', c.fueraDePosicion && 'is-fuera'] }, `${c.pos}${ROL_CORTO[c.rol] ? `·${ROL_CORTO[c.rol]}` : ''} ${c.media}`,
         c.forma ? h('span', { class: ['casilla__forma', c.forma > 0 ? 'is-buena' : 'is-mala'], 'aria-label': `forma ${c.forma > 0 ? '+' : ''}${c.forma}` }, icon(c.forma > 0 ? 'trending-up' : 'trending-down', { size: 11 }), `${c.forma > 0 ? '+' : ''}${c.forma}`) : null);
       const capitan = c.capitan ? h('span', { class: 'casilla__capitan', title: 'Capitán', 'aria-label': 'capitán' }, 'C') : null;
       const veterano = c.veterano ? h('span', { class: 'casilla__veterano', title: 'De una semana anterior', 'aria-label': 'de una semana anterior' }, icon('repeat', { size: 11 })) : null;
-      const props = { class: ['casilla', c.cromo ? 'casilla--cromo' : 'casilla--vacia'], style: { left: `${c.x}%`, top: `${c.y}%` } };
+      // En el campo grande cada uno en su sitio de la formación (los cromos no caben si se mueven); el rol, en la etiqueta
+      const props = { class: ['casilla', c.cromo ? 'casilla--cromo' : 'casilla--vacia'], style: { left: `${(c.base || c).x}%`, top: `${(c.base || c).y}%` } };
       return onCasilla
         ? h('button', { ...props, type: 'button', onclick: () => onCasilla(c.indice), 'aria-label': `Cambiar ${NOMBRE_POS[c.pos]}` }, contenido, capitan, veterano, etiqueta)
         : h('div', props, contenido, capitan, veterano, etiqueta);
@@ -188,7 +193,114 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
     } finally { guardando = false; }
   }
 
-  function cambiarFormacion(f) {
+  // ── Pizarra (4 dic): formación y roles con fichas que se arrastran a su zona ──
+  const nombreRol = (pos, id) => (ROLES[pos] || []).find((r) => r.id === id) || null;
+  const rolesCambiados = (e) => e.casillas.filter((c) => { const r = nombreRol(c.pos, c.rol); return r && !r.defecto; }).length;
+  function MiniPizarra(f, { activa = false, casillas = null } = {}) {
+    const sitios = casillas || FORMACIONES[f] || [];
+    return h('span', { class: ['pizarra-mini', activa && 'is-activa'] },
+      sitios.map((s) => h('i', { class: `pizarra-mini__ficha pos-${s.pos}`, style: { left: `${s.x}%`, top: `${s.y}%` } })));
+  }
+  function BotonPizarra(e) {
+    const n = rolesCambiados(e);
+    return h('button', { class: 'pizarra-boton', type: 'button', onclick: abrirPizarra, 'aria-label': `Formación ${e.formacion}. Cambiar formación y roles` },
+      MiniPizarra(e.formacion, { activa: true, casillas: e.casillas }),
+      h('span', { class: 'pizarra-boton__texto' },
+        h('small', {}, 'Formación y roles'),
+        h('strong', {}, e.formacion),
+        h('span', {}, n ? `${n} ${n === 1 ? 'rol cambiado' : 'roles cambiados'} · toca para la pizarra` : 'Toca para abrir la pizarra')),
+      icon('chevron-right', { size: 22 }));
+  }
+  function abrirPizarra() {
+    let elegido = null; // índice de la ficha seleccionada
+    const cuerpo = h('div', { class: 'pizarra' });
+    const hoja = abrirHoja({ titulo: 'Pizarra', clase: 'hoja--pizarra', contenido: cuerpo });
+    const guardarRol = async (indice, rol) => {
+      const roles = d.equipo.casillas.map((c) => c.rol);
+      if (roles[indice] === rol) { pintarPizarra(); return; }
+      roles[indice] = rol;
+      await guardar(d.equipo.formacion, alineacion(), { roles });
+      pintarPizarra();
+    };
+    const cambiar = async (f) => { if (f === d.equipo.formacion) return; elegido = null; await cambiarFormacion(f); pintarPizarra(); };
+    function Ficha(c, campo) {
+      const nombre = c.cromo ? c.cromo.nombre.split(' ').slice(-1)[0] : 'Canterano';
+      const ficha = h('button', {
+        type: 'button', class: ['pizarra__ficha', `pos-${c.pos}`, !c.cromo && 'is-cantera', elegido === c.indice && 'is-elegida', c.cromo && `rareza-${c.cromo.rareza}`],
+        style: { left: `${c.x}%`, top: `${c.y}%` }, 'aria-label': `${c.cromo ? c.cromo.nombre : 'Canterano'}, ${nombreRol(c.pos, c.rol)?.nombre || c.pos}`,
+      },
+      h('span', { class: 'pizarra__cara' }, c.cromo?.avatar?.retrato ? Retrato(c.cromo.avatar.retrato, { clase: 'pizarra__retrato' }) : h('b', {}, c.pos)),
+      h('span', { class: 'pizarra__nombre' }, nombre));
+      // Arrastrar (ratón o dedo): la ficha sigue al puntero y al soltar se queda en la zona más cercana de su línea
+      const zonas = zonasDe({ ...c.base, pos: c.pos });
+      let inicio = null; let movida = false;
+      ficha.addEventListener('pointerdown', (ev) => {
+        if (zonas.length < 2) { inicio = { x: ev.clientX, y: ev.clientY, fija: true }; return; }
+        inicio = { x: ev.clientX, y: ev.clientY }; movida = false;
+        ficha.setPointerCapture(ev.pointerId);
+        campo.classList.add('is-arrastrando'); campo.dataset.sitio = String(c.indice);
+      });
+      ficha.addEventListener('pointermove', (ev) => {
+        if (!inicio || inicio.fija) return;
+        if (!movida && Math.hypot(ev.clientX - inicio.x, ev.clientY - inicio.y) < 6) return;
+        movida = true;
+        const r = campo.getBoundingClientRect();
+        const x = Math.max(4, Math.min(96, ((ev.clientX - r.left) / r.width) * 100));
+        const y = Math.max(4, Math.min(96, ((ev.clientY - r.top) / r.height) * 100));
+        ficha.style.left = `${x}%`; ficha.style.top = `${y}%`; ficha.classList.add('is-moviendo');
+        const cerca = zonas.reduce((m, z) => (Math.hypot(z.x - x, (z.y - y) * 1.5) < Math.hypot(m.x - x, (m.y - y) * 1.5) ? z : m));
+        campo.querySelectorAll('.pizarra__zona').forEach((el) => el.classList.toggle('is-cerca', el.dataset.sitio === String(c.indice) && el.dataset.rol === cerca.id));
+      });
+      const soltar = (ev) => {
+        if (!inicio) return;
+        const era = inicio; inicio = null;
+        campo.classList.remove('is-arrastrando');
+        if (!movida || era.fija) { elegido = c.indice; pintarPizarra(); return; } // un toque: seleccionar
+        const r = campo.getBoundingClientRect();
+        const x = ((ev.clientX - r.left) / r.width) * 100; const y = ((ev.clientY - r.top) / r.height) * 100;
+        const cerca = zonas.reduce((m, z) => (Math.hypot(z.x - x, (z.y - y) * 1.5) < Math.hypot(m.x - x, (m.y - y) * 1.5) ? z : m));
+        elegido = c.indice;
+        ficha.style.left = `${cerca.x}%`; ficha.style.top = `${cerca.y}%`; ficha.classList.remove('is-moviendo');
+        if (cerca.id !== c.rol) Toast(`${c.cromo ? c.cromo.nombre : 'El canterano'}: ${cerca.nombre}. ${cerca.texto}`);
+        guardarRol(c.indice, cerca.id);
+      };
+      ficha.addEventListener('pointerup', soltar);
+      ficha.addEventListener('pointercancel', () => { inicio = null; campo.classList.remove('is-arrastrando'); pintarPizarra(); });
+      return ficha;
+    }
+    function pintarPizarra() {
+      const e = d.equipo;
+      const campo = h('div', { class: 'pizarra__campo' });
+      // Zonas de cada sitio con más de un rol (huecos de tiza); se iluminan al arrastrar su ficha
+      for (const c of e.casillas) {
+        const zonas = zonasDe({ ...c.base, pos: c.pos });
+        if (zonas.length < 2) continue;
+        for (const z of zonas) {
+          campo.append(h('span', { class: ['pizarra__zona', z.id === c.rol && 'is-actual', elegido === c.indice && 'is-de-elegida'], 'data-sitio': String(c.indice), 'data-rol': z.id, style: { left: `${z.x}%`, top: `${z.y}%` } },
+            h('small', {}, z.nombre)));
+        }
+      }
+      e.casillas.forEach((c) => campo.append(Ficha(c, campo)));
+      const sel = elegido != null ? e.casillas[elegido] : null;
+      const zonasSel = sel ? zonasDe({ ...sel.base, pos: sel.pos }) : [];
+      cuerpo.replaceChildren(
+        h('div', { class: 'pizarra__formaciones', role: 'radiogroup', 'aria-label': 'Formación' }, Object.keys(FORMACIONES).map((f) => h('button', {
+          type: 'button', role: 'radio', 'aria-checked': String(f === e.formacion), class: ['pizarra__formacion', f === e.formacion && 'is-activa'], onclick: () => cambiar(f),
+        }, MiniPizarra(f, { activa: f === e.formacion }), h('strong', {}, f)))),
+        campo,
+        sel ? h('div', { class: 'pizarra__rol' },
+          h('p', {}, h('strong', {}, sel.cromo ? sel.cromo.nombre : 'Canterano'), ` · ${sel.pos}`),
+          zonasSel.length > 1 ? h('div', { class: 'segmentado' }, zonasSel.map((z) => h('button', {
+            type: 'button', class: ['segmentado__opcion', z.id === sel.rol && 'is-activa'], onclick: () => guardarRol(sel.indice, z.id),
+          }, z.nombre))) : null,
+          h('p', { class: 'texto-suave' }, nombreRol(sel.pos, sel.rol)?.texto || ''))
+          : h('p', { class: 'texto-suave pizarra__ayuda' }, icon('hand', { size: 16 }), ' Arrastra una ficha a otra zona de su línea para cambiarle el rol, o tócala para ver qué hace. Los roles se guardan por sitio: si cambias al jugador, el sitio mantiene su rol.'));
+    }
+    pintarPizarra();
+    return hoja;
+  }
+
+  async function cambiarFormacion(f) {
     if (f === d.equipo.formacion) return;
     // Recoloca a cada jugador en el primer sitio libre de su posición en la nueva formación.
     const nueva = d.formacionesSitios?.[f];
@@ -197,7 +309,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
     if (nueva) {
       for (const j of actuales) { const i = nueva.findIndex((p, k) => p === j.pos && !lista[k]); if (i >= 0) lista[i] = j.id; }
     }
-    guardar(f, lista);
+    await guardar(f, lista);
   }
 
   async function elegir(indice) {
@@ -402,10 +514,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
         `${d.cromosSemana ? `Esta semana tienes ${d.cromosSemana} ${d.cromosSemana === 1 ? 'cromo' : 'cromos'}.` : 'Esta semana aún no tienes cromos.'} `
         + (d.veteranosDisponibles ? `Puedes alinear hasta ${d.maxVeteranos} de semanas anteriores (llevas ${e.veteranos || 0}); el resto de huecos, canteranos.` : 'Los huecos los cubren canteranos: juega los retos diarios para reforzar tu equipo.')) : null,
       Metricas(e),
-      h('label', { class: 'selector selector--formacion' },
-        h('span', {}, 'Formación:'),
-        h('select', { onchange: (ev) => cambiarFormacion(ev.target.value) }, d.formaciones.map((f) => h('option', { value: f, selected: f === e.formacion }, f))),
-        icon('chevron-down', { size: 18 })),
+      BotonPizarra(e),
       Favorita(),
       Campo(e, { onCasilla: elegir, club: d.entrenador?.creado ? d.entrenador.colores : null, escudo: d.entrenador?.creado ? escudoPropio(d.entrenador) : null }),
       LeyendaForma(e, d.entrenador?.habilidades?.vestuario || 0),

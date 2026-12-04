@@ -61,14 +61,14 @@ const almacen = {
     [jugador, d.nombre, d.club, JSON.stringify(d.colores), d.patron, JSON.stringify(d.habilidades || {}), d.estadio || null, d.estadioNombre || null]);
   },
   async equipoGuardado(jugador, lunes) {
-    const [x] = await db().query('select formacion, alineacion, tactica, capitan, suplentes, cesped from futrack.equipos_semana where jugador_id = $1 and semana = $2', [jugador, lunes]);
+    const [x] = await db().query('select formacion, alineacion, tactica, capitan, suplentes, cesped, roles from futrack.equipos_semana where jugador_id = $1 and semana = $2', [jugador, lunes]);
     return x || null;
   },
-  async guardarEquipo(jugador, lunes, formacion, alineacion, tactica, capitan, suplentes = null, cesped = null) {
-    await db().query(`insert into futrack.equipos_semana (jugador_id, semana, formacion, alineacion, tactica, capitan, suplentes, cesped) values ($1, $2, $3, $4::jsonb, $5, $6, $7::jsonb, $8::jsonb)
+  async guardarEquipo(jugador, lunes, formacion, alineacion, tactica, capitan, suplentes = null, cesped = null, roles = null) {
+    await db().query(`insert into futrack.equipos_semana (jugador_id, semana, formacion, alineacion, tactica, capitan, suplentes, cesped, roles) values ($1, $2, $3, $4::jsonb, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb)
       on conflict (jugador_id, semana) do update set formacion = excluded.formacion, alineacion = excluded.alineacion,
-        tactica = excluded.tactica, capitan = excluded.capitan, suplentes = excluded.suplentes, cesped = excluded.cesped, actualizado_at = now()`,
-    [jugador, lunes, formacion, JSON.stringify(alineacion), tactica || null, capitan || null, suplentes ? JSON.stringify(suplentes) : null, cesped ? JSON.stringify(cesped) : null]);
+        tactica = excluded.tactica, capitan = excluded.capitan, suplentes = excluded.suplentes, cesped = excluded.cesped, roles = excluded.roles, actualizado_at = now()`,
+    [jugador, lunes, formacion, JSON.stringify(alineacion), tactica || null, capitan || null, suplentes ? JSON.stringify(suplentes) : null, cesped ? JSON.stringify(cesped) : null, roles ? JSON.stringify(roles) : null]);
   },
   async favorita(jugador) {
     const [x] = await db().query(`select datos, ${fecha('guardada_at')} as guardada from futrack.alineaciones_favoritas where jugador_id = $1`, [jugador]);

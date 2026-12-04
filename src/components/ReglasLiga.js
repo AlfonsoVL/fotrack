@@ -3,6 +3,7 @@
 // (cierre, tamaño del equipo, puntos, tácticas…), cambiarlas también aquí.
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
+import { ROLES } from '../logica/equipo.js';
 import { abrirHoja } from './Hoja.js';
 import { TACTICAS } from '../logica/manager.js';
 import { CIERRE_HORA } from '../logica/equipo.js';
@@ -80,6 +81,9 @@ export function abrirReglasLiga() {
         CicloTacticas(),
         h('p', {}, h('strong', {}, 'Encaje'), ': cada táctica le va mejor o peor a tu once. La presión alta pide jugadores en forma, moral y delanteros que ayuden atrás; la posesión, medios que muevan el balón y química; el contraataque, gol arriba y un buen pasador; el autobús, buena defensa, portero y tres atrás. Si ganas la pizarra con mucho encaje tienes hasta un 40 % más de ocasiones; con muy poco (menos del 40 %) la táctica puede salirte mal aunque la ganes. En «Mi equipo» ves el encaje de cada una.'),
         h('p', {}, 'Puedes ver qué táctica usó tu rival la jornada pasada, nunca la de esta semana. Si no guardas alineación, se pone la mejor automática.')),
+      Regla('hand', 'Pizarra: formación y roles',
+        h('p', {}, 'En «Mi equipo», toca «Formación y roles» para abrir la pizarra. Además de la formación, puedes arrastrar cada ficha a otra zona de su línea para darle un rol (o tocarla y elegirlo). El rol es del sitio: si cambias al jugador, el sitio lo mantiene. Pesa poco, como el estadio: cambia el encaje de las tácticas, quién remata, quién se cansa y quién hace faltas.'),
+        h('ul', {}, ['DEF', 'MC', 'DEL'].flatMap((p) => ROLES[p].map((r) => h('li', {}, h('strong', {}, `${r.nombre}${r.defecto ? ' (de serie)' : ''}`), `: ${r.texto}`))))),
       Regla('move-horizontal', 'Estadio, césped y clima',
         h('ul', {},
           h('li', {}, h('strong', {}, 'Estadio'), ' (en Mi club): ancho, normal o estrecho. El ancho ayuda a la posesión y al contraataque; el estrecho, a la presión alta y al autobús (un 5 % más de ocasiones para el equipo cuya táctica favorece, sea local o visitante). Cuenta en todos tus partidos en casa y le puedes poner nombre (sale en la retransmisión). La primera vez lo eliges cuando quieras; después solo puedes cambiarlo cuando ninguna de tus ligas tenga la temporada en juego.'),

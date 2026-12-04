@@ -1304,3 +1304,54 @@ button.carta:active { transform: scale(0.97); }
 .partido__condiciones strong { color: var(--c-texto); }
 .estadio__nombre .btn { flex: 0 0 auto; width: auto; min-height: 48px; }
 .estadio__nombre label { min-width: 0; }
+
+/* ── Pizarra: formación y roles (4 dic; public/cromos/pizarra.webp, imagen del usuario) ── */
+.pizarra-boton { display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--c-borde-fuerte); border-radius: var(--r-lg); background: var(--c-superficie); color: var(--c-texto); text-align: left; }
+.pizarra-boton > .icon { margin-left: auto; color: var(--c-texto-suave); }
+.pizarra-boton__texto { display: flex; flex-direction: column; min-width: 0; }
+.pizarra-boton__texto small { font-size: var(--fs-xs); color: var(--c-texto-suave); text-transform: uppercase; letter-spacing: 0.05em; font-weight: var(--fw-bold); }
+.pizarra-boton__texto strong { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-xl); line-height: 1.05; }
+.pizarra-boton__texto span { font-size: var(--fs-xs); color: var(--c-acento); }
+
+.pizarra-mini { position: relative; flex-shrink: 0; width: 44px; aspect-ratio: 2 / 3; border-radius: 6px; background: url(/cromos/pizarra-mini.webp) center / cover no-repeat; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+.pizarra-mini.is-activa { outline: 2px solid var(--c-acento); outline-offset: 1px; }
+.pizarra-mini__ficha { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 4px rgba(46, 230, 107, 0.9); }
+.pizarra-mini__ficha.pos-POR { background: #f5c518; }
+
+.hoja--pizarra .hoja__cuerpo, .hoja--pizarra .pizarra { display: flex; flex-direction: column; gap: var(--sp-3); }
+.pizarra__formaciones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+.pizarra__formacion { display: flex; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-2); border: 1px solid var(--c-borde-fuerte); border-radius: var(--r-md); background: var(--c-superficie); color: var(--c-texto-suave); }
+.pizarra__formacion strong { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-md); }
+.pizarra__formacion .pizarra-mini { width: 30px; }
+.pizarra__formacion.is-activa { border-color: var(--c-acento); color: var(--c-texto); box-shadow: inset 0 0 0 1px var(--c-acento); }
+
+.pizarra__campo { position: relative; width: 100%; max-width: 420px; margin: 0 auto; aspect-ratio: 2 / 3; border-radius: 14px; background: url(/cromos/pizarra.webp) center / cover no-repeat; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); touch-action: none; user-select: none; -webkit-user-select: none; }
+.pizarra__zona { position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px; border: 2px dashed rgba(255, 255, 255, 0.35); border-radius: 50%; pointer-events: none; transition: border-color 150ms, background 150ms, transform 150ms; }
+.pizarra__zona small { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 2px); white-space: nowrap; font-size: 10px; font-weight: var(--fw-bold); color: rgba(255, 255, 255, 0.55); text-transform: uppercase; letter-spacing: 0.04em; text-shadow: 0 1px 2px #000; }
+.pizarra__zona.is-actual { border-color: transparent; }
+.pizarra__zona.is-actual small { display: none; }
+.pizarra__campo.is-arrastrando .pizarra__zona { opacity: 0.35; }
+.pizarra__campo.is-arrastrando .pizarra__zona.is-cerca { opacity: 1; border-color: var(--c-acento); background: rgba(46, 230, 107, 0.15); transform: scale(1.12); }
+.pizarra__campo.is-arrastrando .pizarra__zona.is-cerca small { display: block; color: var(--c-acento); }
+
+.pizarra__ficha { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 64px; margin: -22px 0 0 -32px; padding: 0; border: 0; background: none; color: #fff; cursor: grab; touch-action: none; transition: left 220ms cubic-bezier(.2, .8, .2, 1), top 220ms cubic-bezier(.2, .8, .2, 1); }
+.pizarra__ficha.is-moviendo { transition: none; cursor: grabbing; z-index: 5; }
+.pizarra__ficha.is-moviendo .pizarra__cara { transform: scale(1.15); box-shadow: 0 0 0 3px var(--c-acento), 0 8px 18px rgba(0, 0, 0, 0.6); }
+.pizarra__cara { position: relative; display: grid; place-items: center; width: 44px; height: 44px; overflow: hidden; border-radius: 50%; border: 3px solid #fff; background: #12324a; box-shadow: 0 0 10px rgba(46, 230, 107, 0.55), 0 3px 8px rgba(0, 0, 0, 0.5); transition: transform 150ms, box-shadow 150ms; }
+.pizarra__cara b { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 13px; }
+.pizarra__retrato { position: absolute; inset: -6% -20% auto; width: 140%; height: auto; }
+.pizarra__ficha.rareza-bronce .pizarra__cara { border-color: #c8834a; }
+.pizarra__ficha.rareza-plata .pizarra__cara { border-color: #d7dee6; }
+.pizarra__ficha.rareza-oro .pizarra__cara { border-color: #f5c518; }
+.pizarra__ficha.rareza-leyenda .pizarra__cara { border-color: #b07cff; }
+.pizarra__ficha.is-cantera .pizarra__cara { border-color: #7d8f86; background: #2a3a33; }
+.pizarra__ficha.is-elegida .pizarra__cara { box-shadow: 0 0 0 3px var(--c-acento), 0 0 16px rgba(46, 230, 107, 0.8); }
+.pizarra__nombre { max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 5px; border-radius: 4px; background: rgba(0, 0, 0, 0.55); font-size: 11px; font-weight: var(--fw-bold); }
+.pizarra__rol { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--c-borde); border-radius: var(--r-md); background: var(--c-superficie); }
+.pizarra__rol p { margin: 0; }
+.pizarra__ayuda { display: flex; gap: var(--sp-1); margin: 0; font-size: var(--fs-xs); }
+@media (prefers-reduced-motion: reduce) { .pizarra__ficha, .pizarra__zona, .pizarra__cara { transition: none; } }
+.pizarra__zona small { display: none; }
+.pizarra__zona.is-de-elegida { border-color: rgba(46, 230, 107, 0.6); }
+.pizarra__zona.is-de-elegida:not(.is-actual) small { display: block; color: rgba(255, 255, 255, 0.8); }
+.pizarra__zona { opacity: 0.55; }

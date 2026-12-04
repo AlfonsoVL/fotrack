@@ -8,7 +8,7 @@ import { abrirHoja } from './Hoja.js';
 import { Escudo } from './Escudo.js';
 import { EscudoEquipo } from './EscudoEquipo.js';
 import { tactica as tacticaDe } from '../logica/manager.js';
-import { FORMACIONES, FORMACION_INICIAL } from '../logica/equipo.js';
+import { FORMACIONES, FORMACION_INICIAL, zonasDe, ROLES } from '../logica/equipo.js';
 
 export const escudoDe = (e, tamano) => (e.escudo ? Escudo(e.escudo, { tamano, etiqueta: `Escudo de ${e.nombre}` }) : EscudoEquipo(e.nombre, { tamano }));
 export const nombreDe = (p, lado) => (p.mio === lado ? `${p.equipos[lado].nombre} (tú)` : p.equipos[lado].nombre);
@@ -105,7 +105,8 @@ function Alineacion(p, lado, { conBanquillo = true } = {}) {
       h('span', {}, `${eq.formacion || FORMACION_INICIAL}${eq.tactica ? ` · ${tacticaDe(eq.tactica).nombre}` : ''}`)),
     h('div', { class: 'alineacion__campo', role: 'list', 'aria-label': `Alineación de ${eq.nombre}` },
       (eq.jugadores || []).map((j, i) => {
-        const s = sitios[i] || { x: 50, y: 50 };
+        const s0 = sitios[i] || { x: 50, y: 50, pos: j.pos };
+        const s = (j.rol && zonasDe(s0).find((z) => z.id === j.rol)) || s0; // la zona de su rol en la pizarra
         const g = cuenta(goles, j.nombre); const am = cuenta(amarillas, j.nombre); const ro = cuenta(rojas, j.nombre);
         const esMvp = mvpAqui && p.mvp.nombre === j.nombre;
         const cantera = j.cantera || j.nombre === 'Canterano';

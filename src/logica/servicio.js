@@ -20,7 +20,7 @@
 
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista, coleccion } from './album.js';
 import {
-  FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, candidatosBanquillo, semanaActual, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, calcularEquipo, alinearAutomatico, candidatos,
+  FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, candidatosBanquillo, semanaActual, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, calcularEquipo, alinearAutomatico, candidatos, rolesLimpios,
   lunesDe, semanasEntre, semanaAnterior, directoDe, cierreDe,
 } from './equipo.js';
 import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada } from './liga.js';
@@ -145,7 +145,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const ent = await entrenadorDe(jugador, todos);
     const formacion = FORMACIONES[guardado?.formacion] ? guardado.formacion : FORMACION_INICIAL;
     const opciones = { ...opcionesDe(jugador, lunes, ent.habilidades, guardado?.capitan || null), veteranos: plantilla.veteranos,
-      ...(Array.isArray(guardado?.suplentes) ? { suplentes: guardado.suplentes } : {}) };
+      ...(Array.isArray(guardado?.suplentes) ? { suplentes: guardado.suplentes } : {}), roles: rolesLimpios(formacion, guardado?.roles) };
     const alineacion = guardado?.alineacion?.length ? guardado.alineacion : alinearAutomatico(catalogo, plantilla.cromos, formacion, opciones);
     const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, alineacion, opciones);
     equipo.tactica = tacticaDe(guardado?.tactica).id;
@@ -230,7 +230,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return { ataque: a.ataque, creacion: a.creacion, defensa: a.defensa, porteria: a.porteria };
   };
   /** Jugadores de `calcularEquipo` en el formato de `encajeTactico`. */
-  const paraEncaje = (equipo) => equipo.casillas.map((c) => ({ pos: c.pos, posNatural: c.cromo?.pos, forma: c.forma || 0, atributos: c.cromo ? atributosDe(c.cromo) : null }));
+  const paraEncaje = (equipo) => equipo.casillas.map((c) => ({ pos: c.pos, posNatural: c.cromo?.pos, forma: c.forma || 0, atributos: c.cromo ? atributosDe(c.cromo) : null, rol: c.rol }));
   /** Encaje de cada táctica con este equipo: { presion: { valor, motivo }, … }. */
   const encajesDe = (equipo, habilidades, moral) => encajeTactico(paraEncaje(equipo), { quimica: equipo.quimica, moral, cantera: habilidades?.cantera || 0 });
 
@@ -273,12 +273,12 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   /** Equipo listo para simular: titulares (con id, sitio y su posición natural), suplentes y datos del míster. */
   function fichaPartido(m, equipo, entrenador) {
     const jugador = (c) => ({ id: c.cromo.jugador, nombre: c.cromo.nombre, pos: c.pos, posNatural: c.cromo.pos, ataque: c.cromo.atributos.ataque,
-      media: c.media, forma: c.forma || 0, rareza: c.cromo.rareza, camiseta: c.cromo.camiseta, atributos: atributosDe(c.cromo) });
+      media: c.media, forma: c.forma || 0, rareza: c.cromo.rareza, camiseta: c.cromo.camiseta, atributos: atributosDe(c.cromo), rol: c.rol });
     return {
       id: m.jugador, nombre: m.equipo, puntuacion: equipo.puntuacion, quimica: equipo.quimica, formacion: equipo.formacion,
       tactica: equipo.tactica, habilidades: entrenador.habilidades, escudo: m.escudo,
       jugadores: equipo.casillas.map((c) => (c.cromo ? jugador(c)
-        : { nombre: CANTERANOS[c.indice % CANTERANOS.length], cantera: true, pos: c.pos, ataque: 45, media: c.media })),
+        : { nombre: CANTERANOS[c.indice % CANTERANOS.length], cantera: true, pos: c.pos, ataque: 45, media: c.media, rol: c.rol })),
       suplentes: (equipo.banquillo || []).filter(Boolean).map((b) => ({ id: b.cromo.jugador, nombre: b.cromo.nombre, pos: b.pos, ataque: b.cromo.atributos.ataque,
         media: b.media, forma: b.forma || 0, rareza: b.cromo.rareza, camiseta: b.cromo.camiseta, atributos: atributosDe(b.cromo) })),
     };
@@ -302,10 +302,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (sup) {
         ficha.suplentes = ficha.suplentes.filter((s) => s !== sup);
         hechos.push({ minuto: 0, tipo: 'sancion', autor: j.nombre, id: j.id, entra: sup.nombre });
-        return { ...sup, pos: j.pos, posNatural: sup.pos, media: sup.pos === j.pos ? sup.media : sup.media - 10 };
+        return { ...sup, pos: j.pos, posNatural: sup.pos, media: sup.pos === j.pos ? sup.media : sup.media - 10, rol: j.rol };
       }
       hechos.push({ minuto: 0, tipo: 'sancion', autor: j.nombre, id: j.id, entra: CANTERANOS[i % CANTERANOS.length] });
-      return { nombre: CANTERANOS[i % CANTERANOS.length], cantera: true, pos: j.pos, ataque: 45, media: MEDIA_CANTERANO };
+      return { nombre: CANTERANOS[i % CANTERANOS.length], cantera: true, pos: j.pos, ataque: 45, media: MEDIA_CANTERANO, rol: j.rol };
     });
     // Un suplente sancionado tampoco puede salir del banquillo
     ficha.suplentes = ficha.suplentes.filter((s) => !sancionados.has(s.id));
@@ -462,6 +462,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const datos = {
         formacion: equipo.formacion, alineacion: alineacion.slice(0, 7).map((x) => x || null),
         suplentes: (equipo.banquillo || []).map((b) => b?.cromo?.jugador || null), capitan: equipo.capitan || null, tactica: equipo.tactica,
+        roles: equipo.roles,
       };
       await almacen.guardarFavorita(jugador, datos);
       return { favorita: await almacen.favorita(jugador) };
@@ -491,7 +492,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         limpia.forEach((x, i) => { if (!x && auto[i] && !limpia.includes(auto[i])) limpia[i] = auto[i]; });
       }
       const equipo = await acciones.guardarEquipo(jugador, { formacion, alineacion: limitarVeteranos(limpia, plantilla.veteranos), tactica: fav.tactica,
-        capitan: fav.capitan || null, suplentes: Array.isArray(fav.suplentes) ? fav.suplentes : null });
+        capitan: fav.capitan || null, suplentes: Array.isArray(fav.suplentes) ? fav.suplentes : null, ...(Array.isArray(fav.roles) ? { roles: fav.roles } : {}) });
       return { equipo, faltan: Math.max(0, faltan), favorita: fav };
     },
     async candidatos(jugador, { formacion, alineacion, indice, banquillo, suplentes }) {
@@ -516,7 +517,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       return candidatos(catalogo, plantilla.cromos, formacion, Array.isArray(alineacion) ? alineacion.slice(0, 7) : [], i,
         { ...opcionesDe(jugador, s.lunes, ent.habilidades, guardado?.capitan || null), veteranos: plantilla.veteranos });
     },
-    async guardarEquipo(jugador, { formacion, alineacion, tactica, capitan, suplentes, cesped }) {
+    async guardarEquipo(jugador, { formacion, alineacion, tactica, capitan, suplentes, cesped, roles }) {
       const s = semanaAhora();
       if (s.cerrada) throw new ErrorServicio('El equipo de esta semana ya está cerrado', 'terminada', 409);
       if (!FORMACIONES[formacion]) throw new ErrorServicio('Formación no válida');
@@ -538,10 +539,12 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         : null;
       while (banca && banca.length < MAX_SUPLENTES) banca.push(null);
       const campo = cespedLimpio(cesped === undefined ? anterior?.cesped : cesped);
-      await almacen.guardarEquipo(jugador, s.lunes, formacion, sinDuplicados, t, cap, banca, campo);
+      // Roles de la pizarra: los pedidos o los de antes (si la formación cambia, se vuelve a los de por defecto)
+      const papeles = rolesLimpios(formacion, roles !== undefined ? roles : anterior?.formacion === formacion ? anterior?.roles : null);
+      await almacen.guardarEquipo(jugador, s.lunes, formacion, sinDuplicados, t, cap, banca, campo, papeles);
       const ent = await entrenadorDe(jugador, todos);
       const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, sinDuplicados, { ...opcionesDe(jugador, s.lunes, ent.habilidades, cap), veteranos: plantilla.veteranos,
-        ...(banca ? { suplentes: banca } : {}) });
+        ...(banca ? { suplentes: banca } : {}), roles: papeles });
       equipo.tactica = t;
       equipo.cesped = campo;
       equipo.encajes = encajesDe(equipo, ent.habilidades, moralPizarra(await rivalesDe(jugador, s.lunes)));

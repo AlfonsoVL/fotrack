@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-pizarra', icono: 'hand', titulo: 'La pizarra: formación y roles',
+        texto: 'El selector de formación es ahora una pizarra. Además de elegir la formación, arrastra cada ficha a otra zona de su línea para darle un rol: delantero de referencia o falso 9, medio pivote, box to box o llegador, central o lateral que sube. Cada rol cambia un poco el encaje de las tácticas, quién marca y quién se cansa. En el campo verás el rol junto a la posición (F9, LLE, PIV, LAT).' },
       { id: '2026-12-04-nombre-estadio', icono: 'flag', titulo: 'Ponle nombre a tu estadio',
         texto: 'En Mi club, en «Tu estadio», puedes darle nombre. Sale en la retransmisión del partido, en la ficha y en «Rival del domingo». Si no le pones ninguno, será «Estadio de» y el nombre de tu club.' },
       { id: '2026-12-04-de-sobra', icono: 'handshake', titulo: 'Compañeros que se conocen de sobra',
