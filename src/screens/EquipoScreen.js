@@ -250,6 +250,48 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
     });
   }
 
+  // ── Alineación favorita (4 dic): guardar el equipo tal cual y recuperarlo tras probar cambios ──
+  const igualQueFavorita = () => {
+    const f = d.favorita; const e = d.equipo;
+    if (!f) return false;
+    const mismo = (a = [], b = []) => a.length === b.length && a.every((x, i) => (x || null) === (b[i] || null));
+    return f.formacion === e.formacion && mismo(f.alineacion, alineacion()) && mismo(f.suplentes || [null, null], suplentesActuales())
+      && (f.capitan || null) === (e.capitan || null) && f.tactica === e.tactica;
+  };
+  async function guardarFavorita() {
+    try { d.favorita = (await api.guardarFavorita()).favorita; pintar(); Toast('Alineación guardada como favorita.'); } catch (e) { Toast(e?.message || 'No se ha podido guardar.', { tipo: 'error' }); }
+  }
+  async function recuperarFavorita() {
+    if (guardando) return;
+    guardando = true;
+    try {
+      const r = await api.recuperarFavorita();
+      d.equipo = r.equipo; d.favorita = r.favorita; pintar();
+      Toast(r.faltan ? `Favorita recuperada. ${r.faltan === 1 ? 'Un jugador ya no está' : `${r.faltan} jugadores ya no están`} esta semana: en su sitio va la alineación automática.` : 'Alineación favorita recuperada.');
+    } catch (e) { Toast(e?.message || 'No se ha podido recuperar.', { tipo: 'error' }); } finally { guardando = false; }
+  }
+  function confirmarSustituir() {
+    abrirHoja({
+      titulo: 'Cambiar la favorita',
+      contenido: ({ cerrar }) => h('div', { class: 'confirmar' },
+        h('p', {}, 'Tu favorita se sustituye por la alineación que tienes ahora (formación, once, banquillo, capitán y táctica).'),
+        h('button', { class: 'btn btn--primario', type: 'button', onclick: () => { cerrar(); guardarFavorita(); } }, icon('star', { size: 18 }), 'Guardar esta como favorita'),
+        h('button', { class: 'btn btn--secundario', type: 'button', onclick: cerrar }, 'Mejor no')),
+    });
+  }
+  function Favorita() {
+    if (!d.favorita) {
+      return h('div', { class: 'favorita' },
+        h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: guardarFavorita }, icon('star', { size: 18 }), 'Guardar como favorita'));
+    }
+    if (igualQueFavorita()) {
+      return h('div', { class: 'favorita' }, h('span', { class: 'favorita__es' }, icon('star', { size: 16 }), 'Es tu alineación favorita'));
+    }
+    return h('div', { class: 'favorita' },
+      h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: recuperarFavorita }, icon('rotate-ccw', { size: 18 }), 'Recuperar favorita'),
+      h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: confirmarSustituir, 'aria-label': 'Guardar esta alineación como favorita' }, icon('star', { size: 18 }), 'Guardar esta'));
+  }
+
   function Cerrado() {
     const e = d.equipo;
     return h('div', { class: 'pantalla pantalla--equipo' },
@@ -293,6 +335,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta }) {
         h('span', {}, 'Formación:'),
         h('select', { onchange: (ev) => cambiarFormacion(ev.target.value) }, d.formaciones.map((f) => h('option', { value: f, selected: f === e.formacion }, f))),
         icon('chevron-down', { size: 18 })),
+      Favorita(),
       Campo(e, { onCasilla: elegir, club: d.entrenador?.creado ? d.entrenador.colores : null, escudo: d.entrenador?.creado ? escudoPropio(d.entrenador) : null }),
       Banquillo(),
       Tacticas(),

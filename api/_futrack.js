@@ -70,6 +70,14 @@ const almacen = {
         tactica = excluded.tactica, capitan = excluded.capitan, suplentes = excluded.suplentes, actualizado_at = now()`,
     [jugador, lunes, formacion, JSON.stringify(alineacion), tactica || null, capitan || null, suplentes ? JSON.stringify(suplentes) : null]);
   },
+  async favorita(jugador) {
+    const [x] = await db().query(`select datos, ${fecha('guardada_at')} as guardada from futrack.alineaciones_favoritas where jugador_id = $1`, [jugador]);
+    return x ? { ...x.datos, guardada: x.guardada } : null;
+  },
+  async guardarFavorita(jugador, datos) {
+    await db().query(`insert into futrack.alineaciones_favoritas (jugador_id, datos) values ($1, $2::jsonb)
+      on conflict (jugador_id) do update set datos = excluded.datos, guardada_at = now()`, [jugador, JSON.stringify(datos)]);
+  },
   async ligasDe(jugador) {
     return db().query(`select l.id, l.codigo, l.nombre, ${fecha('l.creada_at')} as creada, l.creador::text as creador, l.estado, l.temporada, to_char(l.inicio, 'YYYY-MM-DD') as inicio, l.total, l.palmares from futrack.ligas l
       join futrack.liga_miembros m on m.liga_id = l.id where m.jugador_id = $1 order by m.unido_at`, [jugador]);

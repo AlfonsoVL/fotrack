@@ -10,6 +10,7 @@
 //   crearLiga(jugador, nombre, codigo, equipo), actualizarLiga(id, cambios), borrarVentajas(ligaId),
 //   unirse(ligaId, jugador, equipo, ventaja), quitarMiembro(ligaId, jugador), renombrarEquipo(jugador, nombre), miembros(ligaId) → [{ jugador, equipo, unido, ventaja }],
 //   jornadas(ligaId), guardarJornada(ligaId, semana, datos),
+//   favorita(jugador) → { formacion, alineacion, suplentes, capitan, tactica, guardada } | null, guardarFavorita(jugador, datos),
 //   charlas(ligaId) → [{ jugador, semana, opcion, efecto, reaccion }], guardarCharla(ligaId, jugador, semana, { opcion, efecto, reaccion }) → true si se guardó (una por partido),
 //   fichajes: ofertas(jugadores) → [{ id, jugador, futbolista, creada }], oferta(id), ponerOferta(jugador, futbolista),
 //   quitarOferta(jugador, futbolista), propuestas(jugador) → [{ id, de, para, liga, pide, da, estado, creada, resuelta }],
@@ -402,7 +403,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return { tabla: clasificacion(miembros.map((m) => m.jugador), deEsta, nombres, ventajas), deEsta, nombres, ventajas };
   }
 
-  return {
+  const acciones = {
     async album(jugador) {
       return portadaAlbum(await almacen.catalogo(), await almacen.cromos(jugador));
     },
@@ -435,7 +436,48 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         semana: s, equipo, guardado, cromosSemana: Object.keys(mejoresCromos(semana)).length, veteranosDisponibles: veteranos, maxVeteranos: MAX_VETERANOS,
         noDisponibles: [], formaciones: Object.keys(FORMACIONES),
         entrenador: await entrenadorDe(jugador, null, { conLigas: true }), tacticas: TACTICAS, rivales,
+        favorita: await almacen.favorita(jugador),
       };
+    },
+    /** Guarda el equipo de esta semana tal como está (formación, once, banquillo, capitán y táctica) como favorito. */
+    async guardarFavorita(jugador) {
+      const catalogo = await almacen.catalogo();
+      const s = semanaAhora();
+      const { equipo, alineacion } = await equipoDe(jugador, s.lunes, catalogo);
+      const datos = {
+        formacion: equipo.formacion, alineacion: alineacion.slice(0, 7).map((x) => x || null),
+        suplentes: (equipo.banquillo || []).map((b) => b?.cromo?.jugador || null), capitan: equipo.capitan || null, tactica: equipo.tactica,
+      };
+      await almacen.guardarFavorita(jugador, datos);
+      return { favorita: await almacen.favorita(jugador) };
+    },
+    /**
+     * Vuelve a poner la alineación favorita. Los que ya no están en la plantilla de la semana (o pasan del
+     * máximo de veteranos) se cubren con la alineación automática. Devuelve { equipo, faltan, favorita }.
+     */
+    async recuperarFavorita(jugador) {
+      const fav = await almacen.favorita(jugador);
+      if (!fav) throw new ErrorServicio('Todavía no tienes una alineación favorita', 'vacio', 404);
+      const s = semanaAhora();
+      if (s.cerrada) throw new ErrorServicio('El equipo de esta semana ya está cerrado', 'terminada', 409);
+      const catalogo = await almacen.catalogo();
+      const todos = await almacen.cromos(jugador);
+      const plantilla = plantillaSemana(todos, s.lunes);
+      const validos = new Set(Object.keys(mejoresCromos(plantilla.cromos)));
+      const formacion = FORMACIONES[fav.formacion] ? fav.formacion : FORMACION_INICIAL;
+      const lista = (fav.alineacion || []).slice(0, 7).map((x) => (x && validos.has(x) ? x : null));
+      while (lista.length < 7) lista.push(null);
+      const limpia = limitarVeteranos(lista, plantilla.veteranos);
+      const faltan = (fav.alineacion || []).filter(Boolean).length - limpia.filter(Boolean).length;
+      // Huecos: el de la automática en ese sitio, si no está ya alineado
+      if (faltan > 0) {
+        const ent = await entrenadorDe(jugador, todos);
+        const auto = alinearAutomatico(catalogo, plantilla.cromos, formacion, { ...opcionesDe(jugador, s.lunes, ent.habilidades, null), veteranos: plantilla.veteranos });
+        limpia.forEach((x, i) => { if (!x && auto[i] && !limpia.includes(auto[i])) limpia[i] = auto[i]; });
+      }
+      const equipo = await acciones.guardarEquipo(jugador, { formacion, alineacion: limitarVeteranos(limpia, plantilla.veteranos), tactica: fav.tactica,
+        capitan: fav.capitan || null, suplentes: Array.isArray(fav.suplentes) ? fav.suplentes : null });
+      return { equipo, faltan: Math.max(0, faltan), favorita: fav };
     },
     async candidatos(jugador, { formacion, alineacion, indice, banquillo, suplentes }) {
       const catalogo = await almacen.catalogo();
@@ -802,4 +844,5 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       };
     },
   };
+  return acciones;
 }

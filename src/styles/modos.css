@@ -1200,3 +1200,11 @@ button.carta:active { transform: scale(0.97); }
 .puntos-hab__nota { margin: 0; font-size: var(--fs-xs); }
 .habilidad__coste { font-size: var(--fs-xs); color: var(--c-texto-suave); }
 .habilidad__coste.is-puede { color: var(--c-acento); font-weight: var(--fw-bold); }
+
+/* ── Alineación favorita (4 dic) ── */
+.favorita { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.favorita .btn { flex: 1 1 0; min-width: 0; white-space: nowrap; font-size: var(--fs-md); padding-inline: var(--sp-3); gap: var(--sp-2); }
+.favorita .btn .icon { flex-shrink: 0; }
+.favorita .btn--primario { flex-grow: 1.5; }
+.favorita__es { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-pill); background: rgba(245, 197, 24, 0.14); color: #f5c518; font-weight: var(--fw-bold); font-size: var(--fs-sm); }
+.favorita__es .icon { fill: currentColor; }
