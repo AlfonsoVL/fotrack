@@ -75,7 +75,7 @@ export function Campo(e, { onCasilla = null, compacto = false, club = null, escu
     const k = 2 * 46; // el punto de control al doble de la distancia: la curva se separa unos 46
     return `M${x1} ${y1} Q${(mx + nx * k).toFixed(1)} ${(my + ny * k).toFixed(1)} ${x2} ${y2}`;
   };
-  const otras = (e.relaciones || []).map((v) => `<path class="linea-relacion linea-relacion--${v.tipo}" d="${trazo(e.casillas[v.a], e.casillas[v.b])}"/>`).join('');
+  const otras = (e.relaciones || []).map((v) => `<path class="linea-relacion linea-relacion--${v.tipo}${v.refuerzo ? ' linea-relacion--suma' : ''}" d="${trazo(e.casillas[v.a], e.casillas[v.b])}"/>`).join('');
   const lineas = otras + e.vinculos.map((v, i) => {
     const d = `d="${trazo(e.casillas[v.a], e.casillas[v.b])}" pathLength="100"`;
     return `<g class="linea-quimica linea-quimica--${v.tipo}" style="--i:${i}">`
@@ -146,10 +146,20 @@ function abrirQuimica(e) {
           h('strong', {}, `${TIPO[g.t].titulo} (${g.lista.length})`),
           g.lista.map((v) => h('p', {}, `${v.nombreA} y ${v.nombreB}: ${TIPO[g.t].texto(v)}`))),
         h('span', { class: 'vinculo__puntos' }, `+${g.lista.reduce((s, v) => s + v.puntos, 0)}`)))) : h('p', { class: 'texto-suave' }, 'Todavía no hay vínculos entre tus jugadores.'),
-      (e.relaciones || []).length ? h('div', { class: 'quimica__otras' },
-        h('h3', { class: 'quimica__titulo' }, `Otras relaciones (${e.relaciones.length}) · no suman`),
-        h('p', { class: 'texto-suave' }, 'Cada jugador aporta un vínculo: se cuentan los más fuertes sin cerrar círculos, así que da igual en qué sitio pongas a cada uno. Estas relaciones también existen (líneas finas discontinuas en el campo), pero no suman porque esos jugadores ya están unidos por otros vínculos.'),
-        h('ul', {}, e.relaciones.map((v) => h('li', {}, `${v.nombreA} y ${v.nombreB}: ${TIPO[v.tipo].texto(v)}`)))) : null,
+      (() => {
+        const sobra = (e.relaciones || []).filter((v) => v.refuerzo);
+        return sobra.length ? h('div', { class: 'quimica__otras quimica__sobra' },
+          h('h3', { class: 'quimica__titulo' }, `Se conocen de sobra (${sobra.length}) · +${sobra.reduce((s, v) => s + v.refuerzo, 0)}`),
+          h('p', { class: 'texto-suave' }, 'Fueron compañeros de verdad, pero ya están unidos a través de otros vínculos: suman la mitad (+2 cada pareja). Son las líneas verdes finas del campo.'),
+          h('ul', {}, sobra.map((v) => h('li', {}, `${v.nombreA} y ${v.nombreB}: ${TIPO[v.tipo].texto(v)} · +${v.refuerzo}`)))) : null;
+      })(),
+      (() => {
+        const resto = (e.relaciones || []).filter((v) => !v.refuerzo);
+        return resto.length ? h('div', { class: 'quimica__otras' },
+          h('h3', { class: 'quimica__titulo' }, `Otras relaciones (${resto.length}) · no suman`),
+          h('p', { class: 'texto-suave' }, 'Cada jugador aporta un vínculo: se cuentan los más fuertes sin cerrar círculos, así que da igual en qué sitio pongas a cada uno. Estas relaciones (selección o mismo club en otra época) también existen, líneas discontinuas en el campo, pero no suman porque esos jugadores ya están unidos por otros vínculos.'),
+          h('ul', {}, resto.map((v) => h('li', {}, `${v.nombreA} y ${v.nombreB}: ${TIPO[v.tipo].texto(v)}`)))) : null;
+      })(),
       h('p', { class: 'quimica__capitan' }, e.capitan
         ? `Liderazgo del capitán (${e.casillas.find((c) => c.capitan)?.cromo?.nombre}): +${e.liderazgo || 0}. Suma +2 por cada compañero de su misma época en un club y +1 por cada uno de su selección o de su club en otra época.`
         : 'Sin capitán. Elige uno tocando su posición: suma química por cada compañero con el que tenga relación.'),

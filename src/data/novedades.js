@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-04-de-sobra', icono: 'handshake', titulo: 'Compañeros que se conocen de sobra',
+        texto: 'Si tres jugadores coincidieron en el mismo club (como Henry, Ronaldinho e Iniesta en el Barça), antes solo contaban dos de sus tres parejas. Ahora la tercera también suma: +2. En el campo es una línea verde fina y en la hoja de química sale en «Se conocen de sobra».' },
       { id: '2026-12-04-misteres', icono: 'users', titulo: 'Quién entrena a cada equipo',
         texto: 'En la clasificación de cada liga, bajo el nombre de cada equipo, sale el de su entrenador.' },
       { id: '2026-12-04-estadio', icono: 'move-horizontal', titulo: 'Tu estadio, tu césped y el clima',

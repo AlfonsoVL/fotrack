@@ -39,11 +39,12 @@ export function ComoSeCalculaQuimica() {
         fila([h('strong', {}, 'Compañeros de verdad'), ': jugaron en el mismo club los mismos años'], '+4', 'is-fuerte'),
         fila([h('strong', {}, 'Misma selección'), ', aunque no coincidieran en el tiempo'], '+2', 'is-medio'),
         fila([h('strong', {}, 'Mismo club en otra época')], '+1', 'is-debil'),
+        fila([h('strong', {}, 'Se conocen de sobra'), ': compañeros de verdad que ya están unidos a través de otros (por ejemplo, tres que jugaron juntos)'], '+2', 'is-fuerte'),
         fila([h('strong', {}, 'Fuera de su posición'), ', por cada jugador'], '−1', 'is-resta'),
         fila([h('strong', {}, 'Capitán'), ': +2 por cada compañero de su misma época en un club y +1 por cada uno de su selección o de su club en otra época'], '+'),
         fila([h('strong', {}, 'Coordinación'), ' (habilidad del míster): la química vale un 15 % más por nivel'], '×'))),
     h('ul', { class: 'como-quimica__notas' },
-      h('li', {}, 'Cada pareja cuenta solo por su vínculo más fuerte, y cada jugador aporta un vínculo: se cogen los más fuertes sin cerrar círculos.'),
+      h('li', {}, 'Cada pareja cuenta solo por su vínculo más fuerte, y cada jugador aporta un vínculo: se cogen los más fuertes sin cerrar círculos. Si dos compañeros de verdad se quedan fuera porque ya están unidos por otros, suman la mitad (+2); las relaciones de selección o de otra época que se quedan fuera no suman.'),
       h('li', {}, 'Da igual en qué sitio de la línea pongas a cada uno: los mismos jugadores dan la misma química.'),
       h('li', {}, 'No cuentan el idioma ni la nacionalidad si no han jugado con la misma selección.')));
 }

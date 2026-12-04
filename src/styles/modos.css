@@ -1292,3 +1292,6 @@ button.carta:active { transform: scale(0.97); }
 /* ── Clasificación: nombre del entrenador bajo el equipo (4 dic) ── */
 .tabla__nombres { display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-width: 0; line-height: 1.15; }
 .tabla__mister { font-family: var(--font-texto, inherit); font-weight: 400; font-size: var(--fs-xs); color: var(--c-texto-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Compañeros de verdad que se conocen de sobra (4 dic): suman +2, línea fina continua */
+.linea-relacion--suma { stroke-dasharray: none; stroke-width: 2.5; opacity: 0.8; filter: drop-shadow(0 0 3px rgba(57, 255, 122, 0.7)); }
+.campo--compacto .linea-relacion--suma { stroke-width: 2; }

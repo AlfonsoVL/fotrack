@@ -117,6 +117,8 @@ export function limitarVeteranos(alineacion, veteranos) {
 function seSolapan(a, b) {
   return a.desde <= (b.hasta ?? b.desde) && b.desde <= (a.hasta ?? a.desde);
 }
+/** Lo que suma una pareja de compañeros de verdad que no cuenta como vínculo porque ya están unidos por otros. */
+export const PUNTOS_REFUERZO = 2;
 export function vinculo(fa, fb) {
   let mejor = null;
   for (const ta of fa.trayectoria || []) {
@@ -193,10 +195,15 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
     grupo.set(ra, rb); grupo.set(v.a, rb); grupo.set(v.b, rb);
     vinculos.push(v);
   }
-  // Las demás relaciones (no suman porque esos jugadores ya aportan otro vínculo): se dibujan tenues.
-  const relaciones = posibles.filter((v) => !vinculos.includes(v));
+  // Las demás relaciones no cuentan como vínculo (cerrarían un círculo). Desde el 4 dic, las de compañeros de
+  // verdad (mismo club en los mismos años) suman la mitad, PUNTOS_REFUERZO: «se conocen de sobra» (p. ej. Henry,
+  // Ronaldinho e Iniesta en el Barça: cuentan dos lados del triángulo como vínculo y el tercero +2). Las de
+  // selección o de club en otra época que quedan fuera siguen sin sumar (son muchas y dispararían la química).
+  const relaciones = posibles.filter((v) => !vinculos.includes(v))
+    .map((v) => (v.tipo === 'fuerte' ? { ...v, refuerzo: PUNTOS_REFUERZO } : v));
+  const refuerzo = relaciones.reduce((s, v) => s + (v.refuerzo || 0), 0);
   const penalizacion = casillas.filter((c) => c.fueraDePosicion).length;
-  const quimicaBase = vinculos.reduce((s, v) => s + v.puntos, 0);
+  const quimicaBase = vinculos.reduce((s, v) => s + v.puntos, 0) + refuerzo;
   // Liderazgo: el capitán une al vestuario. Suma química por cada compañero con el que tiene relación
   // (cuenten o no en los vínculos): misma época en un club +2, misma selección +1, mismo club en otra época +1.
   const liderazgo = capitan ? liderazgoDe(posibles, capitan.indice) : 0;
@@ -208,7 +215,7 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
   const banquillo = calcularBanquillo(catalogo, cromosSemana, titulares,
     auto ? banquilloAutomatico(catalogo, cromosSemana, titulares, opciones) : opciones.suplentes, opciones);
   return {
-    formacion, casillas, vinculos, relaciones, quimica, liderazgo, media, puntuacion: media + quimica, banquillo, banquilloAuto: auto,
+    formacion, casillas, vinculos, relaciones, refuerzo, quimica, liderazgo, media, puntuacion: media + quimica, banquillo, banquilloAuto: auto,
     canteranos: casillas.filter((c) => !c.cromo).length, capitan: capitan ? capitan.cromo.jugador : null,
     veteranos: nVeteranos, maxVeteranos: MAX_VETERANOS,
   };
