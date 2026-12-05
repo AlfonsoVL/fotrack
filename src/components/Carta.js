@@ -8,7 +8,7 @@ import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { Avatar } from './Avatar.js';
 import { Retrato } from './Retrato.js';
-import { Sello } from './Sello.js';
+import { Sello, Marca } from './Sello.js';
 
 /** Rarezas que ya tienen marco ilustrado; las demás siguen con el cromo dibujado en CSS. */
 export const MARCOS = new Set(['bronce', 'plata', 'oro', 'leyenda']);
@@ -60,7 +60,7 @@ export function Carta(c, { onClick = null, etiqueta = null } = {}) {
     c.especiales?.length ? h('span', { class: 'carta__especial', style: caja(784, 584, 176, 196) }, PlacaEspecial(c.especiales[0], { tamano: 'carta', cinta: true })) : null,
     c.especiales?.[1] ? h('span', { class: 'carta__especial carta__especial--2', style: caja(690, 668, 100, 112) }, PlacaEspecial(c.especiales[1], { tamano: 'carta' })) : null,
     h('span', { class: 'carta__calidad', style: caja(760, 572 + aj.calidadY, 156, 36) },
-      [1, 2, 3].map((i) => h('span', { class: ['carta__estrella', i <= calidad && 'is-llena'] }, '★'))),
+      [1, 2, 3].map((i) => h('span', { class: ['carta__estrella', i <= calidad && 'is-llena'] }, Marca(i <= calidad ? 'estrella' : 'estrella-vacia')))),
 
     h('span', { class: 'carta__pos', style: caja(56, 356, 168, 74) }, c.pos || ''),
     yPunto ? h('span', { class: 'carta__punto', style: { left: `${(143 / W) * 100}%`, top: `${(yPunto / H) * 100}%` } }) : null,

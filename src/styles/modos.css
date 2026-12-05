@@ -72,8 +72,6 @@ button.cromo:active { transform: scale(0.97); }
 .cromo__calidad .estrella.is-llena { color: #ffd34d; }
 .cromo--mini .cromo__calidad { bottom: 2px; padding: 1px 3px; gap: 0; }
 .cromo--grande .cromo__calidad { bottom: 8px; padding: 3px 8px; gap: 2px; }
-.cromo__sello { position: absolute; bottom: 5px; right: 5px; z-index: 2; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
-  background: var(--c-acento); color: var(--c-acento-texto); box-shadow: 0 0 0 2px #06121f; }
 .cromo__pie {
   display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 6px 6px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--rz-2) 85%, #000) 0%, color-mix(in srgb, var(--rz-3) 90%, #000) 100%);
@@ -90,7 +88,6 @@ button.cromo:active { transform: scale(0.97); }
 .cromo--mini .cromo__marco { border-radius: 8px; }
 .cromo--mini .cromo__media { top: 3px; right: 3px; min-width: 20px; padding: 1px 3px; font-size: var(--fs-xs); border-radius: 5px; }
 .cromo--mini .cromo__rareza { top: 3px; left: 3px; padding: 2px 3px; }
-.cromo--mini .cromo__sello { width: 13px; height: 13px; bottom: 3px; right: 3px; box-shadow: 0 0 0 1px #06121f; }
 .cromo--medio { width: 132px; height: 184px; }
 .cromo--grande { width: 230px; height: 320px; padding: 4px; border-radius: 18px; }
 .cromo--grande .cromo__marco { border-radius: 14px; }
@@ -99,7 +96,6 @@ button.cromo:active { transform: scale(0.97); }
 .cromo--grande .cromo__media { top: 8px; right: 8px; font-size: 2.4rem; min-width: 60px; padding: 4px 8px 6px; border-radius: 12px; }
 .cromo--grande .cromo__media small { font-size: 10px; }
 .cromo--grande .cromo__rareza { top: 9px; left: 9px; font-size: var(--fs-sm); padding: 3px 10px; }
-.cromo--grande .cromo__sello { width: 28px; height: 28px; bottom: 8px; right: 8px; }
 
 /* ── Hoja inferior ── */
 .hoja {
@@ -931,19 +927,22 @@ button.carta:active { transform: scale(0.97); }
 .campo--compacto .linea-relacion { stroke-width: 1.5; }
 .quimica__otras ul { margin: var(--sp-2) 0 0; padding-left: 1.1em; color: var(--c-texto-suave); font-size: var(--fs-sm); }
 
-/* Sello del nivel del reto (color del nivel; suma a la media) */
+/* Sello del nivel del reto (5 dic: medalla ilustrada de public/sellos/ y, al lado, lo que suma a la media) */
 .cromo__sello {
-  position: absolute; left: 4px; bottom: 26px; z-index: 2; display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px 1px 3px;
-  border-radius: var(--r-pill); background: linear-gradient(180deg, var(--n), var(--n2)); color: #fff; border: 1px solid rgba(255, 255, 255, 0.6);
-  font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 11px; line-height: 1.2; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  position: absolute; left: 3px; bottom: 26px; z-index: 2; display: inline-flex; align-items: center; gap: 1px;
+  font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 12px; line-height: 1; color: #fff;
 }
-.cromo__sello.nivel-leyenda { color: #2a1a02; }
-.cromo__sello.nivel-consuelo { --n: #8a8f98; --n2: #5d636d; } /* consolación (4 dic): gris, −6 */
-.cromo__sello.nivel-reciclaje { --n: #2f9e6b; --n2: #1d6e49; } /* reciclado (5 dic): verde, sin extra */
-.cromo--mini .cromo__sello { left: 2px; bottom: 16px; padding: 2px; }
+.cromo__sello-img { width: 22px; height: 22px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.65)); }
+.cromo__sello-num { padding: 1px 4px; border-radius: var(--r-pill); background: rgba(4, 12, 22, 0.82); text-shadow: 0 1px 0 #000; }
+.cromo__sello.nivel-consuelo .cromo__sello-num { color: #c9ced6; }
+.cromo--mini .cromo__sello { left: 1px; bottom: 15px; }
+.cromo--mini .cromo__sello-img { width: 15px; height: 15px; }
+.cromo--grande .cromo__sello-img { width: 30px; height: 30px; }
+.cromo--grande .cromo__sello { font-size: 14px; }
 .carta__sello { position: absolute; display: flex; align-items: center; justify-content: center; }
-.carta__sello .cromo__sello { position: static; font-size: calc(var(--u) * 36); padding: calc(var(--u) * 4) calc(var(--u) * 14) calc(var(--u) * 4) calc(var(--u) * 8); gap: calc(var(--u) * 6); }
-.carta__sello .cromo__sello .icon { width: calc(var(--u) * 34); height: calc(var(--u) * 34); }
+.carta__sello .cromo__sello { position: static; gap: calc(var(--u) * 6); font-size: calc(var(--u) * 44); }
+.carta__sello .cromo__sello-img { width: calc(var(--u) * 86); height: calc(var(--u) * 86); }
+.carta__sello .cromo__sello-num { padding: calc(var(--u) * 3) calc(var(--u) * 12); }
 
 /* ── Jornadas por jugar y calendario propio (3 dic) ── */
 .fila-partido--previa { grid-template-columns: 1fr auto 1fr; padding-right: var(--sp-3); }
@@ -1754,3 +1753,52 @@ button.carta:active { transform: scale(0.97); }
   border-radius: var(--r-pill); background: var(--c-superficie); color: var(--c-texto); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); cursor: pointer; }
 .album-limpiar[hidden] { display: none; }
 .album-limpiar .icon { color: var(--c-error); }
+
+/* ── Marcas ilustradas de los cromos (5 dic; public/sellos/, components/Sello.js) ── */
+.marca { display: block; flex: none; object-fit: contain; pointer-events: none; }
+.icono-nivel { flex: none; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+.nivel-card__icono .icono-nivel { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55)); }
+/* Rareza: el icono ilustrado en la etiqueta; en el mini, solo el icono */
+.cromo__rareza-img { width: 15px; height: 15px; margin-left: -3px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)); }
+.cromo--mini .cromo__rareza { padding: 0; background: none; box-shadow: none; }
+.cromo--mini .cromo__rareza-img { width: 15px; height: 15px; margin: 0; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.8)); }
+.cromo--grande .cromo__rareza-img { width: 20px; height: 20px; }
+/* Estrellas de calidad */
+.cromo__calidad .marca { width: 13px; height: 13px; }
+.cromo--mini .cromo__calidad .marca { width: 9px; height: 9px; }
+.cromo--grande .cromo__calidad .marca { width: 17px; height: 17px; }
+.carta__estrella .marca { width: calc(var(--u) * 36); height: calc(var(--u) * 36); filter: drop-shadow(0 calc(var(--u) * 2) calc(var(--u) * 2) rgba(0, 0, 0, 0.6)); }
+/* Galón del jugador de la semana: el escudo ilustrado y el número en una chapita */
+.galon.cromo__galon { min-width: 0; height: auto; padding: 0; background: none; box-shadow: none; }
+.galon__img { width: 20px; height: 20px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.65)); }
+.cromo__galon b { position: absolute; right: -6px; bottom: -3px; padding: 0 3px; border-radius: var(--r-pill); background: #06121f; color: #ffd34d; font-size: 9px; line-height: 1.3; }
+.cromo--mini .galon.cromo__galon { box-shadow: none; }
+.cromo--mini .galon__img { width: 13px; height: 13px; }
+.cromo--grande .galon__img { width: 28px; height: 28px; }
+.marca.galon--grande { width: 44px; height: 44px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); }
+.marca.galon--medio { width: 30px; height: 30px; }
+/* Veterano en el campo */
+.casilla__veterano { background: none; box-shadow: none; width: 22px; height: 22px; }
+.casilla__veterano .marca { width: 22px; height: 22px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); }
+
+/* Leyenda de los iconos de los cromos (5 dic; components/LeyendaIconos.js) */
+.leyenda-iconos { display: flex; flex-direction: column; gap: var(--sp-4); }
+.leyenda-iconos__grupo h4 { margin: 0 0 var(--sp-2); font-family: var(--font-ui); font-size: var(--fs-md); color: var(--c-acento); text-transform: uppercase; letter-spacing: 0.03em; }
+.leyenda-iconos ul { display: flex; flex-direction: column; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.leyenda-iconos__fila { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: var(--sp-3); }
+.leyenda-iconos__iconos { display: flex; align-items: center; justify-content: center; gap: 1px; }
+.leyenda-iconos__iconos .marca { width: 34px; height: 34px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+.leyenda-iconos__iconos .marca:not(:only-child) { width: 22px; height: 22px; }
+.leyenda-iconos__fila strong { display: block; font-family: var(--font-ui); font-size: var(--fs-md); }
+.leyenda-iconos__fila p { margin: 0; font-size: var(--fs-sm); color: var(--c-texto-suave); line-height: 1.3; }
+.leyenda-iconos__plegada summary { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--tactil, 44px); cursor: pointer; font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-md); }
+.leyenda-iconos__plegada summary .icon { color: var(--c-acento); }
+.leyenda-iconos__plegada[open] summary { margin-bottom: var(--sp-3); }
+.album-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); }
+.album-leyenda { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--c-borde);
+  border-radius: var(--r-pill); background: var(--c-superficie); color: var(--c-texto); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); cursor: pointer; }
+.album-leyenda .icon { color: var(--c-acento); }
+/* Galón encima del sello (antes los dos iban en la misma esquina y el galón tapaba el sello) */
+.cromo__galon { bottom: 52px; left: 4px; }
+.cromo--mini .cromo__galon { left: 2px; bottom: 32px; }
+.cromo--grande .cromo__galon { bottom: 74px; left: 8px; }

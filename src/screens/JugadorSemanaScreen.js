@@ -3,6 +3,7 @@
 import { h, render } from '../lib/dom.js';
 import * as api from '../api/index.js';
 import { icon } from '../lib/icons.js';
+import { Marca } from '../components/Sello.js';
 import { TopBar } from '../components/TopBar.js';
 import { Cromo } from '../components/Cromo.js';
 import { NuevoCromo } from '../components/NuevoCromo.js';
@@ -67,12 +68,12 @@ export async function JugadorSemanaScreen({ contenedor, onVolver, onRuta }) {
         u.liga ? h('p', { class: 'jsemana__partido' }, `${u.liga}${u.rival ? ` · contra ${u.rival}` : ''}${u.marcador ? ` · ${u.marcador}` : ''}`) : null,
         botonSobre || h('p', { class: 'jsemana__partido' }, icon('check', { size: 14 }), ' Sobre de regalo abierto'))
         : h('section', { class: 'jsemana__tarjeta' },
-          h('span', { class: 'galon galon--grande', 'aria-hidden': 'true' }, icon('medal', { size: 20 })),
+          Marca('galon', { clase: 'galon--grande' }),
           h('p', { class: 'jsemana__vacio' }, 'Aún no tienes jugador de la semana. Se decide cada domingo, cuando termina la jornada en directo de tus ligas.')),
       js.historial.length > 1 ? h('section', {},
         h('h2', { class: 'seccion-titulo' }, 'Tus galones'),
         h('ol', { class: 'jsemana__historial' }, js.historial.map((x) => h('li', {},
-          h('span', { class: 'galon', style: { width: '28px', height: '28px' }, 'aria-hidden': 'true' }, icon('medal', { size: 14 })),
+          Marca('galon', { clase: 'galon--medio' }),
           h('span', {}, h('strong', {}, x.nombre), h('small', {}, `Domingo ${fechaDomingo(x.semana)}${x.liga ? ` · ${x.liga}` : ''}`)),
           h('strong', { class: 'nota' }, textoNota(x.nota)))))) : null,
       h('section', {},

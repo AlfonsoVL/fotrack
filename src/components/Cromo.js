@@ -8,7 +8,7 @@ import { Avatar } from './Avatar.js';
 import { Retrato } from './Retrato.js';
 import { Carta, MARCOS } from './Carta.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
-import { Sello } from './Sello.js';
+import { Sello, Marca } from './Sello.js';
 
 export { Sello };
 
@@ -24,7 +24,7 @@ const NOMBRE_CALIDAD = { 1: 'Calidad 1 estrella (4-6 intentos o sobre)', 2: 'Cal
 /** Estrellas de calidad del cromo (dependen de los intentos que costó acertarlo). */
 export function Estrellas(n, mini = false) {
   return h('span', { class: 'cromo__calidad', title: NOMBRE_CALIDAD[n] || '' },
-    [1, 2, 3].map((i) => h('span', { class: ['estrella', i <= n && 'is-llena'] }, icon('star', { size: mini ? 8 : 13, fill: i <= n }))));
+    [1, 2, 3].map((i) => h('span', { class: ['estrella', i <= n && 'is-llena'] }, Marca(i <= n ? 'estrella' : 'estrella-vacia'))));
 }
 
 export function Cromo(c, { tamano = 'medio', onClick = null, etiqueta = null } = {}) {
@@ -35,13 +35,13 @@ export function Cromo(c, { tamano = 'medio', onClick = null, etiqueta = null } =
   const contenido = h('span', { class: 'cromo__marco' },
     h('span', { class: 'cromo__escena' },
       c.avatar?.retrato ? Retrato(c.avatar.retrato, { clase: 'cromo__retrato' }) : Avatar(c.avatar, { clase: 'cromo__avatar' }),
-      h('span', { class: 'cromo__rareza' }, icon(r.icono, { size: mini ? 10 : 14, fill: r.icono !== 'goal' }), mini ? null : r.nombre),
+      h('span', { class: 'cromo__rareza' }, Marca(`rareza-${RAREZA[c.rareza] ? c.rareza : 'bronce'}`, { clase: 'cromo__rareza-img' }), mini ? null : r.nombre),
       h('span', { class: 'cromo__media' }, mini ? null : h('small', {}, 'Media'), String(c.atributos?.media ?? '')),
       Estrellas(c.calidad || (c.aLaPrimera ? 3 : 2), mini),
       Sello(c.nivel, { mini }),
       // Galón: veces que ha sido jugador de la semana (recuerdo, no suma media)
       c.galones ? h('span', { class: 'galon cromo__galon', title: `Jugador de la semana${c.galones > 1 ? ` ×${c.galones}` : ''}` },
-        icon('medal', { size: mini ? 8 : 12 }), c.galones > 1 && !mini ? h('b', {}, String(c.galones)) : null) : null,
+        Marca('galon', { clase: 'galon__img' }), c.galones > 1 && !mini ? h('b', {}, String(c.galones)) : null) : null,
       // Habilidad especial (5 dic): el icono de su firma
       c.especiales?.length ? PlacaEspecial(c.especiales[0], { tamano: mini ? 'mini' : 'sm', clase: 'cromo__especial' }) : null),
     mini

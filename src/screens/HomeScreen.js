@@ -11,7 +11,8 @@ import { Ajustes } from '../components/Ajustes.js';
 import { novedadesSinVer } from './NovedadesScreen.js';
 import { NIVELES } from '../api/index.js';
 import { abrirHoja } from '../components/Hoja.js';
-import { NOMBRE_NIVEL, ICONO_NIVEL } from '../lib/format.js';
+import { NOMBRE_NIVEL } from '../lib/format.js';
+import { IconoNivel } from '../components/Sello.js';
 
 // El color del cromo es la calidad del futbolista (un Messi siempre es oro); el nivel da el sello y los sobres.
 const QUE_VES = {
@@ -27,7 +28,7 @@ function confirmarNivel(nivel, onSi) {
     titulo: `¿Juegas ${NOMBRE_NIVEL[nivel]}?`,
     clase: 'hoja--nivel',
     contenido: ({ cerrar }) => h('div', { class: ['confirmar', `nivel-${nivel}`] },
-      h('p', { class: 'confirmar__nivel' }, icon(ICONO_NIVEL[nivel], { size: 26 }), QUE_VES[nivel]),
+      h('p', { class: 'confirmar__nivel' }, IconoNivel(nivel, { tamano: 34 }), QUE_VES[nivel]),
       h('p', { class: 'aviso-equipo' }, icon('lock', { size: 18 }), 'Hoy solo puedes jugar un reto. Al empezar, los otros niveles se cierran hasta mañana.'),
       h('button', { class: 'btn btn--primario', type: 'button', onclick: () => { cerrar(); onSi(); } }, `Jugar ${NOMBRE_NIVEL[nivel]}`),
       h('button', { class: 'btn btn--secundario', type: 'button', onclick: cerrar }, 'Elegir otro nivel')),

@@ -6,6 +6,7 @@ import { TopBar } from '../components/TopBar.js';
 import { Escudo } from '../components/Escudo.js';
 import { Cromo } from '../components/Cromo.js';
 import { abrirCromo } from '../components/CromoDetalle.js';
+import { abrirLeyendaIconos } from '../components/LeyendaIconos.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
 import { normalizar } from '../lib/format.js';
@@ -160,7 +161,9 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
           SelectorEspecial(),
           selector('Orden', f.ordenC, [['recientes', 'Recientes'], ['antiguos', 'Antiguos'], ['alfabetico', 'A-Z'], ['media', 'Media'], ['rareza', 'Rareza']],
             (v) => { f.ordenC = v; repintar(); })),
-        limpiar);
+        h('div', { class: 'album-acciones' },
+          limpiar,
+          h('button', { class: 'album-leyenda', type: 'button', onclick: abrirLeyendaIconos }, icon('circle-help', { size: 16 }), '¿Qué significa cada icono?')));
     render(contenedor, h('div', { class: 'pantalla pantalla--album' },
       TopBar({ titulo: 'Álbum de cromos', onVolver: onInicio }),
       h('section', { class: 'coleccion' },

@@ -1,6 +1,7 @@
 // Jugador de la semana (4 dic): tarjeta para el inicio y Mi equipo, explicación de la nota y notas de un partido.
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
+import { Marca } from './Sello.js';
 import { notasPartido, textoNota, GOL_POR_POS, PLUS_RAREZA, NOTA, NOTA_BASE } from '../logica/notas.js';
 
 const num = (x) => textoNota(x);
@@ -9,7 +10,7 @@ const signo = (x) => (x > 0 ? `+${num(x)}` : `−${num(-x)}`);
 /** Tarjeta corta: «<nombre>, tu jugador de la semana · nota 10,2» (y «Abre tu sobre» si está pendiente). */
 export function TarjetaJugadorSemana({ nombre, nota, pendientes = 0 }, { onClick } = {}) {
   return h('button', { class: ['tarjeta-jsemana', pendientes && 'is-pendiente'], type: 'button', onclick: onClick },
-    h('span', { class: 'galon galon--grande', 'aria-hidden': 'true' }, icon('medal', { size: 20 })),
+    Marca('galon', { clase: 'galon--grande' }),
     h('span', {}, h('strong', {}, `${nombre}, tu jugador de la semana`),
       h('small', {}, pendientes ? (pendientes === 1 ? 'Tienes un sobre de regalo por abrir' : `Tienes ${pendientes} sobres de regalo por abrir`) : 'Mira por qué y tus galones')),
     h('span', { class: 'nota', 'aria-label': `nota ${num(nota)}` }, num(nota)));

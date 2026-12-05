@@ -14,6 +14,7 @@ import { abrirHoja } from '../components/Hoja.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
 import { duracionCorta } from '../lib/format.js';
+import { Marca } from '../components/Sello.js';
 import { escudoPropio, SinClub, CabeceraEditable, TarjetaMister, PuntosYHabilidades, EstadioClub } from './MiClubScreen.js';
 import { Escudo } from '../components/Escudo.js';
 import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento } from '../logica/manager.js';
@@ -50,7 +51,7 @@ function Canterano(c, i, club) {
     h('span', { class: 'cromo__marco' },
       h('span', { class: 'cromo__escena' },
         Retrato(retrato, { clase: 'cromo__retrato' }),
-        h('span', { class: 'cromo__rareza' }, icon('sprout', { size: 10 })),
+        h('span', { class: 'cromo__rareza' }, Marca('canterano', { clase: 'cromo__rareza-img' })),
         h('span', { class: 'cromo__media' }, String(c.media))),
       h('span', { class: 'cromo__pos' }, 'CANT')));
 }
@@ -101,7 +102,7 @@ export function Campo(e, { onCasilla = null, compacto = false, club = null, escu
       const etiqueta = h('span', { class: ['casilla__pos', c.fueraDePosicion && 'is-fuera'] }, `${c.pos}${ROL_CORTO[c.rol] ? `·${ROL_CORTO[c.rol]}` : ''} ${c.media}`,
         c.forma ? h('span', { class: ['casilla__forma', c.forma > 0 ? 'is-buena' : 'is-mala'], 'aria-label': `forma ${c.forma > 0 ? '+' : ''}${c.forma}` }, icon(c.forma > 0 ? 'trending-up' : 'trending-down', { size: 11 }), `${c.forma > 0 ? '+' : ''}${c.forma}`) : null);
       const capitan = c.capitan ? h('span', { class: 'casilla__capitan', title: 'Capitán', 'aria-label': 'capitán' }, 'C') : null;
-      const veterano = c.veterano ? h('span', { class: 'casilla__veterano', title: 'De una semana anterior', 'aria-label': 'de una semana anterior' }, icon('repeat', { size: 11 })) : null;
+      const veterano = c.veterano ? h('span', { class: 'casilla__veterano', title: 'De una semana anterior', 'aria-label': 'de una semana anterior' }, Marca('veterano')) : null;
       // En el campo grande cada uno en su sitio de la formación (los cromos no caben si se mueven); el rol, en la etiqueta
       const props = { class: ['casilla', c.cromo ? 'casilla--cromo' : 'casilla--vacia'], style: { left: `${(c.base || c).x}%`, top: `${(c.base || c).y}%` } };
       return onCasilla

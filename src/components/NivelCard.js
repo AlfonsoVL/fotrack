@@ -1,7 +1,8 @@
 // Botón de nivel del inicio con su estado de hoy.
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { NOMBRE_NIVEL, ICONO_NIVEL } from '../lib/format.js';
+import { NOMBRE_NIVEL } from '../lib/format.js';
+import { IconoNivel } from './Sello.js';
 
 function textoEstado(e) {
   if (!e) return 'Por jugar';
@@ -23,7 +24,7 @@ export function NivelCard(nivel, estadoHoy, onClick, { cerrado = false } = {}) {
     'aria-label': cerrado ? `${NOMBRE_NIVEL[nivel]}: cerrado, hoy ya has elegido otro nivel` : null,
     onclick: () => onClick(nivel),
   },
-  h('span', { class: 'nivel-card__icono' }, icon(cerrado ? 'lock' : e?.estado === 'ganado' ? 'circle-check' : ICONO_NIVEL[nivel], { size: 24, fill: !cerrado && !e && nivel !== 'normal' })),
+  h('span', { class: 'nivel-card__icono' }, cerrado || e?.estado === 'ganado' ? icon(cerrado ? 'lock' : 'circle-check', { size: 24 }) : IconoNivel(nivel, { tamano: 34 })),
   h('span', { class: 'nivel-card__nombre' }, NOMBRE_NIVEL[nivel], h('small', { class: 'nivel-card__premio' }, PREMIO[nivel])),
   h('span', { class: 'nivel-card__estado' }, cerrado ? 'Mañana' : textoEstado(e)));
 }

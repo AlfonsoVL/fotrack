@@ -4,7 +4,8 @@ import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
 import { TopBar } from '../components/TopBar.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
-import { NOMBRE_NIVEL, ICONO_NIVEL } from '../lib/format.js';
+import { NOMBRE_NIVEL } from '../lib/format.js';
+import { IconoNivel } from '../components/Sello.js';
 
 function Tarjeta(ico, valor, etiqueta) {
   return h('div', { class: 'stat' }, icon(ico, { size: 20, className: 'stat__icono' }), h('span', { class: 'stat__valor' }, valor), h('span', { class: 'stat__etiqueta' }, etiqueta));
@@ -25,7 +26,7 @@ function General(s) {
       Tarjeta('calendar-days', s.jugadas, 'Retos jugados')),
     h('h2', { class: 'stats-titulo' }, 'Tus rachas por dificultad'),
     h('ul', { class: 'barras' }, api.NIVELES.map((n) => h('li', { class: ['barra', `nivel-${n}`] },
-      h('span', { class: 'barra__nombre' }, icon(ICONO_NIVEL[n], { size: 16, fill: n !== 'normal' }), NOMBRE_NIVEL[n]),
+      h('span', { class: 'barra__nombre' }, IconoNivel(n, { tamano: 20 }), NOMBRE_NIVEL[n]),
       h('span', { class: 'barra__pista' }, h('span', { class: 'barra__relleno', style: { '--v': s.porNivel[n].racha / maxRacha } })),
       h('span', { class: 'barra__valor' }, s.porNivel[n].racha)))),
     h('h2', { class: 'stats-titulo' }, 'Tu porcentaje por nivel'),
@@ -40,7 +41,7 @@ function PorNivel(s) {
     const x = s.porNivel[n];
     const max = Math.max(1, ...x.distribucion);
     return h('section', { class: ['stats-nivel', `nivel-${n}`] },
-      h('h2', { class: 'stats-nivel__titulo' }, icon(ICONO_NIVEL[n], { size: 18, fill: n !== 'normal' }), NOMBRE_NIVEL[n],
+      h('h2', { class: 'stats-nivel__titulo' }, IconoNivel(n, { tamano: 24 }), NOMBRE_NIVEL[n],
         h('span', { class: 'stats-nivel__resumen' }, `${x.ganadas}/${x.jugadas} · mejor racha ${x.mejorRacha}`)),
       h('ol', { class: 'distribucion', 'aria-label': `Intentos necesarios en ${NOMBRE_NIVEL[n]}` }, x.distribucion.map((v, i) => h('li', {},
         h('span', { class: 'distribucion__etiqueta' }, i === 6 ? 'X' : String(i + 1)),

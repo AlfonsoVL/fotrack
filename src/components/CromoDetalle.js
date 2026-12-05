@@ -9,6 +9,8 @@ import { Escudo } from './Escudo.js';
 import { abrirHoja } from './Hoja.js';
 import { fechaLarga, NOMBRE_NIVEL } from '../lib/format.js';
 import { NIVEL_EXTRA } from '../logica/atributos.js';
+import { Marca } from './Sello.js';
+import { LeyendaPlegada } from './LeyendaIconos.js';
 
 export async function abrirCromo(futbolista) {
   let d;
@@ -36,7 +38,7 @@ export async function abrirCromo(futbolista) {
             e.dato ? h('p', { class: 'especial__dato' }, e.dato) : null,
             h('p', { class: 'especial__efecto' }, h('b', {}, `${e.efectoNombre}: `), e.texto)))))) : null,
       d.galones ? h('section', { class: 'cromo-detalle__bloque cromo-detalle__galones' },
-        h('span', { class: 'galon galon--grande', 'aria-hidden': 'true' }, icon('medal', { size: 20 })),
+        Marca('galon', { clase: 'galon--grande' }),
         h('p', {}, h('strong', {}, d.galones === 1 ? 'Jugador de la semana' : `Jugador de la semana ×${d.galones}`), h('br'),
           d.galones === 1 ? 'Fue el mejor de tu equipo un domingo.' : `Fue el mejor de tu equipo ${d.galones} domingos.`)) : null,
       h('section', { class: 'cromo-detalle__bloque cromo-detalle__conseguido' },
@@ -46,6 +48,7 @@ export async function abrirCromo(futbolista) {
           d.copias > 1 ? h('br') : null, d.copias > 1 ? `Lo tienes ${d.copias} veces` : null,
           d.nivel ? h('br') : null, d.nivel === 'consuelo' ? `Cromo de consolación por fallar un reto: ${NIVEL_EXTRA.consuelo} de media`
             : d.nivel === 'reciclaje' ? 'Cromo reciclado de tus repetidos: sin extra de media'
-            : d.nivel ? `Sello del reto ${NOMBRE_NIVEL[d.nivel]}: ${NIVEL_EXTRA[d.nivel] ? `+${NIVEL_EXTRA[d.nivel]} de media` : 'sin extra'}` : null))),
+            : d.nivel ? `Sello del reto ${NOMBRE_NIVEL[d.nivel]}: ${NIVEL_EXTRA[d.nivel] ? `+${NIVEL_EXTRA[d.nivel]} de media` : 'sin extra'}` : null)),
+      LeyendaPlegada()),
   });
 }
