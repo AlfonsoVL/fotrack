@@ -86,7 +86,7 @@ export const empezarTemporada = (id) => a().empezarTemporada({ id });
 export const quitarEquipo = (id, ref) => a().quitarEquipo({ id, ref });
 export const fichajes = () => a().fichajes();
 export const avisos = () => a().avisos();
-export const directo = (id, numero = null) => a().directo({ id, ...(numero ? { numero } : {}) });
+export const directo = (id, numero = null, { previa = false } = {}) => a().directo({ id, ...(numero ? { numero } : {}), ...(previa ? { previa: true } : {}) });
 export const charla = (id, opcion) => a().charla({ id, opcion });
 export const guardarFavorita = () => a().guardarFavorita({});
 export const recuperarFavorita = () => a().recuperarFavorita({});

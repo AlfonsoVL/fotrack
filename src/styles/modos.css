@@ -1615,3 +1615,82 @@ button.carta:active { transform: scale(0.97); }
 .candidato__fuera { color: #e7b04a !important; font-weight: var(--fw-semibold); }
 .candidato__fuera.is-mala { color: var(--c-error) !important; }
 .elegir__titulo--fuera { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }
+
+/* ── Previa del partido (5 dic; components/Previa.js, DirectoScreen) ── */
+.pantalla--previa { gap: var(--sp-3); }
+.previa__aviso { display: inline-flex; align-self: center; align-items: center; gap: 6px; margin: 0; padding: 4px 10px; border-radius: var(--r-pill);
+  background: var(--c-superficie-2); color: var(--c-texto-suave); font-family: var(--font-ui); font-size: var(--fs-xs); font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: 0.06em; }
+.previa__cara {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: var(--sp-2); padding: var(--sp-4) var(--sp-2) var(--sp-3);
+  border: 1px solid var(--c-borde); border-radius: var(--r-lg);
+  background: radial-gradient(120% 90% at 50% 0%, rgba(242, 182, 50, 0.14), transparent 60%), var(--c-superficie);
+}
+.previa__lado { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
+.previa__club { font-family: var(--font-ui); font-size: var(--fs-lg); line-height: var(--lh-tight); overflow-wrap: anywhere; }
+.previa__puesto { font-size: var(--fs-xs); color: var(--c-texto-suave); }
+.previa__mister { font-size: var(--fs-xs); color: var(--c-texto-suave); }
+.previa__lado .mister { margin-top: var(--sp-1); width: 64px; height: 64px; }
+.previa__forma { display: inline-flex; gap: 3px; font-size: var(--fs-2xs); }
+.previa__bola { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-style: normal; font-weight: var(--fw-black); font-size: 9px; color: #fff; }
+.previa__bola.is-G { background: var(--c-exito); color: #062b14; }
+.previa__bola.is-E { background: var(--c-texto-tenue); }
+.previa__bola.is-P { background: var(--c-error); }
+.previa__centro { display: flex; flex-direction: column; align-items: center; justify-content: center; align-self: center; }
+.previa__vs { font-family: var(--font-ui); font-weight: 900; font-style: italic; font-size: var(--fs-2xl); color: var(--c-texto-suave); }
+.previa__cuenta { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--sp-2); border-radius: var(--r-md); background: var(--c-superficie-hundida); }
+.previa__cuenta small { font-size: var(--fs-2xs); color: var(--c-texto-suave); text-transform: uppercase; letter-spacing: 0.06em; }
+.previa__cuenta strong { font-family: var(--font-ui); font-weight: 900; font-size: var(--fs-2xl); font-variant-numeric: tabular-nums; color: var(--nivel-leyenda); line-height: 1; }
+
+.previa__cronica { padding: var(--sp-4); border-radius: var(--r-lg); background: #f4efe2; color: #1d1a14; box-shadow: var(--sombra-2); }
+.previa__cabecera-diario { display: flex; justify-content: space-between; margin: 0 0 var(--sp-2); padding-bottom: 4px; border-bottom: 3px double #1d1a14;
+  font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.12em; }
+.previa__cronica h2 { margin: 0 0 var(--sp-2); font-family: Georgia, 'Times New Roman', serif; font-size: var(--fs-xl); line-height: 1.15; }
+.previa__texto { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: var(--fs-sm); line-height: 1.5; text-align: justify; hyphens: auto; }
+.previa__texto::first-letter { float: left; margin: 2px 6px 0 0; font-size: 2.7em; line-height: 0.85; font-weight: 700; }
+
+.previa__datos { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-3); border: 1px solid var(--c-borde); border-radius: var(--r-lg); background: var(--c-superficie); }
+.previa__datos ul { display: flex; flex-direction: column; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.previa__datos li { display: flex; gap: var(--sp-2); align-items: flex-start; }
+.previa__datos li > .icon { flex: 0 0 auto; margin-top: 2px; color: var(--c-acento); }
+.previa__datos li div { display: flex; flex-direction: column; min-width: 0; }
+.previa__datos li small, .previa__moral > small { font-size: var(--fs-2xs); color: var(--c-texto-suave); text-transform: uppercase; letter-spacing: 0.06em; }
+.previa__datos li strong { font-family: var(--font-ui); font-size: var(--fs-md); }
+.previa__datos li span { font-size: var(--fs-xs); color: var(--c-texto-suave); }
+.previa__moral { display: flex; flex-direction: column; gap: 6px; }
+.previa__moral-fila { display: grid; grid-template-columns: minmax(0, 1fr) 2fr 2.2em; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); }
+.previa__moral-fila > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.previa__moral-barra { height: 8px; border-radius: var(--r-pill); background: var(--c-superficie-hundida); overflow: hidden; }
+.previa__moral-barra i { display: block; height: 100%; border-radius: inherit; background: var(--nivel-leyenda); }
+.previa__moral-barra i.is-alta { background: var(--c-exito); }
+.previa__moral-barra i.is-baja { background: var(--c-error); }
+.previa__moral-fila b { text-align: right; font-variant-numeric: tabular-nums; }
+.previa__claves ul { display: flex; flex-direction: column; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.previa__claves li { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-sm); }
+.previa__claves li .icon { flex: 0 0 auto; margin-top: 2px; color: var(--nivel-leyenda); }
+
+.previa-plegada summary { display: flex; align-items: center; gap: var(--sp-2); cursor: pointer; list-style: none; min-height: var(--tactil); }
+.previa-plegada summary::-webkit-details-marker { display: none; }
+.previa-plegada summary > span { display: flex; flex-direction: column; min-width: 0; font-family: var(--font-ui); font-weight: var(--fw-bold); }
+.previa-plegada summary small { font-size: var(--fs-2xs); color: var(--c-texto-suave); text-transform: uppercase; letter-spacing: 0.06em; }
+.previa-plegada[open] { display: flex; flex-direction: column; gap: var(--sp-3); }
+
+/* Pitido inicial: aparece, se queda y se va sola */
+.directo__pitido {
+  position: fixed; inset: 0; z-index: 85; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2);
+  background: radial-gradient(circle, rgba(10, 22, 38, 0.55), rgba(10, 22, 38, 0.93)); pointer-events: none; animation: directo-pitido 3s var(--ease) both; text-align: center;
+}
+.directo__pitido .icon { color: var(--nivel-leyenda); animation: pitido-icono 0.5s var(--ease) 3; }
+.directo__pitido strong { padding: 0 var(--sp-4); font-family: var(--font-ui); font-style: italic; font-weight: 900; font-size: 3rem; line-height: 1; color: #fff; text-shadow: 0 0 26px rgba(46, 230, 107, 0.75); }
+.directo__pitido span { font-family: var(--font-ui); font-weight: var(--fw-bold); color: var(--c-texto-suave); text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--fs-sm); }
+@keyframes directo-pitido { 0% { opacity: 0; transform: scale(1.25); } 14% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(0.96); } }
+@keyframes pitido-icono { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-14deg) scale(1.1); } }
+@media (prefers-reduced-motion: reduce) {
+  .directo__pitido { animation: directo-pitido-suave 3s linear both; }
+  .directo__pitido .icon { animation: none; }
+}
+@keyframes directo-pitido-suave { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
+.aviso-previa { border-color: var(--nivel-leyenda); }
+.aviso-previa .aviso-fichajes__icono { color: var(--nivel-leyenda); }
+.liga-card__previa { color: var(--nivel-leyenda) !important; font-weight: var(--fw-bold); gap: 6px; border-color: rgba(242, 182, 50, 0.55); }
+.en-directo--previa { border-color: var(--nivel-leyenda); background: linear-gradient(135deg, rgba(242, 182, 50, 0.16), transparent 70%), var(--c-superficie); }
+.en-directo--previa .en-directo__cabecera { color: var(--nivel-leyenda); }

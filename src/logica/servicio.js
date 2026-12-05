@@ -39,6 +39,7 @@ import {
 import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLimpio } from './condiciones.js';
 import { JUGADOR_SEMANA_DESDE, FORMA_CRECIDO, jugadorDeLaSemana, galonesDe } from './notas.js';
 import { rescatesTemporada } from './rescate.js';
+import { espectadores, introPartido, clavesPartido } from './previa.js';
 import { DUELO_DESDE, tablaDuelo, ganadoresDuelo, quinielaLimpia, resultadoQuiniela, SIGNOS } from './duelo.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
@@ -364,13 +365,13 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       ultimos: h.pasos.slice(-5).map((p) => ({ numero: p.numero, resultado: p.contexto.resultado, cambio: p.despues - p.antes })) };
   };
   /**
-   * Charla tras el último partido de la temporada en curso: se puede dar hasta el domingo siguiente a las 19:50
+   * Charla tras el último partido de la temporada en curso: se puede dar hasta el domingo siguiente a las 19:00
    * (no tras la última jornada). Devuelve null si no toca; con `elegida` si ya se dio.
    */
   function charlaDe(liga, h) {
     const paso = h.pasos[h.pasos.length - 1];
     if (!paso || liga.estado !== 'jugando') return null;
-    const hasta = limiteDe(sumarSemanas(paso.semana, 1)); // hasta las 19:50 del domingo siguiente
+    const hasta = limiteDe(sumarSemanas(paso.semana, 1)); // hasta las 19:00 del domingo siguiente
     const abierta = reloj() < hasta && paso.numero < (paso.total || liga.total);
     if (!abierta && !paso.charla) return null;
     const c = paso.contexto;
@@ -452,7 +453,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const anterior = jugadas.filter((j) => j.semana < w).sort((x, y) => y.semana.localeCompare(x.semana))[0] || null;
       charlas = charlas || await charlasDe(liga.id);
       for (const m of presentes) {
-        // Solo cuentan los cromos que ya tenía a las 19:50 (los del domingo antes de esa hora, sí)
+        // Solo cuentan los cromos que ya tenía a las 19:00 (los del domingo antes de esa hora, sí)
         const { equipo, entrenador, cesped } = await equipoDe(m.jugador, w, catalogo, limiteDe(w));
         const ficha = fichaPartido(m, equipo, entrenador);
         ficha.cansancio = cansancioEntrenamiento(equipo.entrenamiento); // entrenamiento intenso: se cansan antes
@@ -498,6 +499,101 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       await almacen.actualizarLiga(liga.id, { estado: 'terminada', palmares });
     }
     return { liga, jornadas: terminadas.sort((a, b) => a.semana.localeCompare(b.semana)), directo: enDirecto };
+  }
+
+  /**
+   * Previa de un partido (5 dic): lo que se sabe antes del pitido, igual para todos. `antes` = jornadas terminadas;
+   * solo cuentan las de esta temporada anteriores a la semana `w`. `onces` = { local, visitante } con los jugadores de
+   * cada equipo (para el mejor de cada uno), si se tienen. Nunca mira el resultado del partido.
+   */
+  async function previaDe(liga, miembros, antes, w, a, b, { numero, total, charlas, onces = null, condiciones: hechas = null } = {}) {
+    const datos = Object.fromEntries(miembros.map((m) => [m.jugador, m]));
+    const deEsta = antes.filter((j) => temporadaDe(j) === (liga.temporada || 1) && j.semana < w).sort((x, y) => x.semana.localeCompare(y.semana));
+    const nombres = Object.fromEntries(miembros.map((m) => [m.jugador, m.equipo]));
+    const ventajas = Object.fromEntries(miembros.filter((m) => m.ventaja).map((m) => [m.jugador, m.ventaja]));
+    const tabla = clasificacion(miembros.map((m) => m.jugador), deEsta, nombres, ventajas);
+    const fila = (x) => tabla.find((t) => t.id === x) || {};
+    const rachaDe = (x) => deEsta.flatMap((j) => (j.partidos || []).filter((p) => p.local === x || p.visitante === x).map((p) => {
+      const mios = p.local === x ? p.golesLocal : p.golesVisitante; const suyos = p.local === x ? p.golesVisitante : p.golesLocal;
+      return mios > suyos ? 'G' : mios < suyos ? 'P' : 'E';
+    })).slice(-5);
+    const anterior = deEsta[deEsta.length - 1] || null;
+    const estrella = (lista) => {
+      const j = (lista || []).filter((x) => !x.cantera && x.nombre !== 'Canterano').sort((p, q) => (q.media || 0) - (p.media || 0))[0];
+      return j ? { nombre: j.nombre, media: j.media, pos: j.pos } : null;
+    };
+    const lado = (x, lista) => {
+      const f = fila(x); const m = datos[x] || {};
+      return {
+        nombre: m.equipo || 'Equipo', escudo: m.escudo || null, mister: m.mister || null, misterAvatar: m.misterAvatar || null,
+        puesto: f.posicion || null, pts: f.pts || 0, pj: f.pj || 0, ganados: f.g || 0, empatados: f.e || 0, perdidos: f.p || 0,
+        racha: rachaDe(x), moral: Math.round(moralEnLiga(liga, antes, x, charlas, w).valor),
+        bajas: [...sancionadosDe(anterior, x).values()], estrella: estrella(lista),
+      };
+    };
+    const local = lado(a, onces?.local); const visitante = lado(b, onces?.visitante);
+    // La ida: el último partido de esta temporada entre los dos
+    let ida = null;
+    for (const j of deEsta) for (const p of j.partidos || []) {
+      if (!((p.local === a && p.visitante === b) || (p.local === b && p.visitante === a))) continue;
+      const gA = p.local === a ? p.golesLocal : p.golesVisitante; const gB = p.local === a ? p.golesVisitante : p.golesLocal;
+      ida = { ganador: gA > gB ? 'local' : gA < gB ? 'visitante' : null, marcador: gA > gB || gA === gB ? `${gA}-${gB}` : `${gB}-${gA}`,
+        texto: `${nombres[p.local]} ${p.golesLocal}-${p.golesVisitante} ${nombres[p.visitante]}`, jornada: j.numero };
+    }
+    // Las del partido ya jugado o, antes, el estadio del local y el clima de la liga ese domingo (el césped no se ve)
+    const ent = hechas ? null : await almacen.entrenador(a);
+    const condiciones = hechas ? { estadio: estadioDe(hechas.estadio).id, nombre: nombreEstadioLimpio(hechas.nombre) || null, clima: climaPorId(hechas.clima).id }
+      : { estadio: estadioDe(ent?.estadio).id, nombre: ent?.estadioNombre ? nombreEstadioLimpio(ent.estadioNombre) || null : null, clima: climaDe(liga.id, w) };
+    const estadio = condiciones.nombre || `Estadio de ${local.nombre}`;
+    const semilla = `${liga.id}|${w}|${a}|${b}`;
+    const publico = espectadores({ estadio: condiciones.estadio, local, visitante, equipos: tabla.length, clima: condiciones.clima }, semilla);
+    const base = { numero, total, equipos: tabla.length, estadio, clima: condiciones.clima, espectadores: publico, local, visitante, ida };
+    const intro = introPartido(base, semilla);
+    return { condiciones, estadio, espectadores: publico, intro, claves: clavesPartido(base), local, visitante, ida };
+  }
+
+  /**
+   * Respuesta de la acción `directo` entre el cierre (19:00) y el pitido (20:00): los cruces de la jornada `k` con su
+   * previa y, en el partido del jugador, las dos alineaciones que van a salir (sin táctica: se ve al empezar).
+   */
+  async function previaJornada(jugador, liga, miembros, jornadas, w, k) {
+    const ahora = reloj();
+    const presentes = miembros.filter((m) => String(m.unido).slice(0, 10) <= domingoDe(w));
+    const { partidos, descansa } = emparejar(presentes.map((m) => m.jugador), k);
+    const charlas = await charlasDe(liga.id);
+    const anterior = jornadas.filter((j) => temporadaDe(j) === (liga.temporada || 1) && j.semana < w).sort((x, y) => y.semana.localeCompare(x.semana))[0] || null;
+    const catalogo = await almacen.catalogo();
+    const sinDatos = (l) => l.map(({ atributos, ataque, forma, id, ...j }) => j); // eslint-disable-line no-unused-vars
+    const once = async (x) => {
+      const m = presentes.find((p) => p.jugador === x);
+      const { equipo, entrenador } = await equipoDe(x, w, catalogo, limiteDe(w));
+      const f = fichaPartido(m, equipo, entrenador);
+      const sanciones = aplicarSanciones(f, sancionadosDe(anterior, x));
+      return { vista: { nombre: f.nombre, formacion: f.formacion, escudo: f.escudo, jugadores: sinDatos(f.jugadores), suplentes: sinDatos(f.suplentes) }, sanciones };
+    };
+    const lista = [];
+    for (const [a, b] of partidos) {
+      const mio = a === jugador ? 'local' : b === jugador ? 'visitante' : null;
+      let equipos = null; let hechos = [];
+      if (mio) {
+        const [ol, ov] = [await once(a), await once(b)];
+        equipos = { local: ol.vista, visitante: ov.vista };
+        hechos = [...ol.sanciones.map((x) => ({ ...x, equipo: 'local' })), ...ov.sanciones.map((x) => ({ ...x, equipo: 'visitante' }))];
+      }
+      const previa = await previaDe(liga, miembros, jornadas, w, a, b, { numero: k + 1, total: liga.total, charlas,
+        onces: equipos ? { local: equipos.local.jugadores, visitante: equipos.visitante.jugadores } : null });
+      const datos = (x) => { const m = miembros.find((p) => p.jugador === x) || {}; return { nombre: m.equipo || 'Equipo', escudo: m.escudo || null }; };
+      lista.push({ mio, previa, condiciones: previa.condiciones, golesLocal: 0, golesVisitante: 0, goles: [], hechos: hechos.map(({ id, ...x }) => x), // eslint-disable-line no-unused-vars
+        alineaciones: !!equipos, equipos: equipos || { local: datos(a), visitante: datos(b) } });
+    }
+    lista.sort((x, y) => (y.mio ? 1 : 0) - (x.mio ? 1 : 0));
+    const d = directoDe(w, ahora);
+    const nombres = Object.fromEntries(miembros.map((m) => [m.jugador, m.equipo]));
+    return {
+      previa: true, liga: { id: liga.id, nombre: liga.nombre }, numero: k + 1, total: liga.total, semana: w,
+      inicio: d.inicio, fin: d.fin, ahora: ahora.getTime(), enCurso: false, terminado: false, minuto: 0,
+      descansa: descansa ? nombres[descansa] || null : null, partidos: lista, charla: null,
+    };
   }
 
   /**
@@ -883,10 +979,12 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       // Ligas con la jornada en directo ahora (domingo de 20:00 a 20:05), para el aviso del inicio
       const s = semanaAhora();
       const enVivo = s.cerrada && directoDe(s.lunes, reloj()).enCurso;
-      const directo = [];
-      if (enVivo) {
+      const directo = []; const previa = [];
+      // De 19:00 a 20:00, la previa (5 dic)
+      const enPrevia = s.cerrada && !s.jugada;
+      if (enVivo || enPrevia) {
         for (const l of await almacen.ligasDe(jugador)) {
-          if (l.estado === 'jugando' && l.inicio && l.inicio <= s.lunes && semanasEntre(l.inicio, s.lunes) < l.total) directo.push({ id: l.id, nombre: l.nombre });
+          if (l.estado === 'jugando' && l.inicio && l.inicio <= s.lunes && semanasEntre(l.inicio, s.lunes) < l.total) (enVivo ? directo : previa).push({ id: l.id, nombre: l.nombre });
         }
       }
       // Jugador de la semana con el sobre sin abrir (nunca durante el directo: aún no está decidido)
@@ -898,7 +996,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const entrenador = { creado: ent.creado, ganados: ent.puntos.ganados, disponibles: ent.puntos.disponibles, proximo: ent.puntos.proximo };
       // Sobres de premio (duelo de retos y quiniela exacta) sin abrir
       const premios = (await premiosAlDia(jugador)).filter((p) => !p.sobreAbierto).length;
-      return { fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, jugadorSemana, entrenador, premios };
+      return { fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, previa, inicioJornada: enPrevia ? directoDe(s.lunes, reloj()).inicio : null, jugadorSemana, entrenador, premios };
     },
 
     /** Quiniela del domingo de una liga: { id, signo: G|E|P, mios?, suyos? }; hasta el cierre del domingo. */
@@ -948,11 +1046,17 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
      * Jornada en directo (o la repetición de una jugada). Mientras dura el directo solo llega lo que ha pasado hasta
      * el minuto en curso; terminada, el partido entero. numero = jornada de la temporada (sin él: la del directo o la última).
      */
-    async directo(jugador, { id, numero }) {
+    async directo(jugador, { id, numero, previa: conPrevia = false }) {
       const liga0 = await almacen.liga(id);
       const miembros = liga0 ? await miembrosDe(liga0.id) : [];
       if (!liga0 || !miembros.some((m) => m.jugador === jugador)) throw new ErrorServicio('No perteneces a esa liga', 'sin_reto', 404);
       const { liga, jornadas, directo } = await ponerAlDia(liga0);
+      // De las 19:00 a las 20:00 del domingo: la previa de la jornada (aún sin simular)
+      const sa = semanaAhora();
+      if (!numero && !directo && sa.cerrada && !sa.jugada && liga.estado === 'jugando' && liga.inicio && liga.inicio <= sa.lunes) {
+        const k = semanasEntre(liga.inicio, sa.lunes);
+        if (k < liga.total) return previaJornada(jugador, liga, miembros, jornadas, sa.lunes, k);
+      }
       const todas = [...jornadas, ...(directo ? [directo] : [])];
       const ultimaTemporada = Math.max(0, ...todas.map(temporadaDe));
       const j = numero ? todas.find((x) => x.numero === Number(numero) && temporadaDe(x) === ultimaTemporada)
@@ -962,6 +1066,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const d = directoDe(j.semana, ahora);
       const nombres = Object.fromEntries(miembros.map((m) => [m.jugador, m.equipo]));
       const minuto = d.terminado ? 90 : d.minuto;
+      const charlasP = conPrevia ? await charlasDe(liga.id) : null;
       // Al pitido final, la charla de ese partido (si es el último tuyo y aún se puede dar o ya la diste)
       let charla = null;
       if (d.terminado && j !== directo && liga.estado === 'jugando') {
@@ -973,10 +1078,16 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         liga: { id: liga.id, nombre: liga.nombre }, numero: j.numero, total: j.total || liga.total, semana: j.semana,
         inicio: d.inicio, fin: d.fin, ahora: ahora.getTime(), enCurso: d.enCurso, terminado: d.terminado, minuto,
         descansa: j.descansa ? nombres[j.descansa] || null : null,
-        partidos: j.partidos.map((p) => partidoHasta(p, jugador, minuto, d.terminado)),
+        partidos: await Promise.all(j.partidos.map(async (p) => ({
+          ...partidoHasta(p, jugador, minuto, d.terminado),
+          // La previa (estadio, público, crónica previa, místers) solo al entrar, no en cada sondeo
+          ...(conPrevia ? { previa: await previaDe(liga, miembros, jornadas, j.semana, p.local, p.visitante,
+            { numero: j.numero, total: j.total || liga.total, charlas: charlasP, condiciones: p.condiciones,
+              onces: { local: p.equipos?.local?.jugadores, visitante: p.equipos?.visitante?.jugadores } }) } : {}),
+        }))),
       };
     },
-    /** Charla tras el partido: una por partido, hasta el domingo siguiente a las 19:50. Devuelve { charla, moral }. */
+    /** Charla tras el partido: una por partido, hasta el domingo siguiente a las 19:00. Devuelve { charla, moral }. */
     async charla(jugador, { id, opcion }) {
       const liga0 = await almacen.liga(id);
       const miembros = liga0 ? await miembrosDe(liga0.id) : [];
@@ -1096,6 +1207,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           puntos: yo?.pts || 0, estado: l.estado, temporada: l.temporada, jornada: deEsta.length, total: l.total,
           // Para no destripar el resultado: semana de la última jornada jugada y si hay una en directo ahora
           ultimaSemana: deEsta[deEsta.length - 1]?.semana || null, enDirecto: !!directo,
+          enPrevia: !directo && (() => { const sp = semanaAhora(); return sp.cerrada && !sp.jugada && l.estado === 'jugando' && !!l.inicio && l.inicio <= sp.lunes && semanasEntre(l.inicio, sp.lunes) < l.total; })(),
         });
       }
       await jugadoresSemanaAlDia(jugador, previas); // deja guardado el jugador de la semana (para el aviso del inicio)
@@ -1206,6 +1318,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         moral: hMoral ? vistaMoral(hMoral) : null,
         charla: hMoral ? charlaDe(liga, hMoral) : null,
         calendario: calendarioTemporada(liga, miembros, deEsta, jugador).map((c) => (directo && c.numero === directo.numero ? { ...c, directo: true } : c)),
+        // De 19:00 a 20:00: la jornada de hoy en previa (alineaciones cerradas, aún sin jugar)
+        previa: !directo && s.cerrada && !s.jugada && liga.estado === 'jugando' && liga.inicio && liga.inicio <= s.lunes && semanasEntre(liga.inicio, s.lunes) < liga.total
+          ? { numero: semanasEntre(liga.inicio, s.lunes) + 1, inicio: directoDe(s.lunes, reloj()).inicio, ahora: reloj().getTime() } : null,
         // Jornada en directo ahora mismo (sin resultados: se ven en la acción `directo`, minuto a minuto)
         directo: directo ? {
           numero: directo.numero, semana: directo.semana, inicio: dDirecto.inicio, fin: dDirecto.fin, ahora: reloj().getTime(),

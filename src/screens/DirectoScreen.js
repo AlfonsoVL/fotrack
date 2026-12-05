@@ -1,4 +1,6 @@
 // Jornada en directo (#/directo/<liga>) y repetición (#/directo/<liga>/<jornada>). 3 dic 2026.
+// Desde el 5 dic, de 19:00 a 20:00 es la previa: cara a cara, estadio, tiempo, público, crónica previa, claves y
+// alineaciones, con la cuenta atrás; al llegar a cero, «¡Comienza el partido!» y empieza el directo.
 // El domingo a las 20:00 la jornada se juega en 5 minutos reales (DURACION_DIRECTO, 3,3 s por minuto de partido),
 // igual para todos. En directo el servidor solo manda lo que ha pasado hasta el minuto en curso: se pregunta cada
 // SONDEO ms y el reloj corre en el móvil entre medias. Terminada, se puede ver la repetición entera (×1, ×2, ×4) o
@@ -13,6 +15,7 @@ import { TopBar } from '../components/TopBar.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { escudoDe, nombreDe, filaHecho, eventosDe, Estadisticas, Alineaciones, abrirPartido } from '../components/Partido.js';
 import { DURACION_DIRECTO } from '../logica/equipo.js';
+import { CaraACara, DatosPartido, CronicaPrevia, ClavesPartido, textoCuenta, pitidoInicial } from '../components/Previa.js';
 
 const SONDEO = 4000;
 const MS_MINUTO = (DURACION_DIRECTO * 1000) / 90;
@@ -47,7 +50,7 @@ function hastaMinuto(p, m) {
 
 export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver }) {
   let d = null;            // respuesta del servidor
-  let modo = null;         // 'directo' | 'pregunta' | 'repeticion' | 'final'
+  let modo = null;         // 'previa' | 'directo' | 'pregunta' | 'repeticion' | 'final'
   let elegido = 0;         // partido que se ve en grande
   let velocidad = 1;
   let minutoRepe = 0;      // minuto de la repetición (decimal)
@@ -91,7 +94,8 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver }) {
             : h('span', { class: 'directo__repe' }, 'Final del partido'),
         h('span', { class: 'directo__reloj', 'aria-live': 'off' }, etiqueta)),
       p.condiciones ? h('p', { class: 'directo__sede' }, icon(climaPorId(p.condiciones.clima).icono, { size: 14 }),
-        `${nombreEstadioDe(p.condiciones, p.equipos.local?.nombre)} · ${climaPorId(p.condiciones.clima).nombre.toLowerCase()}`) : null,
+        `${nombreEstadioDe(p.condiciones, p.equipos.local?.nombre)} · ${climaPorId(p.condiciones.clima).nombre.toLowerCase()}`
+        + (p.previa?.espectadores ? ` · ${String(p.previa.espectadores.total).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} espectadores` : '')) : null,
       h('div', { class: 'directo__equipos' },
         h('div', { class: 'directo__equipo' }, escudoDe(p.equipos.local, 'lg'), h('strong', {}, nombreDe(p, 'local'))),
         h('span', { class: 'directo__goles', 'aria-label': `${p.golesLocal} a ${p.golesVisitante}` }, `${p.golesLocal} - ${p.golesVisitante}`),
@@ -118,13 +122,14 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver }) {
       h('ul', {}, lista.map((p, i) => h('li', {}, h('button', {
         class: ['directo__otro', i === elegido && 'is-actual', p.mio && 'is-mio'], type: 'button', onclick: () => { elegido = i; pintar(); },
       }, h('span', {}, escudoDe(p.equipos.local, 'sm'), p.equipos.local.nombre),
-      h('b', {}, `${p.golesLocal} - ${p.golesVisitante}`),
+      h('b', {}, modo === 'previa' ? 'vs' : `${p.golesLocal} - ${p.golesVisitante}`),
       h('span', {}, p.equipos.visitante.nombre, escudoDe(p.equipos.visitante, 'sm')))))));
   }
 
   function pintar() {
     if (!vivo()) { parar(); return; }
     if (modo === 'pregunta') { pintarPregunta(); return; }
+    if (modo === 'previa') { pintarPrevia(); return; }
     const lista = partidosAhora();
     const m = minutoActual();
     // Goles nuevos desde la última vez: celebración (no al entrar a mitad del directo ni al saltar al final)
@@ -151,6 +156,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver }) {
       h('section', { class: 'partido-seccion directo__eventos' }, h('h3', {}, icon('list-ordered', { size: 18 }), 'Lo que está pasando'),
         eventos.length ? h('ol', { class: 'cronologia cronologia--directo' }, eventos.map((x) => filaHecho(p, x)))
           : h('p', { class: 'texto-suave' }, m === 0 ? 'Rueda el balón…' : 'De momento, sin ocasiones claras.')),
+      p.previa ? PreviaPlegada(p.previa) : null,
       OtrosPartidos(lista),
       Estadisticas(p),
       Alineaciones(p)));
@@ -179,6 +185,61 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver }) {
       cifras.forEach((c, i) => { if (antes.cifras[i] != null && antes.cifras[i] !== c.textContent) c.classList.add('is-cambio'); });
     }
     antes = { anchos, cifras: cifras.map((c) => c.textContent), partido: elegido };
+  }
+
+  /** La previa dentro del directo y la repetición: plegada, con el titular a la vista. */
+  function PreviaPlegada(pv) {
+    return h('details', { class: 'partido-seccion previa-plegada' },
+      h('summary', {}, icon('newspaper', { size: 18 }), h('span', {}, h('small', {}, 'La previa'), pv.intro.titular)),
+      CaraACara(pv), CronicaPrevia(pv), DatosPartido(pv), ClavesPartido(pv));
+  }
+
+  // ── Previa (de 19:00 a 20:00) ──
+  const faltan = () => d.inicio - (Date.now() + desfase);
+  function pintarPrevia() {
+    const p = d.partidos[elegido] || d.partidos[0];
+    const pv = p.previa;
+    const cuenta = h('div', { class: 'previa__cuenta', role: 'timer', 'aria-live': 'off' },
+      h('small', {}, 'Empieza en'), h('strong', {}, textoCuenta(faltan())), h('small', {}, 'a las 20:00'));
+    render(contenedor, h('div', { class: 'pantalla pantalla--directo pantalla--previa' },
+      TopBar({ titulo: `Jornada ${d.numero}${d.total ? ` de ${d.total}` : ''}`, onVolver: () => { parar(); onVolver(); } }),
+      h('p', { class: 'directo__liga texto-suave' }, d.liga.nombre),
+      h('p', { class: 'previa__aviso' }, icon('lock', { size: 14 }), 'Alineaciones cerradas · previa del partido'),
+      CaraACara(pv, cuenta),
+      CronicaPrevia(pv, { fecha: `Jornada ${d.numero}` }),
+      DatosPartido(pv),
+      ClavesPartido(pv),
+      p.alineaciones ? Alineaciones(p)
+        : h('section', { class: 'partido-seccion' }, h('h3', {}, icon('shirt', { size: 18 }), 'Alineaciones'),
+          h('p', { class: 'texto-suave' }, 'Las alineaciones de este partido se verán al empezar. Mientras, mira las del tuyo.')),
+      d.descansa ? h('p', { class: 'texto-suave texto-centro' }, `Descansa: ${d.descansa}`) : null,
+      OtrosPartidos(d.partidos)));
+  }
+  function empezarPrevia() {
+    modo = 'previa';
+    pintar();
+    temporizador = setInterval(() => {
+      if (!vivo()) { parar(); return; }
+      const t = contenedor.querySelector('.previa__cuenta strong');
+      const ms = faltan();
+      if (t) t.textContent = textoCuenta(ms);
+      if (ms <= 0) { parar(); pitidoInicial(document.body, d.semana); arrancar(0); }
+    }, 1000);
+  }
+  /** Al pitido: pide el directo (el servidor ya ha simulado la jornada) y lo empieza; si aún no, reintenta. */
+  async function arrancar(intento) {
+    if (!vivo()) return;
+    try {
+      const previas = new Map(d.partidos.map((p) => [`${p.equipos.local.nombre}|${p.equipos.visitante.nombre}`, p.previa]));
+      const n = await api.directo(ligaId, null, { previa: true });
+      if (n.previa) { if (intento < 10) setTimeout(() => arrancar(intento + 1), 1500); return; }
+      desfase = n.ahora - Date.now();
+      for (const p of n.partidos) p.previa ||= previas.get(`${p.equipos.local.nombre}|${p.equipos.visitante.nombre}`);
+      d = n;
+      const mio = d.partidos.findIndex((p) => p.mio);
+      elegido = mio >= 0 ? mio : 0;
+      if (d.terminado) alFinal(); else empezarDirecto();
+    } catch { if (intento < 10) setTimeout(() => arrancar(intento + 1), 2000); }
   }
 
   function pintarPregunta() {
@@ -223,6 +284,9 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver }) {
     try {
       const n = await api.directo(ligaId, numero);
       desfase = n.ahora - Date.now();
+      // La previa solo llega al entrar: se conserva entre sondeos
+      const previas = new Map(d.partidos.map((p) => [`${p.equipos.local.nombre}|${p.equipos.visitante.nombre}`, p.previa]));
+      for (const p of n.partidos) p.previa ||= previas.get(`${p.equipos.local.nombre}|${p.equipos.visitante.nombre}`);
       d = n;
       if (d.terminado) { alFinal(); return; }
       pintar();
@@ -248,11 +312,12 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver }) {
   async function cargar() {
     render(contenedor, LoadingState('Saltando al césped…'));
     try {
-      d = await api.directo(ligaId, numero);
+      d = await api.directo(ligaId, numero, { previa: true });
       desfase = d.ahora - Date.now();
       const mio = d.partidos.findIndex((p) => p.mio);
       elegido = mio >= 0 ? mio : 0;
-      if (d.enCurso) empezarDirecto();
+      if (d.previa) empezarPrevia();
+      else if (d.enCurso) empezarDirecto();
       else if (numero || !jornadaVista(d.liga.id, d.semana)) { modo = 'pregunta'; pintar(); }
       else alFinal();
     } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); }

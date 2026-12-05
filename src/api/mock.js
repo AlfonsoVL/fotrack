@@ -744,10 +744,12 @@ const almacen = {
 
 // ?simular=domingo: el reloj de la demo salta al domingo a las 21:00 (semana cerrada).
 // ?simular=directo: al domingo a las 20:00 y 20 segundos (jornada en directo) y corre desde que se abre la página.
+// ?simular=previa: al domingo a las 19:59:20 (previa con 40 s de cuenta atrás) y corre igual.
 const ABIERTA = Date.now();
 const reloj = () => {
   const lunes = lunesDe(hoyMadrid());
   if (simular() === 'directo') return new Date(cierreDe(lunes).getTime() + 20000 + (Date.now() - ABIERTA));
+  if (simular() === 'previa') return new Date(cierreDe(lunes).getTime() - 40000 + (Date.now() - ABIERTA));
   if (simular() !== 'domingo') return new Date();
   return new Date(`${sumarDias(lunes, 6)}T20:00:00Z`);
 };

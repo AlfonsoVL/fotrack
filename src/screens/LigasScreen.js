@@ -107,6 +107,7 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
             h('strong', {}, l.nombre),
             h('span', {}, `${l.equipos} ${l.equipos === 1 ? 'equipo' : 'equipos'} · ${l.estado === 'inscripcion' ? 'En inscripción' : l.estado === 'terminada' ? `Temporada ${l.temporada} terminada` : `Temporada ${l.temporada} · jornada ${l.jornada}/${l.total}`}`),
             l.enDirecto ? h('span', { class: 'liga-card__puesto liga-card__directo' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'Jornada en directo')
+              : l.enPrevia ? h('span', { class: 'liga-card__puesto liga-card__previa' }, icon('newspaper', { size: 14 }), 'Previa · 20:00')
               : porVer(l) ? h('span', { class: 'liga-card__puesto liga-card__directo is-repe' }, icon('play', { size: 14 }), 'Jornada jugada: ¡mírala!')
                 : h('span', { class: 'liga-card__puesto' }, icon('trophy', { size: 16, className: 'icono-oro' }), l.posicion ? `${l.posicion}.º` : '—', h('span', {}, `${l.puntos} pts`))),
           icon('chevron-right', { size: 22 }))))) : h('section', { class: 'ligas-vacio' },
@@ -348,13 +349,21 @@ export function LigaScreen({ contenedor, id, onVolver }) {
         ? FilaPartido(p, { jornada: j.numero, onRepeticion: () => irA(`directo/${encodeURIComponent(d.id)}/${j.numero}`) }) : FilaPrevia(p)))),
       j.descansa ? h('p', { class: 'texto-suave texto-centro' }, j.descansa === d.miEquipo ? (j.jugada ? 'Esta jornada tu equipo descansó.' : 'Esta jornada tu equipo descansa.') : `${j.jugada ? 'Descansó' : 'Descansa'}: ${j.descansa}`) : null,
       !j.jugada && jornadaVista === lista.findIndex((x) => !x.jugada)
-        ? h('p', { class: 'texto-suave texto-centro' }, 'Juega con el equipo que tengas alineado el domingo a las 19:50 (la jornada empieza a las 20:00). Si entra alguien nuevo, los cruces que faltan se recolocan.')
+        ? h('p', { class: 'texto-suave texto-centro' }, 'Juega con el equipo que tengas alineado el domingo a las 19:00 (la jornada empieza a las 20:00; desde las 19:00 ya se puede ver la previa). Si entra alguien nuevo, los cruces que faltan se recolocan.')
         : null,
       MiCalendario(lista));
   }
 
-  /** Jornada en directo ahora: tarjeta arriba con tu partido y el botón para verla. */
+  /** Jornada en directo ahora: tarjeta arriba con tu partido y el botón para verla. De 19:00 a 20:00, la previa. */
   function EnDirecto() {
+    if (!d.directo && d.previa) {
+      const mio = (d.calendario || []).find((c) => c.numero === d.previa.numero)?.partidos?.find((p) => p.mio);
+      return h('a', { class: 'en-directo en-directo--previa', href: `#/directo/${encodeURIComponent(d.id)}` },
+        h('span', { class: 'en-directo__cabecera' }, icon('newspaper', { size: 14 }), `Previa · Jornada ${d.previa.numero}`),
+        mio ? h('strong', {}, `${mio.equipos.local.nombre} - ${mio.equipos.visitante.nombre}`) : h('strong', {}, 'Hoy hay jornada'),
+        h('span', { class: 'en-directo__nota' }, 'Alineaciones cerradas. El partido empieza a las 20:00: mira el estadio, el tiempo, los místers y la crónica previa.'),
+        h('span', { class: 'btn btn--primario btn--compacto' }, icon('newspaper', { size: 16 }), 'Ver la previa'));
+    }
     if (!d.directo) return null;
     const mio = d.directo.partidos.find((p) => p.mio);
     return h('a', { class: 'en-directo', href: `#/directo/${encodeURIComponent(d.id)}` },

@@ -540,7 +540,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         h('div', { class: 'cerrado__candado', 'aria-hidden': 'true' }, icon('lock', { size: 64 })),
         h('h2', {}, d.semana.jugada ? 'Equipo cerrado' : 'Alineaciones cerradas'),
         h('p', {}, d.semana.jugada ? 'Los partidos de la jornada ya se han simulado y la clasificación está actualizada.'
-          : `Desde las ${HORA_LIMITE} ya no se puede tocar el equipo. La jornada empieza a las ${CIERRE_HORA}:00 y se juega en directo en tus ligas.`)),
+          : `Desde las ${HORA_LIMITE} ya no se puede tocar el equipo. La jornada empieza a las ${CIERRE_HORA}:00 y se juega en directo en tus ligas. Mientras, en cada liga tienes la previa del partido.`)),
       d.jugadorSemana ? TarjetaJugadorSemana({ ...d.jugadorSemana.ultimo, pendientes: d.jugadorSemana.pendientes }, { onClick: () => onRuta('jugador-semana') }) : null,
       h('section', { class: 'resumen-semana' },
         h('h3', {}, 'Resumen de la semana'),
@@ -605,7 +605,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
 
   // ── Pestaña Liga: el domingo en cada liga (rival, clima, sancionados, quiniela) y el vestuario ──
   function SeccionLiga() {
-    const rivales = d.semana.jugada ? null : Rivales(); // de 19:50 a 20:00 se ven, sin poder tocar la quiniela
+    const rivales = d.semana.jugada ? null : Rivales(); // de 19:00 a 20:00 se ven, sin poder tocar la quiniela
     const vestuario = Vestuario();
     return [
       rivales,

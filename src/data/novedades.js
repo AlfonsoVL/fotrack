@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-05-previa', icono: 'newspaper', titulo: 'Cierre a las 19:00 y previa del partido',
+        texto: 'La alineación, la táctica, el césped, la quiniela y la charla se cierran ahora una hora antes del partido, el domingo a las 19:00 (la jornada sigue a las 20:00). A cambio, desde las 19:00 puedes abrir la previa en tu liga: estadio, tiempo, espectadores (más cuanto mejor le va al equipo de casa), místers con su avatar, forma de los dos equipos, las alineaciones y la crónica previa como en el periódico, con la cuenta atrás hasta el pitido inicial. Al llegar a cero, arranca el directo.' },
       { id: '2026-12-05-fuera-de-posicion', icono: 'shuffle', titulo: 'Jugadores fuera de su posición',
         texto: 'Ya puedes poner a cualquier jugador en cualquier sitio. Al elegir, abajo salen los de otras posiciones con la media que tendrían ahí: rinden con lo que saben hacer para ese puesto y pierden por no conocerlo. Un medio de central o un delantero de medio pueden cumplir; un delantero de lateral suele quedar peor que un canterano, y en la portería no hay quien se ponga. La táctica ayuda a algunos cambios (el autobús, a un medio de central; el contraataque, a un delantero de llegador…). Siempre rinden al menos 3 menos que en su sitio y restan 1 de química.' },
       { id: '2026-12-05-mister-traje', icono: 'shirt', titulo: 'Tu míster, de traje o con abrigo',

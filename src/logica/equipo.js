@@ -1,6 +1,6 @@
 // Equipo de la semana: formaciones de 7 (portero + 6), química y puntuación. Funciones puras.
 // La semana va de lunes a domingo (hora de Madrid). La jornada se juega el domingo a las 20:00 y las decisiones
-// (alineación, táctica, césped, quiniela, charla) se cierran CORTE_MINUTOS antes, a las 19:50 (4 dic, a petición del usuario).
+// (alineación, táctica, césped, quiniela, charla) se cierran CORTE_MINUTOS antes, a las 19:00 (5 dic; del 4 al 5 dic, a las 19:50). De 19:00 a 20:00, la previa del partido.
 
 import { mediaFuera } from './posiciones.js';
 import { atributosCromo, POS_CORTA } from './atributos.js';
@@ -8,8 +8,8 @@ import { mejoresCromos, cromoVista } from './album.js';
 
 export const CIERRE_HORA = 20;
 /** Minutos antes de la jornada en los que se cierran alineación, táctica, césped, quiniela y charla. */
-export const CORTE_MINUTOS = 10;
-/** Hora límite para tocar el equipo, en texto («19:50»). */
+export const CORTE_MINUTOS = 60; // 19:00 (5 dic, a petición del usuario; antes 10, las 19:50)
+/** Hora límite para tocar el equipo, en texto («19:00»). */
 export const HORA_LIMITE = `${CORTE_MINUTOS ? CIERRE_HORA - 1 : CIERRE_HORA}:${String(CORTE_MINUTOS ? 60 - CORTE_MINUTOS : 0).padStart(2, '0')}`;
 /** Chavales inventados de la cantera, uno por sitio de la alineación (para la crónica y las alineaciones de la liga). */
 export const CANTERANOS = ['Dani Robles', 'Hugo Navas', 'Unai Ortega', 'Adri Lozano', 'Iván Crespo', 'Marcos Peral', 'Rubén Sastre'];
@@ -51,7 +51,7 @@ export function lunesDe(iso) { return sumar(iso, -diaSemana(iso)); }
 
 /**
  * Semana en juego ahora: { lunes, domingo, cerrada, segundosParaCierre, jugada, segundosParaJornada }. `cerrada`: ya no se
- * puede tocar el equipo (domingo desde las 19:50); `jugada`: ya ha empezado la jornada (domingo desde las 20:00). Tras el
+ * puede tocar el equipo (domingo desde las 19:00); `jugada`: ya ha empezado la jornada (domingo desde las 20:00). Tras el
  * cierre sigue siendo la misma semana hasta el lunes.
  */
 export function semanaActual(ahora = new Date()) {
