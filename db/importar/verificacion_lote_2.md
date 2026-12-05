@@ -19,5 +19,5 @@ cesiones detrás del club dueño; en activo = hasta 2026.
 en 2026; Carvajal al Getafe (2026); Rodri al Barça (2026); Thiago Silva al Oporto y de vuelta al Fluminense (2026); Bacca
 al Deportivo Cali (2026); Santa Cruz al Nacional de Asunción (2026). Si alguno se corrige en Wikipedia, revisar.
 
-**Pendiente:** escudos de los 34 clubes con `busqueda` (endpoint `/api/admin/escudos`, necesita la clave); equipación de
-15 clubes sin datos fiables (ver `db/aspecto/equipaciones.py`).
+**Escudos** (5 dic): los 34 clubes con `busqueda` cargados con `/api/admin/escudos`, sin duplicados. **Pendiente:**
+equipación de 15 clubes sin datos fiables (ver `db/aspecto/equipaciones.py`).
