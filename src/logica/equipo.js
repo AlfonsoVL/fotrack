@@ -166,36 +166,76 @@ export function liderazgoDe(relacionesTodas, indice) {
 export const ROLES = {
   POR: [{ id: 'portero', nombre: 'Portero', dx: 0, dy: 0, defecto: true, texto: 'Bajo palos.' }],
   DEF: [
-    { id: 'central', nombre: 'Central', dx: 0, dy: 0, defecto: true, texto: 'Se queda atrás: no deja huecos y cuenta entero para el autobús.' },
-    { id: 'lateral', nombre: 'Lateral que sube', lado: true, dx: 13, dy: -9, texto: 'Sube por la banda: ayuda a la posesión y llega al área, pero deja hueco atrás y se cansa antes.' },
+    { id: 'central', nombre: 'Central', dx: 0, dy: 0, defecto: true, texto: 'Se queda atrás: no deja huecos y cuenta entero para el autobús.',
+      huecos: [{ id: 'alto', dy: -8 }] },
+    { id: 'lateral', nombre: 'Lateral que sube', lado: true, dx: 13, dy: -9, texto: 'Sube por la banda: ayuda a la posesión y llega al área, pero deja hueco atrás y se cansa antes.',
+      huecos: [{ id: 'alto', fuera: 2, dy: -8 }, { id: 'bajo', fuera: 2, dy: 7 }] },
   ],
   MC: [
-    { id: 'pivote', nombre: 'Pivote', dentro: 10, dy: 10, texto: 'Delante de la defensa: ayuda al autobús y corta con faltas tácticas, pero apenas tira.' },
-    { id: 'mixto', nombre: 'Box to box', dx: 0, dy: 0, defecto: true, texto: 'Va y viene: hace de todo un poco.' },
-    { id: 'llegador', nombre: 'Llegador', centro: 10, dy: -11, texto: 'Pisa el área: más tiros y goles y cuenta en el contraataque, pero se cansa antes.' },
+    { id: 'pivote', nombre: 'Pivote', dentro: 10, dy: 10, texto: 'Delante de la defensa: ayuda al autobús y corta con faltas tácticas, pero apenas tira.',
+      huecos: [{ id: 'izq', centro: -12 }, { id: 'der', centro: 12 }, { id: 'banda', fuera: 10 }] },
+    { id: 'mixto', nombre: 'Box to box', dx: 0, dy: 0, defecto: true, texto: 'Va y viene: hace de todo un poco.',
+      huecos: [{ id: 'dentro', fuera: -9 }] },
+    { id: 'llegador', nombre: 'Llegador', centro: 10, dy: -11, texto: 'Pisa el área: más tiros y goles y cuenta en el contraataque, pero se cansa antes.',
+      huecos: [{ id: 'izq', centro: -20 }, { id: 'medio', centro: -10, dy: -2 }, { id: 'dentro', fuera: -12 }, { id: 'banda', fuera: 8, dy: 2 }] },
   ],
   DEL: [
-    { id: 'referencia', nombre: 'Referencia', dx: 0, dy: 0, defecto: true, texto: 'Fijo arriba: el que más remata y cuenta entero en el contraataque.' },
-    { id: 'falso9', nombre: 'Falso 9', centro: -10, dy: 12, texto: 'Baja a recibir entre líneas: cuenta como un medio más en la posesión y reparte los goles con los demás.' },
+    { id: 'referencia', nombre: 'Referencia', dx: 0, dy: 0, defecto: true, texto: 'Fijo arriba: el que más remata y cuenta entero en el contraataque.',
+      huecos: [{ id: 'izq', centro: -11 }, { id: 'der', centro: 11 }, { id: 'dentro', fuera: -9 }, { id: 'banda', fuera: 9 }] },
+    { id: 'falso9', nombre: 'Falso 9', centro: -10, dy: 12, texto: 'Baja a recibir entre líneas: cuenta como un medio más en la posesión y reparte los goles con los demás.',
+      huecos: [{ id: 'der', centro: 20 }, { id: 'medio', centro: 10, dy: 1 }, { id: 'dentro', fuera: -10 }] },
   ],
 };
+/** Rol de un hueco: «llegador:izq» → «llegador» (los huecos de un mismo rol hacen lo mismo en el partido). */
+export const rolBase = (id) => String(id ?? '').split(':')[0];
 /** Rol válido para un sitio (posición de la formación y su x): el pedido si existe, si no el de por defecto. */
 export function rolDe(sitio, pedido) {
   const lista = (ROLES[sitio.pos] || ROLES.POR).filter((r) => !(r.lado && sitio.x === 50)); // por el centro no hay banda
-  return (lista.find((r) => r.id === pedido) || lista.find((r) => r.defecto) || lista[0]).id;
+  const base = rolBase(pedido);
+  return (lista.find((r) => r.id === base) || lista.find((r) => r.defecto) || lista[0]).id;
 }
-/** Roles que admite un sitio, con la posición (x, y en %) de su zona en el campo. */
-// lado: se abre hacia su banda; dentro: se cierra hacia el centro; centro: solo si juega por el centro, se aparta
-// a un lado (el llegador a la derecha y el falso 9 a la izquierda, para que no se pisen si coinciden).
+/** Hueco válido para un sitio: el pedido si existe en ese sitio; si no, el hueco principal de su rol. */
+export function zonaDe(sitio, pedido) {
+  return zonasDe(sitio).some((z) => z.id === pedido) ? pedido : rolDe(sitio, pedido);
+}
+/**
+ * Huecos (zonas de tiza) de un sitio, con su posición (x, y en %): el principal de cada rol y sus huecos de más
+ * (5 dic, a petición del usuario: «más espacios para colocar a los jugadores»; mismos roles y mismos efectos).
+ * lado: se abre hacia su banda; dentro: se cierra hacia el centro; centro: solo si juega por el centro, se aparta
+ * a un lado (el llegador a la derecha y el falso 9 a la izquierda, para que no se pisen si coinciden).
+ * Huecos de más, desde el principal: `centro` (dx, solo en el sitio del centro), `fuera` (dx hacia su banda, solo en
+ * los sitios de banda; negativo = hacia dentro) y `dy`. Cada hueco lleva `rol` y `donde` («a la izquierda, más arriba»).
+ */
 export function zonasDe(sitio) {
-  return (ROLES[sitio.pos] || ROLES.POR).filter((r) => !(r.lado && sitio.x === 50)).map((r) => {
-    const haciaFuera = sitio.x < 50 ? -1 : 1;
-    const dx = r.lado ? haciaFuera * r.dx : r.dentro ? (sitio.x === 50 ? 0 : -haciaFuera * r.dentro) : r.centro ? (sitio.x === 50 ? r.centro : 0) : (r.dx || 0);
-    return { ...r, x: Math.max(9, Math.min(91, sitio.x + dx)), y: Math.max(9, Math.min(91, sitio.y + r.dy)) };
-  });
+  const centrado = sitio.x === 50;
+  const haciaFuera = sitio.x < 50 ? -1 : 1;
+  const limitar = (v) => Math.max(9, Math.min(91, v));
+  const zonas = [];
+  for (const r of (ROLES[sitio.pos] || ROLES.POR).filter((x) => !(x.lado && centrado))) {
+    const dx = r.lado ? haciaFuera * r.dx : r.dentro ? (centrado ? 0 : -haciaFuera * r.dentro) : r.centro ? (centrado ? r.centro : 0) : (r.dx || 0);
+    const principal = { ...r, rol: r.id, x: limitar(sitio.x + dx), y: limitar(sitio.y + r.dy) };
+    const huecos = (r.huecos || []).map((hu) => {
+      const hx = centrado ? hu.centro : (hu.fuera != null ? haciaFuera * hu.fuera : undefined);
+      if (hx === undefined && !(hu.centro == null && hu.fuera == null)) return null; // ese hueco no es para este sitio
+      return { ...r, id: `${r.id}:${hu.id}`, rol: r.id, defecto: false, x: limitar(principal.x + (hx || 0)), y: limitar(principal.y + (hu.dy || 0)) };
+    }).filter(Boolean);
+    // Dónde queda cada hueco (solo si su rol tiene varios): en el sitio del centro, por qué lado; en los de banda,
+    // por dentro o pegado a la banda respecto al principal; y más arriba o más atrás
+    const donde = (z) => {
+      if (!huecos.length) return null;
+      const partes = [];
+      if (centrado) partes.push(z.x < 46 ? 'por la izquierda' : z.x > 54 ? 'por la derecha' : 'por el centro');
+      else if (Math.abs(z.x - principal.x) >= 4) partes.push((z.x - principal.x) * haciaFuera > 0 ? 'pegado a la banda' : 'por dentro');
+      if (z.y - principal.y <= -4) partes.push('más arriba');
+      else if (z.y - principal.y >= 4) partes.push('más atrás');
+      return partes.join(', ') || null;
+    };
+    for (const z of [principal, ...huecos]) zonas.push({ ...z, donde: donde(z) });
+  }
+  return zonas;
 }
-/** Lista de roles limpia para una formación: un id por sitio (los que no valen, al de por defecto). */
-export const rolesLimpios = (formacion, roles = []) => (FORMACIONES[formacion] || FORMACIONES[FORMACION_INICIAL]).map((s, i) => rolDe(s, roles?.[i]));
+/** Lista de huecos limpia para una formación: un id por sitio (los que no valen, al principal de su rol o al de por defecto). */
+export const rolesLimpios = (formacion, roles = []) => (FORMACIONES[formacion] || FORMACIONES[FORMACION_INICIAL]).map((s, i) => zonaDe(s, roles?.[i]));
 
 /**
  * Calcula el equipo: casillas con su cromo (o canterano), vínculos de química y puntuación.
@@ -214,7 +254,8 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
   const casillas = sitios.map((s0, i) => {
     // El rol mueve la ficha a su zona (x, y) dentro de la línea
     const zona = zonasDe(s0).find((z) => z.id === roles[i]) || s0;
-    const s = { ...s0, x: zona.x, y: zona.y, rol: roles[i], base: { x: s0.x, y: s0.y } };
+    // rol = el del partido; zona = el hueco exacto de la pizarra (5 dic: varios huecos por rol)
+    const s = { ...s0, x: zona.x, y: zona.y, rol: rolBase(roles[i]), zona: roles[i], base: { x: s0.x, y: s0.y } };
     const id = alineacion[i];
     const veterano = veteranos.has(id);
     if (id && mejor[id] && !usados.has(id) && catalogo.futbolistas[id] && (!veterano || nVeteranos < MAX_VETERANOS)) {
@@ -224,7 +265,7 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
       const fuera = vista.pos !== s.pos;
       const forma = formaDe(id);
       // Fuera de su sitio (5 dic): la media del puesto con sus atributos, menos lo que le cuesta y con la ayuda de la táctica
-      const adaptado = fuera ? mediaFuera({ atributos: vista.atributos, media: vista.atributos.media, pos: vista.pos, sitio: s.pos, rol: roles[i], tactica: opciones.tactica }) : null;
+      const adaptado = fuera ? mediaFuera({ atributos: vista.atributos, media: vista.atributos.media, pos: vista.pos, sitio: s.pos, rol: rolBase(roles[i]), tactica: opciones.tactica }) : null;
       const base = fuera ? adaptado.media : vista.atributos.media;
       return { ...s, indice: i, cromo: vista, fueraDePosicion: fuera, ...(fuera ? { fuera: adaptado } : {}), forma, media: Math.max(1, Math.min(99, base + forma)), ...(veterano ? { veterano: true } : {}) };
     }
@@ -383,7 +424,7 @@ export function alinearAutomatico(catalogo, cromosSemana, formacion, opciones = 
   const roles = rolesLimpios(formacion, opciones.roles);
   alineacion.forEach((v, i) => {
     if (v) return;
-    const enSitio = (d) => mediaFuera({ atributos: d.atributos, media: d.mediaBase, pos: d.pos, sitio: sitios[i].pos, rol: roles[i], tactica: opciones.tactica }).media + formaDe(d.id);
+    const enSitio = (d) => mediaFuera({ atributos: d.atributos, media: d.mediaBase, pos: d.pos, sitio: sitios[i].pos, rol: rolBase(roles[i]), tactica: opciones.tactica }).media + formaDe(d.id);
     const x = disponibles.filter(vale).map((d) => ({ d, m: enSitio(d) })).filter((o) => o.m > canterano).sort((a, b) => b.m - a.m)[0];
     if (x) alineacion[i] = usar(x.d);
   });

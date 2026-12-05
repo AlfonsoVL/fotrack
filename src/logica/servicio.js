@@ -401,12 +401,12 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   /** Equipo listo para simular: titulares (con id, sitio y su posición natural), suplentes y datos del míster. */
   function fichaPartido(m, equipo, entrenador) {
     const jugador = (c) => ({ id: c.cromo.jugador, nombre: c.cromo.nombre, pos: c.pos, posNatural: c.cromo.pos, ataque: c.cromo.atributos.ataque,
-      media: c.media, forma: c.forma || 0, rareza: c.cromo.rareza, camiseta: c.cromo.camiseta, atributos: atributosDe(c.cromo), rol: c.rol, esp: espSimulacion(c.cromo.jugador) });
+      media: c.media, forma: c.forma || 0, rareza: c.cromo.rareza, camiseta: c.cromo.camiseta, atributos: atributosDe(c.cromo), rol: c.rol, zona: c.zona, esp: espSimulacion(c.cromo.jugador) });
     return {
       id: m.jugador, nombre: m.equipo, puntuacion: equipo.puntuacion, quimica: equipo.quimica, formacion: equipo.formacion,
       tactica: equipo.tactica, habilidades: entrenador.habilidades, escudo: m.escudo, lanzador: equipo.lanzador || null,
       jugadores: equipo.casillas.map((c) => (c.cromo ? jugador(c)
-        : { nombre: CANTERANOS[c.indice % CANTERANOS.length], cantera: true, pos: c.pos, ataque: 45, media: c.media, rol: c.rol })),
+        : { nombre: CANTERANOS[c.indice % CANTERANOS.length], cantera: true, pos: c.pos, ataque: 45, media: c.media, rol: c.rol, zona: c.zona })),
       suplentes: (equipo.banquillo || []).filter(Boolean).map((b) => ({ id: b.cromo.jugador, nombre: b.cromo.nombre, pos: b.pos, ataque: b.cromo.atributos.ataque,
         media: b.media, forma: b.forma || 0, rareza: b.cromo.rareza, camiseta: b.cromo.camiseta, atributos: atributosDe(b.cromo), esp: espSimulacion(b.cromo.jugador) })),
     };
@@ -430,10 +430,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (sup) {
         ficha.suplentes = ficha.suplentes.filter((s) => s !== sup);
         hechos.push({ minuto: 0, tipo: 'sancion', autor: j.nombre, id: j.id, entra: sup.nombre });
-        return { ...sup, pos: j.pos, posNatural: sup.pos, media: sup.pos === j.pos ? sup.media : sup.media - 10, rol: j.rol };
+        return { ...sup, pos: j.pos, posNatural: sup.pos, media: sup.pos === j.pos ? sup.media : sup.media - 10, rol: j.rol, zona: j.zona };
       }
       hechos.push({ minuto: 0, tipo: 'sancion', autor: j.nombre, id: j.id, entra: CANTERANOS[i % CANTERANOS.length] });
-      return { nombre: CANTERANOS[i % CANTERANOS.length], cantera: true, pos: j.pos, ataque: 45, media: MEDIA_CANTERANO, rol: j.rol };
+      return { nombre: CANTERANOS[i % CANTERANOS.length], cantera: true, pos: j.pos, ataque: 45, media: MEDIA_CANTERANO, rol: j.rol, zona: j.zona };
     });
     // Un suplente sancionado tampoco puede salir del banquillo
     ficha.suplentes = ficha.suplentes.filter((s) => !sancionados.has(s.id));

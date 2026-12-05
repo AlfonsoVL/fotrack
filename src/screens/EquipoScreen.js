@@ -233,8 +233,10 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     let elegido = null; // índice de la ficha seleccionada
     const cuerpo = h('div', { class: 'pizarra' });
     const hoja = abrirHoja({ titulo: 'Pizarra', clase: 'hoja--pizarra', contenido: cuerpo });
+    // Se guarda el hueco exacto (5 dic: «llegador:izq»; el rol del partido es la parte de antes de los dos puntos)
+    const huecoDe = (c) => c.zona || c.rol;
     const guardarRol = async (indice, rol) => {
-      const roles = d.equipo.casillas.map((c) => c.rol);
+      const roles = d.equipo.casillas.map(huecoDe);
       if (roles[indice] === rol) { pintarPizarra(); return; }
       roles[indice] = rol;
       await guardar(d.equipo.formacion, alineacion(), { roles });
@@ -257,6 +259,8 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         inicio = { x: ev.clientX, y: ev.clientY }; movida = false;
         ficha.setPointerCapture(ev.pointerId);
         campo.classList.add('is-arrastrando'); campo.dataset.sitio = String(c.indice);
+        // Solo se ven los huecos de la ficha que arrastras
+        campo.querySelectorAll('.pizarra__zona').forEach((el) => el.classList.toggle('is-del-arrastre', el.dataset.sitio === String(c.indice)));
       });
       ficha.addEventListener('pointermove', (ev) => {
         if (!inicio || inicio.fija) return;
@@ -279,7 +283,9 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         const cerca = zonas.reduce((m, z) => (Math.hypot(z.x - x, (z.y - y) * 1.5) < Math.hypot(m.x - x, (m.y - y) * 1.5) ? z : m));
         elegido = c.indice;
         ficha.style.left = `${cerca.x}%`; ficha.style.top = `${cerca.y}%`; ficha.classList.remove('is-moviendo');
-        if (cerca.id !== c.rol) Toast(`${c.cromo ? c.cromo.nombre : 'El canterano'}: ${cerca.nombre}. ${cerca.texto}`);
+        const quien = c.cromo ? c.cromo.nombre : 'El canterano';
+        if (cerca.rol !== c.rol) Toast(`${quien}: ${cerca.nombre}${cerca.donde ? `, ${cerca.donde}` : ''}. ${cerca.texto}`);
+        else if (cerca.id !== huecoDe(c)) Toast(`${quien}: ${cerca.nombre}${cerca.donde ? `, ${cerca.donde}` : ''}. Mismo rol: solo cambia dónde lo dibujas.`);
         guardarRol(c.indice, cerca.id);
       };
       ficha.addEventListener('pointerup', soltar);
@@ -289,13 +295,15 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     function pintarPizarra() {
       const e = d.equipo;
       const campo = h('div', { class: 'pizarra__campo' });
-      // Zonas de cada sitio con más de un rol (huecos de tiza); se iluminan al arrastrar su ficha
+      // Huecos de tiza de cada sitio con más de uno: solo se ven los de la ficha elegida o la que arrastras (5 dic: con
+      // varios huecos por rol, los de todas a la vez llenaban el campo). El nombre, solo en el principal de cada rol.
       for (const c of e.casillas) {
         const zonas = zonasDe({ ...c.base, pos: c.pos });
         if (zonas.length < 2) continue;
         for (const z of zonas) {
-          campo.append(h('span', { class: ['pizarra__zona', z.id === c.rol && 'is-actual', elegido === c.indice && 'is-de-elegida'], 'data-sitio': String(c.indice), 'data-rol': z.id, style: { left: `${z.x}%`, top: `${z.y}%` } },
-            h('small', {}, z.nombre)));
+          campo.append(h('span', { class: ['pizarra__zona', z.id === huecoDe(c) && 'is-actual', elegido === c.indice && 'is-de-elegida', z.rol !== c.rol && 'is-otro-rol', z.id === z.rol && 'is-principal'],
+            'data-sitio': String(c.indice), 'data-rol': z.id, style: { left: `${z.x}%`, top: `${z.y}%` } },
+          h('small', {}, z.id === z.rol ? z.nombre : `${z.nombre}${z.donde ? ` · ${z.donde}` : ''}`)));
         }
       }
       e.casillas.forEach((c) => campo.append(Ficha(c, campo)));
@@ -308,11 +316,13 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         campo,
         sel ? h('div', { class: 'pizarra__rol' },
           h('p', {}, h('strong', {}, sel.cromo ? sel.cromo.nombre : 'Canterano'), ` · ${sel.pos}`),
-          zonasSel.length > 1 ? h('div', { class: 'segmentado' }, zonasSel.map((z) => h('button', {
-            type: 'button', class: ['segmentado__opcion', z.id === sel.rol && 'is-activa'], onclick: () => guardarRol(sel.indice, z.id),
+          zonasSel.length > 1 ? h('div', { class: 'segmentado' }, zonasSel.filter((z) => z.id === z.rol).map((z) => h('button', {
+            type: 'button', class: ['segmentado__opcion', z.rol === sel.rol && 'is-activa'], onclick: () => { if (z.rol !== sel.rol) guardarRol(sel.indice, z.id); },
           }, z.nombre))) : null,
+          (() => { const z = zonasSel.find((x) => x.id === huecoDe(sel)); const n = zonasSel.filter((x) => x.rol === sel.rol).length;
+            return n > 1 ? h('p', { class: 'pizarra__hueco' }, icon('move', { size: 14 }), `${z?.donde ? `Hueco: ${z.donde}` : 'Hueco principal'} · ${n} huecos para este rol: arrástralo para cambiarlo (no cambia lo que hace)`) : null; })(),
           h('p', { class: 'texto-suave' }, nombreRol(sel.pos, sel.rol)?.texto || ''))
-          : h('p', { class: 'texto-suave pizarra__ayuda' }, icon('hand', { size: 16 }), ' Arrastra una ficha a otra zona de su línea para cambiarle el rol, o tócala para ver qué hace. Los roles se guardan por sitio: si cambias al jugador, el sitio mantiene su rol.'));
+          : h('p', { class: 'texto-suave pizarra__ayuda' }, icon('hand', { size: 16 }), ' Toca una ficha para ver sus huecos y arrástrala a otro: cambia su rol o, dentro del mismo rol, dónde la dibujas. Los roles se guardan por sitio: si cambias al jugador, el sitio mantiene su rol.'));
     }
     pintarPizarra();
     return hoja;

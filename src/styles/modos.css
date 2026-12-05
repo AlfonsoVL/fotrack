@@ -1803,3 +1803,19 @@ button.carta:active { transform: scale(0.97); }
 .cromo__galon { bottom: 52px; left: 4px; }
 .cromo--mini .cromo__galon { left: 2px; bottom: 32px; }
 .cromo--grande .cromo__galon { bottom: 74px; left: 8px; }
+
+/* Pizarra con varios huecos por rol (5 dic): solo se ven los de la ficha elegida o la que arrastras, más pequeños */
+.pizarra__zona { width: 40px; height: 40px; margin: -20px 0 0 -20px; opacity: 0; }
+.pizarra__zona.is-de-elegida { opacity: 0.85; }
+.pizarra__zona.is-de-elegida.is-otro-rol { border-style: dotted; border-color: rgba(255, 255, 255, 0.45); }
+.pizarra__campo.is-arrastrando .pizarra__zona { opacity: 0; }
+.pizarra__campo.is-arrastrando .pizarra__zona.is-del-arrastre { opacity: 0.7; }
+.pizarra__campo.is-arrastrando .pizarra__zona.is-del-arrastre.is-cerca { opacity: 1; }
+.pizarra__zona.is-de-elegida:not(.is-principal) small { display: none; }
+.pizarra__campo.is-arrastrando .pizarra__zona small { display: none; }
+.pizarra__campo.is-arrastrando .pizarra__zona.is-cerca small { display: block; }
+.pizarra__hueco { display: flex; align-items: flex-start; gap: 6px; margin: var(--sp-2) 0 0; font-size: var(--fs-sm); color: var(--c-acento); }
+.pizarra__hueco .icon { flex: none; margin-top: 2px; }
+/* Al arrastrar, el nombre del hueco más cercano va por encima de la ficha (debajo lo tapaba ella) */
+.pizarra__campo.is-arrastrando .pizarra__zona.is-cerca small { top: auto; bottom: calc(100% + 22px); transform: translate(-50%, 0); padding: 2px 8px; border-radius: var(--r-pill); background: rgba(4, 12, 22, 0.88); z-index: 5; }
+.pizarra__campo.is-arrastrando .pizarra__zona.is-cerca { z-index: 4; }

@@ -111,7 +111,7 @@ function Alineacion(p, lado, { conBanquillo = true } = {}) {
     h('div', { class: 'alineacion__campo', role: 'list', 'aria-label': `Alineación de ${eq.nombre}` },
       (eq.jugadores || []).map((j, i) => {
         const s0 = sitios[i] || { x: 50, y: 50, pos: j.pos };
-        const s = (j.rol && zonasDe(s0).find((z) => z.id === j.rol)) || s0; // la zona de su rol en la pizarra
+        const s = (j.rol && (zonasDe(s0).find((z) => z.id === j.zona) || zonasDe(s0).find((z) => z.id === j.rol))) || s0; // su hueco en la pizarra
         const g = cuenta(goles, j.nombre); const am = cuenta(amarillas, j.nombre); const ro = cuenta(rojas, j.nombre);
         const esMvp = mvpAqui && p.mvp.nombre === j.nombre;
         const cantera = j.cantera || j.nombre === 'Canterano';

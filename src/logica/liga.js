@@ -256,7 +256,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       if (!mejor) return;
       const { tit, s } = mejor;
       const i = t.campo.indexOf(tit);
-      const nuevo = { ...s, sitio: tit.sitio, rol: tit.rol, valor: valorEnSitio(s, tit.sitio, tit.rol, t.e.tactica), inicial: tit.inicial, amarillas: 0, desgaste: 0, entro: true };
+      const nuevo = { ...s, sitio: tit.sitio, rol: tit.rol, zona: tit.zona, valor: valorEnSitio(s, tit.sitio, tit.rol, t.e.tactica), inicial: tit.inicial, amarillas: 0, desgaste: 0, entro: true };
       t.campo[i] = nuevo;
       t.banquillo.splice(t.banquillo.indexOf(s), 1);
       t.cambios += 1;

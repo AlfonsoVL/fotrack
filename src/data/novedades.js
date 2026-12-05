@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-05-huecos-pizarra', icono: 'move', titulo: 'Más huecos en la pizarra',
+        texto: 'En «Formación y roles» cada rol tiene ahora varios sitios donde soltar la ficha: el llegador por la izquierda, por el centro o por la derecha, el pivote a un lado, el lateral más alto o más bajo, el delantero caído a una banda… Así dibujas tu equipo como quieras. Lo que hace cada rol en el partido no cambia: el hueco solo es dónde lo pones. Toca una ficha para ver sus huecos.' },
       { id: '2026-12-05-repaso', icono: 'check', titulo: 'Pequeños arreglos',
         texto: 'En «Balón parado», con la opción automática ahora se ve quién tira los penaltis y quién las faltas (antes salía un solo nombre para todo). En «Premios» se explica bien cómo se gana cada sobre, también el de rescate. Y los botones de «Cromos repetidos» ya no salen subrayados.' },
       { id: '2026-12-05-iconos-cromos', icono: 'sparkles', titulo: 'Cromos con iconos nuevos y su leyenda',
