@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-06-acciones', icono: 'list-ordered', titulo: 'Cada jugada cuenta cómo fue',
+        texto: 'En «Lo que pasó» y en el directo, los goles y las ocasiones ya no salen todos iguales: un gol puede llegar a la contra, tras un robo en la presión, con una jugada de toque, de cabeza, desde lejos o tras un regate, según tu táctica y quién lo marque (las habilidades especiales se notan). Además, el cansancio pesa: en la segunda parte, el equipo más cansado concede más y al final caen más goles; y un buen portero hace más paradas.' },
       { id: '2026-12-05-cronicas', icono: 'newspaper', titulo: 'Crónicas de los partidos, cada una distinta',
         texto: 'La crónica del final de cada partido ya no empieza siempre igual: ahora cuenta lo que pasó de verdad (paliza, goleada, victoria por la mínima, gol en los últimos minutos, remontada, empate a cero…) y añade los detalles del partido, como un hat-trick, un gol tempranero, un portero que lo para todo o los palos. Y una goleada ya no se cuenta como «partido muy disputado».' },
       { id: '2026-12-05-medallas-partidos', icono: 'trophy', titulo: '5 medallas nuevas para tus partidos de liga',

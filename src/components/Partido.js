@@ -3,6 +3,7 @@
 // Las jornadas anteriores al 2 dic no traen `hechos` ni `estadisticas`: entonces solo se ven los goles.
 import { NotasPartido } from './JugadorSemana.js';
 import { h } from '../lib/dom.js';
+import { textoAccion } from '../logica/acciones.js';
 import { icon } from '../lib/icons.js';
 import { climaPorId, textoCondiciones, nombreEstadioDe } from '../logica/condiciones.js';
 import { abrirHoja } from './Hoja.js';
@@ -63,10 +64,12 @@ export const eventosDe = (p) => [...(p.goles || []).map((g) => ({ ...g, tipo: 'g
 /** Una línea de «Lo que pasó» (también en el directo). */
 export function filaHecho(p, x) {
   const t = TIPO[x.tipo] || TIPO.fuera;
+  // Frase según cómo fue (6 dic, logica/acciones.js); penaltis, faltas fallidas y sanciones, con la de siempre
+  const frase = textoAccion(x) || t.texto(x);
   return h('li', { class: ['hecho', `hecho--${x.tipo}`, `hecho--${x.equipo}`] },
     h('span', { class: 'hecho__minuto' }, x.minuto ? `${x.minuto}'` : 'Previa'),
     h('span', { class: 'hecho__icono', 'aria-hidden': 'true' }, t.icono ? icon(t.icono, { size: 16 }) : h('span', { class: `tarjeta tarjeta--${t.tarjeta || x.tipo}` })),
-    h('span', { class: 'hecho__texto' }, t.texto(x), h('small', {}, nombreDe(p, x.equipo))));
+    h('span', { class: 'hecho__texto' }, frase, h('small', {}, nombreDe(p, x.equipo))));
 }
 
 function Cronologia(p) {

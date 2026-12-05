@@ -9,6 +9,7 @@ import { mediaFuera } from './posiciones.js';
 import { tactica, ventajaTactica } from './manager.js';
 import { factorMoral } from './moral.js';
 import { cronicaPartido } from './cronica.js';
+import { describirAcciones } from './acciones.js';
 import { factorCondiciones, cansancioClima, lineaCondiciones, condicionesLimpias } from './condiciones.js';
 import { nivelEspecial as esp, mult, TOPE_ESPECIALES } from './especiales.js';
 
@@ -121,6 +122,12 @@ export function factorOcasiones(e, rival, condiciones = null) {
 // como mucho lambdaMax por partido; con 3 goles de ventaja el que gana marca a ×relaja3 y con 4 o más, a ×relaja4.
 export const GOLES = { exponente: 2.5, lambdaMax: 4.5, relaja3: 0.6, relaja4: 0.35, relaja5: 0.15 };
 const TRAMOS = [[1, 15], [16, 30], [31, 45], [46, 60], [61, 75], [76, 90]];
+// Reparto de los goles por tramo (6 dic, revisión de las acciones: antes salían planos, un 17 % en cada tramo, también
+// con equipos agotados): más al final, con la misma media total (los pesos suman 6)
+export const PESO_TRAMO = [0.86, 0.94, 1, 0.96, 1.06, 1.18];
+// Cansancio en la segunda parte: el equipo con más desgaste medio que el rival le concede más (±2,5 % por punto,
+// como mucho ±12 %). Así cuentan el entrenamiento intenso, el calor, la presión sin piernas, la resistencia y los cambios.
+export const CANSANCIO_RIVAL = { porPunto: 0.025, tope: 0.12 };
 const AGRESIVIDAD = { presion: 1.25, contra: 1.12, autobus: 1.05, posesion: 0.85 };
 const DUREZA = { DEF: 0.08, MC: 0.04, DEL: 0, POR: 0 };
 const PESO_FALTA = { DEF: 3, MC: 2, DEL: 1, POR: 0.2 };
@@ -270,7 +277,10 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     const nFallos = poisson(Math.min(1.5, lambda * 1.1 + 0.07), r);
     for (let i = 0; i < nFallos; i += 1) {
       const x = r();
-      const tipo = x < 0.55 ? 'parada' : x < 0.67 ? 'palo' : 'fuera';
+      // El portero rival decide cuántos de esos tiros son paradas (6 dic: antes, el 55 % con cualquier portero)
+      const meta = enJuego(rival).find((j) => j.sitio === 'POR');
+      const pParada = 0.45 + 0.2 * Math.min(1, Math.max(0, ((meta?.atributos?.porteria ?? 75) - 60) / 40));
+      const tipo = x < pParada ? 'parada' : x < pParada + 0.12 ? 'palo' : 'fuera';
       t.fallos += 1; if (tipo === 'parada') t.paradas += 1;
       const tirador = elegir(tiradores, peso)?.nombre || 'un canterano';
       const portero = tipo === 'parada' ? porteroDe(rival) : null;
@@ -362,8 +372,10 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     }
     if (tramo >= 4) { cambiar(L, desde, desde + 8); cambiar(V, desde, desde + 8); }
     const ratio = fuerza(L) / fuerza(V);
-    const lambdaL = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 * ratio ** GOLES.exponente + 0.15) * fL)) / 6 * especialesTramo(L, V, tramo);
-    const lambdaV = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 / ratio ** GOLES.exponente) * fV)) / 6 * especialesTramo(V, L, tramo);
+    const desgasteMedio = (t) => { const js = enJuego(t); return js.reduce((m, j) => m + (j.desgaste || 0), 0) / Math.max(1, js.length); };
+    const piernas = (t, rival) => (tramo >= 3 ? Math.min(1 + CANSANCIO_RIVAL.tope, Math.max(1 - CANSANCIO_RIVAL.tope, 1 + CANSANCIO_RIVAL.porPunto * (desgasteMedio(rival) - desgasteMedio(t)))) : 1);
+    const lambdaL = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 * ratio ** GOLES.exponente + 0.15) * fL)) / 6 * especialesTramo(L, V, tramo) * PESO_TRAMO[tramo] * piernas(L, V);
+    const lambdaV = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 / ratio ** GOLES.exponente) * fV)) / 6 * especialesTramo(V, L, tramo) * PESO_TRAMO[tramo] * piernas(V, L);
     ocasiones(L, V, lambdaL * porteroRival(L), desde, hasta, tramo);
     ocasiones(V, L, lambdaV * porteroRival(V), desde, hasta, tramo);
     balonParado(L, V, lambdaL, desde, hasta);
@@ -406,6 +418,9 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   };
   const expulsion = hechos.find((h) => h.tipo === 'roja');
   const cambiosClave = hechos.filter((h) => h.tipo === 'cambio');
+  // Cómo fue cada acción (6 dic, acciones.js): por la táctica, el rol y la habilidad del jugador, el cansancio y el
+  // marcador; con su propio azar (no cambia el partido)
+  describirAcciones({ goles, hechos, eq: { local: { e: local, campo: L.campo }, visitante: { e: visitante, campo: V.campo } } }, semilla);
   // Crónica (5 dic): bolsas de frases por situación en cronica.js, con su propio azar (no cambia el partido)
   const golFalta = goles.find((g) => g.jugada === 'falta');
   const quien = (nombre) => [...L.campo, ...V.campo].find((j) => j.nombre === nombre);

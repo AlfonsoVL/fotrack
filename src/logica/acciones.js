@@ -1,0 +1,208 @@
+// Cómo fue cada acción del partido (6 dic, a petición del usuario: «revisa que haya variedad, que tenga sentido y sea
+// acorde a lo que puede condicionar el resultado: táctica, jugadores, moral, cansancio, entrenador»).
+// `describirAcciones` (servidor, al final de simularPartido) pone en cada gol, ocasión, tarjeta y cambio un `como`
+// sacado de lo que lo provocó: la táctica de los dos, el rol y la habilidad especial del jugador, el cansancio del
+// rival, el marcador y el minuto. Usa su propio azar: no toca el sorteo del partido (el resultado no cambia).
+// `textoAccion` (navegador) lo convierte en una frase de una bolsa, elegida por el propio hecho (siempre la misma).
+import { tactica } from './manager.js';
+
+function hash(texto) {
+  let h = 2166136261;
+  for (let i = 0; i < texto.length; i += 1) { h ^= texto.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function azar(semilla) {
+  let a = semilla >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function sortear(pesos, r) {
+  const lista = Object.entries(pesos).filter(([, p]) => p > 0);
+  const total = lista.reduce((s, [, p]) => s + p, 0);
+  let x = r() * total;
+  for (const [k, p] of lista) { x -= p; if (x <= 0) return k; }
+  return lista[lista.length - 1]?.[0];
+}
+const tieneEsp = (j, efecto) => (j?.esp || []).some(([e]) => e === efecto);
+
+/**
+ * Pone `como` en goles y hechos. eq = { local: { e, campo }, visitante: { e, campo } } (e = equipo de la ficha con su
+ * táctica; campo = jugadores del partido con sitio, rol, esp y desgaste).
+ */
+export function describirAcciones({ goles, hechos, eq }, semilla) {
+  const r = azar(hash(`${semilla}|acciones`));
+  const jugador = (lado, nombre) => (eq[lado]?.campo || []).find((j) => j.nombre === nombre);
+  const otro = (lado) => (lado === 'local' ? 'visitante' : 'local');
+  const tac = (lado) => tactica(eq[lado]?.e?.tactica).id;
+  const desgaste = (lado) => { const c = (eq[lado]?.campo || []).filter((j) => !j.expulsado); return c.reduce((m, j) => m + (j.desgaste || 0), 0) / Math.max(1, c.length); };
+  const equipoTiene = (lado, efecto) => (eq[lado]?.campo || []).some((j) => tieneEsp(j, efecto));
+
+  for (const g of goles) {
+    if (g.jugada) { // balón parado: la frase sale de la jugada; si el autor es especialista, se nota
+      const j = jugador(g.equipo, g.autor);
+      g.como = g.jugada === 'falta' && tieneEsp(j, 'falta') ? 'falta_especialista'
+        : g.jugada === 'penalti' && tieneEsp(j, 'penalti') ? 'penalti_especialista'
+        : g.jugada === 'corner' && tieneEsp(j, 'cabeza') ? 'corner_especialista' : g.jugada;
+      continue;
+    }
+    const j = jugador(g.equipo, g.autor) || {};
+    const mia = tac(g.equipo); const suya = tac(otro(g.equipo));
+    const tarde = g.minuto > 60;
+    const pesos = {
+      contra: (mia === 'contra' ? 3 : 0.4) + (suya === 'presion' ? 2 : 0) + (tieneEsp(j, 'velocidad') ? 2.5 : 0) + (mia === 'autobus' ? 1.5 : 0),
+      robo: (mia === 'presion' ? 3 : 0.3) + (equipoTiene(g.equipo, 'recuperador') ? 1.5 : 0),
+      toque: (mia === 'posesion' ? 3 : 0.5) + (equipoTiene(g.equipo, 'vision') ? 1.5 : 0) + (suya === 'autobus' ? 1 : 0),
+      centro: 0.8 + (equipoTiene(g.equipo, 'centro') ? 2 : 0) + (j.rol === 'referencia' ? 0.5 : 0),
+      cabeza: (j.sitio === 'DEF' || j.sitio === 'DEL' ? 0.7 : 0.2) + (tieneEsp(j, 'cabeza') ? 3 : 0),
+      regate: (j.sitio === 'DEL' ? 0.6 : 0.2) + (tieneEsp(j, 'regate') ? 4 : 0) + (tieneEsp(j, 'proteccion') ? 1 : 0),
+      lejana: (j.sitio === 'MC' ? 1 : 0.3) + (tieneEsp(j, 'disparo') ? 4 : 0),
+      llegada: (j.rol === 'llegador' ? 3 : j.sitio === 'MC' ? 0.6 : 0) + (tieneEsp(j, 'llegada') ? 3 : 0),
+      area: (j.rol === 'referencia' || (j.sitio === 'DEL' && !j.rol) ? 1.8 : 0.4) + (tieneEsp(j, 'remate') ? 3 : 0),
+      falso9: j.rol === 'falso9' ? 3 : 0,
+      lateral: j.rol === 'lateral' ? 3 : 0,
+      rechace: 0.8,
+      error: tarde && desgaste(otro(g.equipo)) - desgaste(g.equipo) >= 1.5 ? 3 : tarde ? 0.4 : 0.15,
+      decisivo: g.minuto >= 80 && tieneEsp(j, 'decisivo') ? 4 : 0,
+      liderazgo: tarde && tieneEsp(j, 'liderazgo') ? 2 : 0,
+    };
+    g.como = sortear(pesos, r);
+  }
+
+  for (const h of hechos) {
+    if (['parada', 'palo', 'fuera'].includes(h.tipo)) {
+      const j = jugador(h.equipo, h.autor) || {};
+      const mia = tac(h.equipo);
+      h.como = sortear({
+        normal: 2,
+        lejana: (j.sitio === 'MC' ? 1.2 : 0.3) + (tieneEsp(j, 'disparo') ? 3 : 0),
+        cabeza: (j.sitio === 'DEF' ? 1.5 : j.sitio === 'DEL' ? 0.7 : 0.2) + (tieneEsp(j, 'cabeza') ? 2.5 : 0),
+        mano: (mia === 'contra' ? 1.5 : 0.3) + (tieneEsp(j, 'velocidad') ? 2 : 0) + (j.sitio === 'DEL' ? 0.5 : 0),
+        regate: tieneEsp(j, 'regate') ? 2.5 : 0.2,
+      }, r);
+    } else if (h.tipo === 'amarilla' || h.tipo === 'roja') {
+      if (h.motivo === 'segunda amarilla') continue;
+      const j = jugador(h.equipo, h.autor) || {};
+      const suya = tac(otro(h.equipo)); const mia = tac(h.equipo);
+      const antes = goles.filter((g) => g.minuto <= h.minuto);
+      const mios = antes.filter((g) => g.equipo === h.equipo).length; const suyos = antes.length - mios;
+      h.como = sortear({
+        normal: 1.5,
+        contra: suya === 'contra' || equipoTiene(otro(h.equipo), 'velocidad') ? 2.5 : 0.3,
+        presion: mia === 'presion' ? 2.5 : 0,
+        cansado: h.minuto >= 65 && (j.desgaste || 0) >= 5 ? 3 : 0,
+        nervios: h.minuto >= 70 && mios < suyos ? 3 : 0,
+        regate: equipoTiene(otro(h.equipo), 'regate') ? 1.5 : 0,
+      }, r);
+    }
+  }
+
+  // Frase de cada acción sin repetir dentro del partido: cada bolsa empieza en un sitio al azar y va gastando frases
+  const usadas = {};
+  for (const x of [...goles.map((g) => ({ g, t: 'gol' })), ...hechos.map((h) => ({ g: h, t: h.tipo }))].sort((a, b) => a.g.minuto - b.g.minuto)) {
+    const [clave, lista] = listaDe({ ...x.g, tipo: x.t });
+    if (!lista) continue;
+    const u = (usadas[clave] ||= { set: new Set(), inicio: Math.floor(r() * lista.length) });
+    let i = 0;
+    while (i < lista.length && u.set.has((u.inicio + i) % lista.length)) i += 1;
+    const v = i < lista.length ? (u.inicio + i) % lista.length : Math.floor(r() * lista.length);
+    u.set.add(v); x.g.v = v;
+  }
+}
+
+// ── Frases ──────────────────────────────────────────────────────────────────────────────────────────────────────
+// {A} autor, {P} portero, {M} marcador tras el gol, {E} quien entra, {S} quien sale
+const GOL = {
+  contra: ['¡Gol de {A} a la contra! Salida en tromba y definición perfecta ({M})', '¡{A} culmina un contragolpe de manual! ({M})', '¡Gol de {A}! Robo, tres pases y para dentro ({M})', '¡{A} se va solo al espacio y no perdona! ({M})'],
+  robo: ['¡Gol de {A} tras un robo en campo rival! ({M})', '¡La presión da premio: {A} roba y marca! ({M})', '¡{A} aprovecha la pérdida del rival y la mete! ({M})', '¡Gol de {A}! Presión arriba, error del rival y a la red ({M})'],
+  toque: ['¡Gol de {A} tras una jugada de veinte pases! ({M})', '¡Golazo de {A}! Combinación de tiralíneas ({M})', '¡{A} remata una jugada colectiva de manual! ({M})', '¡Gol de {A}! El balón circula hasta encontrar el hueco ({M})'],
+  centro: ['¡Gol de {A}, que remata un centro medido! ({M})', '¡{A} empuja un centro desde la banda! ({M})', '¡Centro al corazón del área y {A} no falla! ({M})'],
+  cabeza: ['¡Gol de cabeza de {A}! ({M})', '¡{A} se eleva más que nadie y la pone en la escuadra! ({M})', '¡Testarazo de {A} imparable! ({M})', '¡{A} gana el salto y marca de cabeza! ({M})'],
+  regate: ['¡Golazo de {A}! Se deshace de dos defensas y define ({M})', '¡{A} regatea hasta al portero y marca! ({M})', '¡Gol de {A} tras una jugada individual de fantasía! ({M})', '¡{A} encara, recorta y la cruza! ({M})'],
+  lejana: ['¡Zapatazo de {A} desde fuera del área! ({M})', '¡Golazo de {A} desde lejos, a la escuadra! ({M})', '¡{A} se la saca desde treinta metros! ({M})', '¡Disparo lejano de {A} y para dentro! ({M})'],
+  llegada: ['¡Gol de {A}, que llega desde segunda línea! ({M})', '¡{A} aparece por sorpresa en el área y marca! ({M})', '¡Llegada de {A} desde atrás y gol! ({M})'],
+  area: ['¡Gol de {A}, oportunista dentro del área! ({M})', '¡{A} remata a bocajarro! ({M})', '¡{A} no perdona en el área pequeña! ({M})', '¡Gol de {A}, que estaba donde tenía que estar! ({M})'],
+  falso9: ['¡{A} baja a recibir, gira y marca! ({M})', '¡Gol de {A}! Sale del área, combina y llega para rematar ({M})'],
+  lateral: ['¡Gol de {A}, que se incorpora por la banda! ({M})', '¡El lateral {A} sube y la clava! ({M})'],
+  rechace: ['¡Gol de {A} tras un rechace! ({M})', '¡{A} caza el balón suelto y marca! ({M})', '¡{A} aprovecha un rebote en el área! ({M})'],
+  error: ['¡Gol de {A}! La defensa rival, ya sin piernas, se lo regala ({M})', '¡{A} aprovecha el cansancio del rival y marca! ({M})', '¡Gol de {A}! El rival ya no llega a todo ({M})'],
+  decisivo: ['¡{A} aparece cuando más quema! ({M})', '¡Gol de {A}, que siempre marca los que valen! ({M})'],
+  liderazgo: ['¡{A} tira del equipo y marca! ({M})', '¡Gol de {A}, el que manda en el vestuario! ({M})'],
+  penalti: ['¡Gol de {A} de penalti! ({M})', '¡{A} engaña al portero desde los once metros! ({M})', '¡{A} no falla desde el punto de penalti! ({M})'],
+  penalti_especialista: ['¡{A} transforma el penalti con su sangre fría de siempre! ({M})', '¡Penalti marca de la casa: {A} no falla! ({M})'],
+  falta: ['¡Gol de {A} de falta directa! ({M})', '¡{A} la mete por encima de la barrera! ({M})', '¡Golazo de falta de {A}! ({M})'],
+  falta_especialista: ['¡{A} la clava de falta, su especialidad! ({M})', '¡Falta directa de {A} a la escuadra, como tantas veces! ({M})'],
+  corner: ['¡Gol de {A} de cabeza tras un córner! ({M})', '¡{A} cabecea el saque de esquina a la red! ({M})', '¡Córner, cabezazo de {A} y gol! ({M})'],
+  corner_especialista: ['¡{A} se impone en el córner como siempre y marca de cabeza! ({M})', '¡Nadie salta como {A}: gol de cabeza tras el córner! ({M})'],
+};
+const FALLO = {
+  parada: {
+    normal: ['Paradón de {P} a un tiro de {A}', '{P} se estira y saca el disparo de {A}', '{P} ataja sin problemas el tiro de {A}', '{P} despeja a córner el remate de {A}', '{P} bloca el disparo de {A}', 'Buena mano de {P} ante {A}', '{P} saca con el pie el tiro de {A}'],
+    lejana: ['{A} prueba desde lejos y {P} la saca a mano cambiada', 'Disparo lejano de {A}: {P} vuela y la desvía', 'Misil de {A} desde fuera del área que despeja {P}', '{P} ve venir el tiro lejano de {A} y lo atrapa'],
+    cabeza: ['Cabezazo de {A} que atrapa {P}', '{P} saca bajo palos el remate de cabeza de {A}'],
+    mano: ['{A} se planta solo ante {P}, que gana el mano a mano', 'Mano a mano de {A} y {P} lo tapa todo', '{P} sale a los pies de {A} y le roba el gol', '{A} se va solo, pero {P} le gana la partida'],
+    regate: ['{A} se va de dos, pero {P} le cierra el ángulo', 'Jugadón de {A} que acaba en las manos de {P}'],
+  },
+  palo: {
+    normal: ['{A} la estrella en el palo', '¡Al palo! El tiro de {A} se topa con la madera', '{A} manda el balón al larguero'],
+    lejana: ['Zapatazo de {A} desde lejos que repele el larguero', 'El disparo lejano de {A} se estrella en el poste'],
+    cabeza: ['El cabezazo de {A} se va al palo', '{A} cabecea y la madera lo evita'],
+    mano: ['{A} se queda solo y la manda al palo', 'Mano a mano de {A}… ¡y al poste!'],
+    regate: ['{A} se va de todos y la estrella en el palo', 'Tras un regate, el tiro de {A} se topa con el poste'],
+  },
+  fuera: {
+    normal: ['{A} la manda fuera', 'El tiro de {A} se marcha desviado', '{A} remata alto', 'Ocasión de {A}, que no encuentra portería'],
+    lejana: ['{A} lo intenta desde lejos, pero se va fuera', 'Disparo lejano de {A} que se marcha por encima'],
+    cabeza: ['El cabezazo de {A} se va por poco', '{A} remata de cabeza, desviado'],
+    mano: ['{A} se queda solo y la manda fuera', 'Increíble lo que falla {A} solo ante el portero'],
+    regate: ['{A} se deshace de su par, pero tira fuera', 'Buena jugada de {A} que acaba en la grada'],
+  },
+};
+const MOTIVO = { 'falta táctica': 'una falta táctica', 'entrada a destiempo': 'una entrada a destiempo', 'entrada dura': 'una entrada dura', 'entrada temeraria': 'una entrada temeraria' };
+const TARJETA = {
+  normal: ['Amarilla para {A} por {MOT}', '{A} ve la amarilla por {MOT}', 'Tarjeta para {A}: {MOT}', 'El árbitro saca la amarilla a {A} por {MOT}', '{A} se gana la amarilla con {MOT}', 'Amonestado {A} por {MOT}'],
+  contra: ['Amarilla para {A}, que corta una contra con {MOT}', '{A} frena el contraataque con {MOT}: amarilla', '{A} se lleva la amarilla para cortar una salida rápida', '{A} para la contra como sea: amarilla', 'Amarilla a {A}, que agarra al rival que salía lanzado'],
+  presion: ['{A} se pasa de frenada en la presión: amarilla', 'Amarilla para {A}, que aprieta arriba con {MOT}', '{A} llega tarde en la presión y ve la amarilla', 'La presión alta le cuesta una amarilla a {A}', '{A} muerde arriba demasiado fuerte: amarilla', 'Amarilla a {A}, que va al choque al presionar'],
+  cansado: ['{A}, ya sin piernas, llega tarde: amarilla', 'Amarilla para {A}, que no llega por el cansancio', '{A}, fundido, comete {MOT}: amarilla'],
+  nervios: ['{A} pierde los nervios: amarilla por {MOT}', 'Con el marcador en contra, {A} se desespera: amarilla', 'Amarilla para {A}, desquiciado por el resultado'],
+  regate: ['{A} no puede con el regateador y le hace {MOT}: amarilla', 'Amarilla para {A}, superado en el uno contra uno'],
+};
+const ROJA = {
+  normal: ['¡Roja directa a {A} por {MOT}!', '¡{A} a la calle por {MOT}!'],
+  contra: ['¡Roja directa a {A}, que corta una contra con {MOT}!', '¡{A} derriba al rival que se iba solo y ve la roja!'],
+  presion: ['¡Roja para {A}, que se pasa de frenada en la presión!'],
+  cansado: ['¡Roja para {A}, que llega tarde y sin piernas con {MOT}!'],
+  nervios: ['¡{A} pierde la cabeza y se va expulsado!', '¡Roja a {A}, desquiciado por el marcador!'],
+  regate: ['¡Roja a {A}, que derriba al regateador con {MOT}!'],
+};
+const SEGUNDA = ['¡Segunda amarilla y a la calle, {A}!', '¡{A} ve la segunda amarilla y deja a los suyos con diez!', '¡Doble amarilla para {A}: expulsado!'];
+const CAMBIO = {
+  cansado: ['Entra {E} por {S}, que ya no podía más', 'Cambio: {E} por un {S} fundido', '{S} pide el cambio, agotado: entra {E}', 'Piernas frescas: {E} entra por {S}'],
+  'sin chispa': ['Entra {E} por {S}, que no estaba fino', 'El míster quita a un apagado {S}: entra {E}', 'Cambio: {E} por {S}, sin chispa hoy'],
+  'amonestado y cansado': ['Entra {E} por {S}, amonestado y sin piernas', 'El míster protege a {S}, con amarilla: entra {E}', 'Fuera {S}, al límite con la amarilla: entra {E}', 'Cambio por precaución: {E} por un {S} amonestado y fundido', '{S}, tocado y con tarjeta, deja su sitio a {E}', 'Antes de quedarse con diez, el míster cambia a {S} por {E}'],
+  otro: ['Entra {E} por {S}', 'Cambio: sale {S}, entra {E}'],
+};
+
+const rellenar = (f, v) => f.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+const de = (lista, x) => lista[hash(`${x.tipo}|${x.minuto}|${x.autor || x.entra || ''}|${x.equipo}`) % lista.length];
+
+/** Bolsa de frases de una acción (y su clave, para no repetir frase dentro del mismo partido). */
+function listaDe(x) {
+  switch (x.tipo) {
+    case 'gol': return GOL[x.como] ? [`gol|${x.como}`, GOL[x.como]] : GOL[x.jugada] ? [`gol|${x.jugada}`, GOL[x.jugada]] : ['gol|otro', GOL.rechace.concat(GOL.area)];
+    case 'parada': case 'palo': case 'fuera': return [`${x.tipo}|${x.como || 'normal'}`, FALLO[x.tipo][x.como] || FALLO[x.tipo].normal];
+    case 'amarilla': return [`amarilla|${x.como || 'normal'}`, TARJETA[x.como] || TARJETA.normal];
+    case 'roja': return x.motivo === 'segunda amarilla' ? ['segunda', SEGUNDA] : [`roja|${x.como || 'normal'}`, ROJA[x.como] || ROJA.normal];
+    case 'cambio': return [`cambio|${x.motivo}`, CAMBIO[x.motivo] || CAMBIO.otro];
+    default: return [null, null];
+  }
+}
+
+/**
+ * Frase de una acción (gol o hecho). `v` (puesto en describirAcciones) elige la frase sin repetir dentro del partido;
+ * las jornadas guardadas antes del 6 dic no traen `como` ni `v`: frase general elegida por el propio hecho.
+ */
+export function textoAccion(x) {
+  const [, lista] = listaDe(x);
+  if (!lista) return null;
+  const vars = { A: x.autor, P: x.portero, M: x.marcador, E: x.entra, S: x.sale, MOT: MOTIVO[x.motivo] || x.motivo || 'una falta' };
+  return rellenar(Number.isInteger(x.v) ? lista[x.v % lista.length] : de(lista, x), vars);
+}
