@@ -16,6 +16,7 @@
 //   quitarOferta(jugador, futbolista), propuestas(jugador) → [{ id, de, para, liga, pide, da, estado, creada, resuelta }],
 //   propuesta(id), crearPropuesta({ de, para, liga, pide, da }), marcarPropuesta(id, estado),
 //   ejecutarFichaje(id, { cromoPide, cromoDa, calidadPide, calidadDa }) (cambio atómico; lanza si ya no se puede)
+//   reciclaje: reciclajes(jugador) → [{ creado }], reciclar(jugador, cromoIds, rareza) → futbolista (atómico; lanza si ya no se puede)
 // }
 
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista, coleccion } from './album.js';
@@ -24,8 +25,9 @@ import {
   lunesDe, semanasEntre, semanaAnterior, directoDe, cierreDe,
 } from './equipo.js';
 import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada, lanzadorAuto, valorBalonParado } from './liga.js';
-import { MAX_FICHAJES_SEMANA, MAX_PENDIENTES, CADUCA_HORAS, copias, copiaParaCambiar, caducada, usadosSemana } from './fichajes.js';
-import { calidadCromo as calidadDe } from './atributos.js';
+import { MAX_FICHAJES_SEMANA, MAX_PENDIENTES, CADUCA_HORAS, copias, copiaParaCambiar, caducada, usadosSemana, diaMadrid } from './fichajes.js';
+import { MAX_RECICLAJES_SEMANA, MAX_ENTREGA, PREMIO_RECICLAJE, reciclables, rarezaReciclaje } from './reciclaje.js';
+import { calidadCromo as calidadDe, rarezaJugador } from './atributos.js';
 import {
   HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias,
   puntosEntrenador, proximoPunto, familiaridades, entrenamientoLimpio, formaEntrenamiento, cansancioEntrenamiento, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, encajeTactico,
@@ -116,6 +118,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
    * Premios pendientes de dar: el duelo de las dos últimas semanas cerradas (si fuiste el que más sumó, o empataste
    * arriba) y los marcadores exactos de la quiniela. Los apunta (una sola vez cada uno) y devuelve todos los premios.
    */
+  /** Reciclajes hechos en la semana que empieza en `lunes` (de lunes a domingo, Madrid). */
+  async function reciclajesSemana(jugador, lunes) {
+    const domingo = sumaDias(lunes, 6);
+    return (await almacen.reciclajes(jugador)).filter((r) => r.creado && diaMadrid(r.creado) >= lunes && diaMadrid(r.creado) <= domingo).length;
+  }
   async function premiosAlDia(jugador) {
     const s = semanaAhora();
     const quinielas = await almacen.quinielasDe(jugador);
@@ -1011,6 +1018,32 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (p0.estado !== 'pendiente') throw new ErrorServicio('Esa propuesta ya no está pendiente', 'terminada', 409);
       await almacen.marcarPropuesta(p0.id, 'cancelada');
       return { ok: true, estado: 'cancelada' };
+    },
+
+    // ── Reciclaje de repetidos (5 dic): 1, 2 o 3 sobrantes por un cromo nuevo ──
+    async reciclaje(jugador) {
+      const catalogo = await almacen.catalogo();
+      const s = semanaAhora();
+      const usados = await reciclajesSemana(jugador, s.lunes);
+      const lista = reciclables(await almacen.cromos(jugador)).filter((x) => catalogo.futbolistas[x.cromo.jugador])
+        .map((x) => ({ id: String(x.cromo.id), tipo: x.tipo, ultimo: x.ultimo, cromo: cromoVista(catalogo, x.cromo) }))
+        .sort((a, b) => Number(a.tipo === 'consuelo') - Number(b.tipo === 'consuelo') || a.cromo.nombre.localeCompare(b.cromo.nombre));
+      return { limite: { usados, max: MAX_RECICLAJES_SEMANA }, cerrado: !!s.cerrada, hora: HORA_LIMITE, maxEntrega: MAX_ENTREGA, premios: PREMIO_RECICLAJE, reciclables: lista };
+    },
+    async reciclar(jugador, { cromos: ids }) {
+      const elegidos = [...new Set((Array.isArray(ids) ? ids : []).map(String))];
+      if (!elegidos.length || elegidos.length > MAX_ENTREGA) throw new ErrorServicio(`Elige de 1 a ${MAX_ENTREGA} cromos`);
+      const s = semanaAhora();
+      if (s.cerrada) throw new ErrorServicio(`Desde las ${HORA_LIMITE} del domingo hasta el lunes no se puede reciclar: se está jugando la jornada`, 'terminada', 409);
+      if (await reciclajesSemana(jugador, s.lunes) >= MAX_RECICLAJES_SEMANA) throw new ErrorServicio(`Ya has reciclado ${MAX_RECICLAJES_SEMANA} veces esta semana`, 'limite', 409);
+      const catalogo = await almacen.catalogo();
+      const validos = new Map(reciclables(await almacen.cromos(jugador)).map((x) => [String(x.cromo.id), x.cromo]));
+      const entregados = elegidos.map((id) => validos.get(id));
+      if (entregados.some((c) => !c)) throw new ErrorServicio('Alguno de esos cromos ya no se puede reciclar', 'terminada', 409);
+      const rareza = rarezaReciclaje(entregados.map((c) => rarezaJugador(catalogo.futbolistas[c.jugador])));
+      const futbolista = await almacen.reciclar(jugador, elegidos, rareza);
+      if (!futbolista) throw new ErrorServicio('No se ha podido reciclar', 'servidor', 500);
+      return { futbolista, rareza };
     },
 
     async ligas(jugador) {

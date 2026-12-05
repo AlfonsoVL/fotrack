@@ -44,7 +44,7 @@ const almacen = {
   catalogo,
   async cromos(jugador) {
     return (await db().query(`select c.id::text, c.futbolista_id as jugador, c.rareza, c.a_la_primera as "aLaPrimera",
-        case when c.origen = 'fichaje' then to_char((c.fichado_at at time zone 'Europe/Madrid')::date, 'YYYY-MM-DD') else to_char(r.fecha, 'YYYY-MM-DD') end as fecha,
+        case when c.origen in ('fichaje', 'reciclaje') then to_char((c.fichado_at at time zone 'Europe/Madrid')::date, 'YYYY-MM-DD') else to_char(r.fecha, 'YYYY-MM-DD') end as fecha,
         c.origen, c.calidad as "calidadFija", r.nivel, ${instante('c.creado_at')} as creado,
         case when c.origen <> 'reto' then null else
         (select count(*)::int from futrack.partidas pa join futrack.intentos i on i.partida_id = pa.id where pa.reto_id = c.reto_id and pa.jugador_id = c.jugador_id) end as intentos
@@ -145,6 +145,16 @@ const almacen = {
   },
   async ejecutarFichaje(id, { cromoPide, cromoDa, calidadPide, calidadDa }) {
     await db().query('select futrack.fichaje_ejecutar($1, $2, $3, $4, $5)', [id, Number(cromoPide), Number(cromoDa), calidadPide, calidadDa]);
+  },
+  // ── Reciclaje (migración 039) ──
+  async reciclajes(jugador) {
+    return db().query(`select ${instante('creado_at')} as creado from futrack.reciclajes where jugador_id = $1 order by creado_at desc limit 20`, [jugador]);
+  },
+  async reciclar(jugador, cromoIds, rareza) {
+    const ids = cromoIds.map((x) => Number.parseInt(x, 10));
+    if (ids.some((x) => !Number.isFinite(x))) return null;
+    const [x] = await db().query('select futrack.reciclar($1, $2::int[], $3) as f', [jugador, ids, rareza]);
+    return x?.f || null;
   },
   async renombrarEquipo(jugador, nombre) {
     await db().query('update futrack.liga_miembros set equipo = $2 where jugador_id = $1', [jugador, nombre]);

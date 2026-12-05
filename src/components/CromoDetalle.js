@@ -36,6 +36,7 @@ export async function abrirCromo(futbolista) {
           d.conseguido.intentos ? `Acertado en ${d.conseguido.intentos} ${d.conseguido.intentos === 1 ? 'intento' : 'intentos'}` : null,
           d.copias > 1 ? h('br') : null, d.copias > 1 ? `Lo tienes ${d.copias} veces` : null,
           d.nivel ? h('br') : null, d.nivel === 'consuelo' ? `Cromo de consolación por fallar un reto: ${NIVEL_EXTRA.consuelo} de media`
+            : d.nivel === 'reciclaje' ? 'Cromo reciclado de tus repetidos: sin extra de media'
             : d.nivel ? `Sello del reto ${NOMBRE_NIVEL[d.nivel]}: ${NIVEL_EXTRA[d.nivel] ? `+${NIVEL_EXTRA[d.nivel]} de media` : 'sin extra'}` : null))),
   });
 }

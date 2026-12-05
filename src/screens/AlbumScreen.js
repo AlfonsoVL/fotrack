@@ -194,12 +194,13 @@ export function RepetidosScreen({ contenedor, onVolver }) {
       TopBar({ titulo: 'Cromos repetidos', onVolver }),
       h('section', { class: 'aviso-repetidos' }, icon('layers-cromos', { size: 32 }),
         h('p', {}, total ? `Tienes ${total} ${total === 1 ? 'cromo repetido' : 'cromos repetidos'}` : 'Aún no tienes cromos repetidos', h('br'),
-          h('span', {}, '¡Intercámbialos en tu liga!'))),
+          h('span', {}, '¡Recíclalos o intercámbialos en tu liga!'))),
       lista.length ? h('ul', { class: 'repetidos' }, lista.map((c) => h('li', { class: 'repetido' },
         Cromo(c, { tamano: 'mini', onClick: () => abrirCromo(c.jugador) }),
         h('div', { class: 'repetido__datos' }, h('strong', {}, c.nombre), h('span', {}, `${c.pos} · Media ${c.atributos.media}`)),
         h('span', { class: 'repetido__cuenta' }, `×${c.repetidos}`)))) : h('p', { class: 'texto-suave' }, 'Cuando aciertes a un jugador que ya tenías, su cromo aparecerá aquí.'),
-      lista.length ? h('a', { class: 'btn btn--primario', href: '#/fichajes/repetidos' },
+      h('a', { class: 'btn btn--primario', href: '#/reciclaje' }, icon('recycle', { size: 20 }), 'Reciclar repetidos y consolación'),
+      lista.length ? h('a', { class: 'btn btn--secundario', href: '#/fichajes/repetidos' },
         icon('handshake', { size: 20 }), 'Cambiarlos en el mercado de fichajes') : null));
   }
   cargar();

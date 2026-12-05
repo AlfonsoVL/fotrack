@@ -105,3 +105,7 @@ export const ofrecerCromo = (futbolista, ofrecer = true) => a().ofrecerCromo({ f
 export const proponerFichaje = (oferta, da) => a().proponerFichaje({ oferta, da });
 export const responderFichaje = (propuesta, acepta) => a().responderFichaje({ propuesta, acepta });
 export const cancelarFichaje = (propuesta) => a().cancelarFichaje({ propuesta });
+/** Reciclaje de repetidos: { limite, cerrado, premios, reciclables: [{ id, tipo, ultimo, cromo }] }. */
+export const reciclaje = () => a().reciclaje();
+/** Recicla 1-3 cromos (ids de `reciclables`): { futbolista, rareza }. */
+export const reciclar = (cromos) => a().reciclar({ cromos });

@@ -438,7 +438,7 @@ export async function buscarFuente(q) {
 }
 
 export function reiniciarDemo() {
-  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas', 'demo.favorita', 'demo.jugadoresSemana', 'demo.quinielas', 'demo.premios'].forEach(borrar);
+  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas', 'demo.favorita', 'demo.jugadoresSemana', 'demo.quinielas', 'demo.premios', 'demo.reciclajes'].forEach(borrar);
 }
 
 // ── Álbum, equipo de la semana y ligas (lógica común en src/logica/servicio.js) ──
@@ -626,6 +626,32 @@ const almacen = {
     f.ofertas = f.ofertas.filter((o) => (mias[o.futbolista] || 0) > 1);
     guardar('demo.fichajes', f);
   },
+  // Reciclaje (5 dic): la demo elige entre los futbolistas de retos ya pasados (como sus sobres)
+  reciclajes: async (jugador) => (jugador === YO ? leer('demo.reciclajes', []) : []),
+  reciclar: async (jugador, cromoIds, rareza) => {
+    if (jugador !== YO) return null;
+    const cromos = leer('demo.cromos', []);
+    const entregados = cromos.filter((c) => cromoIds.includes(String(c.id)));
+    if (entregados.length !== cromoIds.length) throw new ErrorJuego('Ese cromo ya no está en tu álbum', { tipo: 'terminada' });
+    const quedan = cromos.filter((c) => !cromoIds.includes(String(c.id)));
+    const hoy = hoyMadrid();
+    const pool = new Set();
+    for (let f = PRIMER_DIA; f < hoy; f = sumarDias(f, 1)) for (const n of NIVELES) pool.add(jugadorDelDia(n, f).id);
+    const fuera = new Set(entregados.map((c) => c.jugador));
+    const tiene = new Set(quedan.map((c) => c.jugador));
+    const rarezaDe = (id) => rarezaJugador(CATALOGO_DEMO.futbolistas[id]);
+    const lista = [...pool].filter((id) => !fuera.has(id));
+    const azar = (xs) => xs[Math.floor(Math.random() * xs.length)];
+    const elegido = azar(lista.filter((id) => rarezaDe(id) === rareza && !tiene.has(id))) || azar(lista.filter((id) => rarezaDe(id) === rareza))
+      || azar(lista.filter((id) => !tiene.has(id))) || azar(lista);
+    if (!elegido) return null;
+    quedan.push({ id: `r${Date.now()}${quedan.length}`, jugador: elegido, rareza: rarezaDe(elegido), nivel: 'facil', aLaPrimera: false, fecha: hoy, origen: 'reciclaje', calidadFija: 1, reto: clave(hoy, 'facil'), creado: reloj().toISOString() });
+    guardar('demo.cromos', quedan);
+    guardar('demo.reciclajes', [...leer('demo.reciclajes', []), { creado: new Date().toISOString(), rareza, futbolista: elegido }]);
+    const mias = copias(quedan); const f = fichajesDemo();
+    f.ofertas = f.ofertas.filter((o) => o.jugador !== YO || (mias[o.futbolista] || 0) > 1); guardar('demo.fichajes', f);
+    return elegido;
+  },
   renombrarEquipo: async (jugador, nombre) => {
     const ligas = ligasDemo(); ligas.forEach((l) => l.miembros.forEach((m) => { if (m.jugador === jugador) m.equipo = nombre; })); guardar('demo.ligas', ligas);
   },
@@ -754,6 +780,8 @@ export const ofrecerCromo = conEspera(servicio.ofrecerCromo);
 export const proponerFichaje = conEspera(servicio.proponerFichaje);
 export const responderFichaje = conEspera(servicio.responderFichaje);
 export const cancelarFichaje = conEspera(servicio.cancelarFichaje);
+export const reciclaje = conEspera(servicio.reciclaje);
+export const reciclar = conEspera(servicio.reciclar);
 
 /** Solo para pruebas: días anteriores con un estado, para ver rachas en la demo. */
 export function _sembrar(dias = 3) {

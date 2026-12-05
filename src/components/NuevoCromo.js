@@ -21,7 +21,7 @@ const TEXTO_SOBRE = {
   leyenda: 'Sobre del nivel Leyenda: de plata para arriba',
 };
 
-export function NuevoCromo(d, { onSeguir, sobre = false, haySobre = false, numeroSobre = 0, totalSobres = 0, nivelReto = null, consuelo = false }) {
+export function NuevoCromo(d, { onSeguir, sobre = false, haySobre = false, numeroSobre = 0, totalSobres = 0, nivelReto = null, consuelo = false, titulo = null, texto = null }) {
   // En Leyenda hay dos sobres: el botón del primero abre el segundo
   const textoSobre = sobre ? 'Abrir el otro sobre' : totalSobres > 1 ? `Abrir ${totalSobres} sobres de regalo` : 'Abrir sobre de regalo';
   // El siguiente paso puede tardar (pedir el cromo del sobre y sus imágenes): el botón lo dice con una rueda
@@ -50,12 +50,12 @@ export function NuevoCromo(d, { onSeguir, sobre = false, haySobre = false, numer
   }) : null;
   if (sobre) resto.forEach((r) => { r.hidden = true; });
   const el = h('section', { class: ['nuevo-cromo', sobre && 'nuevo-cromo--sobre'] },
-    h('h2', { class: 'nuevo-cromo__titulo' }, consuelo ? 'Cromo de consolación' : sobre ? (totalSobres > 1 ? `¡Sobre ${numeroSobre} de ${totalSobres}!` : '¡Sobre de regalo!') : '¡Nuevo cromo!'),
-    h('p', { class: 'nuevo-cromo__calidad' }, consuelo
+    h('h2', { class: 'nuevo-cromo__titulo' }, titulo || (consuelo ? 'Cromo de consolación' : sobre ? (totalSobres > 1 ? `¡Sobre ${numeroSobre} de ${totalSobres}!` : '¡Sobre de regalo!') : '¡Nuevo cromo!')),
+    h('p', { class: 'nuevo-cromo__calidad' }, texto || (consuelo
       ? [icon('heart', { size: 18 }), ` Esta vez no ha podido ser, pero no te vas de vacío: un bronce para tu equipo (sello de consolación, ${NIVEL_EXTRA.consuelo} de media). Mejor que un canterano.`]
       : sobre
       ? [icon('package', { size: 18 }), ` ${TEXTO_SOBRE[nivelReto || d.nivel] || 'Un cromo al azar, distinto para cada entrenador'}`]
-      : [CALIDAD[d.calidad] || '', d.nivel && NIVEL_EXTRA[d.nivel] ? h('span', { class: 'nuevo-cromo__sello' }, ` · Reto ${NOMBRE_NIVEL[d.nivel]}: +${NIVEL_EXTRA[d.nivel]} de media`) : null]),
+      : [CALIDAD[d.calidad] || '', d.nivel && NIVEL_EXTRA[d.nivel] ? h('span', { class: 'nuevo-cromo__sello' }, ` · Reto ${NOMBRE_NIVEL[d.nivel]}: +${NIVEL_EXTRA[d.nivel]} de media`) : null])),
     apertura || h('div', { class: 'nuevo-cromo__carta', 'aria-live': 'polite' }, h('span', { class: 'nuevo-cromo__rayos', 'aria-hidden': 'true' }), Cromo(d, { tamano: 'grande' })),
     ...resto);
   el.enfocar = () => (abierto ? boton.focus() : apertura.enfocar());

@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-05-reciclaje', icono: 'recycle', titulo: 'Reciclaje de cromos',
+        texto: 'En Álbum › Cromos repetidos tienes el reciclaje: entregas cromos que te sobran y te llevas un jugador que aún no tienes. 1 por 1, uno del mismo color o un color menos; 2 por 1, un plata; 3 por 1, un oro (y un 15 % de que sea leyenda). Sirven tus copias repetidas (te quedas siempre la mejor) y los cromos de consolación. Como mucho 2 reciclajes por semana. El cromo nuevo lleva el sello «Reciclado», sin extra de media, y en el equipo cuenta como veterano, igual que un fichaje.' },
       { id: '2026-12-05-lote-2', icono: 'users', titulo: '50 futbolistas nuevos',
         texto: 'Llegan 50 futbolistas a los retos y al álbum, sobre todo porteros y defensas, que escaseaban: de Oblak, Puyol o Marcelo a Neuer, Van Dijk, Schmeichel o Chilavert. Ya pueden salirte en los sobres y en los retos de las próximas semanas.' },
       { id: '2026-12-05-sobres-variados', icono: 'package', titulo: 'Sobres mucho más variados',

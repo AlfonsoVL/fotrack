@@ -115,10 +115,12 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
     if (!d.misRepetidos.length) {
       return h('section', { class: 'fichajes-vacio' }, icon('repeat', { size: 44 }),
         h('p', {}, 'Aún no tienes cromos repetidos.'),
-        h('p', { class: 'texto-suave' }, 'Cuando te salga uno que ya tenías, podrás ponerlo aquí en el escaparate para cambiarlo.'));
+        h('p', { class: 'texto-suave' }, 'Cuando te salga uno que ya tenías, podrás ponerlo aquí en el escaparate para cambiarlo.'),
+        h('a', { class: 'btn btn--secundario', href: '#/reciclaje' }, icon('recycle', { size: 18 }), 'Reciclar cromos de consolación'));
     }
     return h('div', { class: 'repetidos-fichaje' },
       h('p', { class: 'texto-suave' }, 'Los que pongas en el escaparate los ven los equipos de tus ligas. Solo se cambia una copia: el jugador sigue en tu álbum.'),
+      h('a', { class: 'enlace-repetidos', href: '#/reciclaje' }, icon('recycle', { size: 18 }), 'O recíclalos por un cromo nuevo', icon('chevron-right', { size: 18 })),
       h('ul', { class: 'mercado' }, d.misRepetidos.map((r) => h('li', { class: ['mercado__item', r.ofrecido && 'is-ofrecido'] },
         Mini(r.cromo),
         h('div', { class: 'mercado__datos' },

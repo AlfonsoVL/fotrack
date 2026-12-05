@@ -3,7 +3,7 @@
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { NOMBRE_NIVEL, ICONO_NIVEL } from '../lib/format.js';
-import { NIVEL_EXTRA, SELLO_CONSUELO } from '../logica/atributos.js';
+import { NIVEL_EXTRA, SELLO_CONSUELO, SELLO_RECICLAJE } from '../logica/atributos.js';
 
 /** Sello del nivel del reto donde se consiguió (la dificultad suma a la media; el color es la calidad del jugador). */
 export function Sello(nivel, { mini = false } = {}) {
@@ -11,6 +11,11 @@ export function Sello(nivel, { mini = false } = {}) {
   if (nivel === 'consuelo') {
     return h('span', { class: ['cromo__sello', 'nivel-consuelo'], title: `Cromo de consolación por fallar un reto: ${SELLO_CONSUELO.extra} de media` },
       icon(SELLO_CONSUELO.icono, { size: mini ? 9 : 12 }), mini ? null : String(SELLO_CONSUELO.extra));
+  }
+  // Cromo reciclado (5 dic): sello verde con las flechas de reciclar, sin extra
+  if (nivel === 'reciclaje') {
+    return h('span', { class: ['cromo__sello', 'nivel-reciclaje'], title: 'Cromo reciclado de tus repetidos: sin extra de media' },
+      icon(SELLO_RECICLAJE.icono, { size: mini ? 9 : 12 }), mini ? null : '+0');
   }
   if (!NOMBRE_NIVEL[nivel]) return null;
   const extra = NIVEL_EXTRA[nivel] || 0;

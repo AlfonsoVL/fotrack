@@ -43,3 +43,5 @@ export const ofrecerCromo = no;
 export const proponerFichaje = no;
 export const responderFichaje = no;
 export const cancelarFichaje = no;
+export const reciclaje = no;
+export const reciclar = no;

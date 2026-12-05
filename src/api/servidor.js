@@ -75,6 +75,8 @@ export const ofrecerCromo = (d) => llamar('ofrecer_cromo', d);
 export const proponerFichaje = (d) => llamar('proponer_fichaje', d);
 export const responderFichaje = (d) => llamar('responder_fichaje', d);
 export const cancelarFichaje = (d) => llamar('cancelar_fichaje', d);
+export const reciclaje = () => llamar('reciclaje');
+export const reciclar = (d) => llamar('reciclar', d);
 export const entrenador = () => llamar('entrenador');
 export const guardarEntrenador = (d) => llamar('guardar_entrenador', d);
 export const mejorarHabilidad = (d) => llamar('mejorar_habilidad', d);

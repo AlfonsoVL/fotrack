@@ -18,6 +18,7 @@ import { NovedadesScreen } from './screens/NovedadesScreen.js';
 import { JugadorSemanaScreen } from './screens/JugadorSemanaScreen.js';
 import { PremiosScreen } from './screens/PremiosScreen.js';
 import { FichajesScreen } from './screens/FichajesScreen.js';
+import { ReciclajeScreen } from './screens/ReciclajeScreen.js';
 import { DirectoScreen } from './screens/DirectoScreen.js';
 import { NOMBRE_NIVEL } from './lib/format.js';
 import { leer, guardar } from './lib/storage.js';
@@ -93,6 +94,9 @@ async function enrutar() {
   } else if (ruta === 'fichajes' || ruta.startsWith('fichajes/')) {
     document.title = 'Fichajes · Futrack';
     FichajesScreen({ contenedor, pestana: ruta.split('/')[1], onVolver: () => ir('ligas'), onRuta: ir });
+  } else if (ruta === 'reciclaje') {
+    document.title = 'Reciclaje · Futrack';
+    ReciclajeScreen({ contenedor, onVolver: () => (window.history.length > 1 ? window.history.back() : ir('album/repetidos')) });
   } else if (ruta === 'ligas') {
     document.title = 'Mis ligas · Futrack';
     LigasScreen({ contenedor, onInicio: inicio, onRuta: ir });

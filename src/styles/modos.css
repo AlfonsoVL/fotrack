@@ -939,6 +939,7 @@ button.carta:active { transform: scale(0.97); }
 }
 .cromo__sello.nivel-leyenda { color: #2a1a02; }
 .cromo__sello.nivel-consuelo { --n: #8a8f98; --n2: #5d636d; } /* consolación (4 dic): gris, −6 */
+.cromo__sello.nivel-reciclaje { --n: #2f9e6b; --n2: #1d6e49; } /* reciclado (5 dic): verde, sin extra */
 .cromo--mini .cromo__sello { left: 2px; bottom: 16px; padding: 2px; }
 .carta__sello { position: absolute; display: flex; align-items: center; justify-content: center; }
 .carta__sello .cromo__sello { position: static; font-size: calc(var(--u) * 36); padding: calc(var(--u) * 4) calc(var(--u) * 14) calc(var(--u) * 4) calc(var(--u) * 8); gap: calc(var(--u) * 6); }
@@ -1528,3 +1529,19 @@ button.carta:active { transform: scale(0.97); }
 .tabs--4 { grid-template-columns: repeat(4, 1fr); }
 .tabs--4 .tab { position: relative; font-size: var(--fs-sm); padding: 0 var(--sp-1); }
 .tab__aviso { position: absolute; top: 2px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--r-pill); background: var(--c-error, #e5484d); color: #fff; font-size: 10px; line-height: 16px; }
+
+/* Reciclaje de cromos (5 dic, screens/ReciclajeScreen.js) */
+.pantalla--reciclaje { display: flex; flex-direction: column; gap: var(--sp-3); padding-bottom: var(--sp-8); }
+.reciclaje__tabla { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.reciclaje__tabla li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--sp-2); border-radius: var(--r-md); background: var(--c-superficie); border: 1px solid var(--c-borde); text-align: center; font-size: var(--fs-xs); color: var(--c-texto-suave); }
+.reciclaje__tabla strong { font-family: var(--font-ui); font-size: var(--fs-lg); color: #3fc48a; }
+.reciclable { position: relative; }
+.reciclable__tipo { color: #3fc48a !important; font-weight: var(--fw-semibold); }
+.reciclable.is-ultimo .reciclable__tipo { color: var(--c-error) !important; }
+.candidato__marca--check { border-radius: 6px; }
+.candidato:has(input:checked) .candidato__marca--check { background: var(--c-acento); box-shadow: inset 0 0 0 3px var(--c-fondo-2); }
+.reciclaje__pie { position: sticky; bottom: calc(var(--nav-alto) + var(--sp-2) + env(safe-area-inset-bottom)); z-index: 5; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-lg); background: var(--c-fondo-2); border: 1px solid var(--c-borde-fuerte); box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.35); }
+.reciclaje__resumen { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-family: var(--font-ui); font-size: var(--fs-lg); }
+.reciclaje__resumen .icon { color: #3fc48a; }
+.reciclaje__aviso { display: flex; align-items: flex-start; gap: var(--sp-2); margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: rgba(230, 80, 70, 0.12); color: var(--c-texto); font-size: var(--fs-sm); }
+.reciclaje__aviso .icon { flex: none; color: var(--c-error); margin-top: 2px; }
