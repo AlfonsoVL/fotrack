@@ -323,8 +323,13 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     t.lambda = (t.lambda || 0) + lambda;
     const deFalta = lanzadorDe(t, 'falta'); const dePenalti = lanzadorDe(t, 'penalti');
     // Especialistas (5 dic): el lanzador en faltas o penaltis, el portero rival parapenaltis
-    const pPenalti = Math.min(0.97, Math.max(0.3, 0.65 + 0.25 * calidadLanzador(dePenalti) + 0.1 * esp(dePenalti, 'penalti') - 0.12 * deEquipo(rival, 'parapenaltis')));
-    const pFalta = Math.min(0.3, (0.05 + 0.1 * calidadLanzador(deFalta)) * mult(0.7, esp(deFalta, 'falta')));
+    // (5 dic, tras simular: un defensa especialista tiraba peor que un medio normal) el especialista tiene suelo:
+    // penaltis, al menos 80 % + 8 por nivel (88 % la principal, 84 % la secundaria); faltas, como un lanzador de 75
+    const nPen = esp(dePenalti, 'penalti'); const nFal = esp(deFalta, 'falta');
+    const basePenalti = 0.65 + 0.25 * calidadLanzador(dePenalti);
+    const pPenalti = Math.min(0.97, Math.max(0.3, (nPen ? Math.max(basePenalti, 0.8) + 0.08 * nPen : basePenalti) - 0.12 * deEquipo(rival, 'parapenaltis')));
+    const baseFalta = 0.05 + 0.1 * calidadLanzador(deFalta);
+    const pFalta = Math.min(0.3, (nFal ? Math.max(baseFalta, 0.1) : baseFalta) * mult(0.7, nFal));
     const tiro = (tipoJugada, pGol, fallos) => {
       const lanzador = tipoJugada === 'penalti' ? dePenalti : deFalta;
       const autor = lanzador?.nombre || 'un canterano';
@@ -361,7 +366,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     let propio = 1;
     for (const j of enJuego(t)) {
       propio *= mult(0.03, esp(j, 'regate')) * mult(tac(t) === 'contra' ? 0.05 : 0.02, esp(j, 'velocidad'))
-        * mult(tac(t) === 'posesion' ? 0.05 : 0.02, esp(j, 'vision')) * mult(0.02, esp(j, 'disparo')) * mult(0.02, esp(j, 'remate'))
+        * mult(tac(t) === 'posesion' ? 0.05 : 0.02, esp(j, 'vision')) * mult(0.02, esp(j, 'disparo')) * mult(0.02, esp(j, 'remate')) * mult(0.02, esp(j, 'llegada'))
         * mult(tac(t) === 'posesion' ? 0.02 : 0, esp(j, 'pies'))
         * (tramo >= 4 && t.goles < rival.goles ? mult(0.06, esp(j, 'liderazgo')) : 1) * (tramo === 5 ? mult(0.08, esp(j, 'decisivo')) : 1);
     }
