@@ -104,6 +104,7 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
           Cromo(c, { tamano: 'mini' }),
           c.copias > 1 ? h('span', { class: 'mi-cromo__copias', 'aria-hidden': 'true' }, `×${c.copias}`) : null,
           h('span', { class: 'mi-cromo__nombre', 'aria-hidden': 'true' }, c.nombre),
+          c.especiales?.length ? h('span', { class: 'mi-cromo__especial', 'aria-hidden': 'true' }, `✦ ${c.especiales[0].efectoNombre}`) : null,
           h('span', { class: 'mi-cromo__fecha', 'aria-hidden': 'true' }, fecha(c))))))];
   }
 

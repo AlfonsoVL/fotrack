@@ -3,6 +3,7 @@
 // todo lo que cambia de un cromo a otro (rareza, estrellas, posición, media, nombre, país y barras),
 // pintado por el juego para que los números y los tramos sean siempre exactos.
 // Las coordenadas son las del marco (1024×1536) y se pasan a porcentaje.
+import { PlacaEspecial } from './PlacaEspecial.js';
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { Avatar } from './Avatar.js';
@@ -54,9 +55,10 @@ export function Carta(c, { onClick = null, etiqueta = null } = {}) {
     // Estrellas de calidad (intentos que costó acertarlo) dentro del escudo de la media, porque suman a la media;
     // en la placa de la rareza se leían como el rango de la carta
     c.nivel ? h('span', { class: 'carta__sello', style: caja(66, 626, 158, 60) }, Sello(c.nivel)) : null,
-    // Habilidad especial (5 dic): el icono de su firma bajo el sello
-    c.especiales?.length ? h('span', { class: 'carta__especial', style: caja(95, 700, 100, 100), title: c.especiales[0].nombre },
-      icon(c.especiales[0].icono, { size: 24 })) : null,
+    // Habilidad especial (5 dic): placa con su firma a la derecha, sobre la banda del nombre, con el efecto escrito
+    // debajo; la secundaria, más pequeña a su izquierda
+    c.especiales?.length ? h('span', { class: 'carta__especial', style: caja(784, 584, 176, 196) }, PlacaEspecial(c.especiales[0], { tamano: 'carta', cinta: true })) : null,
+    c.especiales?.[1] ? h('span', { class: 'carta__especial carta__especial--2', style: caja(690, 668, 100, 112) }, PlacaEspecial(c.especiales[1], { tamano: 'carta' })) : null,
     h('span', { class: 'carta__calidad', style: caja(760, 572 + aj.calidadY, 156, 36) },
       [1, 2, 3].map((i) => h('span', { class: ['carta__estrella', i <= calidad && 'is-llena'] }, '★'))),
 

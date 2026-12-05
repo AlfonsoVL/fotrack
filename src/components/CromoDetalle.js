@@ -1,5 +1,6 @@
 // Detalle de un cromo (diseño «Cromo»): cromo grande, atributos, trayectoria resumida,
 // en qué otras páginas del álbum aparece y cuándo se consiguió.
+import { PlacaEspecial } from './PlacaEspecial.js';
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
@@ -29,7 +30,7 @@ export async function abrirCromo(futbolista) {
       d.especiales?.length ? h('section', { class: 'cromo-detalle__bloque especiales' },
         h('h3', {}, icon('sparkles', { size: 18 }), d.especiales.length > 1 ? 'Habilidades especiales' : 'Habilidad especial'),
         h('ul', {}, d.especiales.map((e) => h('li', { class: ['especial', e.principal && 'is-principal'] },
-          h('span', { class: 'especial__icono', 'aria-hidden': 'true' }, icon(e.icono, { size: 20 })),
+          PlacaEspecial(e, { tamano: e.principal ? 'lg' : 'md', clase: 'especial__placa' }),
           h('div', {},
             h('strong', {}, e.nombre, h('small', {}, e.principal ? 'Su firma' : 'Secundaria · a la mitad')),
             e.dato ? h('p', { class: 'especial__dato' }, e.dato) : null,

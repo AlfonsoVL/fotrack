@@ -1,6 +1,7 @@
 // Cromo de futbolista en tres tamaños (mini, medio, grande), con el marco de su rareza.
 // La rareza no se distingue solo por el color: lleva icono y texto. Sin fotos: retrato ilustrado por capas
 // (components/Retrato.js) con la camiseta del club; el avatar SVG (components/Avatar.js) queda de reserva.
+import { PlacaEspecial } from './PlacaEspecial.js';
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { Avatar } from './Avatar.js';
@@ -42,8 +43,7 @@ export function Cromo(c, { tamano = 'medio', onClick = null, etiqueta = null } =
       c.galones ? h('span', { class: 'galon cromo__galon', title: `Jugador de la semana${c.galones > 1 ? ` ×${c.galones}` : ''}` },
         icon('medal', { size: mini ? 8 : 12 }), c.galones > 1 && !mini ? h('b', {}, String(c.galones)) : null) : null,
       // Habilidad especial (5 dic): el icono de su firma
-      c.especiales?.length ? h('span', { class: 'cromo__especial', title: `Habilidad especial: ${c.especiales.map((e) => e.nombre).join(' · ')}` },
-        icon(c.especiales[0].icono, { size: mini ? 8 : 12 })) : null),
+      c.especiales?.length ? PlacaEspecial(c.especiales[0], { tamano: mini ? 'mini' : 'sm', clase: 'cromo__especial' }) : null),
     mini
       ? h('span', { class: 'cromo__pos' }, c.pos)
       : h('span', { class: 'cromo__pie' },

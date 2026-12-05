@@ -1,5 +1,6 @@
 // Equipo de la semana (diseños: Mi equipo, Elegir jugador, Detalle de química, Semana sin cromos,
 // Equipo cerrado). La lógica está en src/logica/equipo.js; aquí solo se pinta y se guarda.
+import { PlacaEspecial } from '../components/PlacaEspecial.js';
 import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
@@ -401,7 +402,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     return h('section', { class: 'especialistas' },
       h('h3', { class: 'seccion-titulo' }, icon('sparkles', { size: 18 }), 'Habilidades especiales'),
       h('ul', {}, lista.map(({ c, banquillo }) => h('li', {}, h('button', { type: 'button', class: 'especialistas__fila', onclick: () => abrirCromo(c.jugador) },
-        h('span', { class: 'especial__icono', 'aria-hidden': 'true' }, icon(c.especiales[0].icono, { size: 18 })),
+        PlacaEspecial(c.especiales[0], { tamano: 'md' }),
         h('span', {}, h('strong', {}, c.nombre, banquillo ? h('small', {}, ' · suplente') : null),
           h('small', {}, c.especiales.map((e) => e.nombre).join(' · '))))))),
       h('p', { class: 'texto-suave especialistas__nota' }, 'Cada habilidad hace algo pequeño en el partido mientras él está en el campo; la segunda, a la mitad. Toca uno para ver qué hace.'));
