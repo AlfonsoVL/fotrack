@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-05-lote-2', icono: 'users', titulo: '50 futbolistas nuevos',
+        texto: 'Llegan 50 futbolistas a los retos y al álbum, sobre todo porteros y defensas, que escaseaban: de Oblak, Puyol o Marcelo a Neuer, Van Dijk, Schmeichel o Chilavert. Ya pueden salirte en los sobres y en los retos de las próximas semanas.' },
       { id: '2026-12-05-sobres-variados', icono: 'package', titulo: 'Sobres mucho más variados',
         texto: 'Los sobres ya no salen solo de los pocos futbolistas que han aparecido en los retos: ahora salen de casi todo el catálogo (unos 130 futbolistas), y los que ya tienes salen cinco veces menos. Se acabó que todo el mundo tenga a Morientes.' },
       { id: '2026-12-04-consuelo', icono: 'heart', titulo: 'Cromo de consolación',
