@@ -1610,3 +1610,8 @@ button.carta:active { transform: scale(0.97); }
 .editor-mister__club { align-self: flex-start; width: auto; }
 .editor-mister__escudo { display: flex; align-items: center; gap: var(--sp-2); }
 .editor-mister__nota { margin: 0; font-size: var(--fs-sm); }
+
+/* Fuera de su posición (5 dic): en el selector, la media que tendría en ese sitio */
+.candidato__fuera { color: #e7b04a !important; font-weight: var(--fw-semibold); }
+.candidato__fuera.is-mala { color: var(--c-error) !important; }
+.elegir__titulo--fuera { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }

@@ -332,8 +332,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const liderazgoSitio = sitio.cromo ? liderazgoDe([...d.equipo.vinculos, ...(d.equipo.relaciones || [])], indice) : 0;
     let lista;
     try { lista = await api.candidatos(d.equipo.formacion, alineacion(), indice); } catch { Toast('No se han podido cargar tus cromos.', { tipo: 'error' }); return; }
-    // Solo los de la posición del sitio (y el que ya lo ocupa, aunque juegue fuera de su sitio)
-    lista = lista.filter((c) => c.enSuPosicion || c.esteSitio);
+    // Primero los de la posición del sitio; los demás, aparte y con la media que tendrían aquí (5 dic: antes no se podía)
     let elegido = sitio.cromo?.jugador || null;
     const hoja = abrirHoja({
       titulo: 'Elegir jugador',
@@ -346,20 +345,26 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
             c.alineado ? h('span', { class: ['candidato__alineado', c.esteSitio && 'is-este'] }, icon(c.esteSitio ? 'check' : 'shirt', { size: 12 }),
               c.esteSitio ? 'En este sitio ahora' : `Ya juega de ${c.enSitio}`) : null,
             h('strong', {}, c.cromo.nombre),
-            h('span', {}, `${c.cromo.pos} · Media ${c.cromo.atributos.media}${c.forma ? ` · forma ${c.forma > 0 ? '+' : ''}${c.forma}` : ''}${c.enSuPosicion ? '' : ' · fuera de posición'}`),
+            c.enSuPosicion ? h('span', {}, `${c.cromo.pos} · Media ${c.cromo.atributos.media}${c.forma ? ` · forma ${c.forma > 0 ? '+' : ''}${c.forma}` : ''}`)
+              : h('span', { class: ['candidato__fuera', !c.mejoraCanterano && 'is-mala'] }, `${c.cromo.pos} de ${sitio.pos}: media ${c.mediaAqui} (en su sitio ${c.cromo.atributos.media + (c.forma || 0)})${c.mejoraCanterano ? '' : ' · peor que un canterano'}`),
             c.bloqueado ? h('span', { class: 'candidato__limite' }, icon('lock', { size: 12 }), `Ya tienes ${d.maxVeteranos} de semanas anteriores`)
               : h('span', { class: ['candidato__quimica', c.quimica < 0 && 'is-negativa'] }, `${c.quimica >= 0 ? '+' : ''}${c.quimica} química`)),
           h('span', { class: 'candidato__marca', 'aria-hidden': 'true' }));
-        const deSemana = lista.filter((c) => !c.veterano);
-        const veteranos = lista.filter((c) => c.veterano);
-        const filas = [...deSemana, ...veteranos];
+        const suyos = lista.filter((c) => c.enSuPosicion || (c.esteSitio && !c.fuera));
+        const deSemana = suyos.filter((c) => !c.veterano);
+        const veteranos = suyos.filter((c) => c.veterano);
+        const fuera = lista.filter((c) => !suyos.includes(c)).sort((a, b) => Number(b.esteSitio) - Number(a.esteSitio) || b.mediaAqui - a.mediaAqui);
+        const filas = [...deSemana, ...veteranos, ...fuera];
         return h('div', { class: 'elegir' },
           h('p', { class: 'elegir__posicion' }, `Posición: ${NOMBRE_POS[sitio.pos]} (${sitio.pos})`),
           h('h3', { class: 'elegir__titulo' }, 'Mis cromos de la semana'),
-          lista.some((c) => c.alineado && !c.esteSitio) ? h('p', { class: 'elegir__nota' }, `Solo salen ${NOMBRE_POS[sitio.pos].toLowerCase()}s. Los que ya juegan van al final: si eliges uno, se cambia de sitio con el de aquí.`) : null,
+          lista.some((c) => c.alineado && !c.esteSitio) ? h('p', { class: 'elegir__nota' }, 'Si eliges uno que ya juega en otro sitio, se cambia de sitio con el de aquí.') : null,
           deSemana.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Mis cromos de la semana' }, deSemana.map(fila)) : h('p', { class: 'texto-suave' }, `Esta semana aún no tienes ningún ${NOMBRE_POS[sitio.pos].toLowerCase()}. Juega los retos diarios para conseguirlo${veteranos.length ? ' o alinea uno de semanas anteriores' : '; mientras, juega un canterano'}.`),
           veteranos.length ? h('h3', { class: 'elegir__titulo elegir__titulo--veteranos' }, icon('repeat', { size: 16 }), `De semanas anteriores · máximo ${d.maxVeteranos} en el equipo`) : null,
           veteranos.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Cromos de semanas anteriores' }, veteranos.map(fila)) : null,
+          fuera.length ? h('h3', { class: 'elegir__titulo elegir__titulo--fuera' }, icon('shuffle', { size: 16 }), 'Fuera de su posición') : null,
+          fuera.length ? h('p', { class: 'elegir__nota' }, `Rinde con lo que sabe hacer para este puesto: pierde por no conocerlo (poco si es de la línea de al lado, bastante si se salta una, muchísimo en la portería) y la táctica puede ayudarle. Siempre rinde al menos 3 menos que en su sitio y resta 1 de química. Un canterano aquí tendría ${d.mediaCanterano ?? 60}.`) : null,
+          fuera.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Fuera de su posición' }, fuera.map(fila)) : null,
           h('div', { class: 'elegir__acciones' },
             filas.some((c) => !c.bloqueado) ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => {
               const l = alineacion(); const antes = l.indexOf(elegido);

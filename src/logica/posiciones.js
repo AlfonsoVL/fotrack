@@ -1,0 +1,65 @@
+// Jugar fuera de su posición (5 dic, a petición del usuario: «debería poderse, pero bajándole la media
+// considerablemente: un delantero de lateral no será mejor que un canterano, pero un centrocampista tal vez sí;
+// depende de la posición, el jugador y la táctica»). Antes era −10 fijo y el selector no dejaba hacerlo.
+//
+// Media en un sitio que no es el suyo =
+//   media del puesto con SUS atributos (cada sitio y rol pesa ataque, creación, defensa y portería a su manera)
+//   − ADAPTACION (lo que le cuesta un puesto que no conoce)
+//   + ayuda de la TÁCTICA a ciertos cambios de puesto
+// y como mucho su media de siempre − 3 (fuera de su sitio nunca rinde más que en el suyo).
+// Además, −1 de química por cada jugador fuera de su posición (calcularEquipo).
+
+// Pesos de cada sitio y rol (los roles de la pizarra cambian lo que se le pide al jugador)
+export const PESOS_SITIO = {
+  POR: { portero: { ataque: 0, creacion: 0.1, defensa: 0.1, porteria: 0.8 } },
+  DEF: {
+    central: { ataque: 0.05, creacion: 0.2, defensa: 0.75, porteria: 0 },
+    lateral: { ataque: 0.25, creacion: 0.25, defensa: 0.5, porteria: 0 },
+  },
+  MC: {
+    pivote: { ataque: 0.1, creacion: 0.4, defensa: 0.5, porteria: 0 },
+    mixto: { ataque: 0.25, creacion: 0.5, defensa: 0.25, porteria: 0 },
+    llegador: { ataque: 0.45, creacion: 0.4, defensa: 0.15, porteria: 0 },
+  },
+  DEL: {
+    referencia: { ataque: 0.65, creacion: 0.25, defensa: 0.1, porteria: 0 },
+    falso9: { ataque: 0.45, creacion: 0.5, defensa: 0.05, porteria: 0 },
+  },
+};
+const ROL_DEFECTO = { POR: 'portero', DEF: 'central', MC: 'mixto', DEL: 'referencia' };
+
+// Lo que cuesta un puesto que no es el suyo (de su posición → al sitio). Los vecinos (defensa ↔ medio ↔ delantero)
+// cuestan poco; saltarse una línea, bastante; la portería, muchísimo (y con su atributo de portería, casi nada).
+export const ADAPTACION = {
+  DEF: { MC: 5, DEL: 9, POR: 25 },
+  MC: { DEF: 5, DEL: 4, POR: 25 },
+  DEL: { MC: 4, DEF: 9, POR: 25 },
+  POR: { DEF: 15, MC: 18, DEL: 20 },
+};
+
+// La táctica ayuda a ciertos cambios de puesto (se suma a la media en ese sitio)
+export const AYUDA_TACTICA = {
+  autobus: { 'MC>DEF': 3, 'DEL>MC': 1 }, // un medio de tercer central; el delantero que baja a ayudar
+  posesion: { 'MC>DEL': 3, 'DEL>MC': 2, 'MC>DEF': 1 }, // la pelota la mueve cualquiera que sepa tocarla
+  contraataque: { 'MC>DEL': 2, 'DEL>MC': 3 }, // un delantero rápido de llegador, un medio que pisa área
+  presion: { 'DEL>MC': 2, 'MC>DEF': 2 }, // piernas e intensidad por todo el campo
+  equilibrada: {},
+};
+export const FUERA_MAX = 3; // fuera de su sitio, como mucho su media − 3
+
+const limitar = (v) => Math.max(1, Math.min(99, Math.round(v)));
+
+/**
+ * Media de un jugador en un sitio que no es el suyo.
+ * { atributos (con el extra del cromo), media (la suya), pos (la suya: POR|DEF|MC|DEL), sitio, rol?, tactica? }
+ * → { media, puesto (media del puesto con sus atributos), adaptacion, tactica (ayuda), tope (bool) }
+ */
+export function mediaFuera({ atributos: a, media, pos, sitio, rol = null, tactica = null }) {
+  const pesos = PESOS_SITIO[sitio]?.[rol] || PESOS_SITIO[sitio]?.[ROL_DEFECTO[sitio]] || PESOS_SITIO.MC.mixto;
+  const puesto = a.ataque * pesos.ataque + a.creacion * pesos.creacion + a.defensa * pesos.defensa + a.porteria * pesos.porteria;
+  const adaptacion = ADAPTACION[pos]?.[sitio] ?? 10;
+  const ayuda = AYUDA_TACTICA[tactica]?.[`${pos}>${sitio}`] || 0;
+  const bruta = limitar(puesto - adaptacion + ayuda);
+  const tope = media - FUERA_MAX;
+  return { media: Math.min(bruta, tope), puesto: limitar(puesto), adaptacion, tactica: ayuda, tope: bruta > tope };
+}

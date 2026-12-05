@@ -56,7 +56,8 @@ export function ventajaTactica(a, b) {
 //  · Posesión: creación de los medios (60 %) y química (40 %).
 //  · Contraataque: ataque de los delanteros (60 %) y el mejor pasador entre medios y delanteros (40 %).
 //  · Autobús: defensa de los defensas (50 %), el portero (25 %) y jugar con tres atrás (25 %).
-// Un jugador fuera de su sitio cuenta con 10 puntos menos; los canteranos, con 55 en todo + 2 por nivel de cantera.
+// Un jugador fuera de su sitio cuenta con 10 puntos menos en el encaje (su media en ese sitio sale de logica/posiciones.js);
+// los canteranos, con 55 en todo + 2 por nivel de cantera.
 const entre = (x, a, b) => Math.max(0, Math.min(1, (x - a) / (b - a)));
 const promedio = (l) => (l.length ? l.reduce((t, x) => t + x, 0) / l.length : 0);
 const mayus = (t) => t[0].toUpperCase() + t.slice(1);

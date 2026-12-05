@@ -235,7 +235,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const entrenamiento = entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id);
     const crecido = await crecidoDe(jugador, lunes);
     const opciones = { ...opcionesDe(jugador, lunes, ent.habilidades, guardado?.capitan || null, entrenamiento, crecido), veteranos: plantilla.veteranos,
-      ...(Array.isArray(guardado?.suplentes) ? { suplentes: guardado.suplentes } : {}), roles: rolesLimpios(formacion, guardado?.roles) };
+      ...(Array.isArray(guardado?.suplentes) ? { suplentes: guardado.suplentes } : {}), roles: rolesLimpios(formacion, guardado?.roles), tactica: tacticaDe(guardado?.tactica).id };
     const alineacion = guardado?.alineacion?.length ? guardado.alineacion : alinearAutomatico(catalogo, plantilla.cromos, formacion, opciones);
     const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, alineacion, opciones);
     equipo.tactica = tacticaDe(guardado?.tactica).id;
@@ -645,7 +645,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       return {
         jugadorSemana: js.ultimo ? { ultimo: js.ultimo, pendientes: js.pendientes.length } : null,
         vestuario,
-        semana: s, equipo, guardado, cromosSemana: Object.keys(mejoresCromos(semana)).length, veteranosDisponibles: veteranos, maxVeteranos: MAX_VETERANOS,
+        semana: s, equipo, guardado, cromosSemana: Object.keys(mejoresCromos(semana)).length, veteranosDisponibles: veteranos, maxVeteranos: MAX_VETERANOS, mediaCanterano: MEDIA_CANTERANO + 2 * (entrenador.habilidades?.cantera || 0),
         noDisponibles: [], formaciones: Object.keys(FORMACIONES),
         entrenador: await entrenadorDe(jugador, null, { conLigas: true }), tacticas: TACTICAS, rivales,
         favorita: await almacen.favorita(jugador),
@@ -712,7 +712,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const ent = await entrenadorDe(jugador, todos);
       const guardado = await almacen.equipoGuardado(jugador, s.lunes);
       return candidatos(catalogo, plantilla.cromos, formacion, Array.isArray(alineacion) ? alineacion.slice(0, 7) : [], i,
-        { ...opcionesDe(jugador, s.lunes, ent.habilidades, guardado?.capitan || null, entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id), await crecidoDe(jugador, s.lunes)), veteranos: plantilla.veteranos });
+        { ...opcionesDe(jugador, s.lunes, ent.habilidades, guardado?.capitan || null, entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id), await crecidoDe(jugador, s.lunes)), veteranos: plantilla.veteranos,
+          roles: rolesLimpios(formacion, guardado?.formacion === formacion ? guardado?.roles : null), tactica: tacticaDe(guardado?.tactica).id });
     },
     async guardarEquipo(jugador, { formacion, alineacion, tactica, capitan, suplentes, cesped, roles, entrenamiento, lanzador }) {
       const s = semanaAhora();
@@ -749,7 +750,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const entrenamientoAhora = entrenamientoLimpio(entGuardar, t);
       const crecido = await crecidoDe(jugador, s.lunes);
       const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, sinDuplicados, { ...opcionesDe(jugador, s.lunes, ent.habilidades, cap, entrenamientoAhora, crecido), veteranos: plantilla.veteranos,
-        ...(banca ? { suplentes: banca } : {}), roles: papeles });
+        ...(banca ? { suplentes: banca } : {}), roles: papeles, tactica: t });
       equipo.tactica = t;
       equipo.cesped = campo;
       equipo.entrenamiento = entrenamientoAhora;

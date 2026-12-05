@@ -5,6 +5,7 @@
 // Además de la puntuación cuentan la táctica de cada uno (piedra-papel-tijera) y las habilidades
 // del entrenador (ataque, defensa, contraataque).
 
+import { mediaFuera } from './posiciones.js';
 import { tactica, ventajaTactica } from './manager.js';
 import { factorMoral } from './moral.js';
 import { factorCondiciones, cansancioClima, lineaCondiciones, condicionesLimpias } from './condiciones.js';
@@ -231,21 +232,24 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   const [fL, fV] = topeMister(factorOcasiones(local, visitante, condiciones), factorOcasiones(visitante, local, condiciones));
   const calor = cansancioClima(condiciones); // con calor, un punto más de desgaste por tramo
 
-  const valorEnSitio = (s, sitio) => (s.pos === sitio ? s.media : s.media - 10);
+  // Suplente fuera de su sitio (5 dic): la media que tendría en ese puesto con sus atributos (logica/posiciones.js);
+  // las fichas viejas sin atributos, −10 como antes
+  const valorEnSitio = (s, sitio, rol = null, tactica = null) => (s.pos === sitio ? s.media
+    : s.atributos ? mediaFuera({ atributos: s.atributos, media: s.media, pos: s.pos, sitio, rol, tactica }).media : s.media - 10);
   function cambiar(t, desde, hasta) {
     while (t.cambios < (t.e.suplentes || []).filter(Boolean).length && t.banquillo.length) {
       let mejor = null;
       for (const tit of enJuego(t)) {
         for (const s of t.banquillo) {
           if ((tit.sitio === 'POR') !== (s.pos === 'POR')) continue;
-          const gana = valorEnSitio(s, tit.sitio) - tit.valor;
+          const gana = valorEnSitio(s, tit.sitio, tit.rol, t.e.tactica) - tit.valor;
           if (gana >= 3 && (!mejor || gana > mejor.gana)) mejor = { tit, s, gana };
         }
       }
       if (!mejor) return;
       const { tit, s } = mejor;
       const i = t.campo.indexOf(tit);
-      const nuevo = { ...s, sitio: tit.sitio, rol: tit.rol, valor: valorEnSitio(s, tit.sitio), inicial: tit.inicial, amarillas: 0, desgaste: 0, entro: true };
+      const nuevo = { ...s, sitio: tit.sitio, rol: tit.rol, valor: valorEnSitio(s, tit.sitio, tit.rol, t.e.tactica), inicial: tit.inicial, amarillas: 0, desgaste: 0, entro: true };
       t.campo[i] = nuevo;
       t.banquillo.splice(t.banquillo.indexOf(s), 1);
       t.cambios += 1;

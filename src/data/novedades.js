@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-05-fuera-de-posicion', icono: 'shuffle', titulo: 'Jugadores fuera de su posición',
+        texto: 'Ya puedes poner a cualquier jugador en cualquier sitio. Al elegir, abajo salen los de otras posiciones con la media que tendrían ahí: rinden con lo que saben hacer para ese puesto y pierden por no conocerlo. Un medio de central o un delantero de medio pueden cumplir; un delantero de lateral suele quedar peor que un canterano, y en la portería no hay quien se ponga. La táctica ayuda a algunos cambios (el autobús, a un medio de central; el contraataque, a un delantero de llegador…). Siempre rinden al menos 3 menos que en su sitio y restan 1 de química.' },
       { id: '2026-12-05-mister-traje', icono: 'shirt', titulo: 'Tu míster, de traje o con abrigo',
         texto: 'El avatar del entrenador estrena ropa: traje con camisa y corbata, y abrigo con bufanda, cada uno con sus colores. Y en el pecho de cualquier prenda lleva ahora el escudo de tu club (el que subiste o el que diseñaste) con tus iniciales encima, que puedes cambiar o quitar.' },
       { id: '2026-12-05-avatar-mister', icono: 'user', titulo: 'Ponle cara a tu míster',

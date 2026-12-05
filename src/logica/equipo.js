@@ -2,6 +2,7 @@
 // La semana va de lunes a domingo (hora de Madrid). La jornada se juega el domingo a las 20:00 y las decisiones
 // (alineación, táctica, césped, quiniela, charla) se cierran CORTE_MINUTOS antes, a las 19:50 (4 dic, a petición del usuario).
 
+import { mediaFuera } from './posiciones.js';
 import { atributosCromo, POS_CORTA } from './atributos.js';
 import { mejoresCromos, cromoVista } from './album.js';
 
@@ -222,8 +223,10 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
       const vista = cromoVista(catalogo, mejor[id]);
       const fuera = vista.pos !== s.pos;
       const forma = formaDe(id);
-      const base = fuera ? vista.atributos.media - 10 : vista.atributos.media;
-      return { ...s, indice: i, cromo: vista, fueraDePosicion: fuera, forma, media: Math.max(1, Math.min(99, base + forma)), ...(veterano ? { veterano: true } : {}) };
+      // Fuera de su sitio (5 dic): la media del puesto con sus atributos, menos lo que le cuesta y con la ayuda de la táctica
+      const adaptado = fuera ? mediaFuera({ atributos: vista.atributos, media: vista.atributos.media, pos: vista.pos, sitio: s.pos, rol: roles[i], tactica: opciones.tactica }) : null;
+      const base = fuera ? adaptado.media : vista.atributos.media;
+      return { ...s, indice: i, cromo: vista, fueraDePosicion: fuera, ...(fuera ? { fuera: adaptado } : {}), forma, media: Math.max(1, Math.min(99, base + forma)), ...(veterano ? { veterano: true } : {}) };
     }
     return { ...s, indice: i, cromo: null, canterano: true, forma: 0, media: MEDIA_CANTERANO + 2 * (hab.cantera || 0) };
   });
@@ -357,7 +360,9 @@ export function alinearAutomatico(catalogo, cromosSemana, formacion, opciones = 
   const veteranos = opciones.veteranos || new Set();
   const disponibles = Object.values(mejor).map((c) => {
     const f = catalogo.futbolistas[c.jugador];
-    return f ? { id: f.id, pos: POS_CORTA[f.posicion], media: atributosCromo(f, c).media + formaDe(f.id), veterano: veteranos.has(f.id) } : null;
+    if (!f) return null;
+    const atributos = atributosCromo(f, c);
+    return { id: f.id, pos: POS_CORTA[f.posicion], atributos, mediaBase: atributos.media, media: atributos.media + formaDe(f.id), veterano: veteranos.has(f.id) };
   }).filter(Boolean).sort((a, b) => b.media - a.media || Number(a.veterano) - Number(b.veterano));
   const usados = new Set();
   let nVeteranos = 0;
@@ -373,11 +378,14 @@ export function alinearAutomatico(catalogo, cromosSemana, formacion, opciones = 
     const x = disponibles.find((d) => vale(d) && d.pos === sitios[i].pos);
     if (x) alineacion[i] = usar(x);
   });
-  // Huecos libres: se rellenan con lo que quede aunque juegue fuera de su posición si mejora al canterano.
+  // Huecos libres: se rellenan con lo que quede aunque juegue fuera de su posición si mejora al canterano
+  // (con la media que tendría en ese sitio, rol y táctica: mediaFuera).
+  const roles = rolesLimpios(formacion, opciones.roles);
   alineacion.forEach((v, i) => {
     if (v) return;
-    const x = disponibles.find((d) => vale(d) && d.media - 10 > canterano);
-    if (x) alineacion[i] = usar(x);
+    const enSitio = (d) => mediaFuera({ atributos: d.atributos, media: d.mediaBase, pos: d.pos, sitio: sitios[i].pos, rol: roles[i], tactica: opciones.tactica }).media + formaDe(d.id);
+    const x = disponibles.filter(vale).map((d) => ({ d, m: enSitio(d) })).filter((o) => o.m > canterano).sort((a, b) => b.m - a.m)[0];
+    if (x) alineacion[i] = usar(x.d);
   });
   return alineacion;
 }
@@ -400,6 +408,7 @@ export function candidatos(catalogo, cromosSemana, formacion, alineacion, indice
     const veterano = veteranos.has(c.jugador);
     return {
       cromo: vista, forma: (opciones.forma || (() => 0))(c.jugador), enSuPosicion: vista.pos === sitios[indice].pos, quimica: r.quimica - base.quimica,
+      mediaAqui: r.casillas[indice].media, fuera: r.casillas[indice].fuera || null, mejoraCanterano: r.casillas[indice].media > MEDIA_CANTERANO + 2 * (opciones.habilidades?.cantera || 0),
       alineado: antes >= 0, enSitio: antes >= 0 ? sitios[antes].pos : null, esteSitio: antes === indice,
       puntuacion: r.puntuacion, veterano, bloqueado: veterano && antes < 0 && otrosVeteranos >= MAX_VETERANOS,
     };
