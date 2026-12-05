@@ -90,7 +90,7 @@ export function abrirReglasLiga() {
       Regla('sparkles', 'Habilidades especiales',
         h('p', {}, 'Algunos cracks tienen una habilidad que es su firma, sacada de lo que hicieron de verdad (Messi, regate en espacios reducidos y falta; Cristiano, juego aéreo; Casillas, reflejos…), y a veces una segunda que vale la mitad. Se ve con una placa dorada en el cromo (en la carta grande, con el nombre de la habilidad debajo) y, en su ficha, con el dato real. Mientras está en el campo, hace algo pequeño en el partido:'),
         h('ul', { class: 'reglas-lista' }, Object.values(EFECTOS).map((e) => h('li', {}, h('strong', {}, e.nombre), `: ${e.texto}`))),
-        h('p', {}, 'Lo que suman a tu equipo tiene tope (+10 % de ocasiones como mucho) y lo que quitan al rival también (−8 %). Un especialista no gana solo un partido: varios juntos se notan como unos 4 puntos de puntuación. En «Mi equipo › Equipo», «Habilidades especiales» dice quién las tiene en tu once y en tu plantilla sin jugar, y «Balón parado» te recomienda al especialista en penaltis y en faltas. En Álbum › Mis cromos, el filtro «Con habilidad especial».')),
+        h('p', {}, 'Lo que suman a tu equipo tiene tope (+10 % de ocasiones como mucho) y lo que quitan al rival también (−8 %). Un especialista no gana solo un partido: varios juntos se notan como unos 4 puntos de puntuación. En «Mi equipo › Equipo», «Habilidades especiales» dice quién las tiene en tu once y en tu plantilla sin jugar, y «Balón parado» te recomienda al especialista en penaltis y en faltas. En Álbum › Mis cromos, el filtro «Habilidad».')),
       Regla('clipboard', 'La pizarra',
         h('p', {}, 'Elige táctica cada semana. Funciona como piedra, papel o tijera: cada una gana a la siguiente.'),
         CicloTacticas(),

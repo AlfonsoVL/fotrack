@@ -60,7 +60,7 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
   let datos = null;
   let cromos = null;
   let vista = leer('album.vista', 'clubes') === 'cromos' ? 'cromos' : 'clubes';
-  const f = { texto: '', pais: '', estado: '', orden: 'progreso', textoC: '', rareza: '', pos: '', ordenC: 'recientes', especial: false, efecto: '' };
+  const f = { texto: '', pais: '', estado: '', orden: 'progreso', textoC: '', rareza: '', pos: '', ordenC: 'recientes', efecto: '' };
   const resultados = h('div', { class: 'album-resultados', 'aria-live': 'polite' });
 
   function listaClubes() {
@@ -87,7 +87,7 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
     if (!cromos) return LoadingState('Ordenando tus cromos…');
     const q = normalizar(f.textoC);
     let lista = cromos.filter((c) => (!q || normalizar(c.nombre).includes(q)) && (!f.rareza || c.rareza === f.rareza) && (!f.pos || c.pos === f.pos)
-      && (!f.especial || (c.especiales?.length && (!f.efecto || c.especiales.some((e) => e.efecto === f.efecto)))));
+      && (!f.efecto || (c.especiales?.length && (f.efecto === 'con' || c.especiales.some((e) => e.efecto === f.efecto)))));
     const az = (a, b) => a.nombre.localeCompare(b.nombre);
     const orden = {
       recientes: (a, b) => String(b.ultima).localeCompare(String(a.ultima)) || b.orden - a.orden,
@@ -109,27 +109,20 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
           h('span', { class: 'mi-cromo__fecha', 'aria-hidden': 'true' }, fecha(c))))))];
   }
 
-  // Habilidades especiales (5 dic): chip «Con habilidad especial (n)» y, activado, una fila con las de tus cromos
-  function FiltroEspecial() {
-    const caja = h('div', { class: 'filtro-especial' });
-    const pintarFiltro = () => {
-      const con = (cromos || []).filter((c) => c.especiales?.length);
-      if (!con.length) { caja.replaceChildren(); return; }
-      const efectos = [...new Set(con.flatMap((c) => c.especiales.map((e) => e.efecto)))];
-      const nombre = (ef) => con.flatMap((c) => c.especiales).find((e) => e.efecto === ef)?.efectoNombre || ef;
-      const chip = (activo, texto, onclick, extra = null) => h('button', { type: 'button', class: ['chip', activo && 'is-activo'], 'aria-pressed': String(!!activo), onclick }, extra, texto);
-      caja.replaceChildren(
-        chip(f.especial, `Con habilidad especial (${con.length})`, () => { f.especial = !f.especial; f.efecto = ''; pintarFiltro(); repintar(); },
-          h('span', { class: 'chip__estrella', 'aria-hidden': 'true' }, '✦')),
-        f.especial ? h('div', { class: 'filtro-especial__efectos', role: 'group', 'aria-label': 'Filtrar por habilidad' },
-          chip(!f.efecto, 'Todas', () => { f.efecto = ''; pintarFiltro(); repintar(); }),
-          ...efectos.sort((a, b) => nombre(a).localeCompare(nombre(b))).map((ef) => chip(f.efecto === ef, nombre(ef), () => { f.efecto = ef; pintarFiltro(); repintar(); }))) : null);
-    };
-    pintarFiltro();
-    filtroEspecial = pintarFiltro;
-    return caja;
+  // Habilidades especiales (5 dic): selector «Habilidad» como los demás filtros: con habilidad (n) y cada una de
+  // las de tus cromos con su cuenta. Se resalta en dorado cuando filtra.
+  function SelectorEspecial() {
+    const con = (cromos || []).filter((c) => c.especiales?.length);
+    const cuenta = {}; const nombre = {};
+    for (const c of con) for (const e of c.especiales) { cuenta[e.efecto] = (cuenta[e.efecto] || 0) + 1; nombre[e.efecto] = e.efectoNombre; }
+    const opciones = [['', 'Habilidad'], ...(con.length ? [['con', `✦ Con habilidad (${con.length})`]] : []),
+      ...Object.keys(cuenta).sort((a, b) => nombre[a].localeCompare(nombre[b])).map((ef) => [ef, `${nombre[ef]} (${cuenta[ef]})`])];
+    if (f.efecto && !opciones.some(([v]) => v === f.efecto)) f.efecto = '';
+    const sel = selector('Habilidad especial', f.efecto, opciones, (v) => { f.efecto = v; sel.classList.toggle('is-activo', !!v); repintar(); });
+    sel.classList.add('selector--especial');
+    if (f.efecto) sel.classList.add('is-activo');
+    return sel;
   }
-  let filtroEspecial = () => {};
 
   const repintar = () => resultados.replaceChildren(...[].concat(vista === 'clubes' ? listaClubes() : listaCromos()));
 
@@ -150,12 +143,12 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
           selector('Orden', f.orden, [['progreso', 'Progreso'], ['recientes', 'Recientes'], ['alfabetico', 'A-Z']], (v) => { f.orden = v; repintar(); })))
       : h('div', { class: 'album-controles' },
         Buscador('Buscar jugador', f.textoC, (v) => { f.textoC = v; repintar(); }),
-        h('div', { class: 'filtros filtros--3' },
+        h('div', { class: 'filtros filtros--cromos' },
           selector('Rareza', f.rareza, RAREZAS, (v) => { f.rareza = v; repintar(); }),
           selector('Posición', f.pos, POSICIONES, (v) => { f.pos = v; repintar(); }),
+          SelectorEspecial(),
           selector('Orden', f.ordenC, [['recientes', 'Recientes'], ['antiguos', 'Antiguos'], ['alfabetico', 'A-Z'], ['media', 'Media'], ['rareza', 'Rareza']],
-            (v) => { f.ordenC = v; repintar(); })),
-        FiltroEspecial());
+            (v) => { f.ordenC = v; repintar(); })));
     render(contenedor, h('div', { class: 'pantalla pantalla--album' },
       TopBar({ titulo: 'Álbum de cromos', onVolver: onInicio }),
       h('section', { class: 'coleccion' },
@@ -173,7 +166,7 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
 
   async function cargarCromos() {
     try { cromos = await api.coleccion(); } catch { cromos = []; Toast('No se han podido cargar tus cromos.', { tipo: 'error' }); }
-    if (vista === 'cromos') { filtroEspecial(); repintar(); }
+    if (vista === 'cromos') pintar(); // pinta también el selector de habilidad, que sale de tus cromos
   }
 
   async function cargar() {
