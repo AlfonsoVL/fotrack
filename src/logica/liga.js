@@ -8,6 +8,7 @@
 import { mediaFuera } from './posiciones.js';
 import { tactica, ventajaTactica } from './manager.js';
 import { factorMoral } from './moral.js';
+import { cronicaPartido } from './cronica.js';
 import { factorCondiciones, cansancioClima, lineaCondiciones, condicionesLimpias } from './condiciones.js';
 import { nivelEspecial as esp, mult, TOPE_ESPECIALES } from './especiales.js';
 
@@ -97,41 +98,7 @@ export function factorOcasiones(e, rival, condiciones = null) {
   return f;
 }
 
-// Cuando el encaje es muy bajo (< 40 %), la táctica sale mal y la crónica lo cuenta.
-const SALE_MAL = {
-  presion: 'quiso presionar, pero las piernas no llegaban',
-  posesion: 'quiso tener el balón, pero le faltó quien lo moviera',
-  autobus: 'se encerró atrás, pero la defensa hacía aguas',
-  contra: 'esperó para salir a la contra, pero arriba no había pólvora',
-};
-function lineaTactica(local, visitante) {
-  if (!local.tactica && !visitante.tactica) return '';
-  const tl = tactica(local.tactica); const tv = tactica(visitante.tactica);
-  const v = ventajaTactica(tl.id, tv.id);
-  let texto;
-  if (v === 0) {
-    const eq = tl.id === 'equilibrada' ? local : tv.id === 'equilibrada' ? visitante : null;
-    texto = eq && tl.id !== tv.id
-      ? ` ${eq.nombre} salió con un planteamiento equilibrado: sin ganar ni perder la pizarra.`
-      : tl.id === tv.id
-      ? ` Los dos salieron con ${tl.con} y se anularon.`
-      : ` ${tl.con[0].toUpperCase()}${tl.con.slice(1)} de ${local.nombre} y ${tv.con} de ${visitante.nombre} se neutralizaron.`;
-  } else {
-    const [g, p] = v > 0 ? [local, visitante] : [visitante, local];
-    texto = (g.encaje ?? 50) < 40
-      ? ` ${g.nombre} tenía la pizarra a favor, pero ${SALE_MAL[tactica(g.tactica).id]}.`
-      : ` La pizarra la ganó ${g.nombre}: ${tactica(g.tactica).con} desarmó ${tactica(p.tactica).con} de ${p.nombre}${(g.encaje ?? 50) >= 80 ? ', con un once hecho a su medida' : ''}.`;
-  }
-  for (const e of [local, visitante]) {
-    if (e.encaje != null && e.encaje < 40 && SALE_MAL[tactica(e.tactica).id] && !(v !== 0 && e === (v > 0 ? local : visitante))) texto += ` ${e.nombre} ${SALE_MAL[tactica(e.tactica).id]}.`;
-  }
-  for (const e of [local, visitante]) {
-    if (e.moral == null) continue;
-    if (e.moral >= 80) texto += ` ${e.nombre} salió con la moral por las nubes.`;
-    else if (e.moral <= 20) texto += ` ${e.nombre} llegaba con la moral por los suelos.`;
-  }
-  return texto;
-}
+// La crónica (y lo que cuenta cuando una táctica sale mal) vive en cronica.js desde el 5 dic.
 
 // ── Partido (3 dic, versión 2) ──
 // Se juega en seis tramos de 15 minutos. En cada tramo:
@@ -439,21 +406,18 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   };
   const expulsion = hechos.find((h) => h.tipo === 'roja');
   const cambiosClave = hechos.filter((h) => h.tipo === 'cambio');
-  let resumen = golesL === golesV
-    ? 'Partido igualado de principio a fin: ninguno de los dos equipos consiguió romper el empate.'
-    : `Partido muy disputado que se decidió ${goles.length > 2 ? 'en el tramo final' : 'por detalles'}. ${ganador.e.nombre} supo aprovechar mejor sus ocasiones.`;
-  if (expulsion) resumen += ` La expulsión de ${expulsion.autor} (${expulsion.motivo}) en el ${expulsion.minuto}' dejó a ${(expulsion.equipo === 'local' ? local : visitante).nombre} con uno menos.`;
+  // Crónica (5 dic): bolsas de frases por situación en cronica.js, con su propio azar (no cambia el partido)
   const golFalta = goles.find((g) => g.jugada === 'falta');
   const quien = (nombre) => [...L.campo, ...V.campo].find((j) => j.nombre === nombre);
-  if (golFalta) resumen += ` ${golFalta.autor} la clavó de falta directa en el ${golFalta.minuto}'${esp({ ...quien(golFalta.autor), expulsado: false }, 'falta') ? ': es su especialidad' : ''}.`;
   const penaltiParado = hechos.find((h) => h.tipo === 'penalti' && h.resultado === 'parada');
-  if (penaltiParado) resumen += ` ${penaltiParado.portero} le paró un penalti a ${penaltiParado.autor} en el ${penaltiParado.minuto}'${esp({ ...quien(penaltiParado.portero), expulsado: false, sitio: 'POR' }, 'parapenaltis') ? ', como buen parapenaltis' : ''}.`;
-  if (cambiosClave.length) {
-    const golSup = goles.find((g) => cambiosClave.some((c) => c.entra === g.autor && c.equipo === g.equipo && c.minuto < g.minuto));
-    if (golSup) resumen += ` ${golSup.autor} salió del banquillo y marcó en el ${golSup.minuto}'.`;
-  }
+  const golSup = cambiosClave.length ? goles.find((g) => cambiosClave.some((c) => c.entra === g.autor && c.equipo === g.equipo && c.minuto < g.minuto)) : null;
+  const resumen = cronicaPartido({
+    local, visitante, golesL, golesV, goles, hechos, estadisticas, expulsion, golFalta, golSup, penaltiParado,
+    faltaEspecialista: !!golFalta && !!esp({ ...quien(golFalta.autor), expulsado: false }, 'falta'),
+    parapenaltis: !!penaltiParado && !!esp({ ...quien(penaltiParado.portero), expulsado: false, sitio: 'POR' }, 'parapenaltis'),
+  }, semilla);
   return {
-    v: 2, tacticas: { local: local.tactica || null, visitante: visitante.tactica || null }, resumen: resumen + lineaTactica(local, visitante) + lineaCondiciones(condiciones, local, visitante),
+    v: 2, tacticas: { local: local.tactica || null, visitante: visitante.tactica || null }, resumen: resumen + lineaCondiciones(condiciones, local, visitante),
     ...(condiciones ? { condiciones: condicionesLimpias(condiciones) } : {}),
     ...(local.encaje != null || visitante.encaje != null ? { encaje: { local: local.encaje ?? null, visitante: visitante.encaje ?? null } } : {}),
     ...(local.moral != null || visitante.moral != null ? { moral: { local: local.moral ?? null, visitante: visitante.moral ?? null } } : {}),

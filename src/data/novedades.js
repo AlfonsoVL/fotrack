@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-05-cronicas', icono: 'newspaper', titulo: 'Crónicas de los partidos, cada una distinta',
+        texto: 'La crónica del final de cada partido ya no empieza siempre igual: ahora cuenta lo que pasó de verdad (paliza, goleada, victoria por la mínima, gol en los últimos minutos, remontada, empate a cero…) y añade los detalles del partido, como un hat-trick, un gol tempranero, un portero que lo para todo o los palos. Y una goleada ya no se cuenta como «partido muy disputado».' },
       { id: '2026-12-05-medallas-partidos', icono: 'trophy', titulo: '5 medallas nuevas para tus partidos de liga',
         texto: '«Echar el candado» (portería a cero), «Muro de hormigón» (10 porterías a cero), «El rodillo» (la mayor goleada de la jornada en tu liga, ganando por 3 o más), «Remontada de época» (ganar un partido que ibas perdiendo) y «La manita» (ganar por 5 o más). Cuentan desde la primera jornada y se ganan al abrir Logros cuando termina el partido.' },
       { id: '2026-12-05-huecos-pizarra', icono: 'move', titulo: 'Más huecos en la pizarra',
