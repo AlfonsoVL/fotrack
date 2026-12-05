@@ -40,7 +40,10 @@ export function Cromo(c, { tamano = 'medio', onClick = null, etiqueta = null } =
       Sello(c.nivel, { mini }),
       // Galón: veces que ha sido jugador de la semana (recuerdo, no suma media)
       c.galones ? h('span', { class: 'galon cromo__galon', title: `Jugador de la semana${c.galones > 1 ? ` ×${c.galones}` : ''}` },
-        icon('medal', { size: mini ? 8 : 12 }), c.galones > 1 && !mini ? h('b', {}, String(c.galones)) : null) : null),
+        icon('medal', { size: mini ? 8 : 12 }), c.galones > 1 && !mini ? h('b', {}, String(c.galones)) : null) : null,
+      // Habilidad especial (5 dic): el icono de su firma
+      c.especiales?.length ? h('span', { class: 'cromo__especial', title: `Habilidad especial: ${c.especiales.map((e) => e.nombre).join(' · ')}` },
+        icon(c.especiales[0].icono, { size: mini ? 8 : 12 })) : null),
     mini
       ? h('span', { class: 'cromo__pos' }, c.pos)
       : h('span', { class: 'cromo__pie' },

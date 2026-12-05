@@ -40,6 +40,7 @@ import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLi
 import { JUGADOR_SEMANA_DESDE, FORMA_CRECIDO, jugadorDeLaSemana, galonesDe } from './notas.js';
 import { rescatesTemporada } from './rescate.js';
 import { espectadores, introPartido, clavesPartido } from './previa.js';
+import { espSimulacion, especialesDe } from './especialistas.js';
 import { DUELO_DESDE, tablaDuelo, ganadoresDuelo, quinielaLimpia, resultadoQuiniela, SIGNOS } from './duelo.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
@@ -249,12 +250,17 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
 
   /** Lanzador de faltas y penaltis: el elegido (si juega) o el automático, y las opciones (titulares de campo con su valor). */
   function balonParadoDe(equipo) {
-    const opciones = equipo.casillas.filter((c) => c.cromo && c.pos !== 'POR')
-      .map((c) => ({ id: c.cromo.jugador, nombre: c.cromo.nombre, pos: c.pos, atributos: atributosDe(c.cromo) }))
-      .map((j) => ({ id: j.id, nombre: j.nombre, pos: j.pos, valor: valorBalonParado(j) }))
+    // Habilidades especiales (5 dic): los especialistas en faltas o penaltis van primero (un portero, solo si lo es)
+    const opciones = equipo.casillas.filter((c) => c.cromo && (c.pos !== 'POR' || especialesDe(c.cromo.jugador).some((e) => e.efecto === 'falta' || e.efecto === 'penalti')))
+      .map((c) => ({ id: c.cromo.jugador, nombre: c.cromo.nombre, pos: c.pos, atributos: atributosDe(c.cromo), esp: espSimulacion(c.cromo.jugador) }))
+      .map((j) => ({ id: j.id, nombre: j.nombre, pos: j.pos, valor: valorBalonParado(j), esp: j.esp,
+        especial: especialesDe(j.id).filter((e) => e.efecto === 'falta' || e.efecto === 'penalti').map((e) => e.nombre).join(' · ') || null }))
       .sort((a, b) => b.valor - a.valor);
-    const auto = lanzadorAuto(opciones.map((o) => ({ ...o, ataque: o.valor, creacion: o.valor }))) || null;
-    return { elegido: equipo.lanzador || null, auto: auto ? auto.id : null, opciones };
+    const como = opciones.map((o) => ({ ...o, ataque: o.valor, creacion: o.valor }));
+    const auto = lanzadorAuto(como) || null;
+    // Sin elegir, los penaltis los tira el especialista en penaltis y las faltas el de faltas (si juegan)
+    const autoPenalti = lanzadorAuto(como, 'penalti')?.id || null; const autoFalta = lanzadorAuto(como, 'falta')?.id || null;
+    return { elegido: equipo.lanzador || null, auto: auto ? auto.id : null, autoPenalti, autoFalta, opciones: opciones.map(({ esp, ...o }) => o) }; // eslint-disable-line no-unused-vars
   }
 
   const sumarSemanas = (lunes, n) => new Date(Date.parse(lunes) + n * 7 * 86400000).toISOString().slice(0, 10);
@@ -386,14 +392,14 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   /** Equipo listo para simular: titulares (con id, sitio y su posición natural), suplentes y datos del míster. */
   function fichaPartido(m, equipo, entrenador) {
     const jugador = (c) => ({ id: c.cromo.jugador, nombre: c.cromo.nombre, pos: c.pos, posNatural: c.cromo.pos, ataque: c.cromo.atributos.ataque,
-      media: c.media, forma: c.forma || 0, rareza: c.cromo.rareza, camiseta: c.cromo.camiseta, atributos: atributosDe(c.cromo), rol: c.rol });
+      media: c.media, forma: c.forma || 0, rareza: c.cromo.rareza, camiseta: c.cromo.camiseta, atributos: atributosDe(c.cromo), rol: c.rol, esp: espSimulacion(c.cromo.jugador) });
     return {
       id: m.jugador, nombre: m.equipo, puntuacion: equipo.puntuacion, quimica: equipo.quimica, formacion: equipo.formacion,
       tactica: equipo.tactica, habilidades: entrenador.habilidades, escudo: m.escudo, lanzador: equipo.lanzador || null,
       jugadores: equipo.casillas.map((c) => (c.cromo ? jugador(c)
         : { nombre: CANTERANOS[c.indice % CANTERANOS.length], cantera: true, pos: c.pos, ataque: 45, media: c.media, rol: c.rol })),
       suplentes: (equipo.banquillo || []).filter(Boolean).map((b) => ({ id: b.cromo.jugador, nombre: b.cromo.nombre, pos: b.pos, ataque: b.cromo.atributos.ataque,
-        media: b.media, forma: b.forma || 0, rareza: b.cromo.rareza, camiseta: b.cromo.camiseta, atributos: atributosDe(b.cromo) })),
+        media: b.media, forma: b.forma || 0, rareza: b.cromo.rareza, camiseta: b.cromo.camiseta, atributos: atributosDe(b.cromo), esp: espSimulacion(b.cromo.jugador) })),
     };
   }
   /** Futbolistas (id → nombre) expulsados al equipo de `jugador` en la jornada `j`. */
@@ -466,7 +472,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           familiaridad: await familiaridadDe(m.jugador, w) })[ficha.tactica]?.valor ?? 50;
         fichas[m.jugador] = ficha;
       }
-      const sinAtributos = (l) => l.map(({ atributos, ...j }) => j); // eslint-disable-line no-unused-vars
+      const sinAtributos = (l) => l.map(({ atributos, esp, ...j }) => j); // eslint-disable-line no-unused-vars
       const vista = (f) => ({ nombre: f.nombre, formacion: f.formacion, puntuacion: f.puntuacion, tactica: f.tactica, escudo: f.escudo,
         encaje: f.encaje, moral: f.moral, jugadores: sinAtributos(f.jugadores), suplentes: sinAtributos(f.suplentes) });
       const resultados = partidos.map(([a, b]) => {
@@ -563,7 +569,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const charlas = await charlasDe(liga.id);
     const anterior = jornadas.filter((j) => temporadaDe(j) === (liga.temporada || 1) && j.semana < w).sort((x, y) => y.semana.localeCompare(x.semana))[0] || null;
     const catalogo = await almacen.catalogo();
-    const sinDatos = (l) => l.map(({ atributos, ataque, forma, id, ...j }) => j); // eslint-disable-line no-unused-vars
+    const sinDatos = (l) => l.map(({ atributos, ataque, forma, id, esp, ...j }) => j); // eslint-disable-line no-unused-vars
     const once = async (x) => {
       const m = presentes.find((p) => p.jugador === x);
       const { equipo, entrenador } = await equipoDe(x, w, catalogo, limiteDe(w));

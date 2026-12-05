@@ -9,6 +9,7 @@ import { mediaFuera } from './posiciones.js';
 import { tactica, ventajaTactica } from './manager.js';
 import { factorMoral } from './moral.js';
 import { factorCondiciones, cansancioClima, lineaCondiciones, condicionesLimpias } from './condiciones.js';
+import { nivelEspecial as esp, mult, TOPE_ESPECIALES } from './especiales.js';
 
 function hash(texto) {
   let h = 2166136261;
@@ -171,8 +172,14 @@ export const valorBalonParado = (j) => Math.round(0.6 * (j?.atributos?.creacion 
 /** De 0 a 1: 70 o menos → 0; 95 o más → 1. */
 const calidadLanzador = (j) => Math.max(0, Math.min(1, (valorBalonParado(j) - 70) / 25));
 /** Lanzador automático de una lista de jugadores (sin el portero): el de más valor a balón parado. */
-export function lanzadorAuto(jugadores = []) {
-  return [...jugadores].filter((j) => j && j.pos !== 'POR' && !j.cantera).sort((a, b) => valorBalonParado(b) - valorBalonParado(a))[0] || null;
+export function lanzadorAuto(jugadores = [], tipo = null) {
+  // Habilidades especiales (5 dic): el especialista va primero (en penaltis, el de penaltis; en faltas, el de faltas;
+  // sin tipo, cualquiera de los dos); un portero solo tira si es especialista
+  const nivel = (j) => (tipo ? esp(j, tipo) : Math.max(esp(j, 'falta'), esp(j, 'penalti')));
+  // Con tipo, el especialista tira siempre (el principal antes que el secundario); sin tipo, +30 de balón parado
+  const clave = (j) => (tipo ? 1000 * nivel(j) : 30 * nivel(j) * (j.pos === 'POR' ? 2 : 1)) + valorBalonParado(j);
+  return [...jugadores].filter((j) => j && !j.cantera && (j.pos !== 'POR' || nivel(j) > 0))
+    .sort((a, b) => clave(b) - clave(a))[0] || null;
 }
 
 /**
@@ -261,12 +268,12 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   }
   function falta(t, rival, tramo, desde, hasta) {
     const lista = enJuego(t);
-    const autor = elegir(lista, (j) => (PESO_FALTA[j.sitio] || 1) * (ROL_FALTA[j.rol] || 1) * (j.amarillas ? 0.4 : 1) * (1 + j.desgaste / 12));
+    const autor = elegir(lista, (j) => (PESO_FALTA[j.sitio] || 1) * (ROL_FALTA[j.rol] || 1) * (j.amarillas ? 0.4 : 1) * (1 + j.desgaste / 12) * mult(-0.6, esp(j, 'limpio')));
     if (!autor) return;
     t.faltas += 1;
     const cansado = autor.desgaste >= 5 ? 0.06 : 0;
     const intensidad = r() * 0.9 + (DUREZA[autor.sitio] || 0) + (tactica(t.e.tactica).id === 'presion' ? 0.05 : 0)
-      + cansado + (tramo === 5 ? 0.05 : 0) - (autor.amarillas ? 0.2 : 0);
+      + cansado + (tramo === 5 ? 0.05 : 0) - (autor.amarillas ? 0.2 : 0) - 0.15 * esp(autor, 'limpio');
     if (intensidad < UMBRAL_TARJETA) return;
     t.tarjetas += 1;
     const temeraria = r() < (cansado ? 0.03 : 0.02);
@@ -280,9 +287,12 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       hechos.push({ minuto, equipo: t.lado, tipo: 'amarilla', autor: autor.nombre, id: autor.id || null, motivo });
     }
   }
-  function ocasiones(t, rival, lambda, desde, hasta) {
+  // Quién remata más por su habilidad especial (5 dic): sin especialistas, los pesos de siempre
+  const tiroEspecial = (j, tramo) => mult(0.15, esp(j, 'regate')) * mult(0.3, esp(j, 'disparo')) * mult(0.5, esp(j, 'remate'))
+    * mult(j.sitio === 'MC' ? 0.6 : 0.2, esp(j, 'llegada')) * (tramo === 5 ? mult(0.5, esp(j, 'decisivo')) : 1);
+  function ocasiones(t, rival, lambda, desde, hasta, tramo) {
     const tiradores = enJuego(t).filter((j) => j.sitio !== 'POR');
-    const peso = (j) => (PESO_TIRO[j.sitio] || 1) * (ROL_TIRO[j.rol] || 1) * (j.ataque || 50) * (j.valor / Math.max(1, j.inicial));
+    const peso = (j) => (PESO_TIRO[j.sitio] || 1) * (ROL_TIRO[j.rol] || 1) * (j.ataque || 50) * (j.valor / Math.max(1, j.inicial)) * tiroEspecial(j, tramo);
     const nGoles = poisson(lambda * BALON_PARADO.jugada, r);
     for (let i = 0; i < nGoles; i += 1) {
       if (levantaPie(t, rival)) continue;
@@ -302,16 +312,22 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     }
   }
   // Lanzador en el campo: el elegido si sigue jugando; si no, el mejor a balón parado de los que quedan
-  const lanzadorDe = (t) => {
-    const campo = enJuego(t).filter((j) => j.sitio !== 'POR');
-    return (t.e.lanzador && campo.find((j) => j.id === t.e.lanzador)) || lanzadorAuto(campo.map((j) => ({ ...j, pos: j.sitio })));
+  // Si el míster no lo elige, cada cosa la tira su especialista (5 dic): penaltis el de penaltis, faltas el de faltas
+  const lanzadorDe = (t, tipo = null) => {
+    const campo = enJuego(t).filter((j) => j.sitio !== 'POR' || esp({ ...j, sitio: 'X' }, 'falta') || esp({ ...j, sitio: 'X' }, 'penalti'));
+    const auto = (x) => { const a = lanzadorAuto(campo.map((j) => ({ ...j, pos: j.sitio })), x); return a && campo.find((j) => j.id === a.id && j.nombre === a.nombre) || a; };
+    return (t.e.lanzador && campo.find((j) => j.id === t.e.lanzador)) || auto(tipo);
   };
+  const deEquipo = (t, e) => enJuego(t).reduce((m, j) => Math.max(m, esp(j, e)), 0);
   function balonParado(t, rival, lambda, desde, hasta) {
     t.lambda = (t.lambda || 0) + lambda;
-    const lanzador = lanzadorDe(t);
-    const q = calidadLanzador(lanzador);
-    const autor = lanzador?.nombre || 'un canterano';
+    const deFalta = lanzadorDe(t, 'falta'); const dePenalti = lanzadorDe(t, 'penalti');
+    // Especialistas (5 dic): el lanzador en faltas o penaltis, el portero rival parapenaltis
+    const pPenalti = Math.min(0.97, Math.max(0.3, 0.65 + 0.25 * calidadLanzador(dePenalti) + 0.1 * esp(dePenalti, 'penalti') - 0.12 * deEquipo(rival, 'parapenaltis')));
+    const pFalta = Math.min(0.3, (0.05 + 0.1 * calidadLanzador(deFalta)) * mult(0.7, esp(deFalta, 'falta')));
     const tiro = (tipoJugada, pGol, fallos) => {
+      const lanzador = tipoJugada === 'penalti' ? dePenalti : deFalta;
+      const autor = lanzador?.nombre || 'un canterano';
       if (levantaPie(t, rival)) return;
       const portero = porteroDe(rival);
       if (r() < pGol) {
@@ -326,16 +342,37 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       hechos.push({ minuto: minutoDe(quienes, desde, hasta), equipo: t.lado, tipo: tipoJugada === 'penalti' ? 'penalti' : 'falta_directa', autor, id: lanzador?.id || null,
         resultado, ...(resultado === 'parada' ? { portero } : {}) });
     };
-    for (let i = poisson(lambda * BALON_PARADO.penaltis, r); i > 0; i -= 1) tiro('penalti', 0.65 + 0.25 * q, [['parada', 0.7], ['palo', 0.82]]);
-    for (let i = poisson(lambda * BALON_PARADO.faltas, r); i > 0; i -= 1) tiro('falta', 0.05 + 0.1 * q, [['parada', 0.45], ['palo', 0.6]]);
+    for (let i = poisson(lambda * BALON_PARADO.penaltis * mult(0.2, deEquipo(t, 'proteccion')), r); i > 0; i -= 1) tiro('penalti', pPenalti, [['parada', 0.7], ['palo', 0.82]]);
+    for (let i = poisson(lambda * BALON_PARADO.faltas, r); i > 0; i -= 1) tiro('falta', pFalta, [['parada', 0.45], ['palo', 0.6]]);
     const rematadores = enJuego(t).filter((j) => j.sitio !== 'POR');
-    for (let i = poisson(lambda * BALON_PARADO.corners, r); i > 0; i -= 1) {
+    const corners = mult(0.12, deEquipo(t, 'cabeza')) * mult(0.2, deEquipo(t, 'centro'));
+    for (let i = poisson(lambda * BALON_PARADO.corners * corners, r); i > 0; i -= 1) {
       if (levantaPie(t, rival)) continue;
-      const cabeza = elegir(rematadores, (j) => (PESO_CABEZA[j.sitio] || 1) * (j.valor / Math.max(1, j.inicial)));
+      const cabeza = elegir(rematadores, (j) => (PESO_CABEZA[j.sitio] || 1) * (j.valor / Math.max(1, j.inicial)) * mult(1.5, esp(j, 'cabeza')));
       t.goles += 1;
       goles.push({ minuto: cabeza ? minutoDe([[t.lado, cabeza.nombre]], desde, hasta) : minutoLibre(desde, hasta), equipo: t.lado, autor: cabeza?.nombre || 'un canterano', id: cabeza?.id || null, jugada: 'corner' });
     }
   }
+
+  // Habilidades especiales (5 dic): multiplican las ocasiones de su equipo o quitan al rival, con tope. Sin
+  // especialistas en el campo todo da 1 y el partido sale igual que antes (no se sortea nada más).
+  function especialesTramo(t, rival, tramo) {
+    const tac = (x) => tactica(x.e.tactica).id;
+    let propio = 1;
+    for (const j of enJuego(t)) {
+      propio *= mult(0.03, esp(j, 'regate')) * mult(tac(t) === 'contra' ? 0.05 : 0.02, esp(j, 'velocidad'))
+        * mult(tac(t) === 'posesion' ? 0.05 : 0.02, esp(j, 'vision')) * mult(0.02, esp(j, 'disparo')) * mult(0.02, esp(j, 'remate'))
+        * mult(tac(t) === 'posesion' ? 0.02 : 0, esp(j, 'pies'))
+        * (tramo >= 4 && t.goles < rival.goles ? mult(0.06, esp(j, 'liderazgo')) : 1) * (tramo === 5 ? mult(0.08, esp(j, 'decisivo')) : 1);
+    }
+    let quita = 1;
+    for (const j of enJuego(rival)) {
+      quita *= mult(-0.03, esp(j, 'muro')) * mult(tac(rival) === 'presion' ? -0.05 : -0.03, esp(j, 'recuperador')) * mult(-0.02, esp(j, 'pies'));
+    }
+    return Math.min(TOPE_ESPECIALES.propio, propio) * Math.max(TOPE_ESPECIALES.rival, quita);
+  }
+  /** Reflejos del portero rival: solo en jugada (los balones parados ya llevan su parapenaltis). */
+  const porteroRival = (t) => mult(-0.05, deEquipo(t === L ? V : L, 'reflejos'));
 
   TRAMOS.forEach(([desde, hasta], tramo) => {
     for (const t of [L, V]) {
@@ -346,20 +383,22 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
         const d = 1 + Math.floor(r() * 3) + ((j.forma || 0) < 0 ? 1 : 0) + (j.amarillas ? 1 : 0) + calor + (ROL_CANSA.has(j.rol) && tramo >= 4 ? 1 : 0)
           + (t.e.cansancio || 0); // entrenamiento intenso esa semana
         if (j.entro && tramo === 3) continue;
-        j.desgaste += d; j.valor -= d;
+        const aguanta = esp(j, 'resistencia'); // resistencia (5 dic): un punto menos por tramo (la secundaria, uno de cada dos)
+        const dd = Math.max(0, d - (aguanta >= 1 || (aguanta > 0 && tramo % 2) ? 1 : 0));
+        j.desgaste += dd; j.valor -= dd;
       }
     }
     if (tramo >= 4) { cambiar(L, desde, desde + 8); cambiar(V, desde, desde + 8); }
     const ratio = fuerza(L) / fuerza(V);
-    const lambdaL = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 * ratio ** GOLES.exponente + 0.15) * fL)) / 6;
-    const lambdaV = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 / ratio ** GOLES.exponente) * fV)) / 6;
-    ocasiones(L, V, lambdaL, desde, hasta);
-    ocasiones(V, L, lambdaV, desde, hasta);
+    const lambdaL = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 * ratio ** GOLES.exponente + 0.15) * fL)) / 6 * especialesTramo(L, V, tramo);
+    const lambdaV = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 / ratio ** GOLES.exponente) * fV)) / 6 * especialesTramo(V, L, tramo);
+    ocasiones(L, V, lambdaL * porteroRival(L), desde, hasta, tramo);
+    ocasiones(V, L, lambdaV * porteroRival(V), desde, hasta, tramo);
     balonParado(L, V, lambdaL, desde, hasta);
     balonParado(V, L, lambdaV, desde, hasta);
     for (const [t, rival] of [[L, V], [V, L]]) {
       const pierde = t.goles < rival.goles && tramo >= 4 ? 1.25 : 1;
-      const n = poisson(1.6 * (AGRESIVIDAD[tactica(t.e.tactica).id] || 1) * pierde, r);
+      const n = poisson(1.6 * (AGRESIVIDAD[tactica(t.e.tactica).id] || 1) * pierde * mult(0.15, deEquipo(rival, 'proteccion')), r);
       for (let i = 0; i < n; i += 1) falta(t, rival, tramo, desde, hasta);
     }
   });
@@ -400,9 +439,10 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     : `Partido muy disputado que se decidió ${goles.length > 2 ? 'en el tramo final' : 'por detalles'}. ${ganador.e.nombre} supo aprovechar mejor sus ocasiones.`;
   if (expulsion) resumen += ` La expulsión de ${expulsion.autor} (${expulsion.motivo}) en el ${expulsion.minuto}' dejó a ${(expulsion.equipo === 'local' ? local : visitante).nombre} con uno menos.`;
   const golFalta = goles.find((g) => g.jugada === 'falta');
-  if (golFalta) resumen += ` ${golFalta.autor} la clavó de falta directa en el ${golFalta.minuto}'.`;
+  const quien = (nombre) => [...L.campo, ...V.campo].find((j) => j.nombre === nombre);
+  if (golFalta) resumen += ` ${golFalta.autor} la clavó de falta directa en el ${golFalta.minuto}'${esp({ ...quien(golFalta.autor), expulsado: false }, 'falta') ? ': es su especialidad' : ''}.`;
   const penaltiParado = hechos.find((h) => h.tipo === 'penalti' && h.resultado === 'parada');
-  if (penaltiParado) resumen += ` ${penaltiParado.portero} le paró un penalti a ${penaltiParado.autor} en el ${penaltiParado.minuto}'.`;
+  if (penaltiParado) resumen += ` ${penaltiParado.portero} le paró un penalti a ${penaltiParado.autor} en el ${penaltiParado.minuto}'${esp({ ...quien(penaltiParado.portero), expulsado: false, sitio: 'POR' }, 'parapenaltis') ? ', como buen parapenaltis' : ''}.`;
   if (cambiosClave.length) {
     const golSup = goles.find((g) => cambiosClave.some((c) => c.entra === g.autor && c.equipo === g.equipo && c.minuto < g.minuto));
     if (golSup) resumen += ` ${golSup.autor} salió del banquillo y marcó en el ${golSup.minuto}'.`;

@@ -4,6 +4,7 @@
 // pintado por el juego para que los números y los tramos sean siempre exactos.
 // Las coordenadas son las del marco (1024×1536) y se pasan a porcentaje.
 import { h } from '../lib/dom.js';
+import { icon } from '../lib/icons.js';
 import { Avatar } from './Avatar.js';
 import { Retrato } from './Retrato.js';
 import { Sello } from './Sello.js';
@@ -53,6 +54,9 @@ export function Carta(c, { onClick = null, etiqueta = null } = {}) {
     // Estrellas de calidad (intentos que costó acertarlo) dentro del escudo de la media, porque suman a la media;
     // en la placa de la rareza se leían como el rango de la carta
     c.nivel ? h('span', { class: 'carta__sello', style: caja(66, 626, 158, 60) }, Sello(c.nivel)) : null,
+    // Habilidad especial (5 dic): el icono de su firma bajo el sello
+    c.especiales?.length ? h('span', { class: 'carta__especial', style: caja(95, 700, 100, 100), title: c.especiales[0].nombre },
+      icon(c.especiales[0].icono, { size: 24 })) : null,
     h('span', { class: 'carta__calidad', style: caja(760, 572 + aj.calidadY, 156, 36) },
       [1, 2, 3].map((i) => h('span', { class: ['carta__estrella', i <= calidad && 'is-llena'] }, '★'))),
 

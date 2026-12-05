@@ -1,0 +1,29 @@
+# Habilidades especiales: datos comprobados (5 dic 2026)
+
+Datos de `src/logica/especialistas.js`. Las habilidades sin dato van sin él a propósito: no se encontró una cifra fiable y sencilla (Laudrup, Riquelme, Zico, Busquets, Ballack, Del Piero, Schmeichel, ter Stegen, el golpeo de falta de Pirlo y Chilavert, el juego aéreo de Ramos y Drogba, el liderazgo de Hierro).
+
+## Comprobados en fuentes el 5 dic
+- **Messi**: más de 70 goles de falta directa, segundo de la historia en 2026 (75 en mayo de 2026 según Bolavip y World Soccer Talk; Marcelinho Carioca, 78).
+- **Cristiano**: cabezazo a la Sampdoria (dic 2019) a 2,56 m con un salto de 71 cm (Sky Italia, ESPN, Juventus).
+- **Hugo Sánchez**: 38 goles en la Liga 1989-90, todos a un toque (Wikipedia en inglés, Goal, Record).
+- **Buffon**: 973 minutos seguidos sin encajar en la Serie A, récord (Guinness World Records, UEFA; otras fuentes dicen 974).
+- **Courtois**: 9 paradas en la final de Champions de 2022, máximo desde 2003-04 (Opta vía CBS, Sky, ESPN).
+- **Chilavert**: 62 goles oficiales (IFFHS vía La Tercera, El Gráfico).
+- **Zanetti**: 858 partidos con el Inter, récord del club (inter.it).
+- **Kanté**: 175 entradas y 156 intercepciones en la Premier 2015-16, las dos el máximo (premierleague.com, The Analyst).
+- **Van Dijk**: nadie le regateó en la Premier 2018-19 (premierleague.com, Liverpool FC).
+- **Drogba**: único en marcar en cuatro finales de FA Cup; empate en el 88 en Múnich 2012 (UEFA, Wikipedia).
+- **Hazard**: el más «faltado» de la Premier en sus siete temporadas, 638 faltas recibidas (premierleague.com).
+- **Lineker**: nunca vio tarjeta en su carrera (Wikipedia, UEFA).
+- **Raúl** y **Lahm**: nunca vieron una roja (UEFA, «which players have never been sent off»; inkl para Lahm).
+- **Lampard**: 177 goles en la Premier, récord de un centrocampista, 41 desde fuera del área (premierleague.com).
+- **Gerd Müller**: 365 goles en 427 partidos de Bundesliga, sigue siendo el récord (bundesliga.com, Guinness).
+- **Santillana**: 1,75 m y uno de los mejores cabeceadores; cuatro goles a Malta en el 12-1 (RFEF, El Tiempo).
+- **Hierro**: 105 goles en LaLiga y 29 con España siendo defensa, quinto goleador de la selección (LaLiga, RFEF).
+- **Xavi**: 127 pases completados ante Irlanda en la Euro 2012, récord en un partido del torneo (UEFA).
+- **De Bruyne**: 20 asistencias en la Premier 2019-20, igualando a Henry (premierleague.com).
+- **Villa**: 59 goles con España, máximo goleador de la selección (RFEF).
+- **Koeman**: 253 goles, el defensa más goleador de la historia (90min).
+
+## De conocimiento general (sin búsqueda ese día)
+Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu a Ronaldinho (nov 2005), giro de Cruyff ante Olsson (1974), gol de Robben en la final de 2013, goles de Vinícius en las finales de 2022 y 2024, gol de Iniesta en el 116 (2010), volea de Zidane en Glasgow (2002), gol de Bergkamp a Argentina (1998), 228 goles de Henry con el Arsenal, gol de Ronaldo al Compostela (1996), hat-trick de Mbappé en la final de 2022, carrera de Bale en la final de Copa 2014, seis Copas de Europa de Gento, gol de Torres en la final de 2008, gol de Weah al Verona (1996), Balón de Oro de Modrić (2018), seis Champions de Kroos, Pirlo mejor jugador de la final de 2006, remontada de Estambul con Gerrard, volea de Van Basten (1988), chilena de Rivaldo al Valencia (2001), chilena de Ibrahimović a Inglaterra y premio Puskás, 9 goles de Eusébio en 1966, 84 goles en 85 partidos de Puskás con Hungría, cinco goles de Lewandowski al Wolfsburgo, 36 goles de Haaland en 2022-23, tres Mundiales de Pelé, cuatro goles de Butragueño a Dinamarca (1986), Cristiano máximo goleador de la Champions, falta de Roberto Carlos a Francia (1997), córners de Beckham en la final de 1999 y su falta a Grecia (2001), falta de Koeman en Wembley 1992, 9 goles de Platini en la Euro 84, cabezazo de Puyol a Alemania (2010), cabezazo de Ramos en el 92:48 (2014), gol de Agüero en el 93:20 (2012), Balón de Oro de Cannavaro (2006), «rol Makélélé», Beckenbauer campeón como capitán y seleccionador, 25 partidos de Matthäus en Mundiales, Di Stéfano en cinco finales seguidas, parada de Casillas a Robben (2010) y sus dos penaltis a Italia (2008), Neuer de líbero ante Argelia (2014), Čech en la final de Múnich 2012.

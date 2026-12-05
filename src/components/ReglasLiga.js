@@ -8,6 +8,7 @@ import { abrirHoja } from './Hoja.js';
 import { CICLO_TACTICAS as TACTICAS, FAMILIARIDAD, extraFamiliaridad } from '../logica/manager.js';
 import { CIERRE_HORA, HORA_LIMITE } from '../logica/equipo.js';
 import { ComoSeEligeJugadorSemana } from './JugadorSemana.js';
+import { EFECTOS } from '../logica/especiales.js';
 
 const Regla = (icono, titulo, ...texto) => h('section', { class: 'regla' },
   h('span', { class: 'regla__icono', 'aria-hidden': 'true' }, icon(icono, { size: 20 })),
@@ -85,7 +86,11 @@ export function abrirReglasLiga() {
         h('p', {}, 'Si tu equipo cierra 2 jornadas seguidas último de la liga, recibe un sobre de regalo (en el inicio, en «Premios») y el vestuario se conjura: +5 de moral para el siguiente partido. Solo cuentan las jornadas que juegas: la de descanso ni suma ni corta (descansar no te deja último). Si hay empate abajo con más de la mitad de la liga, no hay último. Como mucho un rescate cada 3 jornadas, nunca por la última jornada de la temporada y solo en ligas de 4 equipos o más.')),
       Regla('circle-dot', 'Balón parado',
         h('p', {}, 'Además de los goles de jugada hay penaltis (unos 0,3 por partido), faltas directas peligrosas y goles de cabeza tras un córner. Parte de los goles sale de ahí, así que el total de goles es el mismo de siempre.'),
-        h('p', {}, h('strong', {}, 'Lanzador'), ': en «Mi equipo › Equipo», en «Balón parado», eliges quién tira las faltas y los penaltis (o lo deja el juego en automático: el mejor). Cuenta su balón parado (60 % creación y 40 % ataque): mete del 65 al 90 % de los penaltis y del 5 al 15 % de las faltas. Los córners los remata quien mejor va de cabeza, sobre todo defensas y delanteros. Un penalti parado da +1 a la nota del portero.')),
+        h('p', {}, h('strong', {}, 'Lanzador'), ': en «Mi equipo › Equipo», en «Balón parado», eliges quién tira las faltas y los penaltis (o lo deja el juego en automático: el mejor; si tienes especialistas, los penaltis los tira el de penaltis y las faltas el de faltas). Cuenta su balón parado (60 % creación y 40 % ataque): mete del 65 al 90 % de los penaltis y del 5 al 15 % de las faltas. Los córners los remata quien mejor va de cabeza, sobre todo defensas y delanteros. Un penalti parado da +1 a la nota del portero.')),
+      Regla('sparkles', 'Habilidades especiales',
+        h('p', {}, 'Algunos cracks tienen una habilidad que es su firma, sacada de lo que hicieron de verdad (Messi, regate en espacios reducidos y falta; Cristiano, juego aéreo; Casillas, reflejos…), y a veces una segunda que vale la mitad. Se ve con un icono azul en el cromo y, en su ficha, con el dato real. Mientras está en el campo, hace algo pequeño en el partido:'),
+        h('ul', { class: 'reglas-lista' }, Object.values(EFECTOS).map((e) => h('li', {}, h('strong', {}, e.nombre), `: ${e.texto}`))),
+        h('p', {}, 'Lo que suman a tu equipo tiene tope (+10 % de ocasiones como mucho) y lo que quitan al rival también (−8 %). Un especialista no gana solo un partido: varios juntos se notan como unos 4 puntos de puntuación. En «Mi equipo › Equipo», «Habilidades especiales» dice quién las tiene en tu once.')),
       Regla('clipboard', 'La pizarra',
         h('p', {}, 'Elige táctica cada semana. Funciona como piedra, papel o tijera: cada una gana a la siguiente.'),
         CicloTacticas(),

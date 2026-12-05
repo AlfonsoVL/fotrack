@@ -6,6 +6,7 @@ import * as api from '../api/index.js';
 import { TarjetaJugadorSemana } from '../components/JugadorSemana.js';
 import { TarjetaVestuario } from '../components/Vestuario.js';
 import { TopBar } from '../components/TopBar.js';
+import { abrirCromo } from '../components/CromoDetalle.js';
 import { Cromo } from '../components/Cromo.js';
 import { Retrato } from '../components/Retrato.js';
 import { abrirHoja } from '../components/Hoja.js';
@@ -392,6 +393,20 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       lista.length > 1 ? h('p', { class: 'texto-suave vestuario-equipo__nota' }, 'La moral es distinta en cada liga: sube y baja con los resultados y las charlas de esa liga.') : null);
   }
 
+  // ── Habilidades especiales (5 dic): los especialistas del once y del banquillo, con lo que hacen ──
+  function Especialistas() {
+    const lista = [...(d.equipo.casillas || []).filter((c) => c.cromo?.especiales?.length).map((c) => ({ c: c.cromo, banquillo: false })),
+      ...(d.equipo.banquillo || []).filter((b) => b?.cromo?.especiales?.length).map((b) => ({ c: b.cromo, banquillo: true }))];
+    if (!lista.length) return null;
+    return h('section', { class: 'especialistas' },
+      h('h3', { class: 'seccion-titulo' }, icon('sparkles', { size: 18 }), 'Habilidades especiales'),
+      h('ul', {}, lista.map(({ c, banquillo }) => h('li', {}, h('button', { type: 'button', class: 'especialistas__fila', onclick: () => abrirCromo(c.jugador) },
+        h('span', { class: 'especial__icono', 'aria-hidden': 'true' }, icon(c.especiales[0].icono, { size: 18 })),
+        h('span', {}, h('strong', {}, c.nombre, banquillo ? h('small', {}, ' · suplente') : null),
+          h('small', {}, c.especiales.map((e) => e.nombre).join(' · '))))))),
+      h('p', { class: 'texto-suave especialistas__nota' }, 'Cada habilidad hace algo pequeño en el partido mientras él está en el campo; la segunda, a la mitad. Toca uno para ver qué hace.'));
+  }
+
   // ── Balón parado (4 dic): quién tira las faltas y los penaltis ──
   function BalonParado() {
     const bp = d.equipo.balonParado;
@@ -402,19 +417,22 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       titulo: 'Lanzador de faltas y penaltis',
       clase: 'hoja--lanzador',
       contenido: ({ cerrar }) => h('div', { class: 'lanzador' },
-        h('p', { class: 'texto-suave' }, 'Tira los penaltis y las faltas directas. Cuenta su balón parado: 60 % creación y 40 % ataque. Un buen lanzador mete más penaltis (del 65 al 90 %) y más faltas (del 5 al 15 %). Los córners los remata quien mejor va de cabeza: defensas y delanteros.'),
+        h('p', { class: 'texto-suave' }, 'Tira los penaltis y las faltas directas. Cuenta su balón parado: 60 % creación y 40 % ataque. Un buen lanzador mete más penaltis (del 65 al 90 %) y más faltas (del 5 al 15 %). Los especialistas (✦) tiran mejor lo suyo y, en automático, los penaltis los tira el especialista en penaltis y las faltas el de faltas. Los córners los remata quien mejor va de cabeza: defensas, delanteros y los de juego aéreo.'),
         h('ul', { class: 'lanzador__lista' },
           h('li', {}, h('button', { class: ['lanzador__opcion', !bp.elegido && 'is-activa'], type: 'button', onclick: () => { cerrar(); guardar(d.equipo.formacion, alineacion(), { lanzador: null }); } },
             icon('sparkle', { size: 18 }), h('span', {}, h('strong', {}, 'Automático'), h('small', {}, 'El mejor a balón parado del once')))),
           bp.opciones.map((o) => h('li', {}, h('button', { class: ['lanzador__opcion', bp.elegido === o.id && 'is-activa'], type: 'button',
             onclick: () => { cerrar(); guardar(d.equipo.formacion, alineacion(), { lanzador: o.id }); Toast(`${o.nombre} tirará las faltas y los penaltis.`); } },
-          h('b', { class: 'lanzador__valor' }, String(o.valor)), h('span', {}, h('strong', {}, o.nombre), h('small', {}, `${o.pos}${o.id === bp.auto ? ' · el mejor' : ''}`))))))),
+          h('b', { class: 'lanzador__valor' }, String(o.valor)), h('span', {}, h('strong', {}, o.nombre), h('small', {}, `${o.pos}${o.id === bp.auto ? ' · el mejor' : ''}${o.especial ? ` · ✦ ${o.especial}` : ''}`))))))),
     });
+    const nombreDe = (x) => bp.opciones.find((o) => o.id === x)?.nombre;
+    const separados = !bp.elegido && bp.autoPenalti && bp.autoFalta && bp.autoPenalti !== bp.autoFalta;
     return h('section', { class: 'balon-parado' },
       h('h3', { class: 'seccion-titulo' }, 'Balón parado'),
+      separados ? h('p', { class: 'texto-suave balon-parado__nota' }, `En automático, cada uno lo suyo: penaltis ${nombreDe(bp.autoPenalti)} y faltas ${nombreDe(bp.autoFalta)}.`) : null,
       h('button', { class: 'balon-parado__boton', type: 'button', onclick: abrir },
         icon('circle-dot', { size: 22 }),
-        h('span', {}, h('strong', {}, j.nombre), h('small', {}, `Faltas y penaltis · balón parado ${j.valor}${bp.elegido ? '' : ' · automático'}`)),
+        h('span', {}, h('strong', {}, j.nombre), h('small', {}, `Faltas y penaltis · balón parado ${j.valor}${j.especial ? ` · ✦ ${j.especial}` : ''}${bp.elegido ? '' : ' · automático'}`)),
         icon('chevron-right', { size: 20 })));
   }
 
@@ -577,6 +595,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       pocos ? h('p', { class: 'texto-suave texto-centro' }, icon('calendar-days', { size: 16 }), ` Quedan ${dias} ${dias === 1 ? 'día' : 'días'} (hasta el domingo)`) : null,
       Banquillo(),
       BalonParado(),
+      Especialistas(),
       Cierre(),
     ];
   }
