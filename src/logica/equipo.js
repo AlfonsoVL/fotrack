@@ -443,25 +443,28 @@ export const SOBRE_POR_NIVEL = {
  * Futbolista del sobre: primero la calidad (según el nivel; solo entre las que hay en la bolsa) y dentro, rellenando
  * huecos. Si en la bolsa no hay ninguna de las calidades del nivel (al principio del calendario), vale cualquiera.
  */
-export function elegirSobre(candidatos, { nivel, rarezaDe, posicionDe, deSemana, azar = Math.random }) {
+// 5 dic: los futbolistas que ya tienes pesan ×PESO_REPETIDO (como `futrack._elegir_sobre`, migración 035)
+export const PESO_REPETIDO = 0.2;
+export function elegirSobre(candidatos, { nivel, rarezaDe, posicionDe, deSemana, tiene = null, azar = Math.random }) {
   if (!candidatos.length) return null;
   const tabla = SOBRE_POR_NIVEL[nivel] || SOBRE_POR_NIVEL.facil;
   const porRareza = {};
   for (const id of candidatos) (porRareza[rarezaDe(id)] ||= []).push(id);
   const hay = Object.keys(tabla).filter((r) => porRareza[r]?.length);
-  if (!hay.length) return sobreRellenaHuecos(candidatos, posicionDe, deSemana, azar);
+  if (!hay.length) return sobreRellenaHuecos(candidatos, posicionDe, deSemana, azar, tiene);
   const total = hay.reduce((t, r) => t + tabla[r], 0);
   let x = azar() * total;
   const r = hay.find((k) => (x -= tabla[k]) < 0) || hay[hay.length - 1];
-  return sobreRellenaHuecos(porRareza[r], posicionDe, deSemana, azar);
+  return sobreRellenaHuecos(porRareza[r], posicionDe, deSemana, azar, tiene);
 }
 
-export function sobreRellenaHuecos(candidatos, posicionDe, deSemana, azar = Math.random) {
+export function sobreRellenaHuecos(candidatos, posicionDe, deSemana, azar = Math.random, tiene = null) {
   if (!candidatos.length) return null;
   const distintos = (pos) => new Set(deSemana.filter((c) => posicionDe(c.jugador) === pos).map((c) => c.jugador)).size;
   const faltaPortero = distintos('Portero') === 0;
   const faltanDefensas = distintos('Defensa') < 3;
-  const peso = (id) => ((posicionDe(id) === 'Portero' && faltaPortero) || (posicionDe(id) === 'Defensa' && faltanDefensas) ? PESO_HUECO : 1);
+  const peso = (id) => ((posicionDe(id) === 'Portero' && faltaPortero) || (posicionDe(id) === 'Defensa' && faltanDefensas) ? PESO_HUECO : 1)
+    * (tiene?.has(id) ? PESO_REPETIDO : 1);
   const total = candidatos.reduce((t, id) => t + peso(id), 0);
   let x = azar() * total;
   for (const id of candidatos) { x -= peso(id); if (x < 0) return id; }

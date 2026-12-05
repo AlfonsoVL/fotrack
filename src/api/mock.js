@@ -211,7 +211,7 @@ function guardarCromo(j, nivel, fecha, intentos) {
     if (!lista.length) break;
     const posicionDe = (id) => JUGADORES.find((x) => x.id === id)?.posicion;
     const rarezaDe = (id) => rarezaJugador(CATALOGO_DEMO.futbolistas[id]);
-    const elegido = elegirSobre(lista, { nivel, rarezaDe, posicionDe, deSemana: cromosDeSemana(cromos, lunesDe(fecha)) });
+    const elegido = elegirSobre(lista, { nivel, rarezaDe, posicionDe, deSemana: cromosDeSemana(cromos, lunesDe(fecha)), tiene: new Set(cromos.map((c) => c.jugador)) });
     pool.delete(elegido);
     cromos.push({ id: `s${Date.now()}${cromos.length}`, jugador: elegido, rareza: rarezaDe(elegido), nivel, aLaPrimera: false, fecha, origen: 'sobre', reto, creado: reloj().toISOString() });
   }

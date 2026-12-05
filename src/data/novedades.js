@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-05-sobres-variados', icono: 'package', titulo: 'Sobres mucho más variados',
+        texto: 'Los sobres ya no salen solo de los pocos futbolistas que han aparecido en los retos: ahora salen de casi todo el catálogo (unos 130 futbolistas), y los que ya tienes salen cinco veces menos. Se acabó que todo el mundo tenga a Morientes.' },
       { id: '2026-12-04-consuelo', icono: 'heart', titulo: 'Cromo de consolación',
         texto: 'Si fallas el reto ya no te vas de vacío: te llevas un cromo de bronce con el sello de consolación (−6), de 70 a 74 de media. Es mejor que un canterano, así que te ayuda a completar el equipo de la semana, pero nunca supera a un cromo acertado en Fácil.' },
       { id: '2026-12-04-cierre-1950', icono: 'clock', titulo: 'El equipo se cierra a las 19:50',
