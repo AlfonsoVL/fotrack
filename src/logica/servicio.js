@@ -262,7 +262,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const opciones = equipo.casillas.filter((c) => c.cromo && (c.pos !== 'POR' || especialesDe(c.cromo.jugador).some((e) => e.efecto === 'falta' || e.efecto === 'penalti')))
       .map((c) => ({ id: c.cromo.jugador, nombre: c.cromo.nombre, pos: c.pos, atributos: atributosDe(c.cromo), esp: espSimulacion(c.cromo.jugador) }))
       .map((j) => ({ id: j.id, nombre: j.nombre, pos: j.pos, valor: valorBalonParado(j), esp: j.esp,
-        especial: especialesDe(j.id).filter((e) => e.efecto === 'falta' || e.efecto === 'penalti').map((e) => e.nombre).join(' · ') || null }))
+        especial: especialesDe(j.id).filter((e) => e.efecto === 'falta' || e.efecto === 'penalti').map((e) => e.nombre).join(' · ') || null,
+        penalti: especialesDe(j.id).some((e) => e.efecto === 'penalti'), falta: especialesDe(j.id).some((e) => e.efecto === 'falta') }))
       .sort((a, b) => b.valor - a.valor);
     const como = opciones.map((o) => ({ ...o, ataque: o.valor, creacion: o.valor }));
     const auto = lanzadorAuto(como) || null;
@@ -752,6 +753,17 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       equipo.encajes = encajesDe(equipo, entrenador.habilidades, moralPizarra(rivales), familiaridades(historial, s.lunes));
       const js = vistaJugadorSemana(await jugadoresSemanaAlDia(jugador));
       for (const c of [...equipo.casillas, ...(equipo.banquillo || [])]) if (c?.cromo && js.galones[c.cromo.jugador]) c.cromo.galones = js.galones[c.cromo.jugador];
+      // Habilidades especiales (5 dic): los de la plantilla de la semana con habilidad que no juegan (ni de suplentes)
+      const enUso = new Set([...equipo.casillas, ...(equipo.banquillo || [])].map((c) => c?.cromo?.jugador).filter(Boolean));
+      const bloqueados = (equipo.veteranos || 0) >= MAX_VETERANOS;
+      equipo.especialistasFuera = Object.values(mejoresCromos(plantilla.cromos))
+        .filter((c) => !enUso.has(c.jugador) && catalogo.futbolistas[c.jugador]?.especiales)
+        .map((c) => ({ ...cromoVista(catalogo, c), veterano: plantilla.veteranos.has(c.jugador) }))
+        .filter((c) => !(c.veterano && bloqueados));
+      if (equipo.balonParado) {
+        equipo.balonParado.fuera = equipo.especialistasFuera.filter((c) => c.especiales.some((e) => e.efecto === 'falta' || e.efecto === 'penalti'))
+          .map((c) => ({ id: c.jugador, nombre: c.nombre, pos: c.pos, penalti: c.especiales.some((e) => e.efecto === 'penalti'), falta: c.especiales.some((e) => e.efecto === 'falta') }));
+      }
       return {
         jugadorSemana: js.ultimo ? { ultimo: js.ultimo, pendientes: js.pendientes.length } : null,
         vestuario,

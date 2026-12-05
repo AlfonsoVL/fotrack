@@ -1732,3 +1732,23 @@ button.carta:active { transform: scale(0.97); }
 .especialistas__fila strong { font-family: var(--font-ui); }
 .especialistas__fila small { color: var(--c-texto-suave); font-size: var(--fs-xs); }
 .especialistas__nota { margin: var(--sp-2) 0 0; font-size: var(--fs-xs); }
+/* Filtro y avisos de habilidades especiales (5 dic) */
+.filtro-especial { display: flex; flex-direction: column; gap: var(--sp-2); }
+.filtro-especial:empty { display: none; }
+.filtro-especial__efectos { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 36px; padding: 4px 12px; border-radius: var(--r-pill);
+  border: 1px solid var(--c-borde); background: var(--c-superficie); color: var(--c-texto); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); cursor: pointer; }
+.chip.is-activo { border-color: #ffd34d; background: rgba(255, 211, 77, 0.16); color: #ffe58a; }
+.chip__estrella { color: #ffd34d; }
+.candidato__especial { color: #ffd34d; font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-xs); }
+.especialistas__sub { margin: var(--sp-3) 0 var(--sp-2); font-family: var(--font-ui); font-size: var(--fs-sm); color: var(--c-texto-suave); text-transform: uppercase; letter-spacing: 0.06em; }
+.especialistas__fila.is-fuera { border-style: dashed; opacity: 0.9; }
+.lanzador__recomendado { margin: var(--sp-2) 0 var(--sp-3); padding: var(--sp-3); border: 1px solid rgba(255, 211, 77, 0.55); border-radius: var(--r-md); background: rgba(255, 211, 77, 0.08); }
+.lanzador__recomendado p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm); }
+.lanzador__recomendado p .icon, .lanzador__recomendado li .icon { color: #ffd34d; flex: none; }
+.lanzador__recomendado ul { display: flex; flex-direction: column; gap: 4px; margin: var(--sp-2) 0 0; padding: 0; list-style: none; }
+.lanzador__recomendado li { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); }
+.lanzador__recomendado li.is-fuera { color: var(--c-texto-suave); }
+.lanzador__recomendado.is-vacio { display: flex; gap: 6px; align-items: flex-start; border-style: dashed; font-size: var(--fs-sm); color: var(--c-texto-suave); }
+.lanzador__aviso { margin-top: var(--sp-2) !important; color: var(--c-aviso); }
+.lanzador__consejo { margin-top: 4px !important; }

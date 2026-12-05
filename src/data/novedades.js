@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-05-filtro-especiales', icono: 'sparkles', titulo: 'Encuentra a tus especialistas',
+        texto: 'En Álbum › Mis cromos tienes el filtro «Con habilidad especial» y, al tocarlo, una fila con cada habilidad (regate, penaltis, reflejos…). En Mi equipo, «Habilidades especiales» enseña también los que tienes en la plantilla y no juegan, y al elegir jugador cada uno lleva su habilidad. En «Balón parado» te recomendamos quién debe tirar los penaltis y las faltas: tu especialista o, si no juega, a quién alinear.' },
       { id: '2026-12-05-habilidades-especiales', icono: 'sparkles', titulo: 'Habilidades especiales de los cracks',
         texto: 'Más de 70 cracks tienen ya su habilidad especial, la que fue su firma de verdad: Messi, regate en espacios reducidos y falta; Cristiano, juego aéreo; Xavi, pase; Kanté, recuperación; Casillas, reflejos y parapenaltis… Las ves con una placa dorada en el cromo (con el nombre de la habilidad en la carta grande y en «Mis cromos») y, al tocarlo, con el dato real que la respalda. En el partido hacen algo pequeño (más ocasiones, más goles de falta o de cabeza, el rival crea menos…) mientras están en el campo, y en automático los penaltis los tira tu especialista en penaltis y las faltas el de faltas. Lo tienes explicado en las reglas de la liga.' },
       { id: '2026-12-05-previa', icono: 'newspaper', titulo: 'Cierre a las 19:00 y previa del partido',
