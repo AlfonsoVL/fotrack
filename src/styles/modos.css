@@ -1748,3 +1748,8 @@ button.carta:active { transform: scale(0.97); }
 .lanzador__recomendado.is-vacio { display: flex; gap: 6px; align-items: flex-start; border-style: dashed; font-size: var(--fs-sm); color: var(--c-texto-suave); }
 .lanzador__aviso { margin-top: var(--sp-2) !important; color: var(--c-aviso); }
 .lanzador__consejo { margin-top: 4px !important; }
+/* Álbum: limpiar filtros (5 dic) */
+.album-limpiar { display: inline-flex; align-items: center; gap: 6px; align-self: flex-end; min-height: 36px; padding: 4px 12px; border: 1px solid var(--c-borde);
+  border-radius: var(--r-pill); background: var(--c-superficie); color: var(--c-texto); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); cursor: pointer; }
+.album-limpiar[hidden] { display: none; }
+.album-limpiar .icon { color: var(--c-error); }

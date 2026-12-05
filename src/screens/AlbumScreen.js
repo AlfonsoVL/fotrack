@@ -115,7 +115,7 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
     const con = (cromos || []).filter((c) => c.especiales?.length);
     const cuenta = {}; const nombre = {};
     for (const c of con) for (const e of c.especiales) { cuenta[e.efecto] = (cuenta[e.efecto] || 0) + 1; nombre[e.efecto] = e.efectoNombre; }
-    const opciones = [['', 'Habilidad'], ...(con.length ? [['con', `✦ Con habilidad (${con.length})`]] : []),
+    const opciones = [['', 'Habilidad'], ...(con.length ? [['con', '✦ Con habilidad']] : []),
       ...Object.keys(cuenta).sort((a, b) => nombre[a].localeCompare(nombre[b])).map((ef) => [ef, `${nombre[ef]} (${cuenta[ef]})`])];
     if (f.efecto && !opciones.some(([v]) => v === f.efecto)) f.efecto = '';
     const sel = selector('Habilidad especial', f.efecto, opciones, (v) => { f.efecto = v; sel.classList.toggle('is-activo', !!v); repintar(); });
@@ -124,7 +124,17 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
     return sel;
   }
 
-  const repintar = () => resultados.replaceChildren(...[].concat(vista === 'clubes' ? listaClubes() : listaCromos()));
+  // Limpiar filtros (5 dic, a petición del usuario): búsqueda y filtros de la vista en curso; el orden se queda
+  const hayFiltros = () => (vista === 'clubes' ? !!(f.texto || f.pais || f.estado) : !!(f.textoC || f.rareza || f.pos || f.efecto));
+  const limpiar = h('button', { class: 'album-limpiar', type: 'button', hidden: true, onclick: () => {
+    if (vista === 'clubes') Object.assign(f, { texto: '', pais: '', estado: '' });
+    else Object.assign(f, { textoC: '', rareza: '', pos: '', efecto: '' });
+    pintar();
+  } }, icon('x', { size: 16 }), 'Limpiar filtros');
+  const repintar = () => {
+    limpiar.hidden = !hayFiltros();
+    resultados.replaceChildren(...[].concat(vista === 'clubes' ? listaClubes() : listaCromos()));
+  };
 
   function pintar() {
     if (!datos.conseguidos && !datos.cromosDistintos) {
@@ -140,7 +150,8 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
         h('div', { class: 'filtros filtros--3' },
           selector('País', f.pais, [['', 'País'], ...paises.map((x) => [x, x])], (v) => { f.pais = v; repintar(); }),
           selector('Estado', f.estado, [['', 'Estado'], ['empezados', 'Con cromos'], ['completos', 'Completos'], ['vacios', 'Sin empezar']], (v) => { f.estado = v; repintar(); }),
-          selector('Orden', f.orden, [['progreso', 'Progreso'], ['recientes', 'Recientes'], ['alfabetico', 'A-Z']], (v) => { f.orden = v; repintar(); })))
+          selector('Orden', f.orden, [['progreso', 'Progreso'], ['recientes', 'Recientes'], ['alfabetico', 'A-Z']], (v) => { f.orden = v; repintar(); })),
+        limpiar)
       : h('div', { class: 'album-controles' },
         Buscador('Buscar jugador', f.textoC, (v) => { f.textoC = v; repintar(); }),
         h('div', { class: 'filtros filtros--cromos' },
@@ -148,7 +159,8 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
           selector('Posición', f.pos, POSICIONES, (v) => { f.pos = v; repintar(); }),
           SelectorEspecial(),
           selector('Orden', f.ordenC, [['recientes', 'Recientes'], ['antiguos', 'Antiguos'], ['alfabetico', 'A-Z'], ['media', 'Media'], ['rareza', 'Rareza']],
-            (v) => { f.ordenC = v; repintar(); })));
+            (v) => { f.ordenC = v; repintar(); })),
+        limpiar);
     render(contenedor, h('div', { class: 'pantalla pantalla--album' },
       TopBar({ titulo: 'Álbum de cromos', onVolver: onInicio }),
       h('section', { class: 'coleccion' },
