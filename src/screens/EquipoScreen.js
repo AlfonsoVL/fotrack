@@ -458,10 +458,13 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const separados = !bp.elegido && bp.autoPenalti && bp.autoFalta && bp.autoPenalti !== bp.autoFalta;
     return h('section', { class: 'balon-parado' },
       h('h3', { class: 'seccion-titulo' }, 'Balón parado'),
-      separados ? h('p', { class: 'texto-suave balon-parado__nota' }, `En automático, cada uno lo suyo: penaltis ${nombreDe(bp.autoPenalti)} y faltas ${nombreDe(bp.autoFalta)}.`) : null,
+      // En automático con dos especialistas distintos, la fila dice quién tira cada cosa (antes ponía «faltas y penaltis» con
+      // el nombre de uno solo y una nota encima decía otra cosa)
       h('button', { class: 'balon-parado__boton', type: 'button', onclick: abrir },
         icon('circle-dot', { size: 22 }),
-        h('span', {}, h('strong', {}, j.nombre), h('small', {}, `Faltas y penaltis · balón parado ${j.valor}${j.especial ? ` · ✦ ${j.especial}` : ''}${bp.elegido ? '' : ' · automático'}`)),
+        separados
+          ? h('span', {}, h('strong', {}, 'Automático: cada uno lo suyo'), h('small', {}, `Penaltis: ${nombreDe(bp.autoPenalti)} ✦ · faltas: ${nombreDe(bp.autoFalta)} ✦`))
+          : h('span', {}, h('strong', {}, j.nombre), h('small', {}, `Faltas y penaltis · balón parado ${j.valor}${j.especial ? ` · ✦ ${j.especial}` : ''}${bp.elegido ? '' : ' · automático'}`)),
         icon('chevron-right', { size: 20 })));
   }
 

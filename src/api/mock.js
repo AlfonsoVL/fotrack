@@ -491,6 +491,7 @@ function azarFijo(texto) {
   return (h >>> 0) / 4294967296;
 }
 const TACTICAS_DEMO = ['presion', 'posesion', 'autobus', 'contra'];
+const MISTERS_DEMO = { 'bot-1': ['Paco Ríos', ['#1d4fa3', '#ffffff'], 'rayas'], 'bot-2': ['Lolo Vidal', ['#0f8a3c', '#f2c200'], 'liso'], 'bot-3': ['Toni Ferrer', ['#d6202a', '#ffffff'], 'banda'] };
 function entrenadorRival(id) {
   const nombreEquipo = RIVALES.find(([x]) => x === id)?.[1] || 'Rival';
   const habilidades = {};
@@ -498,7 +499,9 @@ function entrenadorRival(id) {
   const estadio = ['ancho', 'normal', 'estrecho'][Math.floor(azarFijo(`estadio|${id}`) * 1e6) % 3];
   const estadioNombre = ['El Fortín', 'La Caldera', 'Campo Municipal', 'La Bombonera de Barrio'][Math.floor(azarFijo(`nombre|${id}`) * 1e6) % 4];
   let k = 0; const azar = () => azarFijo(`avatar|${id}|${k++}`);
-  return { nombre: `Míster ${nombreEquipo.split(' ')[0]}`, club: nombreEquipo, colores: ['#d6202a', '#ffffff'], patron: 'liso', habilidades, estadio, estadioNombre, avatar: avatarAlAzar(azar, ['#d6202a', '#ffffff']) };
+  // Cada rival con su míster y sus colores (antes «Míster Los», «Míster Rayo»… y los tres con el mismo escudo rojo)
+  const [nombre, colores, patron] = MISTERS_DEMO[id] || ['Rival', ['#d6202a', '#ffffff'], 'liso'];
+  return { nombre, club: nombreEquipo, colores, patron, habilidades, estadio, estadioNombre, avatar: avatarAlAzar(azar, colores) };
 }
 
 const fichajesDemo = () => ({ ofertas: [], propuestas: [], seq: 1, ...leer('demo.fichajes', {}) });

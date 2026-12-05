@@ -55,7 +55,7 @@ img, svg { display: block; }
   min-height: 52px; padding: var(--sp-3) var(--sp-5); width: 100%;
   border-radius: var(--r-lg); border: 1px solid transparent;
   font-family: var(--font-ui); font-size: var(--fs-xl); font-weight: var(--fw-black); letter-spacing: 0.01em;
-  transition: transform var(--t-rapida) var(--ease), filter var(--t-rapida), box-shadow var(--t-media);
+  text-decoration: none; transition: transform var(--t-rapida) var(--ease), filter var(--t-rapida), box-shadow var(--t-media);
 }
 .btn:active { transform: translateY(1px) scale(0.99); }
 .btn--primario {

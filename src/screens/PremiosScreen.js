@@ -66,7 +66,12 @@ export async function PremiosScreen({ contenedor, onVolver }) {
         : h('p', { class: 'premios__vacio' }, 'No tienes sobres de premio por abrir.'),
       h('section', { class: 'premios__como' },
         h('h2', { class: 'seccion-titulo' }, '¿Cómo se ganan?'),
-        h('p', {}, icon('swords', { size: 16 }), ' ', h('strong', {}, 'Duelo de retos'), ': en cada liga, el que más puntos suma con el reto diario de lunes a domingo se lleva un sobre.'),
-        h('p', {}, icon('ticket', { size: 16 }), ' ', h('strong', {}, 'Quiniela'), ': si aciertas el marcador exacto de tu partido del domingo, un sobre (y el signo ya da +1 punto de habilidad).')),
+        // Cada línea: icono + un solo bloque de texto (antes el título y el texto eran piezas sueltas de un flex que se partía)
+        ...[
+          ['swords', 'Duelo de retos', 'en cada liga, el que más puntos suma con el reto diario de lunes a domingo se lleva un sobre.'],
+          ['ticket', 'Quiniela', 'si aciertas el marcador exacto de tu partido del domingo, un sobre (y el signo ya da +1 punto de habilidad).'],
+          ['flame', 'Sobre de rescate', 'si tu equipo cierra 2 jornadas seguidas último de su liga, un sobre y el vestuario se conjura (+5 de moral).'],
+        ].map(([ic, t, texto]) => h('p', {}, icon(ic, { size: 16 }), h('span', {}, h('strong', {}, t), `: ${texto}`))),
+        h('p', { class: 'texto-suave' }, icon('star', { size: 16 }), h('span', {}, 'El sobre del jugador de la semana se abre en su pantalla, desde el inicio o «Mi equipo».'))),
       d.abiertos.length ? h('section', {}, h('h2', { class: 'seccion-titulo' }, 'Ya abiertos'), h('ul', { class: 'premios__lista' }, d.abiertos.map((p) => Fila(p, false)))) : null)));
 }

@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-05-repaso', icono: 'check', titulo: 'Pequeños arreglos',
+        texto: 'En «Balón parado», con la opción automática ahora se ve quién tira los penaltis y quién las faltas (antes salía un solo nombre para todo). En «Premios» se explica bien cómo se gana cada sobre, también el de rescate. Y los botones de «Cromos repetidos» ya no salen subrayados.' },
       { id: '2026-12-05-iconos-cromos', icono: 'sparkles', titulo: 'Cromos con iconos nuevos y su leyenda',
         texto: 'El sello del reto (el que suma a la media: +2, +4, +6…), las estrellas, el galón del jugador de la semana, el color del cromo y las marcas de veterano y canterano estrenan dibujo, a juego con las cartas. ¿No sabes qué es cada uno? Al abrir un cromo, abajo, tienes «¿Qué significa cada icono?», y también en Álbum › Mis cromos. El galón ya no tapa el sello.' },
       { id: '2026-12-05-encuadre-mister', icono: 'user', titulo: 'El peinado de tu míster, entero',
