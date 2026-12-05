@@ -1,6 +1,7 @@
 // Almacén de Neon para la lógica común (src/logica/servicio.js): álbum, equipo de la semana y ligas.
 // El catálogo (futbolistas, trayectorias, clubes) solo se usa aquí, en el servidor: al navegador
 // llegan los huecos del álbum con posición y época, nunca el nombre de un futbolista sin cromo.
+import { createHash } from 'node:crypto';
 import { db } from './_comun.js';
 import { crearServicio } from '../src/logica/servicio.js';
 import { avatarDe, clubPrincipal } from '../src/logica/avatar.js';
@@ -51,7 +52,7 @@ const almacen = {
       from futrack.cromos c join futrack.retos r on r.id = c.reto_id where c.jugador_id = $1 order by c.id`, [jugador]));
   },
   async entrenador(jugador) {
-    const [x] = await db().query('select nombre, club, colores, patron, habilidades, estadio, estadio_nombre as "estadioNombre" from futrack.entrenadores where jugador_id = $1', [jugador]);
+    const [x] = await db().query('select nombre, club, colores, patron, habilidades, estadio, estadio_nombre as "estadioNombre", escudo_img as "escudoImg" from futrack.entrenadores where jugador_id = $1', [jugador]);
     return x || null;
   },
   async guardarEntrenador(jugador, d) {
@@ -83,17 +84,17 @@ const almacen = {
       on conflict (jugador_id) do update set datos = excluded.datos, guardada_at = now()`, [jugador, JSON.stringify(datos)]);
   },
   async ligasDe(jugador) {
-    return db().query(`select l.id, l.codigo, l.nombre, ${fecha('l.creada_at')} as creada, l.creador::text as creador, l.estado, l.temporada, to_char(l.inicio, 'YYYY-MM-DD') as inicio, l.total, l.palmares from futrack.ligas l
+    return db().query(`select l.id, l.codigo, l.nombre, ${fecha('l.creada_at')} as creada, l.creador::text as creador, l.estado, l.temporada, to_char(l.inicio, 'YYYY-MM-DD') as inicio, l.total, l.palmares, l.escudo_img as "escudoImg" from futrack.ligas l
       join futrack.liga_miembros m on m.liga_id = l.id where m.jugador_id = $1 order by m.unido_at`, [jugador]);
   },
   async ligaPorCodigo(codigo) {
-    const [x] = await db().query(`select l.id, l.codigo, l.nombre, ${fecha('l.creada_at')} as creada, l.creador::text as creador, l.estado, l.temporada, to_char(l.inicio, 'YYYY-MM-DD') as inicio, l.total, l.palmares from futrack.ligas l where l.codigo = $1`, [codigo]);
+    const [x] = await db().query(`select l.id, l.codigo, l.nombre, ${fecha('l.creada_at')} as creada, l.creador::text as creador, l.estado, l.temporada, to_char(l.inicio, 'YYYY-MM-DD') as inicio, l.total, l.palmares, l.escudo_img as "escudoImg" from futrack.ligas l where l.codigo = $1`, [codigo]);
     return x || null;
   },
   async liga(id) {
     const n = Number.parseInt(id, 10);
     if (!Number.isFinite(n)) return null;
-    const [x] = await db().query(`select l.id, l.codigo, l.nombre, ${fecha('l.creada_at')} as creada, l.creador::text as creador, l.estado, l.temporada, to_char(l.inicio, 'YYYY-MM-DD') as inicio, l.total, l.palmares from futrack.ligas l where l.id = $1`, [n]);
+    const [x] = await db().query(`select l.id, l.codigo, l.nombre, ${fecha('l.creada_at')} as creada, l.creador::text as creador, l.estado, l.temporada, to_char(l.inicio, 'YYYY-MM-DD') as inicio, l.total, l.palmares, l.escudo_img as "escudoImg" from futrack.ligas l where l.id = $1`, [n]);
     return x || null;
   },
   async crearLiga(jugador, nombre, codigo, equipo) {
@@ -145,6 +146,20 @@ const almacen = {
   },
   async ejecutarFichaje(id, { cromoPide, cromoDa, calidadPide, calidadDa }) {
     await db().query('select futrack.fichaje_ejecutar($1, $2, $3, $4, $5)', [id, Number(cromoPide), Number(cromoDa), calidadPide, calidadDa]);
+  },
+  // ── Escudos subidos (migración 040): la imagen va en `imagenes` con su hash como clave (la URL no dice de quién es) ──
+  async guardarImagen(jugador, base64, tipo) {
+    const clave = createHash('sha256').update(base64).digest('hex').slice(0, 32);
+    const [n] = await db().query("select count(*)::int as n from futrack.imagenes where jugador_id = $1 and creado_at > now() - interval '1 day'", [jugador]);
+    if (n.n >= 20) throw Object.assign(new Error('Has subido demasiadas imágenes hoy: prueba mañana'), { tipo: 'limite', estado: 429 });
+    await db().query('insert into futrack.imagenes (clave, jugador_id, tipo, datos) values ($1, $2, $3, $4) on conflict (clave) do nothing', [clave, jugador, tipo, base64]);
+    return clave;
+  },
+  async guardarEscudoClub(jugador, clave) {
+    await db().query('update futrack.entrenadores set escudo_img = $2, actualizado_at = now() where jugador_id = $1', [jugador, clave]);
+  },
+  async guardarEscudoLiga(ligaId, clave) {
+    await db().query('update futrack.ligas set escudo_img = $2 where id = $1', [ligaId, clave]);
   },
   // ── Reciclaje (migración 039) ──
   async reciclajes(jugador) {

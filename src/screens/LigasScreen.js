@@ -9,6 +9,7 @@ import { abrirHoja } from '../components/Hoja.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
 import { compartir } from '../lib/share.js';
+import { SubirEscudo } from '../components/SubirEscudo.js';
 import { BotonReglasLiga, TarjetaReglasLiga } from '../components/ReglasLiga.js';
 import { FilaPartido, FilaPrevia } from '../components/Partido.js';
 import { jornadaVista as yaVista, marcarVista } from './DirectoScreen.js';
@@ -100,7 +101,7 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
       TopBar({ titulo: 'Mis ligas', onVolver: onInicio, derecha: BotonReglasLiga() }),
       ligas.length ? h('ul', { class: 'ligas' }, ligas.map((l) => h('li', {},
         h('a', { class: 'liga-card', href: `#/liga/${l.id}` },
-          h('span', { class: 'liga-card__icono' }, icon('users', { size: 26 })),
+          l.escudo ? h('img', { class: 'liga-card__icono liga-card__escudo', src: l.escudo, alt: '', loading: 'lazy' }) : h('span', { class: 'liga-card__icono' }, icon('users', { size: 26 })),
           h('span', { class: 'liga-card__datos' },
             h('strong', {}, l.nombre),
             h('span', {}, `${l.equipos} ${l.equipos === 1 ? 'equipo' : 'equipos'} · ${l.estado === 'inscripcion' ? 'En inscripción' : l.estado === 'terminada' ? `Temporada ${l.temporada} terminada` : `Temporada ${l.temporada} · jornada ${l.jornada}/${l.total}`}`),
@@ -375,10 +376,44 @@ export function LigaScreen({ contenedor, id, onVolver }) {
         h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { marcarVista(d.id, ultima.semana); pintar(); } }, 'Ver el resultado'))));
   }
 
+  // Escudo de la liga (5 dic): lo pone quien la creó, con una imagen (sin fondo, cuadrada y ligera)
+  function cambiarEscudo() {
+    let valor;
+    abrirHoja({
+      titulo: 'Escudo de la liga',
+      contenido: ({ cerrar }) => {
+        const aviso = h('p', { class: 'form__aviso', 'aria-live': 'polite' });
+        return h('div', { class: 'confirmar' },
+          SubirEscudo({ actual: d.escudo || null, onCambio: (v) => { valor = v; aviso.textContent = ''; } }),
+          aviso,
+          h('button', { class: 'btn btn--primario', type: 'button', onclick: async (ev) => {
+            if (valor === undefined) { aviso.textContent = 'Sube una imagen o quita la que hay.'; return; }
+            const b = ev.currentTarget; b.disabled = true;
+            try {
+              const r = await api.escudoLiga(d.id, valor);
+              d.escudo = r.escudo; cerrar(); Toast(r.escudo ? 'Escudo de la liga guardado.' : 'Escudo de la liga quitado.'); pintar();
+            } catch (e) { aviso.textContent = e?.message || 'No se ha podido guardar.'; b.disabled = false; }
+          } }, 'Guardar escudo'),
+          h('button', { class: 'btn btn--secundario', type: 'button', onclick: cerrar }, 'Cancelar'));
+      },
+    });
+  }
+
+  function CabeceraLiga() {
+    if (!d.escudo && !d.soyCreador) return null;
+    return h('section', { class: 'liga-cabecera' },
+      d.escudo ? h('img', { class: 'liga-cabecera__escudo', src: d.escudo, alt: `Escudo de ${d.nombre}` })
+        : h('span', { class: 'liga-cabecera__escudo is-vacio', 'aria-hidden': 'true' }, icon('trophy', { size: 30 })),
+      h('span', { class: 'liga-cabecera__datos' }, h('strong', {}, d.nombre), h('small', {}, `${d.equipos} ${d.equipos === 1 ? 'equipo' : 'equipos'}`)),
+      d.soyCreador ? h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: cambiarEscudo },
+        icon('image', { size: 16 }), d.escudo ? 'Cambiar' : 'Poner escudo') : null);
+  }
+
   function pintar() {
     const tab = (clave, texto) => h('button', { class: ['tab', pestana === clave && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': pestana === clave ? 'true' : 'false', onclick: () => { pestana = clave; pintar(); } }, texto);
     render(contenedor, h('div', { class: 'pantalla pantalla--liga' },
       TopBar({ titulo: d.nombre, onVolver, derecha: BotonReglasLiga() }),
+      CabeceraLiga(),
       EnDirecto(),
       Temporada(),
       // El vestuario (moral y charla) está en Mi equipo desde el 4 dic; aquí, solo un aviso si hay charla pendiente

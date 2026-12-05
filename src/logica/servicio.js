@@ -17,6 +17,8 @@
 //   propuesta(id), crearPropuesta({ de, para, liga, pide, da }), marcarPropuesta(id, estado),
 //   ejecutarFichaje(id, { cromoPide, cromoDa, calidadPide, calidadDa }) (cambio atómico; lanza si ya no se puede)
 //   reciclaje: reciclajes(jugador) → [{ creado }], reciclar(jugador, cromoIds, rareza) → futbolista (atómico; lanza si ya no se puede)
+//   escudos subidos: guardarImagen(jugador, base64, tipo) → clave, guardarEscudoClub(jugador, clave|null), guardarEscudoLiga(ligaId, clave|null);
+//   entrenador() y las ligas traen `escudoImg` (clave guardada o null)
 // }
 
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista, coleccion } from './album.js';
@@ -28,6 +30,7 @@ import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada,
 import { MAX_FICHAJES_SEMANA, MAX_PENDIENTES, CADUCA_HORAS, copias, copiaParaCambiar, caducada, usadosSemana, diaMadrid } from './fichajes.js';
 import { MAX_RECICLAJES_SEMANA, MAX_ENTREGA, PREMIO_RECICLAJE, reciclables, rarezaReciclaje } from './reciclaje.js';
 import { calidadCromo as calidadDe, rarezaJugador } from './atributos.js';
+import { validarImagen, urlImagen } from './imagen.js';
 import {
   HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias,
   puntosEntrenador, proximoPunto, familiaridades, entrenamientoLimpio, formaEntrenamiento, cansancioEntrenamiento, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, encajeTactico,
@@ -66,7 +69,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const gastados = costeHabilidades(habilidades);
     return {
       creado: !!(e && e.nombre && e.club),
-      nombre: e?.nombre || '', club: e?.club || '', colores: e?.colores || null, patron: e?.patron || 'liso',
+      nombre: e?.nombre || '', club: e?.club || '', colores: e?.colores || null, patron: e?.patron || 'liso', escudoUrl: urlImagen(e?.escudoImg),
       siglas: siglasDe(e?.club), habilidades,
       estadio: estadioDe(e?.estadio).id, estadioElegido: !!e?.estadio, estadioNombre: nombreEstadioLimpio(e?.estadioNombre),
       puntos: { ganados: p.ganados, gastados, disponibles: Math.max(0, p.ganados - gastados), racha: p.racha, faltan: p.faltan,
@@ -118,6 +121,12 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
    * Premios pendientes de dar: el duelo de las dos últimas semanas cerradas (si fuiste el que más sumó, o empataste
    * arriba) y los marcadores exactos de la quiniela. Los apunta (una sola vez cada uno) y devuelve todos los premios.
    */
+  /** Comprueba una imagen subida y la guarda: devuelve su clave. */
+  async function guardarImagenValida(jugador, dataUrl) {
+    let v;
+    try { v = validarImagen(dataUrl); } catch (e) { throw new ErrorServicio(e.message || 'Imagen no válida', 'vacio', 400); }
+    return almacen.guardarImagen(jugador, v.base64, v.tipo);
+  }
   /** Reciclajes hechos en la semana que empieza en `lunes` (de lunes a domingo, Madrid). */
   async function reciclajesSemana(jugador, lunes) {
     const domingo = sumaDias(lunes, 6);
@@ -192,7 +201,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return Promise.all(miembros.map(async (m) => {
       const e = await almacen.entrenador(m.jugador);
       if (!(e && e.nombre && e.club)) return { ...m, escudo: null, mister: null };
-      return { ...m, equipo: e.club, mister: e.nombre, escudo: { siglas: siglasDe(e.club), colores: e.colores, patron: e.patron || 'liso', nombre: e.club } };
+      return { ...m, equipo: e.club, mister: e.nombre, escudo: { siglas: siglasDe(e.club), colores: e.colores, patron: e.patron || 'liso', nombre: e.club, url: urlImagen(e.escudoImg) } };
     }));
   }
 
@@ -763,6 +772,22 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       await almacen.renombrarEquipo(jugador, p.club); // el equipo de sus ligas pasa a llamarse como el club
       return vistaEntrenador(jugador);
     },
+    /** Escudo del club con imagen subida (data URL ya preparada en el navegador) o null para volver al dibujado. */
+    async escudoClub(jugador, { imagen }) {
+      const e = await almacen.entrenador(jugador);
+      if (!(e && e.nombre && e.club)) throw new ErrorServicio('Primero crea tu club', 'vacio');
+      await almacen.guardarEscudoClub(jugador, imagen == null ? null : await guardarImagenValida(jugador, imagen));
+      return vistaEntrenador(jugador);
+    },
+    /** Escudo de la liga (solo quien la creó). */
+    async escudoLiga(jugador, { id, imagen }) {
+      const liga = await almacen.liga(id);
+      if (!liga) throw new ErrorServicio('No existe esa liga', 'sin_reto', 404);
+      if (liga.creador !== jugador) throw new ErrorServicio('Solo quien creó la liga puede cambiar su escudo', 'limite', 403);
+      const clave = imagen == null ? null : await guardarImagenValida(jugador, imagen);
+      await almacen.guardarEscudoLiga(liga.id, clave);
+      return { ok: true, escudo: urlImagen(clave) };
+    },
     /**
      * Estadio del club: ancho, normal o estrecho. La primera vez se elige cuando quieras; después solo se cambia
      * cuando ninguna de tus ligas tiene la temporada en juego (no se cambian las medidas a mitad de temporada).
@@ -1056,7 +1081,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         const { tabla, deEsta } = tablaTemporada(l, miembros, jornadas);
         const yo = tabla.find((x) => x.id === jugador);
         out.push({
-          id: l.id, nombre: l.nombre, codigo: l.codigo, equipos: miembros.length, posicion: l.estado === 'inscripcion' ? null : yo?.posicion || null,
+          id: l.id, nombre: l.nombre, codigo: l.codigo, escudo: urlImagen(l.escudoImg), equipos: miembros.length, posicion: l.estado === 'inscripcion' ? null : yo?.posicion || null,
           puntos: yo?.pts || 0, estado: l.estado, temporada: l.temporada, jornada: deEsta.length, total: l.total,
           // Para no destripar el resultado: semana de la última jornada jugada y si hay una en directo ahora
           ultimaSemana: deEsta[deEsta.length - 1]?.semana || null, enDirecto: !!directo,
@@ -1140,7 +1165,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const proxima = liga.estado === 'jugando' && liga.inicio ? sumarSemanas(liga.inicio, deEsta.length) : null;
       const hMoral = liga.estado === 'jugando' ? moralEnLiga(liga, jornadas, jugador, await charlasDe(liga.id)) : null;
       return {
-        id: liga.id, nombre: liga.nombre, codigo: liga.codigo, equipos: miembros.length, miEquipo: nombres[jugador],
+        id: liga.id, nombre: liga.nombre, codigo: liga.codigo, escudo: urlImagen(liga.escudoImg), equipos: miembros.length, miEquipo: nombres[jugador],
         estado: liga.estado, temporada: liga.temporada || 0, total: liga.total || jornadasDeTemporada(miembros.length), jornada: deEsta.length,
         totalSiEmpieza: jornadasDeTemporada(miembros.length), empiezaEsta: !s.cerrada,
         proximaJornada: proxima ? domingoDe(proxima) : null,

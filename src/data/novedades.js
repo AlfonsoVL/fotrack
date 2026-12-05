@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-05-escudos-propios', icono: 'image', titulo: 'Sube tu propio escudo',
+        texto: 'Ahora puedes poner una imagen como escudo de tu club (Mi equipo › Entrenador › editar el club) y, si creaste una liga, también como escudo de la liga (arriba del todo en la liga). Le quitamos el fondo liso, la dejamos cuadrada y la guardamos ligera; funciona mejor con un escudo o un dibujo sobre fondo de un solo color. Imágenes de hasta 5 MB.' },
       { id: '2026-12-05-reciclaje', icono: 'recycle', titulo: 'Reciclaje de cromos',
         texto: 'En Álbum › Cromos repetidos tienes el reciclaje: entregas cromos que te sobran y te llevas un jugador que aún no tienes. 1 por 1, uno del mismo color o un color menos; 2 por 1, un plata; 3 por 1, un oro (y un 15 % de que sea leyenda). Sirven tus copias repetidas (te quedas siempre la mejor) y los cromos de consolación. Como mucho 2 reciclajes por semana. El cromo nuevo lleva el sello «Reciclado», sin extra de media, y en el equipo cuenta como veterano, igual que un fichaje.' },
       { id: '2026-12-05-lote-2', icono: 'users', titulo: '50 futbolistas nuevos',

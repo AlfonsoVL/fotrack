@@ -527,7 +527,11 @@ const almacen = {
   catalogo: async () => CATALOGO_DEMO,
   cromos: async (jugador) => (jugador === YO ? leer('demo.cromos', []) : cromosRivalConCambios(jugador)),
   entrenador: async (jugador) => (jugador === YO ? leer('demo.entrenador', null) : entrenadorRival(jugador)),
-  guardarEntrenador: async (jugador, datos) => { if (jugador === YO) guardar('demo.entrenador', datos); },
+  guardarEntrenador: async (jugador, datos) => { if (jugador === YO) guardar('demo.entrenador', { ...datos, escudoImg: leer('demo.entrenador', null)?.escudoImg || null }); },
+  // Escudos subidos: en la demo la imagen se guarda tal cual (data URL) en el entrenador o en la liga
+  guardarImagen: async (jugador, base64, tipo) => `data:image/${tipo};base64,${base64}`,
+  guardarEscudoClub: async (jugador, clave) => { const e = leer('demo.entrenador', null); if (jugador === YO && e) guardar('demo.entrenador', { ...e, escudoImg: clave }); },
+  guardarEscudoLiga: async (ligaId, clave) => { const ligas = ligasDemo(); const l = ligas.find((x) => x.id === ligaId); if (l) { l.escudoImg = clave; guardar('demo.ligas', ligas); } },
   equipoGuardado: async (jugador, lunes) => (jugador === YO
     ? leer('demo.equipos', {})[lunes] || null
     : { formacion: '2-3-1', alineacion: [], tactica: TACTICAS_DEMO[Math.floor(azarFijo(`${jugador}${lunes}`) * 4)], capitan: null,
@@ -782,6 +786,8 @@ export const responderFichaje = conEspera(servicio.responderFichaje);
 export const cancelarFichaje = conEspera(servicio.cancelarFichaje);
 export const reciclaje = conEspera(servicio.reciclaje);
 export const reciclar = conEspera(servicio.reciclar);
+export const escudoClub = conEspera(servicio.escudoClub);
+export const escudoLiga = conEspera(servicio.escudoLiga);
 
 /** Solo para pruebas: días anteriores con un estado, para ver rachas en la demo. */
 export function _sembrar(dias = 3) {

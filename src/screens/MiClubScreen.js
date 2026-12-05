@@ -8,6 +8,7 @@ import * as api from '../api/index.js';
 import { Escudo } from '../components/Escudo.js';
 import { abrirHoja } from '../components/Hoja.js';
 import { Toast } from '../components/Toast.js';
+import { SubirEscudo } from '../components/SubirEscudo.js';
 import { COLORES_CLUB, PATRONES_CLUB, siglasDe, efectoNivel } from '../logica/manager.js';
 
 const NOMBRE_COLOR = {
@@ -16,17 +17,19 @@ const NOMBRE_COLOR = {
 };
 const NOMBRE_PATRON = { liso: 'Liso', rayas: 'Rayas', mitad: 'Mitad', banda: 'Banda', franja: 'Franja' };
 
-export const escudoPropio = (e) => ({ siglas: siglasDe(e.club), colores: e.colores || ['#d6202a', '#ffffff'], patron: e.patron || 'liso', nombre: e.club });
+// `escudoUrl` (5 dic): imagen subida por el jugador; si no hay o no carga, el escudo dibujado con sus colores
+export const escudoPropio = (e) => ({ siglas: siglasDe(e.club), colores: e.colores || ['#d6202a', '#ffffff'], patron: e.patron || 'liso', nombre: e.club, url: e.escudoUrl || null });
 
 /** Formulario para crear o editar el club (nombre del míster, del club, colores y patrón del escudo). */
 export function abrirFormClub(ent, onGuardado) {
   const datos = { nombre: ent?.nombre || '', club: ent?.club || '', colores: [...(ent?.colores || ['#d6202a', '#ffffff'])], patron: ent?.patron || 'liso' };
+  let imagen; // undefined = sin cambios · null = quitarla · data URL = nueva
   abrirHoja({
     titulo: ent?.creado ? 'Editar mi club' : 'Crea tu club',
     clase: 'hoja--club',
     contenido: ({ cerrar }) => {
       const vista = h('div', { class: 'form-club__escudo' });
-      const pintarEscudo = () => vista.replaceChildren(Escudo(escudoPropio({ ...datos, club: datos.club || 'Mi club' }), { tamano: 'xl' }));
+      const pintarEscudo = () => vista.replaceChildren(Escudo(escudoPropio({ ...datos, club: datos.club || 'Mi club', escudoUrl: imagen === undefined ? ent?.escudoUrl : imagen }), { tamano: 'xl' }));
       const aviso = h('p', { class: 'form__aviso', 'aria-live': 'polite' });
       const texto = (campo, etiqueta, placeholder) => h('label', { class: 'form__campo' }, h('span', {}, etiqueta),
         h('input', { class: 'campo-texto', value: datos[campo], placeholder, maxlength: 24, autocomplete: 'off', autocapitalize: 'words', required: true,
@@ -57,7 +60,7 @@ export function abrirFormClub(ent, onGuardado) {
       return h('form', { class: 'form form-club', onsubmit: async (e) => {
         e.preventDefault();
         aviso.textContent = '';
-        try { const r = await api.guardarEntrenador(datos); cerrar(); Toast(ent?.creado ? 'Club actualizado.' : `¡Bienvenido al banquillo, míster ${r.nombre}!`); onGuardado?.(r); } catch (err) { aviso.textContent = err?.message || 'No se ha podido guardar.'; }
+        try { let r = await api.guardarEntrenador(datos); if (imagen !== undefined) r = await api.escudoClub(imagen); cerrar(); Toast(ent?.creado ? 'Club actualizado.' : `¡Bienvenido al banquillo, míster ${r.nombre}!`); onGuardado?.(r); } catch (err) { aviso.textContent = err?.message || 'No se ha podido guardar.'; }
       } },
       vista,
       texto('nombre', 'Nombre del entrenador', 'Alfonso'),
@@ -65,6 +68,9 @@ export function abrirFormClub(ent, onGuardado) {
       h('div', { class: 'form__campo' }, h('span', {}, 'Color principal'), muestras(0)),
       h('div', { class: 'form__campo' }, h('span', {}, 'Color secundario'), muestras(1)),
       h('div', { class: 'form__campo' }, h('span', {}, 'Diseño'), patrones),
+      h('div', { class: 'form__campo' }, h('span', {}, 'O sube tu propio escudo'),
+        SubirEscudo({ actual: ent?.escudoUrl || null, onCambio: (v) => { imagen = v; pintarEscudo(); } }),
+        h('small', { class: 'texto-suave' }, 'Con imagen, los colores de arriba siguen siendo los de tu camiseta y del escudo de reserva.')),
       aviso,
       h('button', { class: 'btn btn--primario', type: 'submit' }, ent?.creado ? 'Guardar cambios' : 'Fundar el club'));
     },

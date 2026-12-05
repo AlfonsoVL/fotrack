@@ -109,3 +109,6 @@ export const cancelarFichaje = (propuesta) => a().cancelarFichaje({ propuesta })
 export const reciclaje = () => a().reciclaje();
 /** Recicla 1-3 cromos (ids de `reciclables`): { futbolista, rareza }. */
 export const reciclar = (cromos) => a().reciclar({ cromos });
+/** Escudo con imagen (data URL ya preparada con lib/imagen.js) o null para quitarla. */
+export const escudoClub = (imagen) => a().escudoClub({ imagen });
+export const escudoLiga = (id, imagen) => a().escudoLiga({ id, imagen });

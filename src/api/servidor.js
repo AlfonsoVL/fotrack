@@ -77,6 +77,8 @@ export const responderFichaje = (d) => llamar('responder_fichaje', d);
 export const cancelarFichaje = (d) => llamar('cancelar_fichaje', d);
 export const reciclaje = () => llamar('reciclaje');
 export const reciclar = (d) => llamar('reciclar', d);
+export const escudoClub = (d) => llamar('escudo_club', d);
+export const escudoLiga = (d) => llamar('escudo_liga', d);
 export const entrenador = () => llamar('entrenador');
 export const guardarEntrenador = (d) => llamar('guardar_entrenador', d);
 export const mejorarHabilidad = (d) => llamar('mejorar_habilidad', d);
