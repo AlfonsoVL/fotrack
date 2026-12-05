@@ -4,7 +4,6 @@
 // cromos = [{ id, jugador, rareza, aLaPrimera, fecha }]
 // Los huecos vacíos solo dicen posición y época, nunca el nombre (no destripan retos futuros).
 
-import { ESPECIALISTAS, especialesDe } from './especialistas.js';
 import { atributosCromo, calidadCromo, extraCromo, nivelCromo, rarezaJugador, POS_CORTA } from './atributos.js';
 import { avatarDe } from './avatar.js';
 
@@ -69,8 +68,8 @@ export function cromoVista(catalogo, cromo, clubId = null) {
     atributos: atributosCromo(f, cromo),
     camiseta: escudoDe(catalogo, clubId || ultimo?.club).colores,
     avatar: avatarDe(f, club),
-    // Habilidades especiales (5 dic): solo los futbolistas que las tienen
-    ...(ESPECIALISTAS[f.id] ? { especiales: especialesDe(f.id) } : {}),
+    // Habilidades especiales (5 dic): las pone en el catálogo el servicio (especialistas.js no viaja al navegador)
+    ...(f.especiales ? { especiales: f.especiales } : {}),
   };
 }
 

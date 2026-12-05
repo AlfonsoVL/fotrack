@@ -40,7 +40,7 @@ import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLi
 import { JUGADOR_SEMANA_DESDE, FORMA_CRECIDO, jugadorDeLaSemana, galonesDe } from './notas.js';
 import { rescatesTemporada } from './rescate.js';
 import { espectadores, introPartido, clavesPartido } from './previa.js';
-import { espSimulacion, especialesDe } from './especialistas.js';
+import { espSimulacion, especialesDe, ESPECIALISTAS } from './especialistas.js';
 import { DUELO_DESDE, tablaDuelo, ganadoresDuelo, quinielaLimpia, resultadoQuiniela, SIGNOS } from './duelo.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
@@ -59,6 +59,14 @@ const limpio = (t, max = 24) => String(t || '').replace(/\s+/g, ' ').trim().slic
 
 export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   const semanaAhora = () => semanaActual(reloj());
+  // Habilidades especiales (5 dic): se cuelgan del catálogo para que cromoVista las enseñe sin importar
+  // especialistas.js (album.js viaja al navegador a través de equipo.js)
+  const catalogoBase = almacen.catalogo;
+  almacen.catalogo = async (...args) => {
+    const cat = await catalogoBase.apply(almacen, args);
+    for (const id of Object.keys(ESPECIALISTAS)) { const f = cat?.futbolistas?.[id]; if (f && !f.especiales) f.especiales = especialesDe(id); }
+    return cat;
+  };
 
   /**
    * Entrenador con sus habilidades y puntos. Los puntos de liga (victorias y títulos) solo se cuentan con
