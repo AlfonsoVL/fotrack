@@ -12,7 +12,7 @@ import { abrirHoja } from '../components/Hoja.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
 import { duracionCorta } from '../lib/format.js';
-import { escudoPropio, SinClub, CabeceraEditable, PuntosYHabilidades, EstadioClub } from './MiClubScreen.js';
+import { escudoPropio, SinClub, CabeceraEditable, TarjetaMister, PuntosYHabilidades, EstadioClub } from './MiClubScreen.js';
 import { Escudo } from '../components/Escudo.js';
 import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento } from '../logica/manager.js';
 import { liderazgoDe, FORMACIONES, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA } from '../logica/equipo.js';
@@ -583,6 +583,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     if (!dc?.creado) return [SinClub(dc || d.entrenador, actualizarClub), d.semana.cerrada ? null : [Tacticas(), Entrenamiento()]];
     return [
       CabeceraEditable(dc, actualizarClub),
+      TarjetaMister(dc, actualizarClub),
       d.semana.cerrada ? null : [Tacticas(), Entrenamiento(), Cierre()],
       PuntosYHabilidades(dc, actualizarClub, contenedor),
     ];

@@ -10,6 +10,7 @@ import { crearServicio } from '../logica/servicio.js';
 import { lunesDe, cromosDeSemana, elegirSobre, sobresDe, pistasDesdeDe, leyendaDura, SOBRES_LEYENDA_POR_INTENTO, cierreDe } from '../logica/equipo.js';
 import { rarezaJugador, mediaFijada, mediaBase, SELLO_CONSUELO } from '../logica/atributos.js';
 import { copias } from '../logica/fichajes.js';
+import { avatarAlAzar } from '../logica/avatarEntrenador.js';
 import { avatarDe, clubPrincipal } from '../logica/avatar.js';
 import { ErrorJuego } from './errores.js';
 import { hoyMadrid, normalizar, horaMadrid } from '../lib/format.js';
@@ -496,7 +497,8 @@ function entrenadorRival(id) {
   ['vestuario', 'quimica', 'ataque', 'defensa', 'contra', 'cantera'].forEach((h) => { habilidades[h] = Math.floor(azarFijo(`${id}${h}`) * 3); });
   const estadio = ['ancho', 'normal', 'estrecho'][Math.floor(azarFijo(`estadio|${id}`) * 1e6) % 3];
   const estadioNombre = ['El Fortín', 'La Caldera', 'Campo Municipal', 'La Bombonera de Barrio'][Math.floor(azarFijo(`nombre|${id}`) * 1e6) % 4];
-  return { nombre: `Míster ${nombreEquipo.split(' ')[0]}`, club: nombreEquipo, colores: ['#d6202a', '#ffffff'], patron: 'liso', habilidades, estadio, estadioNombre };
+  let k = 0; const azar = () => azarFijo(`avatar|${id}|${k++}`);
+  return { nombre: `Míster ${nombreEquipo.split(' ')[0]}`, club: nombreEquipo, colores: ['#d6202a', '#ffffff'], patron: 'liso', habilidades, estadio, estadioNombre, avatar: avatarAlAzar(azar, ['#d6202a', '#ffffff']) };
 }
 
 const fichajesDemo = () => ({ ofertas: [], propuestas: [], seq: 1, ...leer('demo.fichajes', {}) });
@@ -527,7 +529,8 @@ const almacen = {
   catalogo: async () => CATALOGO_DEMO,
   cromos: async (jugador) => (jugador === YO ? leer('demo.cromos', []) : cromosRivalConCambios(jugador)),
   entrenador: async (jugador) => (jugador === YO ? leer('demo.entrenador', null) : entrenadorRival(jugador)),
-  guardarEntrenador: async (jugador, datos) => { if (jugador === YO) guardar('demo.entrenador', { ...datos, escudoImg: leer('demo.entrenador', null)?.escudoImg || null }); },
+  guardarEntrenador: async (jugador, datos) => { if (jugador === YO) { const prev = leer('demo.entrenador', null); guardar('demo.entrenador', { ...datos, escudoImg: prev?.escudoImg || null, avatar: prev?.avatar || null }); } },
+  guardarAvatar: async (jugador, avatar) => { const e = leer('demo.entrenador', null); if (jugador === YO && e) guardar('demo.entrenador', { ...e, avatar }); },
   // Escudos subidos: en la demo la imagen se guarda tal cual (data URL) en el entrenador o en la liga
   guardarImagen: async (jugador, base64, tipo) => `data:image/${tipo};base64,${base64}`,
   guardarEscudoClub: async (jugador, clave) => { const e = leer('demo.entrenador', null); if (jugador === YO && e) guardar('demo.entrenador', { ...e, escudoImg: clave }); },
@@ -788,6 +791,7 @@ export const reciclaje = conEspera(servicio.reciclaje);
 export const reciclar = conEspera(servicio.reciclar);
 export const escudoClub = conEspera(servicio.escudoClub);
 export const escudoLiga = conEspera(servicio.escudoLiga);
+export const guardarAvatar = conEspera(servicio.guardarAvatar);
 
 /** Solo para pruebas: días anteriores con un estado, para ver rachas en la demo. */
 export function _sembrar(dias = 3) {

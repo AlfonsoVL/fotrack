@@ -18,7 +18,7 @@
 //   ejecutarFichaje(id, { cromoPide, cromoDa, calidadPide, calidadDa }) (cambio atómico; lanza si ya no se puede)
 //   reciclaje: reciclajes(jugador) → [{ creado }], reciclar(jugador, cromoIds, rareza) → futbolista (atómico; lanza si ya no se puede)
 //   escudos subidos: guardarImagen(jugador, base64, tipo) → clave, guardarEscudoClub(jugador, clave|null), guardarEscudoLiga(ligaId, clave|null);
-//   entrenador() y las ligas traen `escudoImg` (clave guardada o null)
+//   entrenador() y las ligas traen `escudoImg` (clave guardada o null); avatar del míster: guardarAvatar(jugador, avatar), entrenador().avatar
 // }
 
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista, coleccion } from './album.js';
@@ -31,6 +31,7 @@ import { MAX_FICHAJES_SEMANA, MAX_PENDIENTES, CADUCA_HORAS, copias, copiaParaCam
 import { MAX_RECICLAJES_SEMANA, MAX_ENTREGA, PREMIO_RECICLAJE, reciclables, rarezaReciclaje } from './reciclaje.js';
 import { calidadCromo as calidadDe, rarezaJugador } from './atributos.js';
 import { validarImagen, urlImagen } from './imagen.js';
+import { avatarEntrenadorLimpio } from './avatarEntrenador.js';
 import {
   HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias,
   puntosEntrenador, proximoPunto, familiaridades, entrenamientoLimpio, formaEntrenamiento, cansancioEntrenamiento, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, encajeTactico,
@@ -69,7 +70,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const gastados = costeHabilidades(habilidades);
     return {
       creado: !!(e && e.nombre && e.club),
-      nombre: e?.nombre || '', club: e?.club || '', colores: e?.colores || null, patron: e?.patron || 'liso', escudoUrl: urlImagen(e?.escudoImg),
+      nombre: e?.nombre || '', club: e?.club || '', colores: e?.colores || null, patron: e?.patron || 'liso', escudoUrl: urlImagen(e?.escudoImg), avatar: avatarEntrenadorLimpio(e?.avatar),
       siglas: siglasDe(e?.club), habilidades,
       estadio: estadioDe(e?.estadio).id, estadioElegido: !!e?.estadio, estadioNombre: nombreEstadioLimpio(e?.estadioNombre),
       puntos: { ganados: p.ganados, gastados, disponibles: Math.max(0, p.ganados - gastados), racha: p.racha, faltan: p.faltan,
@@ -200,8 +201,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const miembros = await almacen.miembros(ligaId);
     return Promise.all(miembros.map(async (m) => {
       const e = await almacen.entrenador(m.jugador);
-      if (!(e && e.nombre && e.club)) return { ...m, escudo: null, mister: null };
-      return { ...m, equipo: e.club, mister: e.nombre, escudo: { siglas: siglasDe(e.club), colores: e.colores, patron: e.patron || 'liso', nombre: e.club, url: urlImagen(e.escudoImg) } };
+      if (!(e && e.nombre && e.club)) return { ...m, escudo: null, mister: null, misterAvatar: null };
+      return { ...m, equipo: e.club, mister: e.nombre, misterAvatar: avatarEntrenadorLimpio(e.avatar), escudo: { siglas: siglasDe(e.club), colores: e.colores, patron: e.patron || 'liso', nombre: e.club, url: urlImagen(e.escudoImg) } };
     }));
   }
 
@@ -772,6 +773,15 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       await almacen.renombrarEquipo(jugador, p.club); // el equipo de sus ligas pasa a llamarse como el club
       return vistaEntrenador(jugador);
     },
+    /** Avatar del míster (5 dic): piezas del retrato elegidas por el jugador (logica/avatarEntrenador.js). */
+    async guardarAvatar(jugador, { avatar }) {
+      const e = await almacen.entrenador(jugador);
+      if (!(e && e.nombre && e.club)) throw new ErrorServicio('Primero crea tu club', 'vacio');
+      const a = avatarEntrenadorLimpio(avatar);
+      if (!a) throw new ErrorServicio('Avatar no válido');
+      await almacen.guardarAvatar(jugador, a);
+      return vistaEntrenador(jugador);
+    },
     /** Escudo del club con imagen subida (data URL ya preparada en el navegador) o null para volver al dibujado. */
     async escudoClub(jugador, { imagen }) {
       const e = await almacen.entrenador(jugador);
@@ -1155,6 +1165,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const { tabla, deEsta, nombres, ventajas } = tablaTemporada(liga, miembros, jornadas);
       const escudos = Object.fromEntries(miembros.map((m) => [m.jugador, m.escudo]));
       const misters = Object.fromEntries(miembros.map((m) => [m.jugador, m.mister]));
+      const avatares = Object.fromEntries(miembros.map((m) => [m.jugador, m.misterAvatar ? { avatar: m.misterAvatar, escudo: m.escudo?.url || null } : null]));
       const dDirecto = directo ? directoDe(directo.semana, reloj()) : null;
       const anonimo = (j) => ({
         semana: j.semana, numero: j.numero, total: j.total || liga.total, temporada: temporadaDe(j),
@@ -1176,7 +1187,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           return tr ? { goleador: vista(tr.goleador), defensa: vista(tr.defensa), racha: vista(tr.racha) } : null;
         })(),
         clasificacion: tabla.map((x) => ({
-          ...x, soyYo: x.id === jugador, entroTarde: !!ventajas[x.id], id: undefined, escudo: escudos[x.id] || null, mister: misters[x.id] || null,
+          ...x, soyYo: x.id === jugador, entroTarde: !!ventajas[x.id], id: undefined, escudo: escudos[x.id] || null, mister: misters[x.id] || null, misterAvatar: avatares[x.id] || null,
           ...(liga.creador === jugador && x.id !== jugador ? { ref: refMiembro(liga.id, x.id) } : {}),
         })),
         jornadas: deEsta.map(anonimo), semana: s,

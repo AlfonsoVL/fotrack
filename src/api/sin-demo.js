@@ -47,3 +47,4 @@ export const reciclaje = no;
 export const reciclar = no;
 export const escudoClub = no;
 export const escudoLiga = no;
+export const guardarAvatar = no;

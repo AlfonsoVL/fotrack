@@ -52,7 +52,7 @@ const almacen = {
       from futrack.cromos c join futrack.retos r on r.id = c.reto_id where c.jugador_id = $1 order by c.id`, [jugador]));
   },
   async entrenador(jugador) {
-    const [x] = await db().query('select nombre, club, colores, patron, habilidades, estadio, estadio_nombre as "estadioNombre", escudo_img as "escudoImg" from futrack.entrenadores where jugador_id = $1', [jugador]);
+    const [x] = await db().query('select nombre, club, colores, patron, habilidades, estadio, estadio_nombre as "estadioNombre", escudo_img as "escudoImg", avatar from futrack.entrenadores where jugador_id = $1', [jugador]);
     return x || null;
   },
   async guardarEntrenador(jugador, d) {
@@ -154,6 +154,9 @@ const almacen = {
     if (n.n >= 20) throw Object.assign(new Error('Has subido demasiadas imágenes hoy: prueba mañana'), { tipo: 'limite', estado: 429 });
     await db().query('insert into futrack.imagenes (clave, jugador_id, tipo, datos) values ($1, $2, $3, $4) on conflict (clave) do nothing', [clave, jugador, tipo, base64]);
     return clave;
+  },
+  async guardarAvatar(jugador, avatar) {
+    await db().query('update futrack.entrenadores set avatar = $2::jsonb, actualizado_at = now() where jugador_id = $1', [jugador, JSON.stringify(avatar)]);
   },
   async guardarEscudoClub(jugador, clave) {
     await db().query('update futrack.entrenadores set escudo_img = $2, actualizado_at = now() where jugador_id = $1', [jugador, clave]);

@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-05-avatar-mister', icono: 'user', titulo: 'Ponle cara a tu míster',
+        texto: 'En Mi equipo › Entrenador ya puedes crear el avatar de tu entrenador: tono de piel, cara, peinado y color de pelo, barba y la ropa (polo, chándal, sudadera…) con los colores que quieras y, si quieres, el escudo de tu club en el pecho. Tus rivales lo verán junto a tu nombre en la clasificación de la liga.' },
       { id: '2026-12-05-escudos-propios', icono: 'image', titulo: 'Sube tu propio escudo',
         texto: 'Ahora puedes poner una imagen como escudo de tu club (Mi equipo › Entrenador › editar el club) y, si creaste una liga, también como escudo de la liga (arriba del todo en la liga). Le quitamos el fondo liso, la dejamos cuadrada y la guardamos ligera; funciona mejor con un escudo o un dibujo sobre fondo de un solo color. Imágenes de hasta 5 MB.' },
       { id: '2026-12-05-reciclaje', icono: 'recycle', titulo: 'Reciclaje de cromos',

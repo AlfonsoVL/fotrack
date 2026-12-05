@@ -1570,3 +1570,40 @@ button.carta:active { transform: scale(0.97); }
 .liga-card__escudo { object-fit: contain; background: none; clip-path: none; }
 .liga-cabecera .btn, .subir-escudo__acciones .btn { width: auto; flex: none; }
 .liga-cabecera__datos strong { color: var(--c-texto); }
+
+/* Avatar del entrenador (5 dic, components/AvatarEntrenador.js) */
+.mister { display: inline-block; flex: none; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 35%, #2c4a6e, #0d1b2e 70%); border: 2px solid rgba(255, 255, 255, 0.55); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+.mister .retrato { width: 100%; height: 100%; transform: scale(1.12) translateY(4%); }
+.mister--sm { width: 28px; height: 28px; border-width: 1px; }
+.mister--md { width: 48px; height: 48px; }
+.mister--lg { width: 96px; height: 96px; border-width: 3px; }
+.mister--xl { width: 168px; height: 168px; border-width: 4px; border-color: var(--c-acento); }
+.tabla__mister { display: inline-flex; align-items: center; gap: 4px; }
+.tarjeta-mister { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-lg); background: var(--c-superficie); border: 1px solid var(--c-borde); }
+.tarjeta-mister.is-vacia { border-style: dashed; border-color: var(--c-acento); }
+.tarjeta-mister__hueco { display: grid; place-items: center; width: 96px; height: 96px; flex: none; border-radius: 50%; border: 2px dashed var(--c-borde-fuerte); color: var(--c-texto-tenue); }
+.tarjeta-mister__texto { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tarjeta-mister__texto strong { font-family: var(--font-ui); font-size: var(--fs-lg); }
+.tarjeta-mister__texto small { color: var(--c-texto-suave); }
+.tarjeta-mister .btn { width: auto; flex: none; }
+.editor-mister { display: flex; flex-direction: column; gap: var(--sp-3); }
+.editor-mister__cabeza { position: sticky; top: calc(-1 * var(--sp-4)); z-index: 4; display: flex; align-items: center; justify-content: center; gap: var(--sp-4); padding: var(--sp-2) 0; background: var(--c-fondo-2); }
+.editor-mister__cabeza .mister--xl { width: 128px; height: 128px; }
+.editor-mister__cabeza .btn { width: auto; }
+.editor-mister__tabs .tab { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.editor-mister__panel { display: flex; flex-direction: column; gap: var(--sp-3); }
+.editor-mister__grupo h3 { margin: 0 0 var(--sp-2); font-family: var(--font-ui); font-size: var(--fs-md); color: var(--c-texto-suave); }
+.editor-mister__fila { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.editor-mister__fila.minis { display: grid; grid-template-columns: repeat(3, 1fr); }
+.editor-mister__mini { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px; border-radius: var(--r-md); border: 2px solid var(--c-borde); background: var(--c-superficie); color: var(--c-texto); font-size: var(--fs-xs); cursor: pointer; }
+.editor-mister__mini.is-activa { border-color: var(--c-acento); box-shadow: var(--brillo-acento); }
+.editor-mister__mini small { text-align: center; line-height: 1.1; }
+.editor-mister__recorte { position: relative; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: var(--r-sm, 8px); background: radial-gradient(circle at 50% 35%, #2c4a6e, #0d1b2e 75%); }
+.editor-mister__recorte .retrato { width: 100%; height: 100%; }
+.foco-cara .editor-mister__recorte .retrato { transform: scale(1.7); transform-origin: 50% 32%; }
+.foco-pelo .editor-mister__recorte .retrato { transform: scale(1.6); transform-origin: 50% 12%; }
+.foco-barba .editor-mister__recorte .retrato { transform: scale(2.1); transform-origin: 50% 50%; }
+.foco-ropa .editor-mister__recorte .retrato { transform: scale(1.5); transform-origin: 50% 98%; }
+.editor-mister__club { align-self: flex-start; width: auto; }
+.editor-mister__escudo { display: flex; align-items: center; gap: var(--sp-2); }
+.editor-mister__nota { margin: 0; font-size: var(--fs-sm); }

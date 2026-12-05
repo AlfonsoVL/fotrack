@@ -112,3 +112,5 @@ export const reciclar = (cromos) => a().reciclar({ cromos });
 /** Escudo con imagen (data URL ya preparada con lib/imagen.js) o null para quitarla. */
 export const escudoClub = (imagen) => a().escudoClub({ imagen });
 export const escudoLiga = (id, imagen) => a().escudoLiga({ id, imagen });
+/** Avatar del míster ({ piel, cara, pelo, colorPelo, barba, ropa, colores, escudo }): devuelve el entrenador. */
+export const guardarAvatar = (avatar) => a().guardarAvatar({ avatar });
