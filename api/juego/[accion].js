@@ -41,9 +41,11 @@ export default async function handler(req, res) {
       case 'hoy': return enviar(res, 200, await llamar('estados_hoy', [id]));
       case 'logros': {
         // La vitrina concede al abrirse lo que no depende de un reto (álbum, club, ligas); las páginas
-        // completas del álbum necesitan el catálogo, así que se cuentan aquí y entran como métrica extra.
+        // completas del álbum necesitan el catálogo y las de partidos de liga, las jornadas (5 dic), así que se cuentan
+        // aquí y entran como métricas extra (solo las de la lista blanca de futrack._metricas).
         const album = await servicio.album(id, {}).catch(() => null);
-        const extra = { paginas_completas: (album?.clubes || []).filter((c) => c.completo).length };
+        const liga = await servicio.metricasLogros(id).catch(() => ({}));
+        const extra = { paginas_completas: (album?.clubes || []).filter((c) => c.completo).length, ...liga };
         return enviar(res, 200, await llamar('logros_vitrina', [id, JSON.stringify(extra)]));
       }
       case 'cromos': return enviar(res, 200, await llamar('mis_cromos', [id]));

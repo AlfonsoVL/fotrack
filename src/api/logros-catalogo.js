@@ -58,6 +58,12 @@ export const LOGROS = [
   L('club', 'oro', 'jsemana_10', 'Balón de Oro de barrio', 'Consigue 10 jugadores de la semana.', 'jugadores_semana', 10, 'medal'),
   L('club', 'oro', 'titulo_1', '¡Alirón!', 'Gana una temporada de liga con tus amigos.', 'titulos', 1, 'trophy'),
   L('club', 'leyenda', 'titulo_3', 'Dinastía', 'Gana tres temporadas de liga.', 'titulos', 3, 'crown'),
+  // Partidos de liga (5 dic): con las jornadas ya terminadas (src/logica/logrosLiga.js)
+  L('club', 'bronce', 'porteria_1', 'Echar el candado', 'Deja tu portería a cero en un partido de liga.', 'porterias_cero', 1, 'goal'),
+  L('club', 'plata', 'remontada_1', 'Remontada de época', 'Gana un partido de liga en el que ibas perdiendo.', 'remontadas', 1, 'repeat'),
+  L('club', 'plata', 'goleada_jornada', 'El rodillo', 'Firma la mayor goleada de una jornada de tu liga (ganando por 3 o más).', 'goleadas_jornada', 1, 'flame'),
+  L('club', 'oro', 'porteria_10', 'Muro de hormigón', 'Deja tu portería a cero en 10 partidos de liga.', 'porterias_cero', 10, 'shield'),
+  L('club', 'oro', 'manita', 'La manita', 'Gana un partido de liga por 5 goles o más.', 'manitas', 1, 'zap'),
 
   L('secretas', 'plata', 'madrugada', 'Partido de madrugada', 'Acierta un reto entre las 0:00 y las 6:00.', 'de_madrugada', 1, 'moon', true),
   L('secretas', 'plata', 'fiestas', 'Turrón y fútbol', 'Acierta el reto de Nochebuena, Navidad, Nochevieja, Año Nuevo o Reyes.', 'de_fiesta', 1, 'star', true),

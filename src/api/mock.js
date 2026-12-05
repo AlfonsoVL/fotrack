@@ -388,7 +388,8 @@ function metricasColeccion() {
 /** Páginas del álbum completas (necesitan el catálogo: en el servidor las cuenta la API). */
 async function metricasExtra() {
   const album = await servicio.album(YO).catch(() => null);
-  return { paginas_completas: (album?.clubes || []).filter((c) => c.completo).length };
+  const liga = await servicio.metricasLogros(YO).catch(() => ({}));
+  return { paginas_completas: (album?.clubes || []).filter((c) => c.completo).length, ...liga };
 }
 
 function evaluarLogros(extra = {}) {

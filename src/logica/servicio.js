@@ -42,6 +42,7 @@ import { rescatesTemporada } from './rescate.js';
 import { espectadores, introPartido, clavesPartido } from './previa.js';
 import { espSimulacion, especialesDe, ESPECIALISTAS } from './especialistas.js';
 import { DUELO_DESDE, tablaDuelo, ganadoresDuelo, quinielaLimpia, resultadoQuiniela, SIGNOS } from './duelo.js';
+import { metricasLiga } from './logrosLiga.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
 /** Referencia opaca de un miembro para el navegador (al navegador no llegan los ids de los demás jugadores). */
@@ -119,6 +120,14 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       }
     }
     return { victorias: domingos.size, titulos, quinielas: quinielasBien.size };
+  }
+
+  /** Métricas de las medallas de partidos (5 dic, `logrosLiga.js`): solo jornadas guardadas y terminadas (sin el directo). */
+  async function metricasDeLiga(jugador) {
+    const ahora = reloj();
+    const jornadas = [];
+    for (const l of await almacen.ligasDe(jugador)) jornadas.push(...(await almacen.jornadas(l.id)).filter((j) => directoDe(j.semana, ahora).terminado));
+    return metricasLiga(jugador, jornadas);
   }
 
   // ── Duelo de retos y quiniela (4 dic) ──
@@ -698,6 +707,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   }
 
   const acciones = {
+    /** Métricas extra de la vitrina que salen de las jornadas de liga (no es una acción del navegador). */
+    async metricasLogros(jugador) { return metricasDeLiga(jugador); },
     async album(jugador) {
       return portadaAlbum(await almacen.catalogo(), await almacen.cromos(jugador));
     },
