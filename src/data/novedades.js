@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-05-encuadre-mister', icono: 'user', titulo: 'El peinado de tu míster, entero',
+        texto: 'El avatar del entrenador se ve ahora con la cabeza más grande y entera dentro del círculo: el peinado ya no queda cortado por arriba, así que se nota el que elijas (tupé, moño, afro, cresta…).' },
       { id: '2026-12-05-filtro-especiales', icono: 'sparkles', titulo: 'Encuentra a tus especialistas',
         texto: 'En Álbum › Mis cromos tienes un nuevo filtro «Habilidad»: «Con habilidad» o una concreta (regate, penaltis, reflejos…), con cuántos tienes de cada una. En Mi equipo, «Habilidades especiales» enseña también los que tienes en la plantilla y no juegan, y al elegir jugador cada uno lleva su habilidad. En «Balón parado» te recomendamos quién debe tirar los penaltis y las faltas: tu especialista o, si no juega, a quién alinear.' },
       { id: '2026-12-05-habilidades-especiales', icono: 'sparkles', titulo: 'Habilidades especiales de los cracks',
