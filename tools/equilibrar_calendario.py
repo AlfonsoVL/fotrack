@@ -1,0 +1,236 @@
+# Reequilibra el calendario de Fácil y Leyenda intercambiando días dentro de cada nivel (5 dic 2026).
+# Entrada: tools/datos/calendario_<fecha>.json (futbolista por día desde el 30 nov) y ATTRS (país|posición|marco|clubes).
+# Salida: cambios.json con los días cambiados; luego se aplica con un UPDATE sobre futrack.retos (ver db/migraciones/038).
+# Duras: mismo futbolista entre 34 y 100 días; nunca tres días del mismo país. Congelados los días anteriores al 27 dic
+# (ventana de 21 días de la bolsa de sobres). Blandas: tres posiciones seguidas, club en común con ayer, dos
+# leyendas de 1-2 clubes seguidas, tres oros seguidos en Fácil y cinco días sin oro en Fácil.
+
+import random, sys, json
+from datetime import date, timedelta
+
+ATTRS = """raul-gonzalez|España|Del|oro|al-sadd,new-york-cosmos,real-madrid,schalke-04
+alfredo-di-stefano|Argentina|Del|leyenda|atletico-river-plate,millonarios,rcd-espanyol-de-barcelona,real-madrid
+alvaro-morata|España|Del|bronce|atletico,chelsea,como-1907,juventus,milan,real-madrid
+andoni-zubizarreta|España|Por|leyenda|athletic-club,barcelona,valencia
+aritz-aduriz|España|Del|bronce|athletic-club,burgos,cd-aurrera-de-vitoria,rcd-mallorca,valencia,valladolid
+bebeto|Brasil|Del|leyenda|al-ittihad,botafogo,cr-vasco-da-gama,cruzeiro-e-c,deportivo-de-a-coruna,e-c-vitoria,flamengo,kashima-antlers,neza-fc,sevilla
+bernd-schuster|Alemania|Cen|leyenda|1-fc-koln,atletico,barcelona,bayer-04-leverkusen,pumas-unam,real-madrid
+casillas|España|Por|oro|porto,real-madrid
+antoine-griezmann|Francia|Del|oro|atletico,barcelona,orlando-city,real-sociedad
+cesc-fabregas|España|Cen|oro|arsenal,barcelona,chelsea,como-1907,monaco
+cristiano-ronaldo|Portugal|Del|oro|al-nassr,juventus,man-utd,real-madrid,sporting-cp
+david-de-gea|España|Por|oro|atletico,fiorentina,man-utd
+david-silva|España|Cen|oro|manchester-city,real-sociedad,valencia
+davor-suker|Croacia|Del|leyenda|arsenal,gnk-dinamo-zagreb,nk-osijek,real-madrid,sevilla,tsv-1860-munich,west-ham-united
+diego-costa|Brasil|Del|plata|atletico,atletico-mineiro,botafogo,chelsea,gremio,s-c-braga,valladolid,wolverhampton-wanderers-f-c
+diego-godin|Uruguay|Def|plata|atletico,atletico-mineiro,atletico-velez-sarsfield,c-a-cerro,cagliari,inter,nacional,villarreal
+emilio-butragueno|España|Del|leyenda|celaya,real-madrid
+enzo-francescoli|Uruguay|Del|leyenda|atletico-river-plate,cagliari,montevideo-wanderers,olympique-de-marsella,racing-club-de-france,torino
+eric-cantona|Francia|Del|leyenda|aj-auxerre,leeds-united-f-c,man-utd,nimes-olympique,olympique-de-marsella
+eusebio|Portugal|Del|leyenda|boston-minutemen,las-vegas-quicksilvers,maxaquene,monterrey,new-jersey-americans,s-c-beira-mar,s-l-benfica,toronto-blizzard,uniao-de-tomar
+ferenc-puskas|Hungría|Del|leyenda|kispest-honved-fc,real-madrid
+fernando-llorente|España|Del|bronce|athletic-club,juventus,sd-eibar,sevilla,ssc-napoli,swansea-city-a-f-c,tottenham-hotspur,udinese
+fernando-morientes|España|Del|plata|albacete-balompie,liverpool,olympique-de-marsella,real-madrid,valencia,zaragoza
+fernando-redondo|Argentina|Cen|leyenda|argentinos-juniors,c-d-tenerife,milan,real-madrid
+frank-rijkaard|Países Bajos|Cen|leyenda|ajax,milan
+franz-beckenbauer|Alemania|Def|leyenda|fc-bayern-munich,hamburger-sv,new-york-cosmos
+gabriel-batistuta|Argentina|Del|leyenda|al-arabi-sc,as-roma,atletico-river-plate,boca-juniors,fiorentina,newell-s-old-boys
+gareth-bale|Gales|Cen|oro|los-angeles,real-madrid,southampton,tottenham-hotspur
+george-weah|Liberia|Del|leyenda|al-jazira-club,bong-range-united,invincible-eleven,manchester-city,mighty-barrolle,milan,monaco,olympique-de-marsella,psg,tonnerre-yaounde,young-survivors
+gerard-pique|España|Def|oro|barcelona,man-utd
+gerd-muller|Alemania|Del|leyenda|fc-bayern-munich,fort-lauderdale-strikers,tsv-1861-nordlingen
+gheorghe-hagi|Rumania|Cen|leyenda|barcelona,brescia,fc-sportul-studentesc-bucuresti,fcsb,fcv-farul-constanta,galatasaray-s-k,real-madrid
+guti|España|Cen|plata|besiktas-j-k,real-madrid
+dennis-bergkamp|Países Bajos|Del|leyenda|ajax,arsenal,inter
+diego-maradona|Argentina|Del|leyenda|argentinos-juniors,barcelona,boca-juniors,newell-s-old-boys,sevilla,ssc-napoli
+hierro|España|Def|leyenda|al-rayyan,bolton,real-madrid,valladolid
+hugo-sanchez|México|Del|leyenda|america,atlante,atletico,celaya,fc-dallas,fc-linz,pumas-unam,rayo-vallecano,real-madrid
+iniesta|España|Cen|oro|barcelona,emirates,vissel-kobe
+isco|España|Cen|plata|betis,malaga,real-madrid,sevilla,valencia
+ivan-zamorano|Chile|Del|leyenda|america,cobresal,fc-st-gallen,inter,real-madrid,sevilla,social-y-deportivo-colo-colo
+javier-mascherano|Argentina|Cen|plata|atletico-river-plate,barcelona,estudiantes-de-la-plata,hebei-f-c,liverpool,s-c-corinthians-paulista,west-ham-united
+amancio-amaro|España|Del|leyenda|deportivo-de-a-coruna,real-madrid
+jesus-navas|España|Cen|bronce|manchester-city,sevilla
+johan-cruyff|Países Bajos|Del|leyenda|ajax,barcelona,feyenoord-rotterdam,levante-ud,los-angeles-aztecs,washington-diplomats
+jordi-alba|España|Def|plata|barcelona,inter-de-miami,valencia
+juan-mata|España|Cen|plata|chelsea,galatasaray-s-k,man-utd,melbourne-victory,valencia,vissel-kobe,western-sydney-wanderers-fc
+juanito|España|Del|leyenda|burgos,malaga,real-madrid
+kaka|Brasil|Del|oro|milan,orlando-city,real-madrid,sao-paulo-fc
+karim-benzema|Francia|Del|oro|al-hilal,al-ittihad,olympique-de-lyon,real-madrid
+karl-heinz-rummenigge|Alemania|Del|leyenda|fc-bayern-munich,inter,servette-fc
+kenny-dalglish|Escocia|Del|leyenda|celtic,liverpool
+kevin-keegan|Inglaterra|Del|leyenda|hamburger-sv,liverpool,newcastle-united,scunthorpe-united,southampton
+keylor-navas|Costa Rica|Por|plata|albacete-balompie,deportivo-saprissa,levante-ud,newell-s-old-boys,psg,pumas-unam,real-madrid
+laudrup|Dinamarca|Cen|leyenda|ajax,barcelona,brondby,juventus,kb-copenhague,real-madrid,vissel-kobe
+lionel-messi|Argentina|Del|oro|barcelona,inter-de-miami,psg
+lothar-matthaus|Alemania|Cen|leyenda|borussia-monchengladbach,fc-bayern-munich,inter,ny-red-bulls
+luis-enrique|España|Del|leyenda|barcelona,real-madrid,sporting-gijon
+luis-suarez|Uruguay|Del|oro|ajax,atletico,barcelona,gremio,groningen,inter-de-miami,liverpool,nacional
+luis-suarez-miramontes|España|Cen|leyenda|barcelona,deportivo-de-a-coruna,inter,sampdoria
+luka-modric|Croacia|Cen|oro|gnk-dinamo-zagreb,milan,real-madrid,tottenham-hotspur
+marco-asensio|España|Del|bronce|fenerbahce-istanbul,psg,rcd-mallorca,real-madrid
+marco-van-basten|Países Bajos|Del|leyenda|ajax,milan
+mario-kempes|Argentina|Del|leyenda|atletico-river-plate,atletico-rosario-central,c-c-d-arturo-fernandez-vial,first-vienna-fc,hercules,instituto-atletico-central-cordoba,kremser-sc,madura-united-fc,skn-st-polten,valencia
+mendieta|España|Cen|leyenda|castellon,lazio,middlesbrough,valencia
+michel|España|Cen|leyenda|celaya,real-madrid
+michel-platini|Francia|Cen|leyenda|a-s-nancy-lorraine,as-saint-etienne,juventus
+neymar|Brasil|Del|oro|al-hilal,barcelona,psg,santos-f-c
+paco-gento|España|Del|leyenda|racing-de-santander,real-madrid
+pedro-rodriguez|España|Del|plata|as-roma,barcelona,chelsea,lazio
+pele|Brasil|Del|leyenda|new-york-cosmos,santos-f-c
+pep-guardiola|España|Cen|leyenda|al-ahli,as-roma,barcelona,brescia,dorados-de-sinaloa
+pepe-reina|España|Por|plata|barcelona,como-1907,fc-bayern-munich,lazio,liverpool,milan,ssc-napoli,villarreal
+predrag-mijatovic|Montenegro|Del|leyenda|fiorentina,fk-buducnost-podgorica,fk-partizan,levante-ud,real-madrid,valencia
+quini|España|Del|leyenda|barcelona,cd-ensidesa,sporting-gijon
+iago-aspas|España|Del|bronce|liverpool,rc-celta-de-vigo
+joaquin|España|Cen|bronce|betis,fiorentina,malaga,valencia
+kiko-narvaez|España|Del|bronce|atletico,cadiz,extremadura
+michu|España|Del|bronce|rayo-vallecano,rc-celta-de-vigo,real-oviedo,swansea-city-a-f-c,union-popular-de-langreo
+mista|España|Del|bronce|atletico,c-d-tenerife,deportivo-de-a-coruna,toronto-fc,valencia
+alfonso-perez|España|Del|bronce|barcelona,betis,real-madrid
+nolito|España|Del|bronce|atletico-sanluqueno,barcelona,ecija-balompie,manchester-city,rc-celta-de-vigo,s-l-benfica,sevilla,ud-ibiza
+roberto-soldado|España|Del|bronce|fenerbahce-istanbul,getafe,granada,levante-ud,real-madrid,tottenham-hotspur,valencia,villarreal
+salva-ballesta|España|Del|bronce|albacete-balompie,atletico,malaga,racing-de-santander,sevilla,valencia
+jan-oblak|Eslovenia|Por|oro|atletico,olimpija-ljubljana,s-l-benfica
+marc-andre-ter-stegen|Alemania|Por|oro|barcelona,borussia-monchengladbach
+unai-simon|España|Por|plata|athletic-club
+carles-puyol|España|Def|oro|barcelona
+dani-carvajal|España|Def|plata|bayer-04-leverkusen,getafe,real-madrid
+marcelo|Brasil|Def|oro|fluminense,olympiacos,real-madrid
+paco-buyo|España|Por|leyenda|deportivo-de-a-coruna,rcd-mallorca,real-madrid,sevilla
+jose-luis-chilavert|Paraguay|Por|leyenda|atletico-velez-sarsfield,club-guarani,penarol,rc-estrasburgo,san-lorenzo-de-almagro,sportivo-luqueno,zaragoza
+peter-schmeichel|Dinamarca|Por|leyenda|aston-villa,brondby,gladsaxe-hero,hvidovre-if,man-utd,manchester-city,sporting-cp
+daniel-passarella|Argentina|Def|leyenda|atletico-river-plate,ca-sarmiento,fiorentina,inter
+miguel-angel-nadal|España|Def|leyenda|barcelona,cd-manacor,rcd-mallorca
+pepe|Portugal|Def|plata|besiktas-j-k,maritimo,porto,real-madrid
+raphael-varane|Francia|Def|oro|como-1907,man-utd,r-c-lens,real-madrid
+koke|España|Cen|plata|atletico
+toni-kroos|Alemania|Cen|oro|fc-bayern-munich,real-madrid
+rodri|España|Cen|oro|atletico,barcelona,manchester-city,villarreal
+vinicius-junior|Brasil|Del|oro|flamengo,real-madrid
+joselu|España|Del|bronce|al-gharafa,deportivo-alaves,hannover-96,newcastle-united,rc-celta-de-vigo,rcd-espanyol-de-barcelona,real-madrid,stoke-city,tsg-hoffenheim
+bixente-lizarazu|Francia|Def|leyenda|athletic-club,fc-bayern-munich,fc-girondins-de-burdeos,olympique-de-marsella
+laurent-blanc|Francia|Def|leyenda|aj-auxerre,as-saint-etienne,barcelona,inter,man-utd,montpellier-herault,nimes-olympique,olympique-de-marsella,ssc-napoli
+gheorghe-popescu|Rumanía|Cen|leyenda|barcelona,dinamo-bucarest,galatasaray-s-k,hannover-96,psv-eindhoven,tottenham-hotspur,universitatea-craiova,us-lecce
+rafael-martin-vazquez|España|Cen|leyenda|celaya,deportivo-de-a-coruna,karlsruher-sc,olympique-de-marsella,real-madrid,torino
+jorge-valdano|Argentina|Del|leyenda|deportivo-alaves,newell-s-old-boys,real-madrid,zaragoza
+julio-salinas|España|Del|leyenda|athletic-club,atletico,barcelona,deportivo-alaves,deportivo-de-a-coruna,sporting-gijon,yokohama-marinos
+jurgen-klinsmann|Alemania|Del|leyenda|fc-bayern-munich,inter,monaco,sampdoria,stuttgarter-kickers,tottenham-hotspur,vfb-stuttgart
+gary-lineker|Inglaterra|Del|leyenda|barcelona,everton-f-c,leicester-city,nagoya-grampus,tottenham-hotspur
+stoichkov|Bulgaria|Del|leyenda|al-nassr,barcelona,chicago-fire,cska-sofia,dc-united,hebros-harmanli,kashiwa,parma
+raul-tamudo|España|Del|bronce|centre-d-esports-sabadell,pachuca,rayo-vallecano,rcd-espanyol-de-barcelona,real-sociedad
+rafael-gordillo|España|Def|leyenda|betis,ecija-balompie,real-madrid
+rivaldo|Brasil|Del|leyenda|aek-atenas,associacao-desportiva-sao-caetano,barcelona,cruzeiro-e-c,deportivo-de-a-coruna,fc-bunyodkor,kabuscorp-s-c,milan,mogi-mirim-ec,olympiacos,santa-cruz-futebol-clube,sociedade-esportiva-palmeiras
+roberto-baggio|Italia|Del|leyenda|bologna-f-c-1909,brescia,fiorentina,inter,juventus,milan,vicenza
+romario|Brasil|Del|leyenda|barcelona,cr-vasco-da-gama,flamengo,fluminense,miami-fc,psv-eindhoven,valencia
+ronald-koeman|Países Bajos|Def|leyenda|ajax,barcelona,feyenoord-rotterdam,groningen,psv-eindhoven
+ronaldinho|Brasil|Cen|oro|atletico-mineiro,barcelona,flamengo,fluminense,gremio,milan,psg,queretaro
+ronaldo-nazario|Brasil|Del|leyenda|barcelona,cruzeiro-e-c,inter,milan,psv-eindhoven,real-madrid,s-c-corinthians-paulista
+ruud-gullit|Países Bajos|Cen|leyenda|chelsea,feyenoord-rotterdam,hfc-haarlem,milan,psv-eindhoven,sampdoria
+santi-cazorla|España|Cen|plata|al-sadd,arsenal,malaga,real-oviedo,recreativo-de-huelva,villarreal
+santillana|España|Del|leyenda|racing-de-santander,real-madrid
+saul-niguez|España|Cen|plata|atletico,flamengo
+sergio-aguero|Argentina|Del|oro|atletico,barcelona,independiente,manchester-city
+sergio-busquets|España|Cen|oro|barcelona,inter-de-miami
+sergio-ramos|España|Def|oro|monterrey,psg,real-madrid,sevilla
+socrates|Brasil|Cen|leyenda|botafogo-futebol-clube,fiorentina,flamengo,s-c-corinthians-paulista,santos-f-c
+thiago-alcantara|España|Cen|plata|barcelona,fc-bayern-munich,liverpool
+thibaut-courtois|Bélgica|Por|oro|chelsea,krc-genk,real-madrid
+torres|España|Del|oro|atletico,chelsea,liverpool,sagan-tosu
+victor-valdes|España|Por|plata|barcelona,man-utd,middlesbrough
+xabi-alonso|España|Cen|oro|fc-bayern-munich,liverpool,real-madrid,real-sociedad
+xavi-hernandez|España|Cen|oro|al-sadd,barcelona
+zico|Brasil|Cen|leyenda|flamengo,kashima-antlers,udinese
+zinedine-zidane|Francia|Cen|leyenda|as-cannes,fc-girondins-de-burdeos,juventus,real-madrid"""
+
+A = {}
+for line in ATTRS.split('\n'):
+    i, pais, pos, rz, clubs = line.split('|')
+    A[i] = dict(pais=pais, pos=pos, rz=rz, clubs=set(clubs.split(',')))
+
+CAL = json.load(open(sys.argv[1] if len(sys.argv) > 1 else 'tools/datos/calendario_2026_12_05.json'))
+D0 = date(2026, 11, 30)
+LIBRE = (date(2026, 12, 27) - D0).days  # antes de esto no se toca (ventana de 21 días de los sobres)
+GAP = 34
+
+
+def penal(nivel, c, i):
+    """Penalización de los términos que acaban en el día i (mira i-2, i-1, i)."""
+    if i < 1:
+        return 0
+    a, b = A[c[i]], A[c[i - 1]]
+    p = 0
+    if a['pais'] == b['pais']:
+        p += 0.2 if nivel == 'facil' else 1
+    if a['clubs'] & b['clubs']:
+        p += 2
+    if i >= 2:
+        z = A[c[i - 2]]
+        if a['pais'] == b['pais'] == z['pais']:
+            p += 100
+        if a['pos'] == b['pos'] == z['pos']:
+            p += 3
+        if nivel == 'facil' and a['rz'] == b['rz'] == z['rz'] == 'oro':
+            p += 3
+    if nivel == 'leyenda' and len(a['clubs']) <= 2 and len(b['clubs']) <= 2:
+        p += 3
+    if nivel == 'facil' and i >= 4 and not any(A[c[k]]['rz'] == 'oro' for k in range(i - 4, i + 1)):
+        p += 1  # cinco días seguidos sin ningún oro
+    return p
+
+
+def total(nivel, c):
+    return sum(penal(nivel, c, i) for i in range(len(c)))
+
+
+GAP_MAX = 100
+
+
+def gap_ok(c, i, jug):
+    pos = [k for k, x in enumerate(c) if x == jug]
+    return all(GAP <= b - a <= GAP_MAX for a, b in zip(pos, pos[1:]))
+
+
+def contar(nivel, c, desde=7):
+    r = dict(pos3=0, pais_ayer=0, club_ayer=0, pocos2=0, oro3=0, sin_oro5=0, pais3=0)
+    for i in range(max(2, desde), len(c)):
+        a, b, z = A[c[i]], A[c[i - 1]], A[c[i - 2]]
+        r['pos3'] += a['pos'] == b['pos'] == z['pos']
+        r['pais_ayer'] += a['pais'] == b['pais']
+        r['pais3'] += a['pais'] == b['pais'] == z['pais']
+        r['club_ayer'] += bool(a['clubs'] & b['clubs'])
+        r['pocos2'] += len(a['clubs']) <= 2 and len(b['clubs']) <= 2
+        r['oro3'] += a['rz'] == b['rz'] == z['rz'] == 'oro'
+        if i >= 4:
+            r['sin_oro5'] += not any(A[c[k]]['rz'] == 'oro' for k in range(i - 4, i + 1))
+    return r
+
+
+random.seed(5)
+salida = {}
+for nivel in ('leyenda', 'facil'):
+    c = CAL[nivel][:]
+    antes = contar(nivel, c)
+    t = total(nivel, c)
+    n = len(c)
+    for it in range(400000):
+        i, j = random.randrange(LIBRE, n), random.randrange(LIBRE, n)
+        if i == j or c[i] == c[j]:
+            continue
+        idx = sorted(set(k for x in (i, j) for k in range(x, min(n, x + 5))))
+        viejo = sum(penal(nivel, c, k) for k in idx)
+        c[i], c[j] = c[j], c[i]
+        if not (gap_ok(c, i, c[i]) and gap_ok(c, j, c[j])):
+            c[i], c[j] = c[j], c[i]
+            continue
+        nuevo = sum(penal(nivel, c, k) for k in idx)
+        temp = max(0.01, 1.5 * (1 - it / 300000))
+        if nuevo <= viejo or random.random() < 2.718 ** ((viejo - nuevo) / temp):
+            t += nuevo - viejo
+        else:
+            c[i], c[j] = c[j], c[i]
+    despues = contar(nivel, c)
+    cambios = [((D0 + timedelta(days=k)).isoformat(), c[k]) for k in range(n) if c[k] != CAL[nivel][k]]
+    salida[nivel] = cambios
+    print(nivel, 'antes', antes, '\n       después', despues, 'cambios', len(cambios), file=sys.stderr)
+json.dump(salida, open('cambios.json', 'w'))
