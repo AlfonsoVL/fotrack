@@ -135,7 +135,7 @@ export function LigaScreen({ contenedor, id, onVolver }) {
         h('td', {}, String(x.posicion)),
         h('td', { class: 'tabla__equipo' }, x.escudo ? Escudo(x.escudo, { tamano: 'sm', etiqueta: `Escudo de ${x.equipo}` }) : EscudoEquipo(x.equipo, { tamano: 'sm' }), h('span', { class: 'tabla__nombres' },
           h('span', {}, x.soyYo ? `${x.equipo} (tú)` : x.equipo, x.entroTarde ? h('sup', { class: 'tabla__tarde', title: 'Entró con la temporada empezada' }, '*') : null),
-          x.mister ? h('small', { class: 'tabla__mister' }, x.misterAvatar ? RetratoMister(x.misterAvatar.avatar, { escudo: x.misterAvatar.escudo, tamano: 'sm' }) : null, /^m[ií]ster\b/i.test(x.mister) ? x.mister : `Míster ${x.mister}`) : null)),
+          x.mister ? h('small', { class: 'tabla__mister' }, x.misterAvatar ? RetratoMister(x.misterAvatar.avatar, { escudo: x.escudo, nombre: x.mister, tamano: 'sm' }) : null, /^m[ií]ster\b/i.test(x.mister) ? x.mister : `Míster ${x.mister}`) : null)),
         h('td', { class: 'tabla__pts' }, String(x.pts)), h('td', {}, String(x.pj)), h('td', {}, String(x.g)), h('td', {}, String(x.e)), h('td', {}, String(x.p)),
         h('td', {}, `${x.dg > 0 ? '+' : ''}${x.dg}`))))),
       d.clasificacion.some((x) => x.entroTarde) ? h('p', { class: 'texto-suave tabla__nota' }, '* Entró con la temporada empezada: empieza con los puntos, partidos y goles del último en ese momento.') : null);

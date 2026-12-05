@@ -1165,7 +1165,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const { tabla, deEsta, nombres, ventajas } = tablaTemporada(liga, miembros, jornadas);
       const escudos = Object.fromEntries(miembros.map((m) => [m.jugador, m.escudo]));
       const misters = Object.fromEntries(miembros.map((m) => [m.jugador, m.mister]));
-      const avatares = Object.fromEntries(miembros.map((m) => [m.jugador, m.misterAvatar ? { avatar: m.misterAvatar, escudo: m.escudo?.url || null } : null]));
+      const avatares = Object.fromEntries(miembros.map((m) => [m.jugador, m.misterAvatar ? { avatar: m.misterAvatar } : null]));
       const dDirecto = directo ? directoDe(directo.semana, reloj()) : null;
       const anonimo = (j) => ({
         semana: j.semana, numero: j.numero, total: j.total || liga.total, temporada: temporadaDe(j),

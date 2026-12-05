@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-05-mister-traje', icono: 'shirt', titulo: 'Tu míster, de traje o con abrigo',
+        texto: 'El avatar del entrenador estrena ropa: traje con camisa y corbata, y abrigo con bufanda, cada uno con sus colores. Y en el pecho de cualquier prenda lleva ahora el escudo de tu club (el que subiste o el que diseñaste) con tus iniciales encima, que puedes cambiar o quitar.' },
       { id: '2026-12-05-avatar-mister', icono: 'user', titulo: 'Ponle cara a tu míster',
         texto: 'En Mi equipo › Entrenador ya puedes crear el avatar de tu entrenador: tono de piel, cara, peinado y color de pelo, barba y la ropa (polo, chándal, sudadera…) con los colores que quieras y, si quieres, el escudo de tu club en el pecho. Tus rivales lo verán junto a tu nombre en la clasificación de la liga.' },
       { id: '2026-12-05-escudos-propios', icono: 'image', titulo: 'Sube tu propio escudo',

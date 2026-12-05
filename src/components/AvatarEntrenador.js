@@ -6,20 +6,64 @@ import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
 import { Retrato } from './Retrato.js';
+import { Escudo } from './Escudo.js';
+import { siglasDe } from '../logica/manager.js';
+import { PIEZAS } from '../data/piezas-jugador.js';
 import { abrirHoja } from './Hoja.js';
 import { Toast } from './Toast.js';
 import { PIELES, COLORES_PELO } from '../logica/avatar.js';
 import {
   PIEL_ENTRENADOR, CARAS_ENTRENADOR, PEINADOS_ENTRENADOR, NOMBRE_PEINADO, COLORES_PELO_ENTRENADOR, NOMBRE_COLOR_PELO,
-  BARBAS_ENTRENADOR, NOMBRE_BARBA, ROPA_ENTRENADOR, NOMBRE_ROPA, COLORES_ROPA,
+  BARBAS_ENTRENADOR, NOMBRE_BARBA, ROPA_ENTRENADOR, NOMBRE_ROPA, COLORES_ROPA, ZONAS_ROPA, inicialesDe,
   avatarPorDefecto, avatarAlAzar, avatarEntrenadorLimpio, retratoEntrenador,
 } from '../logica/avatarEntrenador.js';
 
-/** Retrato redondo del míster. tamano: 'sm' (28 px), 'md' (48 px), 'lg' (96 px), 'xl' (160 px). */
-export function RetratoMister(avatar, { escudo = null, tamano = 'md', etiqueta = 'Avatar del entrenador' } = {}) {
-  const r = retratoEntrenador(avatar, escudo);
-  if (!r) return null;
-  return h('span', { class: ['mister', `mister--${tamano}`], role: 'img', 'aria-label': etiqueta }, Retrato(r));
+const NS = 'http://www.w3.org/2000/svg';
+const svg = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
+const claro = (hex) => { const v = parseInt(String(hex).replace('#', ''), 16); return (0.299 * (v >> 16 & 255) + 0.587 * (v >> 8 & 255) + 0.114 * (v & 255)) > 150; };
+
+/** Escudo del club del entrenador ({ siglas, colores, patron, nombre, url }) a partir de lo que trae `entrenador`. */
+export const escudoDeEntrenador = (e) => (e?.club ? { siglas: siglasDe(e.club), colores: e.colores || ['#d6202a', '#ffffff'], patron: e.patron || 'liso', nombre: e.club, url: e.escudoUrl || null } : null);
+
+// Pecho: el escudo del club (la imagen subida o el dibujado) y, encima, las iniciales del míster. Va en el hueco del
+// escudo de cada prenda (PIEZAS.camisetas[x].escudo, en % del retrato), un poco más grande para taparlo del todo.
+function sitioPecho(ropa) {
+  const hueco = PIEZAS.camisetas[ropa]?.escudo || { x: 66.5, y: 83, ancho: 7.5 };
+  const lado = hueco.ancho * 1.2;
+  return { x: hueco.x - lado / 2, y: hueco.y - lado / 2, lado, texto: hueco.y - lado / 2 - 1.1 };
+}
+function Pecho(x, escudo, iniciales) {
+  const PECHO = sitioPecho(x.ropa);
+  const capa = svg('svg', { class: 'retrato__pecho', viewBox: '0 0 100 100', 'aria-hidden': 'true' });
+  if (escudo && x.escudo) {
+    if (escudo.url) {
+      capa.append(svg('image', { href: escudo.url, x: PECHO.x, y: PECHO.y, width: PECHO.lado, height: PECHO.lado, preserveAspectRatio: 'xMidYMid meet' }));
+    } else {
+      const dibujo = Escudo(escudo, { tamano: 'sm' });
+      dibujo.removeAttribute('class');
+      Object.entries({ x: PECHO.x, y: PECHO.y, width: PECHO.lado, height: PECHO.lado * 66 / 64 }).forEach(([k, v]) => dibujo.setAttribute(k, v));
+      capa.append(dibujo);
+    }
+  }
+  if (iniciales) {
+    const t = svg('text', { x: PECHO.x + PECHO.lado / 2, y: PECHO.texto, 'text-anchor': 'middle', 'font-family': 'Barlow Condensed, Arial Narrow, sans-serif',
+      'font-weight': 800, 'font-size': 3.9, 'letter-spacing': 0.3, fill: claro(x.colores[0]) ? '#1b2230' : '#f4f1e8' });
+    t.textContent = iniciales;
+    capa.append(t);
+  }
+  return capa;
+}
+
+/**
+ * Retrato redondo del míster. tamano: 'sm' (28 px, sin pecho), 'md' (48 px), 'lg' (96 px), 'xl' (160 px).
+ * escudo = { siglas, colores, patron, url } del club; nombre = el del míster (para sus iniciales por defecto).
+ */
+export function RetratoMister(avatar, { escudo = null, nombre = '', tamano = 'md', etiqueta = 'Avatar del entrenador' } = {}) {
+  const x = avatarEntrenadorLimpio(avatar);
+  if (!x) return null;
+  const r = Retrato(retratoEntrenador(x));
+  if (tamano !== 'sm') r.append(Pecho(x, escudo, x.iniciales == null ? inicialesDe(nombre) : x.iniciales));
+  return h('span', { class: ['mister', `mister--${tamano}`], role: 'img', 'aria-label': etiqueta }, r);
 }
 
 const PESTANAS = [['cara', 'Cara', 'smile'], ['pelo', 'Pelo', 'scissors'], ['barba', 'Barba', 'user'], ['ropa', 'Ropa', 'shirt']];
@@ -29,7 +73,8 @@ export function abrirEditorAvatar(dc, onGuardado) {
   const inicial = avatarEntrenadorLimpio(dc.avatar) || avatarPorDefecto(`${dc.nombre}|${dc.club}`, dc.colores);
   let a = { ...inicial, colores: [...inicial.colores] };
   let pestana = 'cara';
-  const escudo = dc.escudoUrl || null;
+  const escudo = escudoDeEntrenador(dc);
+  const inicialesPorDefecto = inicialesDe(dc.nombre);
 
   abrirHoja({
     titulo: dc.avatar ? 'Tu míster' : 'Crea a tu míster',
@@ -52,7 +97,7 @@ export function abrirEditorAvatar(dc, onGuardado) {
       const mini = (parcial, { foco = 'cara', activa, etiqueta }) => h('button', {
         type: 'button', class: ['editor-mister__mini', `foco-${foco}`, activa && 'is-activa'], 'aria-pressed': activa ? 'true' : 'false', 'aria-label': etiqueta, title: etiqueta,
         onclick: () => cambiar(parcial),
-      }, h('span', { class: 'editor-mister__recorte' }, Retrato(retratoEntrenador({ ...a, ...parcial }, escudo))), h('small', {}, etiqueta));
+      }, h('span', { class: 'editor-mister__recorte' }, foco === 'ropa' ? RetratoMister({ ...a, ...parcial }, { escudo, nombre: dc.nombre, tamano: 'lg' }) : Retrato(retratoEntrenador({ ...a, ...parcial }))), h('small', {}, etiqueta));
       const muestra = (color, activa, etiqueta, onclick) => h('button', {
         type: 'button', class: ['muestra', activa && 'is-activa'], style: { '--c': color }, 'aria-pressed': activa ? 'true' : 'false', 'aria-label': etiqueta, title: etiqueta, onclick,
       });
@@ -85,17 +130,20 @@ export function abrirEditorAvatar(dc, onGuardado) {
           grupo('Prenda', fila('minis', ROPA_ENTRENADOR.map((r) => mini({ ropa: r }, { foco: 'ropa', activa: a.ropa === r, etiqueta: NOMBRE_ROPA[r] })))),
           dc.colores?.length ? h('button', { class: 'btn btn--secundario btn--compacto editor-mister__club', type: 'button',
             onclick: () => cambiar({ colores: [dc.colores[0], dc.colores[1], dc.colores[1]] }) }, icon('shield', { size: 16 }), 'Con los colores de mi club') : null,
-          colores(0, 'Color principal'),
-          colores(1, 'Color secundario'),
-          colores(2, 'Detalles (cuello y ribetes)'),
-          h('label', { class: 'editor-mister__escudo' },
-            h('input', { type: 'checkbox', checked: a.escudo, onchange: (e) => cambiar({ escudo: e.target.checked }) }),
-            'Escudo del club en el pecho'),
+          ...(ZONAS_ROPA[a.ropa] || ZONAS_ROPA.defecto).map((t, i) => colores(i, t)),
+          grupo('En el pecho',
+            h('label', { class: 'editor-mister__escudo' },
+              h('input', { type: 'checkbox', checked: a.escudo, onchange: (e) => cambiar({ escudo: e.target.checked }) }),
+              'Escudo del club'),
+            h('label', { class: 'form__campo editor-mister__iniciales' }, h('span', {}, 'Iniciales encima del escudo (hasta 3; vacío = sin iniciales)'),
+              h('input', { class: 'campo-texto', maxlength: 3, autocapitalize: 'characters', autocomplete: 'off',
+                value: a.iniciales == null ? inicialesPorDefecto : a.iniciales,
+                onchange: (e) => cambiar({ iniciales: e.target.value.toUpperCase().replace(/[^A-ZÑÁÉÍÓÚÜÇ]/g, '').slice(0, 3) }) }))),
         ];
       }
 
       function pintar() {
-        vista.replaceChildren(RetratoMister(a, { escudo, tamano: 'xl' }));
+        vista.replaceChildren(RetratoMister(a, { escudo, nombre: dc.nombre, tamano: 'xl' }));
         tabs.replaceChildren(...PESTANAS.map(([id, texto, ic]) => h('button', {
           type: 'button', role: 'tab', class: ['tab', pestana === id && 'is-activa'], 'aria-selected': pestana === id ? 'true' : 'false',
           onclick: () => { pestana = id; pintar(); },

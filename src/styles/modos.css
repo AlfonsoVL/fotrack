@@ -1573,7 +1573,8 @@ button.carta:active { transform: scale(0.97); }
 
 /* Avatar del entrenador (5 dic, components/AvatarEntrenador.js) */
 .mister { display: inline-block; flex: none; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 35%, #2c4a6e, #0d1b2e 70%); border: 2px solid rgba(255, 255, 255, 0.55); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
-.mister .retrato { width: 100%; height: 100%; transform: scale(1.12) translateY(4%); }
+.mister .retrato { width: 100%; height: 100%; transform: translateY(-5%); }
+.retrato .retrato__pecho { pointer-events: none; }
 .mister--sm { width: 28px; height: 28px; border-width: 1px; }
 .mister--md { width: 48px; height: 48px; }
 .mister--lg { width: 96px; height: 96px; border-width: 3px; }
@@ -1603,7 +1604,9 @@ button.carta:active { transform: scale(0.97); }
 .foco-cara .editor-mister__recorte .retrato { transform: scale(1.7); transform-origin: 50% 32%; }
 .foco-pelo .editor-mister__recorte .retrato { transform: scale(1.6); transform-origin: 50% 12%; }
 .foco-barba .editor-mister__recorte .retrato { transform: scale(2.1); transform-origin: 50% 50%; }
+.foco-ropa .editor-mister__recorte .mister { width: 100%; height: 100%; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .foco-ropa .editor-mister__recorte .retrato { transform: scale(1.5); transform-origin: 50% 98%; }
+.editor-mister__iniciales .campo-texto { max-width: 7em; text-transform: uppercase; letter-spacing: 0.1em; }
 .editor-mister__club { align-self: flex-start; width: auto; }
 .editor-mister__escudo { display: flex; align-items: center; gap: var(--sp-2); }
 .editor-mister__nota { margin: 0; font-size: var(--fs-sm); }

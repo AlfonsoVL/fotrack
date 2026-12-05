@@ -20,9 +20,18 @@ export const COLORES_PELO_ENTRENADOR = Object.keys(COLORES_PELO); // negro, cast
 export const NOMBRE_COLOR_PELO = { negro: 'Negro', 'castano-oscuro': 'Castaño oscuro', castano: 'Castaño', rubio: 'Rubio', pelirrojo: 'Pelirrojo', canoso: 'Canoso' };
 export const BARBAS_ENTRENADOR = ['ninguna', 'sombra', 'perilla', 'corta', 'poblada', 'bigote'];
 export const NOMBRE_BARBA = { ninguna: 'Afeitado', sombra: 'Sombra', perilla: 'Perilla', corta: 'Barba corta', poblada: 'Barba poblada', bigote: 'Bigote' };
-// Prendas: modelos de camiseta del retrato con nombre de banquillo
-export const ROPA_ENTRENADOR = ['retro', 'lisa', 'v-pecho', 'mangas', 'franja-pecho', 'portero'];
-export const NOMBRE_ROPA = { retro: 'Polo', lisa: 'Camiseta', 'v-pecho': 'Cuello en V', mangas: 'Chándal', 'franja-pecho': 'Camiseta de franja', portero: 'Sudadera' };
+// Prendas: traje y abrigo (dibujados para el míster con tools/prendas_mister.py) y modelos de camiseta del retrato con
+// nombre de banquillo. Zonas de color: traje = chaqueta, camisa, corbata; abrigo = abrigo, bufanda, rayas de la bufanda.
+export const ROPA_ENTRENADOR = ['traje', 'abrigo', 'retro', 'mangas', 'portero', 'lisa', 'v-pecho', 'franja-pecho'];
+export const NOMBRE_ROPA = { traje: 'Traje', abrigo: 'Abrigo y bufanda', retro: 'Polo', mangas: 'Chándal', portero: 'Sudadera', lisa: 'Camiseta', 'v-pecho': 'Cuello en V', 'franja-pecho': 'Camiseta de franja' };
+// Qué es cada uno de los tres colores según la prenda
+export const ZONAS_ROPA = {
+  traje: ['Chaqueta', 'Camisa', 'Corbata'], abrigo: ['Abrigo', 'Bufanda', 'Rayas de la bufanda'],
+  defecto: ['Color principal', 'Color secundario', 'Detalles (cuello y ribetes)'],
+};
+/** Iniciales del míster por defecto: la primera letra de cada palabra del nombre (como mucho 3). */
+export const inicialesDe = (nombre) => String(nombre || '').trim().split(/\s+/).filter(Boolean).map((p) => p[0]).join('').toUpperCase().slice(0, 3);
+const inicialesLimpias = (t) => String(t ?? '').toUpperCase().replace(/[^A-ZÑÁÉÍÓÚÜÇ]/g, '').slice(0, 3);
 // Colores de la ropa: los del club y algunos de vestir
 export const COLORES_ROPA = [...COLORES_CLUB, '#2b2f36', '#1b2a4a', '#8a8f98', '#c8b48a', '#0e6b6b'];
 
@@ -36,7 +45,7 @@ export function avatarPorDefecto(semilla = '', colores = null) {
   return {
     piel: n % 4, cara: CARAS_ENTRENADOR[(n >> 3) % 6], pelo: ['corto', 'engominado', 'entradas', 'semicalvo', 'tupe'][(n >> 6) % 5],
     colorPelo: ['negro', 'castano-oscuro', 'castano', 'canoso'][(n >> 9) % 4], barba: ['ninguna', 'sombra', 'corta', 'perilla'][(n >> 12) % 4],
-    ropa: 'retro', colores: [c1, c2, c2], escudo: true,
+    ropa: 'traje', colores: ['#1b2a4a', '#ffffff', c1], escudo: true, iniciales: null,
   };
 }
 
@@ -47,7 +56,7 @@ export function avatarAlAzar(azar = Math.random, colores = null) {
   if (c2 === c1) c2 = c1 === '#ffffff' ? '#111111' : '#ffffff';
   return {
     piel: de(PIEL_ENTRENADOR), cara: de(CARAS_ENTRENADOR), pelo: de(PEINADOS_ENTRENADOR), colorPelo: de(COLORES_PELO_ENTRENADOR),
-    barba: de(BARBAS_ENTRENADOR), ropa: de(ROPA_ENTRENADOR), colores: colores?.length ? [colores[0], colores[1], colores[1]] : [c1, c2, c2], escudo: true,
+    barba: de(BARBAS_ENTRENADOR), ropa: de(ROPA_ENTRENADOR), colores: colores?.length ? [colores[0], colores[1], colores[1]] : [c1, c2, c2], escudo: true, iniciales: null,
   };
 }
 
@@ -65,15 +74,18 @@ export function avatarEntrenadorLimpio(a) {
     ropa: de(ROPA_ENTRENADOR, a.ropa, 'retro'),
     colores: [cs[0] || '#1b2a4a', cs[1] || '#ffffff', cs[2] || cs[1] || '#ffffff'],
     escudo: a.escudo !== false,
+    // null = las del nombre del míster; '' = sin iniciales
+    iniciales: a.iniciales == null ? null : inicialesLimpias(a.iniciales),
   };
 }
 
-/** Lo que pinta components/Retrato.js: { cara, piel, pelo, colorPelo (hex), barba, camiseta, colores, escudo (url) }. */
-export function retratoEntrenador(a, escudoUrl = null) {
+/** Lo que pinta components/Retrato.js: { cara, piel, pelo, colorPelo (hex), barba, camiseta, colores }. El escudo y las
+ * iniciales del pecho los pone encima RetratoMister (components/AvatarEntrenador.js). */
+export function retratoEntrenador(a) {
   const x = avatarEntrenadorLimpio(a);
   if (!x) return null;
   return {
     cara: x.cara, piel: x.piel, pelo: x.pelo === 'calvo' ? null : x.pelo, colorPelo: COLORES_PELO[x.colorPelo][0],
-    barba: x.barba === 'ninguna' ? null : x.barba, camiseta: x.ropa, colores: x.colores, escudo: x.escudo ? escudoUrl : null,
+    barba: x.barba === 'ninguna' ? null : x.barba, camiseta: x.ropa, colores: x.colores, escudo: null,
   };
 }
