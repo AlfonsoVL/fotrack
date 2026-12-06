@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-06-rotulos', icono: 'volume-2', titulo: 'INICIO, GOL y FINAL en el directo',
+        texto: 'En el directo y en la repetición, al empezar, en cada gol y al acabar cruza la pantalla un rótulo con el pitido del árbitro o el gol con la red y la grada. El sonido se quita con el altavoz de arriba.' },
       { id: '2026-12-06-lesiones', icono: 'plus', titulo: 'Lesiones',
         texto: 'Alguna vez un jugador se lesiona: por una entrada dura del rival o, sobre todo al final, por cansancio (el entrenamiento intenso, el calor o la presión sin piernas las hacen más probables). Sale y entra uno del banquillo, que gasta un cambio; si ya no te quedan, juegas con uno menos. Otra razón para elegir bien a los suplentes.' },
       { id: '2026-12-06-marcaje', icono: 'crosshair', titulo: 'Marcaje al hombre',

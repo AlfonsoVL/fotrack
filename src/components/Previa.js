@@ -74,13 +74,3 @@ export function textoCuenta(ms) {
   return hh ? `${hh}:${dos(mm)}:${dos(ss)}` : `${dos(mm)}:${dos(ss)}`;
 }
 
-const PITIDOS = ['¡Comienza el partido!', '¡Arranca el partido!', '¡Rueda el balón!', '¡Pitido inicial!', '¡Echa a rodar el balón!', '¡Empieza el espectáculo!'];
-/** Capa del pitido inicial: aparece, se queda un momento y se va sola. */
-export function pitidoInicial(contenedor, semilla = '') {
-  let x = 0; for (const ch of String(semilla)) x = (x * 31 + ch.charCodeAt(0)) >>> 0;
-  const capa = h('div', { class: 'directo__pitido', role: 'status' },
-    icon('megaphone', { size: 48 }), h('strong', {}, PITIDOS[x % PITIDOS.length]), h('span', {}, 'Árbitro, cuando quiera'));
-  contenedor.append(capa);
-  try { navigator.vibrate?.([80, 60, 80, 60, 260]); } catch { /* sin vibración */ }
-  setTimeout(() => capa.remove(), 3000);
-}
