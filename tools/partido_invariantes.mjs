@@ -91,6 +91,15 @@ for (let i = 0; i < N; i++) {
     const e = le.equipo === 'local' ? L : V;
     if (le.sinCambio && r.hechos.filter((h) => h.tipo === 'cambio' && h.equipo === le.equipo && h.minuto <= le.minuto).length < e.suplentes.length) mal('lesión sin cambio teniendo cambios', le);
   }
+  // portero expulsado: después hay otro bajo palos (cambio «portero» o «guantes») y las paradas no son del expulsado
+  for (const ro of r.hechos.filter((h) => h.tipo === 'roja')) {
+    const e = ro.equipo === 'local' ? L : V;
+    const eraPortero = e.jugadores.some((x) => x.nombre === ro.autor && x.pos === 'POR') || r.hechos.some((h) => h.tipo === 'guantes' && h.equipo === ro.equipo && h.autor === ro.autor) || r.hechos.some((h) => h.tipo === 'cambio' && h.motivo === 'portero' && h.equipo === ro.equipo && h.entra === ro.autor);
+    if (!eraPortero) continue;
+    const otro = r.hechos.some((h) => h.equipo === ro.equipo && ((h.tipo === 'cambio' && h.motivo === 'portero') || h.tipo === 'guantes') && h.minuto >= ro.minuto);
+    if (!otro) mal('portero expulsado sin sustituto', ro);
+    if (r.hechos.some((h) => h.portero === ro.autor && h.minuto > ro.minuto && h.equipo !== ro.equipo)) mal('para un portero expulsado', ro);
+  }
   // textos
   for (const x of eventos) { const t = textoAccion(x); if (t && /undefined|null|NaN|\{/.test(t)) mal('frase rota', t); }
   if (/undefined|null|NaN|\{/.test(r.resumen)) mal('crónica rota', r.resumen);

@@ -379,6 +379,26 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       hacerCambio(t, p.tit, p.s, p.tit.amarillas && p.tit.desgaste >= 6 ? 'amonestado y cansado' : sinChispa ? 'sin chispa' : 'cansado', desde, hasta);
     }
   }
+  // Portero expulsado (6 dic, visto en el ensayo de la primera jornada: el equipo se quedaba sin nadie bajo palos):
+  // si quedan cambios y hay portero en el banquillo, entra él por el jugador de campo más fundido; si no, se pone los
+  // guantes el de campo con más portería (rinde como portero, con lo que eso supone: como mucho 25 menos que antes).
+  function sinPortero(t, minuto, hasta) {
+    const campo = enJuego(t).filter((j) => j.sitio !== 'POR');
+    if (!campo.length) return;
+    const suplente = quedanCambios(t) ? t.banquillo.find((s) => s.pos === 'POR') : null;
+    if (suplente) {
+      const sale = [...campo].sort((a, b) => (a.valor - a.inicial) - (b.valor - b.inicial) || a.valor - b.valor)[0];
+      const m = minutoDe([[t.lado, sale.nombre]], Math.min(minuto, hasta), hasta, { tras: true });
+      hacerCambio(t, sale, suplente, 'portero', m, m);
+      const nuevo = t.campo.find((j) => j.entro && j.nombre === suplente.nombre);
+      if (nuevo) Object.assign(nuevo, { sitio: 'POR', rol: 'portero', zona: null, valor: suplente.media || nuevo.valor });
+      return;
+    }
+    const j = [...campo].sort((a, b) => (b.atributos?.porteria ?? 0) - (a.atributos?.porteria ?? 0) || a.valor - b.valor)[0];
+    j.valor = Math.max(j.valor - 25, Math.min(j.valor, valorEnSitio(j, 'POR', 'portero', t.e.tactica)));
+    j.sitio = 'POR'; j.rol = 'portero';
+    hechos.push({ minuto, equipo: t.lado, tipo: 'guantes', autor: j.nombre, id: j.id || null });
+  }
   // Lesiones (6 dic): ver LESION
   function lesiones(t, tramo, desde, hasta) {
     const golpes = t.golpes; t.golpes = [];
@@ -429,6 +449,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     if (temeraria || autor.amarillas) {
       autor.expulsado = true; t.expulsados += 1;
       hechos.push({ minuto, equipo: t.lado, tipo: 'roja', autor: autor.nombre, id: autor.id || null, motivo: temeraria ? 'entrada temeraria' : 'segunda amarilla', ...(marca ? { marca } : {}) });
+      if (autor.sitio === 'POR') sinPortero(t, minuto, hasta);
     } else {
       autor.amarillas += 1;
       hechos.push({ minuto, equipo: t.lado, tipo: 'amarilla', autor: autor.nombre, id: autor.id || null, motivo, ...(marca ? { marca } : {}) });

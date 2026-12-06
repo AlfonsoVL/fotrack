@@ -53,6 +53,7 @@ const TIPO = {
     : `¡Roja directa a ${x.autor}${x.motivo ? ` por ${MOTIVO[x.motivo] || x.motivo}` : ''}!`) },
   cambio: { icono: 'repeat', texto: (x) => `Entra ${x.entra} por ${x.sale}${x.motivo ? ` (${x.motivo})` : ''}` },
   tactica: { icono: 'clipboard-list', img: 'pizarra', texto: (x) => `Cambio de táctica: ${x.nombre}` },
+  guantes: { icono: 'hand', texto: (x) => `${x.autor} se pone los guantes` },
   lesion: { icono: 'plus', img: 'lesion', texto: (x) => `${x.autor} se retira lesionado${x.sinCambio ? ': su equipo se queda con uno menos' : ''}` },
   marcaje: { icono: 'crosshair', img: 'marcaje', texto: (x) => (x.libre ? `${x.autor} juega libre: el rival no tiene una estrella clara` : `Marcaje al hombre: ${x.autor} sobre ${x.objetivo}`) },
   sancion: { icono: null, tarjeta: 'roja', texto: (x) => `${x.autor}, sancionado por la roja de la jornada pasada: juega ${x.entra}` },

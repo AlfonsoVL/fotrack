@@ -189,6 +189,7 @@ const CAMBIO = {
   amarrar: ['El punto vale: entra {E} por {S}', 'Cambio para amarrar el empate: {E} por {S}', 'Sin riesgos: sale {S}, entra {E}', 'A no perder: {E} por {S}'],
   descanso: ['Partido resuelto: descanso para {S}, entra {E}', 'Minutos para {E}, que entra por {S}', 'El míster da aire a {S}: entra {E}', '{S} se va entre aplausos; entra {E}', 'Con el partido encarrilado, {E} por {S}'],
   amonestado: ['Fuera {S} antes de que vea la segunda: entra {E}', 'Entra {E} por {S}, que tiene amarilla', 'El míster no se la juega con {S}, amonestado: entra {E}', 'Sin jugársela: {S}, con tarjeta, deja su sitio a {E}'],
+  portero: ['Sin portero, el míster sacrifica a {S}: entra {E} a la portería', 'Cambio obligado por la roja: {E} bajo palos, se va {S}', 'Entra {E}, el portero suplente, por {S}'],
   lesion: ['Cambio obligado: {E} entra por el lesionado {S}', 'Entra {E} por {S}, que se retira lesionado', '{S} no puede seguir: entra {E}', 'Por la lesión de {S}, al campo {E}'],
   otro: ['Entra {E} por {S}', 'Cambio: sale {S}, entra {E}'],
 };
@@ -198,6 +199,9 @@ const TACTICA = [
   'Cambio de plan desde la banda: ahora, {T}', 'El míster cambia el guion: toca {T}', 'Plan B en marcha: {T}',
   'Nueva consigna desde la banda: {T}', 'Cambio de pizarra: ahora toca {T}', 'Se acabó lo de antes: {T}',
 ];
+
+// Portero expulsado sin portero en el banquillo (6 dic)
+const GUANTES = ['¡{A} se pone los guantes! No hay otro portero', 'Sin portero en el banquillo, {A} se va bajo palos', '{A} se viste de portero: toca improvisar'];
 
 // Lesiones (6 dic)
 const LESION = {
@@ -223,6 +227,7 @@ function listaDe(x) {
     case 'roja': return x.motivo === 'segunda amarilla' ? ['segunda', SEGUNDA] : [`roja|${x.como || 'normal'}`, ROJA[x.como] || ROJA.normal];
     case 'cambio': return [`cambio|${x.motivo}`, CAMBIO[x.motivo] || CAMBIO.otro];
     case 'tactica': return ['tactica', TACTICA];
+    case 'guantes': return ['guantes', GUANTES];
     case 'lesion': return x.sinCambio ? ['lesion|sin', LESION.sin] : [`lesion|${x.causa}`, LESION[x.causa] || LESION.muscular];
     case 'marcaje': return x.libre ? ['marcaje|libre', MARCAJE_LIBRE] : ['marcaje', MARCAJE];
     default: return [null, null];
