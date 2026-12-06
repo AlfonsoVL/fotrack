@@ -2140,3 +2140,4 @@ body.sin-scroll { overflow: hidden; }
 .copa__muestra { width: 12px; height: 12px; border-radius: 3px; border: 1px dashed #f4d27a; }
 .copa__equipo.is-invitado { border-style: dashed; border-color: #f4d27a88; }
 .copa__equipo { padding: 6px; }
+.aviso-equipo--descanso { background: var(--c-acento-suave); color: var(--c-texto); }

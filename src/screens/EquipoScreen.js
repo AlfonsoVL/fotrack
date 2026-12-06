@@ -627,6 +627,8 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       pocos ? h('p', { class: 'aviso-equipo', role: 'status' }, icon('info', { size: 20 }),
         `${d.cromosSemana ? `Esta semana tienes ${d.cromosSemana} ${d.cromosSemana === 1 ? 'cromo' : 'cromos'}.` : 'Esta semana aún no tienes cromos.'} `
         + (d.veteranosDisponibles ? `Puedes alinear hasta ${d.maxVeteranos} de semanas anteriores (llevas ${e.veteranos || 0}); el resto de huecos, canteranos.` : 'Los huecos los cubren canteranos: juega los retos diarios para reforzar tu equipo.')) : null,
+      d.descanso ? h('p', { class: 'aviso-equipo aviso-equipo--descanso', role: 'status' }, icon('repeat', { size: 20 }),
+        `El domingo descansaste: esta semana puedes alinear hasta ${d.maxVeteranos} cromos de semanas anteriores (en vez de 2), para aprovechar los que no llegaste a usar.`) : null,
       d.jugadorSemana ? TarjetaJugadorSemana({ ...d.jugadorSemana.ultimo, pendientes: d.jugadorSemana.pendientes }, { onClick: () => onRuta('jugador-semana') }) : null,
       Metricas(e),
       BotonPizarra(e),

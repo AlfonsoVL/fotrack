@@ -23,7 +23,7 @@
 
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista, coleccion } from './album.js';
 import {
-  FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, candidatosBanquillo, semanaActual, limiteDe, HORA_LIMITE, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, calcularEquipo, alinearAutomatico, candidatos, rolesLimpios,
+  FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, candidatosBanquillo, semanaActual, limiteDe, HORA_LIMITE, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, MAX_VETERANOS_DESCANSO, calcularEquipo, alinearAutomatico, candidatos, rolesLimpios,
   lunesDe, semanasEntre, semanaAnterior, directoDe, cierreDe, limiteCopaDe, directoCopaDe,
 } from './equipo.js';
 import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada, lanzadorAuto, valorBalonParado } from './liga.js';
@@ -254,11 +254,43 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   }
   const memo = (fn) => { const c = new Map(); return (k) => { if (!c.has(k)) c.set(k, fn(k)); return c.get(k); }; };
 
+  // Semana de descanso (6 dic, a petición del usuario: «los cromos de la semana que descansas pasan a veteranos y solo
+  // puedes usar 2»): quien el domingo anterior no jugó ningún partido porque descansaba en sus ligas puede alinear
+  // MAX_VETERANOS_DESCANSO veteranos esa semana. Sale de los cruces (`emparejar`, como al jugar la jornada), no de las
+  // jornadas guardadas, para que cuente aunque nadie haya abierto la liga.
+  const cacheDescanso = new Map();
+  async function descansoAnterior(jugador, lunes) {
+    const ant = semanaAnterior(lunes);
+    const clave = `${jugador}|${ant}`;
+    if (cacheDescanso.has(clave)) return cacheDescanso.get(clave);
+    let descanso = false; let jugo = false;
+    for (const l of await almacen.ligasDe(jugador)) {
+      if (!l.inicio || !l.total || l.estado === 'inscripcion') continue;
+      const k = semanasEntre(l.inicio, ant);
+      if (k < 0 || k >= l.total) continue;
+      const presentes = (await almacen.miembros(l.id)).filter((m) => String(m.unido).slice(0, 10) <= domingoDe(ant)).map((m) => m.jugador);
+      if (presentes.length < 2 || !presentes.includes(jugador)) continue;
+      const { partidos, descansa } = emparejar(presentes, k);
+      if (descansa === jugador) descanso = true;
+      else if (partidos.some(([a, b]) => a === jugador || b === jugador)) jugo = true;
+    }
+    const r = descanso && !jugo;
+    if (cacheDescanso.size > 5000) cacheDescanso.clear();
+    cacheDescanso.set(clave, r);
+    return r;
+  }
+  /** Plantilla de la semana con el máximo de veteranos que toca (`veteranos.max`, ver `maxVeteranosDe`). */
+  async function plantillaDe(jugador, todos, lunes) {
+    const plantilla = plantillaSemana(todos, lunes);
+    if (await descansoAnterior(jugador, lunes)) plantilla.veteranos.max = MAX_VETERANOS_DESCANSO;
+    return plantilla;
+  }
+
   async function equipoDe(jugador, lunes, catalogo, corte = null) {
     // `corte` (jornadas): fuera los cromos conseguidos después del cierre de la alineación (sin `creado`, los de antes)
     const todos = (await almacen.cromos(jugador)).filter((c) => !corte || !c.creado || Date.parse(c.creado) <= corte.getTime());
     const semana = cromosDeSemana(todos, lunes);
-    const plantilla = plantillaSemana(todos, lunes);
+    const plantilla = await plantillaDe(jugador, todos, lunes);
     const guardado = await almacen.equipoGuardado(jugador, lunes);
     const ent = await entrenadorDe(jugador, todos);
     const formacion = FORMACIONES[guardado?.formacion] ? guardado.formacion : FORMACION_INICIAL;
@@ -1097,7 +1129,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       for (const c of [...equipo.casillas, ...(equipo.banquillo || [])]) if (c?.cromo && js.galones[c.cromo.jugador]) c.cromo.galones = js.galones[c.cromo.jugador];
       // Habilidades especiales (5 dic): los de la plantilla de la semana con habilidad que no juegan (ni de suplentes)
       const enUso = new Set([...equipo.casillas, ...(equipo.banquillo || [])].map((c) => c?.cromo?.jugador).filter(Boolean));
-      const bloqueados = (equipo.veteranos || 0) >= MAX_VETERANOS;
+      const bloqueados = (equipo.veteranos || 0) >= equipo.maxVeteranos;
       equipo.especialistasFuera = Object.values(mejoresCromos(plantilla.cromos))
         .filter((c) => !enUso.has(c.jugador) && catalogo.futbolistas[c.jugador]?.especiales)
         .map((c) => ({ ...cromoVista(catalogo, c), veterano: plantilla.veteranos.has(c.jugador) }))
@@ -1109,7 +1141,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       return {
         jugadorSemana: js.ultimo ? { ultimo: js.ultimo, pendientes: js.pendientes.length } : null,
         vestuario,
-        semana: s, equipo, guardado, cromosSemana: Object.keys(mejoresCromos(semana)).length, veteranosDisponibles: veteranos, maxVeteranos: MAX_VETERANOS, mediaCanterano: MEDIA_CANTERANO + 2 * (entrenador.habilidades?.cantera || 0),
+        semana: s, equipo, guardado, cromosSemana: Object.keys(mejoresCromos(semana)).length, veteranosDisponibles: veteranos, maxVeteranos: equipo.maxVeteranos, descanso: equipo.maxVeteranos > MAX_VETERANOS, mediaCanterano: MEDIA_CANTERANO + 2 * (entrenador.habilidades?.cantera || 0),
         noDisponibles: [], formaciones: Object.keys(FORMACIONES),
         entrenador: await entrenadorDe(jugador, null, { conLigas: true }), tacticas: TACTICAS, rivales,
         favorita: await almacen.favorita(jugador),
@@ -1139,7 +1171,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (s.cerrada) throw new ErrorServicio('El equipo de esta semana ya está cerrado', 'terminada', 409);
       const catalogo = await almacen.catalogo();
       const todos = await almacen.cromos(jugador);
-      const plantilla = plantillaSemana(todos, s.lunes);
+      const plantilla = await plantillaDe(jugador, todos, s.lunes);
       const validos = new Set(Object.keys(mejoresCromos(plantilla.cromos)));
       const formacion = FORMACIONES[fav.formacion] ? fav.formacion : FORMACION_INICIAL;
       const lista = (fav.alineacion || []).slice(0, 7).map((x) => (x && validos.has(x) ? x : null));
@@ -1160,7 +1192,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const catalogo = await almacen.catalogo();
       const s = semanaAhora();
       const todos = await almacen.cromos(jugador);
-      const plantilla = plantillaSemana(todos, s.lunes);
+      const plantilla = await plantillaDe(jugador, todos, s.lunes);
       if (banquillo !== undefined && banquillo !== null) {
         // Sitio del banquillo (0 o 1): los cromos de la semana que no son titulares, de cualquier posición
         const b = Number(banquillo);
@@ -1186,7 +1218,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       await congelarCopa(jugador, s);
       const catalogo = await almacen.catalogo();
       const todos = await almacen.cromos(jugador);
-      const plantilla = plantillaSemana(todos, s.lunes);
+      const plantilla = await plantillaDe(jugador, todos, s.lunes);
       const validos = new Set(Object.keys(mejoresCromos(plantilla.cromos)));
       const lista = (Array.isArray(alineacion) ? alineacion : []).slice(0, 7).map((x) => (validos.has(x) ? x : null));
       while (lista.length < 7) lista.push(null);
