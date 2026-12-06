@@ -309,33 +309,6 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
     return siguiente;
   }
 
-  /** Mi rival en cada jornada, con el resultado si ya se jugó. Tocar una fila lleva a esa jornada. */
-  function MiCalendario(lista) {
-    if (!d.calendario?.length) return null;
-    const filas = lista.map((j, i) => {
-      const p = (j.partidos || []).find((x) => x.mio);
-      let rival = 'Descansas'; let extra = null;
-      if (p) {
-        const otro = p.mio === 'local' ? 'visitante' : 'local';
-        rival = `${p.mio === 'local' ? 'vs' : 'en casa de'} ${p.equipos[otro].nombre}`;
-        if (j.jugada) {
-          const mios = p.mio === 'local' ? p.golesLocal : p.golesVisitante;
-          const suyos = p.mio === 'local' ? p.golesVisitante : p.golesLocal;
-          const r = mios > suyos ? 'G' : mios < suyos ? 'P' : 'E';
-          extra = h('span', { class: ['mi-calendario__resultado', `is-${r}`] }, `${mios}-${suyos} ${r}`);
-        }
-      } else if (j.jugada && j.descansa !== d.miEquipo) {
-        rival = 'No jugaste';
-      }
-      return h('li', {}, h('button', { class: ['mi-calendario__fila', i === jornadaVista && 'is-actual'], type: 'button', onclick: () => { jornadaVista = i; pintar(); } },
-        h('span', { class: 'mi-calendario__jornada' }, `J${j.numero}`),
-        h('span', { class: 'mi-calendario__fecha' }, fechaJornada(j.semana)),
-        h('span', { class: 'mi-calendario__rival' }, rival),
-        extra || h('span', { class: 'mi-calendario__pendiente' }, j.jugada ? '' : 'por jugar')));
-    });
-    return h('section', { class: 'mi-calendario' }, h('h3', { class: 'mi-calendario__titulo' }, icon('calendar-days', { size: 18 }), 'Tu calendario'), h('ul', {}, filas));
-  }
-
   /** Desde las 19:00 la página del partido ya está montada: la fila enlaza a ella, con LIVE (en juego) o PREVIA. */
   function enVivo(j, p) {
     const insignia = d.directo?.numero === j.numero ? 'live' : !d.directo && d.previa?.numero === j.numero ? 'previa' : null;
@@ -423,7 +396,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
       !j.jugada && jornadaVista === lista.findIndex((x) => !x.jugada)
         ? h('p', { class: 'texto-suave texto-centro' }, 'Juega con el equipo que tengas alineado el domingo a las 19:00 (la jornada empieza a las 20:00; desde las 19:00 ya se puede ver la previa). Si entra alguien nuevo, los cruces que faltan se recolocan.')
         : null,
-      MiCalendario(lista));
+      CalendarioTemporada(d.copa?.disponible ? d.copa : {}));
   }
 
   /** Jornada en directo ahora: tarjeta arriba con tu partido y el botón para verla. De 19:00 a 20:00, la previa. */
@@ -687,7 +660,8 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
         h('button', { class: 'icono-btn icono-btn--plano', type: 'button', 'aria-label': 'Mes siguiente', disabled: k >= meses.length - 1, onclick: () => mover(1) }, icon('chevron-right', { size: 20 }))),
       h('div', { class: 'cal__semana', 'aria-hidden': 'true' }, ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((x) => h('span', {}, x))),
       h('div', { class: 'cal__rejilla' }, celdas),
-      h('p', { class: 'cal__leyenda texto-suave' }, h('span', { class: 'copa__chip is-liga' }, 'J'), ' liga (domingo) · ', h('span', { class: 'copa__chip is-copa' }, icon('trophy', { size: 10 })), ' copa (miércoles) · toca un partido para verlo'));
+      h('p', { class: 'cal__leyenda texto-suave' }, h('span', { class: 'copa__chip is-liga' }, 'J'), ' liga (domingo) · ',
+        ...(eventos.some((e) => e.tipo === 'copa') ? [h('span', { class: 'copa__chip is-copa' }, icon('trophy', { size: 10 })), ' copa (miércoles) · '] : []), 'toca un partido para verlo'));
   }
 
   function CalendarioTemporada(c) {
@@ -702,7 +676,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
           ...[['calendario', 'calendar-days', 'Calendario'], ['lista', 'list', 'Lista']].map(([v, ic, t]) => h('button', {
             class: ['tab', vistaCal === v && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': String(vistaCal === v), 'aria-label': t, onclick: () => cambiar(v),
           }, icon(ic, { size: 16 }))))),
-      h('p', { class: 'texto-suave copa__nota' }, 'Liga los domingos y copa los miércoles, a las 20:00.'),
+      h('p', { class: 'texto-suave copa__nota' }, c.rondas?.length ? 'Liga los domingos y copa los miércoles, a las 20:00.' : 'La liga se juega los domingos a las 20:00.'),
       vistaCal === 'calendario' ? CalendarioMes(eventos, hoy)
         : h('ul', {}, eventos.map((f) => h('li', {}, h('button', { class: ['mi-calendario__fila', `is-${f.tipo}`, f.fecha < hoy && 'is-pasada'], type: 'button', onclick: f.abrir },
           h('span', { class: ['copa__chip', `is-${f.tipo}`] }, f.tipo === 'copa' ? icon('trophy', { size: 12 }) : null, f.etiqueta),
