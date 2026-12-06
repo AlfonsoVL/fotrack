@@ -159,3 +159,5 @@ Para que dos jugadores con los mismos cromos no tengan el mismo equipo. Lógica 
 2. Escudos: hechos los de todos los clubes usados (2 dic); al añadir futbolistas, skill `futrack-escudos`. Robinho se queda (decidido el 1 dic) con un dato solo de palmarés.
 3. Límite de peticiones en el firewall de Vercel para `/api/jugadores/buscar` y rol de base de datos con permisos mínimos.
 4. Revisar a mano los atributos de los cromos; cuentas para no perder el álbum al cambiar de móvil (Neon Auth).
+
+- **Instalar la app** (6 dic 2026): la PWA ya existía (manifiesto, iconos, `sw.js`); Ajustes añade «Instalar la app» (aviso nativo `beforeinstallprompt` en Android/escritorio; instrucciones de Safari en iPhone; se oculta si ya está instalada).
