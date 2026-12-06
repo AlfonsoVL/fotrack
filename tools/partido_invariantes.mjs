@@ -82,6 +82,15 @@ for (let i = 0; i < N; i++) {
   }
   // árbitro y público en las condiciones guardadas
   if (cond && (r.condiciones?.arbitro?.nombre !== cond.arbitro.nombre || r.condiciones?.espectadores !== cond.espectadores)) mal('condiciones', r.condiciones);
+  // lesiones: el lesionado no hace nada después; entra un suplente en ese minuto o, sin cambios, el equipo se queda con uno menos
+  for (const le of r.hechos.filter((h) => h.tipo === 'lesion')) {
+    if (eventos.some((x) => x !== le && x.equipo === le.equipo && x.autor === le.autor && x.minuto > le.minuto)) mal('lesionado actúa después', le);
+    const c = r.hechos.find((h) => h.tipo === 'cambio' && h.motivo === 'lesion' && h.equipo === le.equipo && h.sale === le.autor);
+    if (!!c === !!le.sinCambio) mal('lesión: cambio', le);
+    if (c && c.minuto !== le.minuto) mal('lesión: minuto del cambio', { le, c });
+    const e = le.equipo === 'local' ? L : V;
+    if (le.sinCambio && r.hechos.filter((h) => h.tipo === 'cambio' && h.equipo === le.equipo && h.minuto <= le.minuto).length < e.suplentes.length) mal('lesión sin cambio teniendo cambios', le);
+  }
   // textos
   for (const x of eventos) { const t = textoAccion(x); if (t && /undefined|null|NaN|\{/.test(t)) mal('frase rota', t); }
   if (/undefined|null|NaN|\{/.test(r.resumen)) mal('crónica rota', r.resumen);

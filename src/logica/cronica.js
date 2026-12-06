@@ -178,6 +178,9 @@ const INCIDENCIA = {
   empuja: ['Con la grada llena ({P} espectadores), {L} apretó hasta el final.', 'El estadio empujó en el último cuarto de hora: {P} gargantas con {L}.', '{P} espectadores llevaron en volandas a {L} en el tramo final.'],
   silencia: ['{V} silenció a {P} espectadores.', 'Ni con {P} espectadores en contra se arrugó {V}.', 'Ante {P} espectadores, {V} se llevó el partido.'],
   vacia: ['Ante una grada casi vacía, {L} no encontró empuje.', 'Con medio estadio vacío, {L} echó de menos a su gente.'],
+  // Lesiones (6 dic)
+  lesion: ['{A} se lesionó en el {MIN}\' y {E} tuvo que tirar del banquillo.', 'Mala suerte para {E}: {A} se retiró lesionado en el {MIN}\'.', 'La lesión de {A} ({MIN}\') obligó a {E} a gastar un cambio.'],
+  lesionSin: ['{A} se lesionó en el {MIN}\' y, sin cambios, {E} acabó con uno menos.', 'Sin cambios que hacer, la lesión de {A} ({MIN}\') dejó a {E} con uno menos.'],
   // Marcaje al hombre (6 dic)
   seco: ['{M} secó a {O}: ni lo olió.', 'Marcaje de los de antes: {M} anuló a {O}.', '{O} no pudo con la sombra de {M} en todo el partido.', 'El míster de {E} acertó: {M} dejó a {O} sin rematar.'],
   escapa: ['{O} se le escapó a {M} y marcó.', 'Ni el marcaje de {M} frenó a {O}.', '{M} se pegó a {O}, pero no pudo evitar su gol.'],
@@ -360,6 +363,12 @@ export function cronicaPartido(d, semilla) {
     const ataca = tactico.motivo === 'arriesgar' || tactico.motivo === 'a por el partido';
     const clave = ataca ? (tras(tactico.equipo) ? 'arriesgoBien' : tras(rivalDe) ? 'arriesgoMal' : 'arriesgoNada') : (tras(rivalDe) ? 'cerroMal' : 'cerroBien');
     partes.push(una(INCIDENCIA[clave], { E: (tactico.equipo === 'local' ? local : visitante).nombre, A: tactico.entra, MIN: tactico.minuto }));
+  }
+
+  // Lesiones (6 dic): la primera (siempre si dejó al equipo con uno menos)
+  const lesion = (d.lesiones || [])[0];
+  if (lesion && (lesion.sinCambio || r() < 0.7)) {
+    partes.push(una(INCIDENCIA[lesion.sinCambio ? 'lesionSin' : 'lesion'], { A: lesion.autor, MIN: lesion.minuto, E: (lesion.equipo === 'local' ? local : visitante).nombre }));
   }
 
   // Marcaje al hombre (6 dic): el primero que se notó (gol del marcado, marcado sin tiros o marcador expulsado)

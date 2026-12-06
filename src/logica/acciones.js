@@ -189,6 +189,7 @@ const CAMBIO = {
   amarrar: ['El punto vale: entra {E} por {S}', 'Cambio para amarrar el empate: {E} por {S}', 'Sin riesgos: sale {S}, entra {E}', 'A no perder: {E} por {S}'],
   descanso: ['Partido resuelto: descanso para {S}, entra {E}', 'Minutos para {E}, que entra por {S}', 'El míster da aire a {S}: entra {E}', '{S} se va entre aplausos; entra {E}', 'Con el partido encarrilado, {E} por {S}'],
   amonestado: ['Fuera {S} antes de que vea la segunda: entra {E}', 'Entra {E} por {S}, que tiene amarilla', 'El míster no se la juega con {S}, amonestado: entra {E}', 'Sin jugársela: {S}, con tarjeta, deja su sitio a {E}'],
+  lesion: ['Cambio obligado: {E} entra por el lesionado {S}', 'Entra {E} por {S}, que se retira lesionado', '{S} no puede seguir: entra {E}', 'Por la lesión de {S}, al campo {E}'],
   otro: ['Entra {E} por {S}', 'Cambio: sale {S}, entra {E}'],
 };
 
@@ -197,6 +198,13 @@ const TACTICA = [
   'Cambio de plan desde la banda: ahora, {T}', 'El míster cambia el guion: toca {T}', 'Plan B en marcha: {T}',
   'Nueva consigna desde la banda: {T}', 'Cambio de pizarra: ahora toca {T}', 'Se acabó lo de antes: {T}',
 ];
+
+// Lesiones (6 dic)
+const LESION = {
+  entrada: ['¡Se duele {A}! La entrada le ha hecho daño y no puede seguir', '{A} cae lesionado tras una entrada dura', 'Mala noticia: {A} se retira tocado tras el golpe', '{A} no se levanta: lesionado tras la entrada'],
+  muscular: ['{A} se echa la mano al muslo: lesión muscular', '{A} se para en seco: molestias musculares', '{A} pide el cambio, tocado', 'Pinchazo para {A}: no puede seguir'],
+  sin: ['{A} se retira lesionado y, sin cambios, su equipo se queda con uno menos', 'Sin cambios disponibles: la lesión de {A} deja a su equipo con uno menos', '{A} no puede seguir y ya no quedan cambios: a jugar con uno menos'],
+};
 
 // Marcaje al hombre (6 dic): antes del pitido
 const MARCAJE = ['Marcaje al hombre: {A} se pega a {O}', '{A} será la sombra de {O}', 'Orden del míster: {A}, a por {O} todo el partido', '{A} no dejará respirar a {O}'];
@@ -215,6 +223,7 @@ function listaDe(x) {
     case 'roja': return x.motivo === 'segunda amarilla' ? ['segunda', SEGUNDA] : [`roja|${x.como || 'normal'}`, ROJA[x.como] || ROJA.normal];
     case 'cambio': return [`cambio|${x.motivo}`, CAMBIO[x.motivo] || CAMBIO.otro];
     case 'tactica': return ['tactica', TACTICA];
+    case 'lesion': return x.sinCambio ? ['lesion|sin', LESION.sin] : [`lesion|${x.causa}`, LESION[x.causa] || LESION.muscular];
     case 'marcaje': return x.libre ? ['marcaje|libre', MARCAJE_LIBRE] : ['marcaje', MARCAJE];
     default: return [null, null];
   }

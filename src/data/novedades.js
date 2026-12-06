@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-06-lesiones', icono: 'plus', titulo: 'Lesiones',
+        texto: 'Alguna vez un jugador se lesiona: por una entrada dura del rival o, sobre todo al final, por cansancio (el entrenamiento intenso, el calor o la presión sin piernas las hacen más probables). Sale y entra uno del banquillo, que gasta un cambio; si ya no te quedan, juegas con uno menos. Otra razón para elegir bien a los suplentes.' },
       { id: '2026-12-06-marcaje', icono: 'crosshair', titulo: 'Marcaje al hombre',
         texto: 'En Mi equipo › Entrenador puedes poner a un titular a marcar al mejor jugador de campo del rival. Como no sabrás su once hasta el domingo, es una orden: solo se activa si el rival tiene una estrella clara (si no, tu marcador juega libre y no pierdes nada); en «Rival del domingo» ves quién fue su mejor jugador la última jornada. Su estrella remata menos, pero tu marcador apenas ataca, hace más faltas y se cansa antes. Un buen defensa marca mucho mejor que un delantero, y si anula a su par, sube su nota.' },
       { id: '2026-12-06-arbitro', icono: 'flag', titulo: 'Cada partido, su árbitro',

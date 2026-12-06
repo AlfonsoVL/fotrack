@@ -52,6 +52,7 @@ const TIPO = {
     : `¡Roja directa a ${x.autor}${x.motivo ? ` por ${MOTIVO[x.motivo] || x.motivo}` : ''}!`) },
   cambio: { icono: 'repeat', texto: (x) => `Entra ${x.entra} por ${x.sale}${x.motivo ? ` (${x.motivo})` : ''}` },
   tactica: { icono: 'clipboard-list', texto: (x) => `Cambio de táctica: ${x.nombre}` },
+  lesion: { icono: 'plus', texto: (x) => `${x.autor} se retira lesionado${x.sinCambio ? ': su equipo se queda con uno menos' : ''}` },
   marcaje: { icono: 'crosshair', texto: (x) => (x.libre ? `${x.autor} juega libre: el rival no tiene una estrella clara` : `Marcaje al hombre: ${x.autor} sobre ${x.objetivo}`) },
   sancion: { icono: null, tarjeta: 'roja', texto: (x) => `${x.autor}, sancionado por la roja de la jornada pasada: juega ${x.entra}` },
 };
@@ -107,7 +108,7 @@ function Alineacion(p, lado, { conBanquillo = true } = {}) {
   const deLado = (tipo) => [...(tipo === 'gol' ? p.goles : (p.hechos || []).filter((x) => x.tipo === tipo))].filter((x) => x.equipo === lado);
   const cuenta = (lista, nombre) => lista.filter((x) => x.autor === nombre).length;
   const goles = deLado('gol'); const amarillas = deLado('amarilla'); const rojas = deLado('roja');
-  const cambios = deLado('cambio');
+  const cambios = deLado('cambio'); const lesionados = deLado('lesion');
   const mvpAqui = p.mvp && [...(eq.jugadores || []), ...(eq.suplentes || [])].some((j) => j.nombre === p.mvp.nombre) && (p.mvp.equipo ? p.mvp.equipo === lado : true);
   const sale = (nombre) => cambios.find((c) => c.sale === nombre);
   return h('div', { class: 'alineacion' },
@@ -127,6 +128,7 @@ function Alineacion(p, lado, { conBanquillo = true } = {}) {
             g ? h('span', { class: 'alineado__goles', title: `${g} ${g === 1 ? 'gol' : 'goles'}` }, icon('goal', { size: 10 }), g > 1 ? String(g) : '') : null,
             am ? h('span', { class: 'tarjeta tarjeta--amarilla', title: 'Amarilla' }) : null,
             ro ? h('span', { class: 'tarjeta tarjeta--roja', title: 'Roja' }) : null,
+            cuenta(lesionados, j.nombre) ? h('span', { class: 'alineado__lesion', title: 'Lesionado' }, icon('plus', { size: 10 })) : null,
             sale(j.nombre) ? h('span', { class: 'alineado__sale', title: `Sale en el ${sale(j.nombre).minuto}'` }, icon('arrow-down', { size: 10 })) : null),
           h('span', { class: 'visually-hidden' }, `${j.nombre}${cantera ? ' (canterano)' : ''}, ${j.pos}${g ? `, ${g} ${g === 1 ? 'gol' : 'goles'}` : ''}${am ? ', amarilla' : ''}${ro ? ', roja' : ''}${sale(j.nombre) ? `, sustituido en el ${sale(j.nombre).minuto}` : ''}${esMvp ? ', MVP' : ''}`));
       })),
