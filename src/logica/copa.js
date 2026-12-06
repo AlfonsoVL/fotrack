@@ -57,8 +57,10 @@ export function planCopa(liga, equipos) {
 }
 
 // Equipos invitados: nombres de pueblo inventados (nada real) y jugadores con apellidos corrientes
-const INVITADOS = ['CD Ribera Alta', 'UD Collado Verde', 'Racing Valdeolmos', 'Real Peñascal', 'SD Arroyo Frío', 'CF Villanueva del Pinar',
-  'Atlético Los Molinos', 'Deportivo Fuentesauco', 'Unión Cerro Blanco', 'Sporting La Vega', 'CD Puente Viejo', 'UD Las Eras'];
+// Parodias de clubes reales (6 dic, a petición del usuario: «como el Nottingan Prisa»); solo el nombre, escudo genérico
+const INVITADOS = ['Nottingan Prisa', 'Real Suciedad', 'Borussia Dormimund', 'Manchester Untado', 'Tottenjam Hotspur', 'París Sin Germán',
+  'AC Milanesa', 'Atlético de Mandril', 'Aston Birra', 'Olympique de Marcha', 'Juventus de Turrón', 'Real Bestis', 'Wolverjamón',
+  'Chalé 04', 'Ajá de Ámsterdam', 'Galatasarao', 'Oporto-Bello', 'Bayern Muñeco', 'Inter de Mi Abuela', 'Celtic de Glasgo'];
 const NOMBRES = ['Álex', 'Javi', 'Sergio', 'Pablo', 'Raúl', 'Nacho', 'Óscar', 'Diego', 'Luis', 'Toni', 'Mario', 'Jorge', 'Fran', 'Carlos', 'Edu', 'Kike'];
 const APELLIDOS = ['Benítez', 'Lorente', 'Prieto', 'Cuesta', 'Gallardo', 'Pascual', 'Morales', 'Vidal', 'Herrero', 'Montero', 'Soler', 'Reyes',
   'Carmona', 'Fuentes', 'Rivas', 'Aguado', 'Calvo', 'Ibarra', 'Mena', 'Quintana', 'Salas', 'Tovar', 'Uría', 'Zamora'];
@@ -71,7 +73,7 @@ export function sortear(semilla, ranking, tamano) {
   const todos = [...ranking];
   for (let i = 0; todos.length < tamano; i += 1) {
     const id = `${prefijoInvitado}${i + 1}`;
-    invitados[id] = { nombre: libres[i % libres.length] };
+    invitados[id] = { nombre: i < libres.length ? libres[i] : `${libres[i % libres.length]} B` };
     todos.push(id);
   }
   // Barajado de Fisher-Yates con la semilla del sorteo
