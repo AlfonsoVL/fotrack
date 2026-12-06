@@ -326,6 +326,13 @@ export function LigaScreen({ contenedor, id, onVolver }) {
     return h('section', { class: 'mi-calendario' }, h('h3', { class: 'mi-calendario__titulo' }, icon('calendar-days', { size: 18 }), 'Tu calendario'), h('ul', {}, filas));
   }
 
+  /** Desde las 19:00 la página del partido ya está montada: la fila enlaza a ella, con LIVE (en juego) o PREVIA. */
+  function enVivo(j, p) {
+    const insignia = d.directo?.numero === j.numero ? 'live' : !d.directo && d.previa?.numero === j.numero ? 'previa' : null;
+    if (!insignia) return {};
+    return { insignia, href: `#/directo/${encodeURIComponent(d.id)}/vivo/${encodeURIComponent(p.equipos.local.nombre)}` };
+  }
+
   function Jornadas() {
     const lista = listaJornadas();
     if (!lista.length) {
@@ -338,7 +345,7 @@ export function LigaScreen({ contenedor, id, onVolver }) {
     const partidos = mio ? [mio, ...j.partidos.filter((p) => p !== mio)] : j.partidos;
     const fecha = j.jugada
       ? `Domingo ${fechaJornada(j.semana)} · toca un partido para verlo`
-      : `Domingo ${fechaJornada(j.semana)} a las 20:00 · por jugar`;
+      : `Domingo ${fechaJornada(j.semana)} a las 20:00 · ${d.directo?.numero === j.numero ? 'en juego: toca un partido' : !d.directo && d.previa?.numero === j.numero ? 'previa: toca un partido' : 'por jugar'}`;
     return h('div', { class: 'jornada' },
       h('div', { class: 'jornada__selector' },
         h('button', { class: 'icono-btn', type: 'button', 'aria-label': 'Jornada anterior', disabled: jornadaVista === 0, onclick: () => { jornadaVista -= 1; pintar(); } }, icon('chevron-left', { size: 22 })),
@@ -349,7 +356,7 @@ export function LigaScreen({ contenedor, id, onVolver }) {
         h('span', { class: 'en-directo__cabecera' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'Se está jugando ahora'),
         h('span', { class: 'btn btn--primario btn--compacto' }, icon('play', { size: 16 }), 'Ver el directo')) : null,
       h('div', { class: 'jornada__partidos' }, partidos.map((p) => (j.jugada
-        ? FilaPartido(p, { jornada: j.numero, onRepeticion: () => irA(`directo/${encodeURIComponent(d.id)}/${j.numero}`) }) : FilaPrevia(p)))),
+        ? FilaPartido(p, { jornada: j.numero, onRepeticion: () => irA(`directo/${encodeURIComponent(d.id)}/${j.numero}`) }) : FilaPrevia(p, enVivo(j, p))))),
       j.descansa ? h('p', { class: 'texto-suave texto-centro' }, j.descansa === d.miEquipo ? (j.jugada ? 'Esta jornada tu equipo descansó.' : 'Esta jornada tu equipo descansa.') : `${j.jugada ? 'Descansó' : 'Descansa'}: ${j.descansa}`) : null,
       !j.jugada && jornadaVista === lista.findIndex((x) => !x.jugada)
         ? h('p', { class: 'texto-suave texto-centro' }, 'Juega con el equipo que tengas alineado el domingo a las 19:00 (la jornada empieza a las 20:00; desde las 19:00 ya se puede ver la previa). Si entra alguien nuevo, los cruces que faltan se recolocan.')

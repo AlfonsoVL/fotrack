@@ -105,9 +105,12 @@ async function enrutar() {
     document.title = 'Partido de prueba · Futrack';
     DirectoScreen({ contenedor, ligaId: 'prueba', prueba: partidoDePrueba, onVolver: inicio });
   } else if (ruta.startsWith('directo/')) {
-    const [, ligaId, numero] = ruta.split('/');
+    const [, ligaId, numero, local] = ruta.split('/');
     document.title = 'En directo · Futrack';
-    DirectoScreen({ contenedor, ligaId: decodeURIComponent(ligaId || ''), numero: numero ? Number(numero) : null, onVolver: () => ir(`liga/${ligaId}`) });
+    // `directo/<liga>/vivo/<local>`: la jornada de hoy abierta en ese partido (al tocar su fila en Jornadas)
+    const vivo = numero === 'vivo';
+    DirectoScreen({ contenedor, ligaId: decodeURIComponent(ligaId || ''), numero: numero && !vivo ? Number(numero) : null,
+      partido: vivo && local ? decodeURIComponent(local) : null, onVolver: () => ir(`liga/${ligaId}`) });
   } else if (ruta.startsWith('liga/')) {
     document.title = 'Liga · Futrack';
     LigaScreen({ contenedor, id: decodeURIComponent(ruta.slice(5)), onVolver: () => ir('ligas') });

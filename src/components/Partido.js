@@ -32,12 +32,20 @@ export function FilaPartido(p, { jornada, onRepeticion = null } = {}) {
 }
 
 /** Fila de un partido por jugar: escudos y nombres con «vs» en medio (no se abre). */
-export function FilaPrevia(p) {
+/**
+ * Partido aún sin resultado. Con `href` (6 dic: desde las 19:00, cuando la página del partido ya está montada) la fila
+ * entera es un enlace a ella y lleva la insignia `insignia` ('live' en juego, 'previa' de 19:00 a 20:00).
+ */
+export function FilaPrevia(p, { href = null, insignia = null } = {}) {
   const l = p.equipos.local; const v = p.equipos.visitante;
-  return h('div', { class: ['fila-partido', 'fila-partido--previa', p.mio && 'is-mio'], 'aria-label': `${l.nombre} contra ${v.nombre}` },
+  return h(href ? 'a' : 'div', { class: ['fila-partido', 'fila-partido--previa', p.mio && 'is-mio', href && 'is-enlace'], ...(href ? { href } : {}),
+    'aria-label': `${l.nombre} contra ${v.nombre}${insignia === 'live' ? ', en directo' : insignia === 'previa' ? ', previa' : ''}` },
     p.mio ? h('span', { class: 'fila-partido__mio' }, 'Tu partido') : null,
     h('span', { class: 'fila-partido__equipo is-gana' }, escudoDe(l, 'sm'), h('span', {}, nombreDe(p, 'local'))),
-    h('span', { class: 'fila-partido__marcador fila-partido__vs' }, 'vs'),
+    insignia ? h('span', { class: 'fila-partido__centro' },
+      h('span', { class: ['insignia-live', insignia === 'previa' && 'is-previa'] }, insignia === 'live' ? h('span', { class: 'directo__punto', 'aria-hidden': 'true' }) : null, insignia === 'live' ? 'LIVE' : 'PREVIA'),
+      h('span', { class: 'fila-partido__vs' }, 'vs'))
+      : h('span', { class: 'fila-partido__marcador fila-partido__vs' }, 'vs'),
     h('span', { class: 'fila-partido__equipo fila-partido__equipo--visitante is-gana' }, h('span', {}, nombreDe(p, 'visitante')), escudoDe(v, 'sm')));
 }
 

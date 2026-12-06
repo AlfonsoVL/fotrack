@@ -51,7 +51,7 @@ function hastaMinuto(p, m) {
   };
 }
 
-export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver, prueba = null }) {
+export function DirectoScreen({ contenedor, ligaId, numero = null, partido = null, onVolver, prueba = null }) {
   let d = null;            // respuesta del servidor
   let modo = null;         // 'previa' | 'directo' | 'pregunta' | 'repeticion' | 'final'
   let elegido = 0;         // partido que se ve en grande
@@ -251,9 +251,11 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver, pru
       if (n.previa) { if (intento < 10) setTimeout(() => arrancar(intento + 1), 1500); return; }
       desfase = n.ahora - Date.now();
       for (const p of n.partidos) p.previa ||= previas.get(`${p.equipos.local.nombre}|${p.equipos.visitante.nombre}`);
+      const viendo = (d.partidos[elegido] || {}).equipos?.local?.nombre; // sigue en el partido que estaba mirando en la previa
       d = n;
       const mio = d.partidos.findIndex((p) => p.mio);
-      elegido = mio >= 0 ? mio : 0;
+      const pedido = viendo ? d.partidos.findIndex((p) => p.equipos.local.nombre === viendo) : -1;
+      elegido = pedido >= 0 ? pedido : mio >= 0 ? mio : 0;
       if (d.terminado) alFinal(); else empezarDirecto();
     } catch { if (intento < 10) setTimeout(() => arrancar(intento + 1), 2000); }
   }
@@ -339,7 +341,8 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver, pru
       d = prueba ? prueba() : await api.directo(ligaId, numero, { previa: true }); // `prueba`: página de prueba temporal
       desfase = d.ahora - Date.now();
       const mio = d.partidos.findIndex((p) => p.mio);
-      elegido = mio >= 0 ? mio : 0;
+      const pedido = partido ? d.partidos.findIndex((p) => p.equipos.local.nombre === partido) : -1; // el de la fila tocada
+      elegido = pedido >= 0 ? pedido : mio >= 0 ? mio : 0;
       if (d.previa) empezarPrevia();
       else if (d.enCurso) empezarDirecto();
       else if (prueba || numero || !jornadaVista(d.liga.id, d.semana)) { modo = 'pregunta'; pintar(); }
