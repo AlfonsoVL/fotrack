@@ -31,7 +31,7 @@ import { MAX_FICHAJES_SEMANA, MAX_PENDIENTES, CADUCA_HORAS, copias, copiaParaCam
 import { MAX_RECICLAJES_SEMANA, MAX_ENTREGA, PREMIO_RECICLAJE, reciclables, rarezaReciclaje } from './reciclaje.js';
 import { calidadCromo as calidadDe, rarezaJugador } from './atributos.js';
 import { validarImagen, urlImagen } from './imagen.js';
-import { avatarEntrenadorLimpio } from './avatarEntrenador.js';
+import { avatarEntrenadorLimpio, avatarPorDefecto } from './avatarEntrenador.js';
 import {
   HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias,
   puntosEntrenador, proximoPunto, familiaridades, entrenamientoLimpio, planBLimpio, formaEntrenamiento, cansancioEntrenamiento, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, encajeTactico,
@@ -82,6 +82,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return {
       creado: !!(e && e.nombre && e.club),
       nombre: e?.nombre || '', club: e?.club || '', colores: e?.colores || null, patron: e?.patron || 'liso', escudoUrl: urlImagen(e?.escudoImg), avatar: avatarEntrenadorLimpio(e?.avatar),
+      // 6 dic: quien no ha montado a su míster lleva uno por defecto (traje con la corbata de su color y su escudo)
+      avatarDefecto: e?.nombre && e?.club ? avatarPorDefecto(`${e.nombre}|${e.club}`, e.colores) : null,
       siglas: siglasDe(e?.club), habilidades,
       estadio: estadioDe(e?.estadio).id, estadioElegido: !!e?.estadio, estadioNombre: nombreEstadioLimpio(e?.estadioNombre),
       puntos: { ganados: p.ganados, gastados, disponibles: Math.max(0, p.ganados - gastados), racha: p.racha, faltan: p.faltan,
@@ -221,7 +223,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return Promise.all(miembros.map(async (m) => {
       const e = await almacen.entrenador(m.jugador);
       if (!(e && e.nombre && e.club)) return { ...m, escudo: null, mister: null, misterAvatar: null };
-      return { ...m, equipo: e.club, mister: e.nombre, misterAvatar: avatarEntrenadorLimpio(e.avatar), escudo: { siglas: siglasDe(e.club), colores: e.colores, patron: e.patron || 'liso', nombre: e.club, url: urlImagen(e.escudoImg) } };
+      return { ...m, equipo: e.club, mister: e.nombre, misterAvatar: avatarEntrenadorLimpio(e.avatar) || avatarPorDefecto(`${e.nombre}|${e.club}`, e.colores), escudo: { siglas: siglasDe(e.club), colores: e.colores, patron: e.patron || 'liso', nombre: e.club, url: urlImagen(e.escudoImg) } };
     }));
   }
 
