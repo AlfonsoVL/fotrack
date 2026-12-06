@@ -698,7 +698,7 @@ button.carta:active { transform: scale(0.97); }
 
 /* Trofeos de equipo de la temporada y palmarés */
 .trofeos ul { display: flex; flex-direction: column; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
-.trofeos .seccion-titulo { display: flex; align-items: center; gap: var(--sp-2); }
+.trofeos .seccion-titulo { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-2); }
 .trofeos__vivo { padding: 1px 8px; border-radius: var(--r-pill); background: var(--c-acento-suave); color: var(--c-acento); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.06em; }
 .trofeo { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--c-borde); background: var(--c-superficie); }
 .trofeo.is-mio { border-color: var(--c-acento); box-shadow: var(--brillo-acento); }
@@ -1987,7 +1987,7 @@ button.carta:active { transform: scale(0.97); }
 .alin-lista__nombre small { color: var(--c-texto-suave); font-size: var(--fs-xs); }
 .alin-lista__media { font-weight: var(--fw-black); font-variant-numeric: tabular-nums; font-size: var(--fs-lg); }
 .directo__acciones { display: flex; gap: var(--sp-2); align-items: center; }
-.trofeos__nota { margin: calc(var(--sp-2) * -1) 0 var(--sp-3); font-size: var(--fs-sm); }
+.trofeos__nota { margin: var(--sp-2) 0 var(--sp-3); font-size: var(--fs-sm); line-height: 1.4; }
 /* Sobres de la jornada (6 dic) */
 .sobres-jornada { margin-top: var(--sp-4); padding: var(--sp-3) var(--sp-4); border-radius: 16px; background: var(--c-superficie); border: 1px solid var(--c-borde); }
 .sobres-jornada h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 var(--sp-2); font-size: var(--fs-sm); letter-spacing: .06em; text-transform: uppercase; color: var(--rareza-oro); }
