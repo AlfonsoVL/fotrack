@@ -2086,3 +2086,42 @@ button.mi-calendario__fila { cursor: pointer; }
 .escudo-incognita--sm { width: 28px; height: 28px; }
 .escudo-incognita--lg { width: 64px; height: 64px; }
 .fila-partido:has(.escudo-incognita) .fila-partido__equipo span:not(.escudo-incognita) { white-space: normal; font-size: var(--fs-xs); line-height: 1.25; color: var(--c-texto-suave); }
+/* Sorteo de la copa (6 dic): bombo, bolas y cruces a pantalla completa */
+.sorteo { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; gap: var(--sp-2); padding: max(var(--sp-3), env(safe-area-inset-top)) var(--sp-3) max(var(--sp-3), env(safe-area-inset-bottom));
+  background: radial-gradient(120% 60% at 50% 0%, #1d3a5c 0%, #0a1626 55%, #05101c 100%); color: #fff; animation: sorteo-entra .3s ease-out; }
+.sorteo.is-saliendo { animation: sorteo-sale .25s ease-in forwards; }
+@keyframes sorteo-entra { from { opacity: 0; transform: scale(1.03); } }
+@keyframes sorteo-sale { to { opacity: 0; } }
+.sorteo__cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-2); }
+.sorteo__cabecera small { color: #f4d27a; font-size: var(--fs-sm); font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: .08em; }
+.sorteo__cabecera h2 { margin: 0; font-family: var(--font-ui); font-size: var(--fs-xl); font-weight: var(--fw-black); line-height: 1.1; }
+.sorteo__controles { display: flex; gap: 6px; }
+.sorteo__btn { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid #ffffff33; background: #ffffff14; color: #fff; font: inherit; font-weight: var(--fw-bold); }
+.sorteo__btn[disabled] { opacity: .35; }
+.sorteo__escena { position: relative; flex: none; height: min(40vh, 320px); display: flex; align-items: flex-end; justify-content: center; }
+.sorteo__foco { position: absolute; inset: 0; background: radial-gradient(45% 55% at 50% 60%, #f4d27a2e, transparent 70%); pointer-events: none; }
+.sorteo__bombo { position: relative; height: 62%; width: auto; transform-origin: 50% 90%; filter: drop-shadow(0 14px 24px #000a); }
+.sorteo__bola { position: absolute; left: 50%; top: 4%; width: min(30vw, 116px); opacity: 0; transform: translate(-50%, 115%) scale(.28); z-index: 2; filter: drop-shadow(0 10px 20px #000b); }
+.sorteo__bola-cerrada { display: block; width: 100%; }
+.sorteo__bola-abierta { position: absolute; left: 50%; top: 50%; width: 130%; transform-origin: 50% 50%; translate: -50% -50%; opacity: 0; }
+.sorteo__bola-abierta img { display: block; width: 100%; }
+.sorteo__papel { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 2px 6px; color: #1b2433; text-align: center; overflow: hidden; }
+.sorteo__papel strong { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: clamp(10px, 3.2vw, 14px); line-height: 1.05; }
+.sorteo__papel .escudo, .sorteo__papel svg { max-height: 32%; }
+.sorteo__anuncio { flex: none; min-height: 2.6em; margin: 0; text-align: center; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-lg); text-shadow: 0 2px 8px #000; }
+.sorteo__cruces { flex: 1; min-height: 0; overflow-y: auto; margin: var(--sp-2) 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.sorteo__cruce { display: grid; grid-template-columns: 20px 1fr auto 1fr 18px; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 12px; background: #ffffff0d; border: 1px solid #ffffff14; font-size: var(--fs-sm); }
+.sorteo__cruce.is-actual { border-color: #f4d27a; background: #f4d27a1a; }
+.sorteo__cruce.is-mio { box-shadow: inset 3px 0 0 var(--c-acento); }
+.sorteo__num { color: #ffffff80; font-weight: var(--fw-bold); text-align: center; }
+.sorteo__vs { color: #ffffff60; font-size: var(--fs-xs); }
+.sorteo__hueco { display: flex; align-items: center; gap: 6px; min-height: 28px; min-width: 0; border-radius: 8px; }
+.sorteo__hueco:not(.is-lleno) { background: #ffffff0a; border: 1px dashed #ffffff22; }
+.sorteo__hueco span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fw-bold); }
+.sorteo__hueco--visitante { flex-direction: row-reverse; text-align: right; }
+.sorteo__casa { color: #f4d27a; display: inline-flex; }
+.sorteo__fin { flex: none; visibility: hidden; }
+.sorteo.is-final .sorteo__fin { visibility: visible; animation: sorteo-entra .4s ease-out; }
+.sorteo.is-final .sorteo__anuncio { font-size: var(--fs-sm); font-weight: var(--fw-bold); padding: 0 var(--sp-3); }
+.copa__ver-sorteo { margin-top: var(--sp-1); }
+body.sin-scroll { overflow: hidden; }

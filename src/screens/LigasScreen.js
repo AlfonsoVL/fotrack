@@ -17,6 +17,7 @@ import { abrirEquipoLiga } from '../components/FichaEquipoLiga.js';
 import { jornadaVista as yaVista, marcarVista } from './DirectoScreen.js';
 import { directoDe } from '../logica/equipo.js';
 import { leer, guardar } from '../lib/storage.js';
+import { abrirSorteo } from '../components/SorteoCopa.js';
 
 // Antispoiler: una jornada jugada hace 3 días o menos que aún no se ha visto (ni en directo ni en la repetición)
 const DIAS_SIN_DESTRIPAR = 3;
@@ -538,6 +539,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
 
   /** Calendario de la temporada: la liga los domingos y la copa los miércoles, con tu rival en cada fecha. */
   // Calendario de la temporada (6 dic, a petición del usuario): lista o calendario mensual; cada fecha abre su partido
+  let sorteoLanzado = false;
   let vistaCal = leer('calendario.vista', 'calendario') === 'lista' ? 'lista' : 'calendario';
   let mesCal = null; // 'AAAA-MM' que se enseña en el calendario
   const fechaPartido = (f) => { const t = fechaLarga(f); return `${t.charAt(0).toUpperCase()}${t.slice(1)} · 20:00`; };
@@ -702,8 +704,14 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
         h('br'), `${c.equipos} equipos de la liga${c.invitados ? ` y ${c.invitados} ${c.invitados === 1 ? 'invitado' : 'invitados'} de fuera` : ''}, a partido único. `
         + 'El sorteo deja hecho todo el cuadro y juega en casa el que vaya más abajo en la clasificación ese día.')
       : h('p', { class: 'copa__info texto-suave' }, `${c.equipos} equipos de la liga${c.invitados ? ` y ${c.invitados} invitados` : ''} · partido único · en casa el que iba más abajo el día del sorteo`);
+    // Sorteo en animación (6 dic): sale solo la primera vez que se entra tras el sorteo; luego, con el botón
+    const claveSorteo = `${d.id}|${c.sorteo}`;
+    const verSorteo = () => abrirSorteo({ nombre: c.nombre, ronda: c.rondas[0].nombre, cruces: c.rondas[0].cruces.filter((x) => x.local && x.visitante),
+      onFin: () => { const v = leer('sorteos.vistos', {}) || {}; v[claveSorteo] = true; guardar('sorteos.vistos', v); } });
+    if (c.sorteada && !(leer('sorteos.vistos', {}) || {})[claveSorteo] && !sorteoLanzado) { sorteoLanzado = true; setTimeout(verSorteo, 400); }
     return h('div', { class: 'copa-pagina' },
-      h('section', { class: 'copa' }, cabecera, campeon, info),
+      h('section', { class: 'copa' }, cabecera, campeon, info,
+        c.sorteada ? h('button', { class: 'btn btn--secundario btn--compacto copa__ver-sorteo', type: 'button', onclick: verSorteo }, icon('play', { size: 16 }), 'Ver el sorteo') : null),
       h('div', { class: 'copa__rondas' }, c.rondas.map((r, i) => RondaCopa(r, i, c.rondas))),
       CalendarioTemporada(c));
   }
