@@ -212,6 +212,11 @@ const almacen = {
       from futrack.partidas p join futrack.retos r on r.id = p.reto_id
       where p.jugador_id = any($1::uuid[]) and r.fecha between $2 and $3 and p.estado in ('ganado', 'perdido')`, [jugadores, desde, hasta]);
   },
+  /** Quinielas con marcador de una liga (todas las semanas): para los sobres de cada jornada (6 dic). */
+  async quinielasLiga(ligaId) {
+    return db().query(`select jugador_id::text as jugador, to_char(semana, 'YYYY-MM-DD') as semana, signo, mios, suyos from futrack.quinielas
+      where liga_id = $1 and mios is not null`, [ligaId]);
+  },
   async quinielasDe(jugador) {
     return db().query(`select liga_id as liga, to_char(semana, 'YYYY-MM-DD') as semana, signo, mios, suyos from futrack.quinielas where jugador_id = $1`, [jugador]);
   },

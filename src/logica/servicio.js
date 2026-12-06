@@ -1396,7 +1396,31 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           ...x, soyYo: x.id === jugador, entroTarde: !!ventajas[x.id], id: undefined, clave: refMiembro(liga.id, x.id), estadio: estadios[x.id] || null, escudo: escudos[x.id] || null, mister: misters[x.id] || null, misterAvatar: avatares[x.id] || null,
           ...(liga.creador === jugador && x.id !== jugador ? { ref: refMiembro(liga.id, x.id) } : {}),
         })),
-        jornadas: deEsta.map(anonimo), semana: s,
+        jornadas: await (async () => {
+          // Sobres que dejó cada jornada (6 dic, a petición del usuario: «quién se ha llevado sobre y por qué»):
+          // marcador exacto en la quiniela, sobre de rescate y el duelo de retos de esa semana (ya cerrada). El del
+          // jugador de la semana lo abre cada míster que jugó: la pantalla lo dice sin nombres.
+          const sobres = new Map(deEsta.map((j) => [j.semana, []]));
+          const apunta = (w, jug, tipo, texto) => { if (sobres.has(w) && nombres[jug]) sobres.get(w).push({ equipo: nombres[jug], escudo: escudos[jug] || null, clave: refMiembro(liga.id, jug), soyYo: jug === jugador, tipo, texto }); };
+          const terminadas = deEsta.filter((j) => directoDe(j.semana, reloj()).terminado);
+          for (const q of almacen.quinielasLiga ? await almacen.quinielasLiga(liga.id) : []) {
+            const p = (terminadas.find((j) => j.semana === q.semana)?.partidos || []).find((x) => x.local === q.jugador || x.visitante === q.jugador);
+            if (!p) continue;
+            const mios = p.local === q.jugador ? p.golesLocal : p.golesVisitante; const suyos = p.local === q.jugador ? p.golesVisitante : p.golesLocal;
+            if (resultadoQuiniela(q, mios, suyos)?.exacto) apunta(q.semana, q.jugador, 'quiniela', `Acertó el marcador exacto en la quiniela (${mios}-${suyos})`);
+          }
+          for (const r of rescatesTemporada(terminadas)) apunta(r.semana, r.jugador, 'rescate', 'Sobre de rescate: dos jornadas seguidas último');
+          const cerradas = terminadas.map((j) => j.semana).filter((w) => w >= DUELO_DESDE && w < s.lunes);
+          if (cerradas.length) {
+            const partidas = await almacen.retosDeJugadores(miembros.map((m) => m.jugador), cerradas[0], sumaDias(cerradas[cerradas.length - 1], 6));
+            for (const w of cerradas) {
+              const ganadores = ganadoresDuelo(tablaDuelo(miembros, partidas.filter((x) => x.fecha >= w && x.fecha <= sumaDias(w, 6))));
+              for (const g of ganadores) apunta(w, g.jugador, 'duelo', `Ganó el duelo de retos de la semana${ganadores.length > 1 ? ' (empatado arriba)' : ''} con ${g.puntos} puntos`);
+            }
+          }
+          return deEsta.map((j) => ({ ...anonimo(j), sobres: sobres.get(j.semana) || [], dueloAbierto: j.semana >= s.lunes }));
+        })(),
+        semana: s,
         // Duelo de retos (4 dic): clasificación de esta semana y ganador(es) de la anterior
         duelo: await (async () => {
           const s2 = semanaAhora();

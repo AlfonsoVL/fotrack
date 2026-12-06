@@ -371,6 +371,24 @@ export function LigaScreen({ contenedor, id, onVolver }) {
     }, espera);
   }
 
+  /** Quién se llevó sobre en esa jornada y por qué (6 dic, a petición del usuario). */
+  const ICONO_SOBRE = { quiniela: 'target', rescate: 'flame', duelo: 'swords' };
+  function SobresJornada(j) {
+    const x = (d.jornadas || []).find((y) => y.semana === j.semana);
+    if (!x) return null;
+    const lista = x.sobres || [];
+    return h('section', { class: 'sobres-jornada' },
+      h('h4', {}, icon('gift', { size: 16 }), 'Sobres de la jornada'),
+      lista.length ? h('ul', {}, lista.map((sb) => h('li', { class: ['sobres-jornada__fila', sb.soyYo && 'is-mio'] },
+        sb.escudo ? Escudo(sb.escudo, { tamano: 'sm' }) : EscudoEquipo(sb.equipo, { tamano: 'sm' }),
+        h('span', {}, h('strong', {}, sb.soyYo ? `${sb.equipo} (tú)` : sb.equipo), h('small', {}, sb.texto)),
+        icon(ICONO_SOBRE[sb.tipo] || 'gift', { size: 18 }))))
+        : h('p', { class: 'texto-suave' }, 'Nadie acertó el marcador exacto de la quiniela ni se llevó el sobre de rescate.'),
+      h('p', { class: 'texto-suave sobres-jornada__nota' }, x.dueloAbierto
+        ? 'Además, cada míster que jugó abre el sobre de su jugador de la semana. El duelo de retos de esta semana se cierra el lunes a las 00:00: quien más sume se lleva otro.'
+        : 'Además, cada míster que jugó abrió el sobre de su jugador de la semana.'));
+  }
+
   function Jornadas() {
     const lista = listaJornadas();
     if (!lista.length) {
@@ -396,6 +414,7 @@ export function LigaScreen({ contenedor, id, onVolver }) {
         h('span', { class: 'btn btn--primario btn--compacto' }, icon('play', { size: 16 }), 'Ver el directo')) : null,
       h('div', { class: 'jornada__partidos' }, partidos.map((p) => (j.jugada
         ? FilaPartido(p, { jornada: j.numero, onRepeticion: () => irA(`directo/${encodeURIComponent(d.id)}/${j.numero}`) }) : FilaPrevia(p, enVivo(j, p))))),
+      j.jugada ? SobresJornada(j) : null,
       j.descansa ? h('p', { class: 'texto-suave texto-centro' }, j.descansa === d.miEquipo ? (j.jugada ? 'Esta jornada tu equipo descansó.' : 'Esta jornada tu equipo descansa.') : `${j.jugada ? 'Descansó' : 'Descansa'}: ${j.descansa}`) : null,
       !j.jugada && jornadaVista === lista.findIndex((x) => !x.jugada)
         ? h('p', { class: 'texto-suave texto-centro' }, 'Juega con el equipo que tengas alineado el domingo a las 19:00 (la jornada empieza a las 20:00; desde las 19:00 ya se puede ver la previa). Si entra alguien nuevo, los cruces que faltan se recolocan.')

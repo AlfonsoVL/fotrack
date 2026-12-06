@@ -1988,3 +1988,13 @@ button.carta:active { transform: scale(0.97); }
 .alin-lista__media { font-weight: var(--fw-black); font-variant-numeric: tabular-nums; font-size: var(--fs-lg); }
 .directo__acciones { display: flex; gap: var(--sp-2); align-items: center; }
 .trofeos__nota { margin: calc(var(--sp-2) * -1) 0 var(--sp-3); font-size: var(--fs-sm); }
+/* Sobres de la jornada (6 dic) */
+.sobres-jornada { margin-top: var(--sp-4); padding: var(--sp-3) var(--sp-4); border-radius: 16px; background: var(--c-superficie); border: 1px solid var(--c-borde); }
+.sobres-jornada h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 var(--sp-2); font-size: var(--fs-sm); letter-spacing: .06em; text-transform: uppercase; color: var(--rareza-oro); }
+.sobres-jornada ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sobres-jornada__fila { display: flex; align-items: center; gap: var(--sp-3); }
+.sobres-jornada__fila > span { flex: 1; display: flex; flex-direction: column; }
+.sobres-jornada__fila small { color: var(--c-texto-suave); }
+.sobres-jornada__fila > svg { color: var(--rareza-oro); }
+.sobres-jornada__fila.is-mio strong { color: var(--c-acento); }
+.sobres-jornada__nota { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); }

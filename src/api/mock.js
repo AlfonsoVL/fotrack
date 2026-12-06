@@ -717,6 +717,7 @@ const almacen = {
     return out;
   },
   quinielasDe: async (jugador) => (jugador === YO ? leer('demo.quinielas', []) : []),
+  quinielasLiga: async (ligaId) => leer('demo.quinielas', []).filter((q) => String(q.liga) === String(ligaId) && q.mios != null).map((q) => ({ ...q, jugador: YO })),
   guardarQuiniela: async (ligaId, jugador, semana, q) => {
     if (jugador !== YO) return;
     const lista = leer('demo.quinielas', []).filter((x) => !(x.liga === ligaId && x.semana === semana));
