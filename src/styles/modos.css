@@ -1829,3 +1829,7 @@ button.carta:active { transform: scale(0.97); }
 .plan-b__opciones { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .plan-b__opciones small { font-size: var(--fs-2xs); opacity: 0.8; }
 .plan-b__quitar { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; }
+
+/* Marcaje al hombre (6 dic) */
+.marcaje { display: flex; flex-direction: column; gap: var(--sp-3); }
+.marcaje .texto-suave { margin: 0; font-size: var(--fs-sm); }

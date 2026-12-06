@@ -545,9 +545,11 @@ const almacen = {
       cesped: { altura: ['corto', 'normal', 'alto'][Math.floor(azarFijo(`altura|${jugador}|${lunes}`) * 1e6) % 3], riego: ['regado', 'normal', 'seco'][Math.floor(azarFijo(`riego|${jugador}|${lunes}`) * 1e6) % 3] },
       // Plan B de los rivales (6 dic): la mitad de las semanas, por semilla
       planB: azarFijo(`planB|${jugador}|${lunes}`) < 0.5 ? null : { tactica: TACTICAS_DEMO[Math.floor(azarFijo(`planBt|${jugador}|${lunes}`) * 4)],
-        cuando: ['perdiendo', 'perdiendo', 'empatando', 'ganando'][Math.floor(azarFijo(`planBc|${jugador}|${lunes}`) * 4)], minuto: azarFijo(`planBm|${jugador}|${lunes}`) < 0.5 ? 61 : 76 } }),
-  guardarEquipo: async (jugador, lunes, formacion, alineacion, tactica, capitan, suplentes = null, cesped = null, roles = null, entrenamiento = null, lanzador = null, planB = null) => {
-    const t = leer('demo.equipos', {}); t[lunes] = { formacion, alineacion, tactica, capitan, suplentes, cesped, roles, entrenamiento, lanzador, planB }; guardar('demo.equipos', t);
+        cuando: ['perdiendo', 'perdiendo', 'empatando', 'ganando'][Math.floor(azarFijo(`planBc|${jugador}|${lunes}`) * 4)], minuto: azarFijo(`planBm|${jugador}|${lunes}`) < 0.5 ? 61 : 76 },
+      // Marcaje al hombre de los rivales (6 dic): 4 de cada 10 semanas, su mejor defensor
+      marcaje: azarFijo(`marcaje|${jugador}|${lunes}`) < 0.4 ? '*' : null }),
+  guardarEquipo: async (jugador, lunes, formacion, alineacion, tactica, capitan, suplentes = null, cesped = null, roles = null, entrenamiento = null, lanzador = null, planB = null, marcaje = null) => {
+    const t = leer('demo.equipos', {}); t[lunes] = { formacion, alineacion, tactica, capitan, suplentes, cesped, roles, entrenamiento, lanzador, planB, marcaje }; guardar('demo.equipos', t);
   },
   // Familiaridad: táctica de cada semana guardada (los rivales, la de su semilla de las últimas 10 semanas)
   tacticasUsadas: async (jugador) => {

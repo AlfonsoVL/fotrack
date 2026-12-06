@@ -92,6 +92,7 @@ export function describirAcciones({ goles, hechos, eq }, semilla) {
         cansado: h.minuto >= 65 && (j.desgaste || 0) >= 5 ? 3 : 0,
         nervios: h.minuto >= 70 && mios < suyos ? 3 : 0,
         regate: equipoTiene(otro(h.equipo), 'regate') ? 1.5 : 0,
+        marcaje: h.marca ? 4 : 0, // 6 dic: el que marca al hombre se gana la tarjeta persiguiendo a su par
       }, r);
     }
   }
@@ -165,10 +166,12 @@ const TARJETA = {
   cansado: ['{A}, ya sin piernas, llega tarde: amarilla', 'Amarilla para {A}, que no llega por el cansancio', '{A}, fundido, comete {MOT}: amarilla'],
   nervios: ['{A} pierde los nervios: amarilla por {MOT}', 'Con el marcador en contra, {A} se desespera: amarilla', 'Amarilla para {A}, desquiciado por el resultado'],
   regate: ['{A} no puede con el regateador y le hace {MOT}: amarilla', 'Amarilla para {A}, superado en el uno contra uno'],
+  marcaje: ['{A} se gana la amarilla persiguiendo a {O}', 'Tanto marcar a {O} le cuesta una amarilla a {A}', '{A}, pegado a {O}, llega tarde: amarilla', 'Amarilla para {A}: {O} le estaba volviendo loco'],
 };
 const ROJA = {
   normal: ['¡Roja directa a {A} por {MOT}!', '¡{A} a la calle por {MOT}!'],
   contra: ['¡Roja directa a {A}, que corta una contra con {MOT}!', '¡{A} derriba al rival que se iba solo y ve la roja!'],
+  marcaje: ['¡Roja directa a {A}, que se lleva por delante a {O}!', '¡{A} pierde la cabeza con {O} y ve la roja!'],
   presion: ['¡Roja para {A}, que se pasa de frenada en la presión!'],
   cansado: ['¡Roja para {A}, que llega tarde y sin piernas con {MOT}!'],
   nervios: ['¡{A} pierde la cabeza y se va expulsado!', '¡Roja a {A}, desquiciado por el marcador!'],
@@ -195,6 +198,9 @@ const TACTICA = [
   'Nueva consigna desde la banda: {T}', 'Cambio de pizarra: ahora toca {T}', 'Se acabó lo de antes: {T}',
 ];
 
+// Marcaje al hombre (6 dic): antes del pitido
+const MARCAJE = ['Marcaje al hombre: {A} se pega a {O}', '{A} será la sombra de {O}', 'Orden del míster: {A}, a por {O} todo el partido', '{A} no dejará respirar a {O}'];
+
 const rellenar = (f, v) => f.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const de = (lista, x) => lista[hash(`${x.tipo}|${x.minuto}|${x.autor || x.entra || ''}|${x.equipo}`) % lista.length];
 
@@ -207,6 +213,7 @@ function listaDe(x) {
     case 'roja': return x.motivo === 'segunda amarilla' ? ['segunda', SEGUNDA] : [`roja|${x.como || 'normal'}`, ROJA[x.como] || ROJA.normal];
     case 'cambio': return [`cambio|${x.motivo}`, CAMBIO[x.motivo] || CAMBIO.otro];
     case 'tactica': return ['tactica', TACTICA];
+    case 'marcaje': return ['marcaje', MARCAJE];
     default: return [null, null];
   }
 }
@@ -218,6 +225,6 @@ function listaDe(x) {
 export function textoAccion(x) {
   const [, lista] = listaDe(x);
   if (!lista) return null;
-  const vars = { T: x.a ? tactica(x.a).con : '', A: x.autor, P: x.portero, M: x.marcador, E: x.entra, S: x.sale, MOT: MOTIVO[x.motivo] || x.motivo || 'una falta' };
+  const vars = { T: x.a ? tactica(x.a).con : '', O: x.marca || x.objetivo, A: x.autor, P: x.portero, M: x.marcador, E: x.entra, S: x.sale, MOT: MOTIVO[x.motivo] || x.motivo || 'una falta' };
   return rellenar(Number.isInteger(x.v) ? lista[x.v % lista.length] : de(lista, x), vars);
 }

@@ -13,7 +13,7 @@ export const GOL_POR_POS = { DEL: 1, MC: 1.3, DEF: 1.6, POR: 3 };
 export const PLUS_RAREZA = { bronce: 0.5, plata: 0.25 };
 /** Forma extra del jugador de la semana en la semana siguiente («crecido»; 4 dic, a petición del usuario). */
 export const FORMA_CRECIDO = 2;
-export const NOTA = { mvp: 1, porteriaACero: 1, parada: 0.3, paradaPenalti: 1, penaltiFallado: -0.5, victoria: 0.5, amarilla: -0.5, roja: -2 };
+export const NOTA = { mvp: 1, porteriaACero: 1, parada: 0.3, paradaPenalti: 1, penaltiFallado: -0.5, victoria: 0.5, amarilla: -0.5, roja: -2, marcaje: 0.5 };
 const NOMBRE_POS = { POR: 'portero', DEF: 'defensa', MC: 'centrocampista', DEL: 'delantero' };
 const ORDEN_RAREZA = { cantera: 0, bronce: 1, plata: 2, oro: 3, leyenda: 4 };
 
@@ -64,6 +64,13 @@ export function notasPartido(p, lado) {
       if (paradas) { nota += paradas * NOTA.parada; motivo.push(veces(paradas, 'una parada', 'paradas')); }
       const penaltis = hechos.filter((h) => h.tipo === 'penalti' && h.resultado === 'parada' && h.equipo === rival && h.portero === j.nombre).length;
       if (penaltis) { nota += penaltis * NOTA.paradaPenalti; motivo.push(veces(penaltis, 'paró un penalti', 'penaltis parados')); }
+    }
+    // Marcaje al hombre (6 dic): anular a su par (sin gol y como mucho un tiro) suma
+    const marca = hechos.find((h) => h.tipo === 'marcaje' && h.equipo === lado && h.id === j.id);
+    if (marca) {
+      const susGoles = (p.goles || []).filter((g) => g.equipo === rival && g.autor === marca.objetivo).length;
+      const susTiros = hechos.filter((h) => h.equipo === rival && h.autor === marca.objetivo && ['parada', 'palo', 'fuera', 'penalti', 'falta_directa'].includes(h.tipo)).length;
+      if (!susGoles && susTiros <= 1) { nota += NOTA.marcaje; motivo.push(`anuló a ${marca.objetivo}`); }
     }
     if (gana) { nota += NOTA.victoria; motivo.push('victoria'); }
     const plus = PLUS_RAREZA[j.rareza];

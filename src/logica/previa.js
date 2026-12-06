@@ -3,7 +3,7 @@
 // introducción como la de los periódicos, hecha combinando frases de una bolsa grande. Todo sale de una semilla
 // (liga|semana|local|visitante), así que la previa es la misma para todos y no cambia al volver a entrar. Funciones puras.
 
-import { climaPorId } from './condiciones.js';
+import { climaPorId, estiloArbitro } from './condiciones.js';
 
 // ── Azar estable por semilla ──
 function hash(t) { let x = 2166136261; for (const ch of String(t)) { x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619); } return x >>> 0; }
@@ -260,6 +260,9 @@ export function clavesPartido(d) {
   if (d.visitante.estrella) out.push({ icono: 'star', texto: `A seguir en ${d.visitante.nombre}: ${d.visitante.estrella.nombre} (${d.visitante.estrella.media})` });
   for (const t of [d.local, d.visitante]) if (t.bajas?.length) out.push({ icono: 'ban', texto: `Baja en ${t.nombre}: ${t.bajas.join(', ')} (sancionado)` });
   if (d.ida) out.push({ icono: 'repeat', texto: `En la ida: ${d.ida.texto}` });
+  // Árbitro (6 dic): solo si no es el normal
+  if (d.arbitro && d.arbitro.estilo !== 'normal') out.push({ icono: estiloArbitro(d.arbitro.estilo).icono, texto: `Árbitro ${estiloArbitro(d.arbitro.estilo).nombre.toLowerCase()}, ${d.arbitro.nombre}: ${estiloArbitro(d.arbitro.estilo).texto.charAt(0).toLowerCase()}${estiloArbitro(d.arbitro.estilo).texto.slice(1)}` });
+  if (d.espectadores?.lleno) out.push({ icono: 'users', texto: `Estadio lleno: la grada empujará a ${d.local.nombre}, sobre todo al final` });
   return out;
 }
 

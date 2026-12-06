@@ -6,6 +6,12 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-06-marcaje', icono: 'crosshair', titulo: 'Marcaje al hombre',
+        texto: 'En Mi equipo › Entrenador puedes poner a un titular a marcar al mejor jugador de campo del rival. Su estrella remata menos, pero tu marcador apenas ataca, hace más faltas y se cansa antes. Un buen defensa marca mucho mejor que un delantero, y si anula a su par, sube su nota.' },
+      { id: '2026-12-06-arbitro', icono: 'flag', titulo: 'Cada partido, su árbitro',
+        texto: 'La previa anuncia al árbitro: el tarjetero saca más tarjetas, más rojas y pita más penaltis (ojo con la presión alta); el permisivo deja jugar. Sale también en la ficha del partido y en la crónica.' },
+      { id: '2026-12-06-aficion', icono: 'users', titulo: 'La afición empuja',
+        texto: 'Los espectadores de la previa ya cuentan: con la grada llena, el local genera algo más, sobre todo en el último cuarto de hora si no va ganando. Ganar en casa llena el estadio.' },
       { id: '2026-12-06-plan-b', icono: 'clipboard-list', titulo: 'Plan B: cambia de táctica en pleno partido',
         texto: 'En Mi equipo › Entrenador puedes dejar un plan B: «si en el 61\' (o el 76\') voy perdiendo, empatando o ganando, paso a otra táctica». Si se cumple, desde ahí la pizarra se juega con la nueva (cuenta su encaje: entrenarla ayuda). Tu rival no lo ve hasta que pasa, y la crónica cuenta si te salió bien.' },
       { id: '2026-12-06-cambios-mister', icono: 'repeat', titulo: 'Tu míster lee el partido',

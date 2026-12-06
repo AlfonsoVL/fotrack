@@ -10,8 +10,8 @@ import { tactica, ventajaTactica, cumplePlanB } from './manager.js';
 import { factorMoral } from './moral.js';
 import { cronicaPartido } from './cronica.js';
 import { describirAcciones } from './acciones.js';
-import { factorCondiciones, cansancioClima, lineaCondiciones, condicionesLimpias } from './condiciones.js';
-import { nivelEspecial as esp, mult, TOPE_ESPECIALES } from './especiales.js';
+import { factorCondiciones, cansancioClima, lineaCondiciones, condicionesLimpias, estiloArbitro } from './condiciones.js';
+import { nivelEspecial as esp, nivelEspecial as nivelEsp, mult, TOPE_ESPECIALES } from './especiales.js';
 
 function hash(texto) {
   let h = 2166136261;
@@ -147,6 +147,19 @@ export const CAMBIOS_MISTER = {
   cansancio: { desde: 5, porPunto: 0.12, tope: 0.9 },
   amonestado: 0.5,
 };
+// Afición (6 dic, a petición del usuario): los espectadores de la previa empujan al local. Con la ocupación o (0-1),
+// la λ del local ×(1 + 0,10·(o − 0,4)) (grada casi vacía ×0,97, llena ×1,06) y, en el 76-90 si no va ganando,
+// además ×(1 + 0,08·o): el estadio aprieta al final. Sin público en las condiciones (pruebas), nada.
+export const AFICION = { peso: 0.1, media: 0.4, final: 0.08 };
+// Marcaje al hombre (6 dic, a petición del usuario): el marcador elegido se pega al mejor jugador de campo del rival
+// (el de más media) mientras los dos estén en el campo. Lo bien que marca (eficacia) sale de su defensa: 90 o más → 1,
+// 65 → 0,5, 50 o menos → 0,2 (un delantero apenas molesta). Al marcado, con eficacia 1: remata ×0,55 y sus habilidades
+// especiales cuentan la mitad; su equipo genera ×0,97 (con menos eficacia, proporcionalmente menos). Al marcador:
+// remata ×0,5, hace ×1,8 faltas con +0,04 de intensidad (más tarjetas) y se cansa 1 punto más en los tramos 46-60 y
+// 76-90. Si cambian al marcador por uno de su línea, el que entra sigue el marcaje; si sale el marcado (o hay roja), se acaba.
+export const MARCAJE = { tiro: 0.55, especiales: 0.5, rival: 0.97, tiroMarcador: 0.5, faltas: 1.8, intensidad: 0.04, desgaste: 1 };
+const eficaciaMarcaje = (j) => Math.min(1, Math.max(0.2, ((j?.atributos?.defensa ?? 60) - 40) / 50));
+const conEficacia = (f, e) => 1 - (1 - f) * e;
 const LINEA = { POR: 0, DEF: 1, MC: 2, DEL: 3 };
 const ROL_DEFECTO = { POR: 'portero', DEF: 'central', MC: 'mixto', DEL: 'referencia' };
 const AGRESIVIDAD = { presion: 1.25, contra: 1.12, autobus: 1.05, posesion: 0.85 };
@@ -224,6 +237,17 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   const L = preparar(local, 'local');
   const V = preparar(visitante, 'visitante');
   const enJuego = (t) => t.campo.filter((j) => !j.expulsado);
+  // Marcaje al hombre (6 dic): quién marca a quién (se anuncia antes del pitido)
+  for (const [t, rival] of [[L, V], [V, L]]) {
+    const m = t.e.marcaje && t.campo.find((j) => j.id === t.e.marcaje && j.sitio !== 'POR');
+    const obj = m && rival.campo.filter((j) => j.sitio !== 'POR' && !j.cantera).sort((a, b) => (b.media || 0) - (a.media || 0) || (b.ataque || 0) - (a.ataque || 0))[0];
+    if (m && obj) t.marcaje = { marcador: m, objetivo: obj, eficacia: eficaciaMarcaje(m) };
+  }
+  const rivalDe = (t) => (t === L ? V : L);
+  const marcaActiva = (t) => !!t.marcaje && !t.marcaje.marcador.expulsado && t.campo.includes(t.marcaje.marcador)
+    && !t.marcaje.objetivo.expulsado && rivalDe(t).campo.includes(t.marcaje.objetivo);
+  const marcado = (j, t) => marcaActiva(rivalDe(t)) && rivalDe(t).marcaje.objetivo === j;
+  const marcando = (j, t) => marcaActiva(t) && t.marcaje.marcador === j;
   const fuerza = (t) => {
     const n = Math.max(1, t.campo.length);
     return Math.max(20, t.base + t.campo.reduce((s, j) => s + (j.expulsado ? 0 : j.valor - j.inicial), 0) / n - 12 * t.expulsados);
@@ -231,8 +255,14 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   const porteroDe = (t) => enJuego(t).find((j) => j.sitio === 'POR')?.nombre || 'el portero';
   const hechos = [];
   const goles = [];
+  for (const t of [L, V]) if (t.marcaje) hechos.push({ minuto: 0, equipo: t.lado, tipo: 'marcaje', autor: t.marcaje.marcador.nombre, id: t.marcaje.marcador.id || null, objetivo: t.marcaje.objetivo.nombre });
   let [fL, fV] = topeMister(factorOcasiones(local, visitante, condiciones), factorOcasiones(visitante, local, condiciones));
   const calor = cansancioClima(condiciones); // con calor, un punto más de desgaste por tramo
+  // Árbitro y público (6 dic): sin árbitro, el normal (no cambia nada); sin público, sin efecto
+  const arb = estiloArbitro(condiciones?.arbitro?.estilo);
+  const ocupacion = condiciones?.espectadores > 0 && condiciones?.aforo > 0 ? Math.min(1, condiciones.espectadores / condiciones.aforo) : null;
+  const aficion = (tramo) => (ocupacion == null ? 1
+    : (1 + AFICION.peso * (ocupacion - AFICION.media)) * (tramo === 5 && L.goles <= V.goles ? 1 + AFICION.final * ocupacion : 1));
 
   // Suplente fuera de su sitio (5 dic): la media que tendría en ese puesto con sus atributos (logica/posiciones.js);
   // las fichas viejas sin atributos, −10 como antes
@@ -246,6 +276,8 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     const rol = linea ? ROL_DEFECTO[sitio] : tit.rol;
     const nuevo = { ...s, sitio, rol, zona: linea ? null : tit.zona, valor: valorEnSitio(s, sitio, rol, t.e.tactica), inicial: tit.inicial, amarillas: 0, desgaste: 0, entro: true };
     t.campo[t.campo.indexOf(tit)] = nuevo;
+    // El que entra por el marcador, si es de su línea, sigue el marcaje (con su eficacia)
+    if (t.marcaje && t.marcaje.marcador === tit && !linea) Object.assign(t.marcaje, { marcador: nuevo, eficacia: eficaciaMarcaje(nuevo) });
     t.banquillo.splice(t.banquillo.indexOf(s), 1);
     t.cambios += 1;
     if (linea) {
@@ -312,7 +344,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     // Amonestado: si no va perdiendo, se le protege antes de que vea la segunda
     if (quedanCambios(t) && t.goles >= rival.goles) {
       const p = pareja(t, (tit, s, gana) => (tit.amarillas && gana >= -6 && LINEA[s.pos] === LINEA[tit.sitio] ? tit.desgaste + gana : null));
-      if (p && r() < CAMBIOS_MISTER.amonestado * (tramo === 5 ? 1 : 0.6)) hacerCambio(t, p.tit, p.s, p.tit.desgaste >= 6 ? 'amonestado y cansado' : 'amonestado', desde, hasta);
+      if (p && r() < Math.min(1, CAMBIOS_MISTER.amonestado * (tramo === 5 ? 1 : 0.6) * arb.protege)) hacerCambio(t, p.tit, p.s, p.tit.desgaste >= 6 ? 'amonestado y cansado' : 'amonestado', desde, hasta);
     }
     // Cansancio (o un titular sin chispa): cuanto más desgaste, más probable
     while (quedanCambios(t)) {
@@ -327,23 +359,25 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   }
   function falta(t, rival, tramo, desde, hasta) {
     const lista = enJuego(t);
-    const autor = elegir(lista, (j) => (PESO_FALTA[j.sitio] || 1) * (ROL_FALTA[j.rol] || 1) * (j.amarillas ? 0.4 : 1) * (1 + j.desgaste / 12) * mult(-0.6, esp(j, 'limpio')));
+    const autor = elegir(lista, (j) => (PESO_FALTA[j.sitio] || 1) * (ROL_FALTA[j.rol] || 1) * (j.amarillas ? 0.4 : 1) * (1 + j.desgaste / 12) * mult(-0.6, esp(j, 'limpio'))
+      * (marcando(j, t) ? MARCAJE.faltas : 1));
     if (!autor) return;
     t.faltas += 1;
     const cansado = autor.desgaste >= 5 ? 0.06 : 0;
     const intensidad = r() * 0.9 + (DUREZA[autor.sitio] || 0) + (tactica(t.e.tactica).id === 'presion' ? 0.05 : 0)
-      + cansado + (tramo === 5 ? 0.05 : 0) - (autor.amarillas ? 0.2 : 0) - 0.15 * esp(autor, 'limpio');
-    if (intensidad < UMBRAL_TARJETA) return;
+      + cansado + (tramo === 5 ? 0.05 : 0) - (autor.amarillas ? 0.2 : 0) - 0.15 * esp(autor, 'limpio') + (marcando(autor, t) ? MARCAJE.intensidad : 0);
+    const marca = marcando(autor, t) ? t.marcaje.objetivo.nombre : null;
+    if (intensidad < UMBRAL_TARJETA + arb.umbral) return;
     t.tarjetas += 1;
-    const temeraria = r() < (cansado ? 0.03 : 0.02);
+    const temeraria = r() < (cansado ? 0.03 : 0.02) * arb.temeraria;
     const minuto = minutoDe([[t.lado, autor.nombre]], desde, hasta, { tras: temeraria || !!autor.amarillas });
     const motivo = intensidad < 0.88 ? 'falta táctica' : intensidad < 0.95 ? 'entrada a destiempo' : 'entrada dura';
     if (temeraria || autor.amarillas) {
       autor.expulsado = true; t.expulsados += 1;
-      hechos.push({ minuto, equipo: t.lado, tipo: 'roja', autor: autor.nombre, id: autor.id || null, motivo: temeraria ? 'entrada temeraria' : 'segunda amarilla' });
+      hechos.push({ minuto, equipo: t.lado, tipo: 'roja', autor: autor.nombre, id: autor.id || null, motivo: temeraria ? 'entrada temeraria' : 'segunda amarilla', ...(marca ? { marca } : {}) });
     } else {
       autor.amarillas += 1;
-      hechos.push({ minuto, equipo: t.lado, tipo: 'amarilla', autor: autor.nombre, id: autor.id || null, motivo });
+      hechos.push({ minuto, equipo: t.lado, tipo: 'amarilla', autor: autor.nombre, id: autor.id || null, motivo, ...(marca ? { marca } : {}) });
     }
   }
   // Quién remata más por su habilidad especial (5 dic): sin especialistas, los pesos de siempre
@@ -351,7 +385,8 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     * mult(j.sitio === 'MC' ? 0.6 : 0.2, esp(j, 'llegada')) * (tramo === 5 ? mult(0.5, esp(j, 'decisivo')) : 1);
   function ocasiones(t, rival, lambda, desde, hasta, tramo) {
     const tiradores = enJuego(t).filter((j) => j.sitio !== 'POR');
-    const peso = (j) => (PESO_TIRO[j.sitio] || 1) * (ROL_TIRO[j.rol] || 1) * (j.ataque || 50) * (j.valor / Math.max(1, j.inicial)) * tiroEspecial(j, tramo);
+    const peso = (j) => (PESO_TIRO[j.sitio] || 1) * (ROL_TIRO[j.rol] || 1) * (j.ataque || 50) * (j.valor / Math.max(1, j.inicial)) * tiroEspecial(j, tramo)
+      * (marcado(j, t) ? conEficacia(MARCAJE.tiro, rivalDe(t).marcaje.eficacia) : 1) * (marcando(j, t) ? MARCAJE.tiroMarcador : 1);
     const nGoles = poisson(lambda * BALON_PARADO.jugada, r);
     for (let i = 0; i < nGoles; i += 1) {
       if (levantaPie(t, rival)) continue;
@@ -409,7 +444,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       hechos.push({ minuto: minutoDe(quienes, desde, hasta), equipo: t.lado, tipo: tipoJugada === 'penalti' ? 'penalti' : 'falta_directa', autor, id: lanzador?.id || null,
         resultado, ...(resultado === 'parada' ? { portero } : {}) });
     };
-    for (let i = poisson(lambda * BALON_PARADO.penaltis * mult(0.2, deEquipo(t, 'proteccion')), r); i > 0; i -= 1) tiro('penalti', pPenalti, [['parada', 0.7], ['palo', 0.82]]);
+    for (let i = poisson(lambda * BALON_PARADO.penaltis * mult(0.2, deEquipo(t, 'proteccion')) * arb.penaltis, r); i > 0; i -= 1) tiro('penalti', pPenalti, [['parada', 0.7], ['palo', 0.82]]);
     for (let i = poisson(lambda * BALON_PARADO.faltas, r); i > 0; i -= 1) tiro('falta', pFalta, [['parada', 0.45], ['palo', 0.6]]);
     const rematadores = enJuego(t).filter((j) => j.sitio !== 'POR');
     const corners = mult(0.12, deEquipo(t, 'cabeza')) * mult(0.2, deEquipo(t, 'centro'));
@@ -427,6 +462,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     const tac = (x) => tactica(x.e.tactica).id;
     let propio = 1;
     for (const j of enJuego(t)) {
+      const esp = (x, e) => nivelEsp(x, e) * (marcado(x, t) ? conEficacia(MARCAJE.especiales, rivalDe(t).marcaje.eficacia) : 1); // el marcado, a la mitad
       propio *= mult(0.03, esp(j, 'regate')) * mult(tac(t) === 'contra' ? 0.05 : 0.02, esp(j, 'velocidad'))
         * mult(tac(t) === 'posesion' ? 0.05 : 0.02, esp(j, 'vision')) * mult(0.02, esp(j, 'disparo')) * mult(0.02, esp(j, 'remate')) * mult(0.02, esp(j, 'llegada'))
         * mult(tac(t) === 'posesion' ? 0.02 : 0, esp(j, 'pies'))
@@ -448,7 +484,8 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       if (tramo < primerTramo) continue;
       for (const j of enJuego(t)) {
         const d = 1 + Math.floor(r() * 3) + ((j.forma || 0) < 0 ? 1 : 0) + (j.amarillas ? 1 : 0) + calor + (ROL_CANSA.has(j.rol) && tramo >= 4 ? 1 : 0)
-          + (t.e.cansancio || 0); // entrenamiento intenso esa semana
+          + (t.e.cansancio || 0) // entrenamiento intenso esa semana
+          + (marcando(j, t) && tramo % 2 === 1 ? MARCAJE.desgaste : 0); // el que marca al hombre corre más (46-60 y 76-90)
         if (j.entro && tramo === 3) continue;
         const aguanta = esp(j, 'resistencia'); // resistencia (5 dic): un punto menos por tramo (la secundaria, uno de cada dos)
         const dd = Math.max(0, d - (aguanta >= 1 || (aguanta > 0 && tramo % 2) ? 1 : 0));
@@ -472,10 +509,12 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     const ratio = fuerza(L) / fuerza(V);
     const desgasteMedio = (t) => { const js = enJuego(t); return js.reduce((m, j) => m + (j.desgaste || 0), 0) / Math.max(1, js.length); };
     const piernas = (t, rival) => (tramo >= 3 ? Math.min(1 + CANSANCIO_RIVAL.tope, Math.max(1 - CANSANCIO_RIVAL.tope, 1 + CANSANCIO_RIVAL.porPunto * (desgasteMedio(rival) - desgasteMedio(t)))) : 1);
-    const lambdaL = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 * ratio ** GOLES.exponente + 0.15) * fL)) / 6 * especialesTramo(L, V, tramo) * PESO_TRAMO[tramo] * piernas(L, V) * L.propio * V.alRival;
+    const lambdaL = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 * ratio ** GOLES.exponente + 0.15) * fL)) / 6 * especialesTramo(L, V, tramo) * PESO_TRAMO[tramo] * piernas(L, V) * L.propio * V.alRival * aficion(tramo);
     const lambdaV = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 / ratio ** GOLES.exponente) * fV)) / 6 * especialesTramo(V, L, tramo) * PESO_TRAMO[tramo] * piernas(V, L) * V.propio * L.alRival;
-    ocasiones(L, V, lambdaL * porteroRival(L), desde, hasta, tramo);
-    ocasiones(V, L, lambdaV * porteroRival(V), desde, hasta, tramo);
+    // Marcaje al hombre: al equipo del marcado le cuesta más generar
+    const conMarca = (t) => (marcaActiva(rivalDe(t)) ? conEficacia(MARCAJE.rival, rivalDe(t).marcaje.eficacia) : 1);
+    ocasiones(L, V, lambdaL * porteroRival(L) * conMarca(L), desde, hasta, tramo);
+    ocasiones(V, L, lambdaV * porteroRival(V) * conMarca(V), desde, hasta, tramo);
     balonParado(L, V, lambdaL, desde, hasta);
     balonParado(V, L, lambdaV, desde, hasta);
     for (const [t, rival] of [[L, V], [V, L]]) {
@@ -526,6 +565,14 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   const golSup = cambiosClave.length ? goles.find((g) => cambiosClave.some((c) => c.entra === g.autor && c.equipo === g.equipo && c.minuto < g.minuto)) : null;
   const resumen = cronicaPartido({
     local, visitante, golesL, golesV, goles, hechos, estadisticas, expulsion, golFalta, golSup, penaltiParado,
+    arbitro: condiciones?.arbitro || null, publico: ocupacion != null ? { total: condiciones.espectadores, ocupacion } : null,
+    // Marcaje al hombre (6 dic): qué hizo el marcado (goles y tiros) y si el marcador acabó amonestado o expulsado
+    marcajes: [L, V].filter((t) => t.marcaje).map((t) => {
+      const obj = t.marcaje.objetivo.nombre; const otro = rivalDe(t).lado; const m = t.marcaje.marcador.nombre;
+      return { equipo: t.lado, marcador: m, objetivo: obj, goles: goles.filter((g) => g.equipo === otro && g.autor === obj).length,
+        tiros: hechos.filter((h) => h.equipo === otro && h.autor === obj && ['parada', 'palo', 'fuera', 'penalti', 'falta_directa'].includes(h.tipo)).length,
+        roja: hechos.some((h) => h.tipo === 'roja' && h.equipo === t.lado && h.autor === m) };
+    }),
     faltaEspecialista: !!golFalta && !!esp({ ...quien(golFalta.autor), expulsado: false }, 'falta'),
     parapenaltis: !!penaltiParado && !!esp({ ...quien(penaltiParado.portero), expulsado: false, sitio: 'POR' }, 'parapenaltis'),
   }, semilla);

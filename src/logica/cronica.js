@@ -172,6 +172,16 @@ const DETALLE = {
 
 // ── Incidencias ──
 const INCIDENCIA = {
+  // Árbitro y público (6 dic)
+  tarjetero: ['{R} no perdonó una: {N} tarjetas.', 'Tarde de tarjetas: {R} enseñó {N}.', 'Con {R} en el silbato, {N} tarjetas: el que apretaba, la veía.'],
+  permisivo: ['{R} dejó jugar: {F} faltas y {NT}.', 'Árbitro de manga ancha: {R} pitó {F} faltas y {NT}.', 'Se pudo apretar sin miedo: {R} pitó {F} faltas y {NT}.'],
+  empuja: ['Con la grada llena ({P} espectadores), {L} apretó hasta el final.', 'El estadio empujó en el último cuarto de hora: {P} gargantas con {L}.', '{P} espectadores llevaron en volandas a {L} en el tramo final.'],
+  silencia: ['{V} silenció a {P} espectadores.', 'Ni con {P} espectadores en contra se arrugó {V}.', 'Ante {P} espectadores, {V} se llevó el partido.'],
+  vacia: ['Ante una grada casi vacía, {L} no encontró empuje.', 'Con medio estadio vacío, {L} echó de menos a su gente.'],
+  // Marcaje al hombre (6 dic)
+  seco: ['{M} secó a {O}: ni lo olió.', 'Marcaje de los de antes: {M} anuló a {O}.', '{O} no pudo con la sombra de {M} en todo el partido.', 'El míster de {E} acertó: {M} dejó a {O} sin rematar.'],
+  escapa: ['{O} se le escapó a {M} y marcó.', 'Ni el marcaje de {M} frenó a {O}.', '{M} se pegó a {O}, pero no pudo evitar su gol.'],
+  marcajeRoja: ['El marcaje a {O} le costó caro a {E}: {M} acabó expulsado.', '{M} persiguió tanto a {O} que acabó en la calle.'],
   // Plan B (6 dic): {E} pasó a {T} en el {MIN}'
   planBien: ['En el {MIN}\', {E} sacó el plan B ({T}) y le salió bien.', 'El plan B de {E} funcionó: {T} desde el {MIN}\'.', 'Desde el {MIN}\', con {T}, el partido giró a favor de {E}.'],
   planMal: ['El plan B de {E} ({T}, desde el {MIN}\') le salió caro.', 'El plan B de {E} no funcionó: con {T} desde el {MIN}\', el rival encontró premio.', 'En el {MIN}\', {E} sacó el plan B ({T}), pero el rival lo aprovechó.'],
@@ -350,6 +360,28 @@ export function cronicaPartido(d, semilla) {
     const ataca = tactico.motivo === 'arriesgar' || tactico.motivo === 'a por el partido';
     const clave = ataca ? (tras(tactico.equipo) ? 'arriesgoBien' : tras(rivalDe) ? 'arriesgoMal' : 'arriesgoNada') : (tras(rivalDe) ? 'cerroMal' : 'cerroBien');
     partes.push(una(INCIDENCIA[clave], { E: (tactico.equipo === 'local' ? local : visitante).nombre, A: tactico.entra, MIN: tactico.minuto }));
+  }
+
+  // Marcaje al hombre (6 dic): el primero que se notó (gol del marcado, marcado sin tiros o marcador expulsado)
+  for (const m of d.marcajes || []) {
+    const vars = { M: m.marcador, O: m.objetivo, E: (m.equipo === 'local' ? local : visitante).nombre };
+    const clave = m.roja ? 'marcajeRoja' : m.goles ? 'escapa' : m.tiros <= 1 ? 'seco' : null;
+    if (clave && !partes.some((x) => x.includes(m.objetivo) && x.includes(m.marcador)) && r() < 0.75) { partes.push(una(INCIDENCIA[clave], vars)); break; }
+  }
+
+  // Árbitro y público (6 dic): solo si se notaron
+  const nTarjetas = hechos.filter((h) => h.tipo === 'amarilla' || h.tipo === 'roja').length;
+  const nFaltas = (estadisticas?.faltas?.[0] || 0) + (estadisticas?.faltas?.[1] || 0);
+  if (d.arbitro?.estilo === 'tarjetero' && nTarjetas >= 6 && r() < 0.7) partes.push(una(INCIDENCIA.tarjetero, { R: d.arbitro.nombre, N: nTarjetas }));
+  else if (d.arbitro?.estilo === 'permisivo' && nTarjetas <= 2 && nFaltas >= 16 && r() < 0.7) {
+    partes.push(una(INCIDENCIA.permisivo, { R: d.arbitro.nombre, F: nFaltas, NT: nTarjetas === 0 ? 'ninguna tarjeta' : nTarjetas === 1 ? 'una sola tarjeta' : `solo ${nTarjetas} tarjetas` }));
+  }
+  if (d.publico && r() < 0.7) {
+    const P = String(d.publico.total).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const tarde = lado === 'local' && ((decisivo && decisivo.minuto >= 76) || tipo === 'remontada' || goles.some((g) => g.equipo === 'local' && g.minuto >= 76));
+    if (d.publico.ocupacion >= 0.9 && tarde) partes.push(una(INCIDENCIA.empuja, { ...v, P }));
+    else if (d.publico.ocupacion >= 0.85 && lado === 'visitante') partes.push(una(INCIDENCIA.silencia, { ...v, P }));
+    else if (d.publico.ocupacion <= 0.25 && lado !== 'local') partes.push(una(INCIDENCIA.vacia, { ...v, P }));
   }
 
   // Pizarra y moral

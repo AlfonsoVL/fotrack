@@ -2,6 +2,7 @@
 import { simularPartido } from '../src/logica/liga.js';
 import { textoAccion } from '../src/logica/acciones.js';
 import { cumplePlanB, planBLimpio } from '../src/logica/manager.js';
+import { arbitroDe } from '../src/logica/condiciones.js';
 const ATR = { POR: { ataque: 15, creacion: 45, defensa: 55, porteria: 90 }, DEF: { ataque: 55, creacion: 65, defensa: 90, porteria: 10 }, MC: { ataque: 75, creacion: 90, defensa: 70, porteria: 10 }, DEL: { ataque: 92, creacion: 75, defensa: 40, porteria: 10 } };
 const FORM = [['POR', 'DEF', 'DEF', 'MC', 'MC', 'MC', 'DEL'], ['POR', 'DEF', 'DEF', 'DEF', 'MC', 'MC', 'DEL'], ['POR', 'DEF', 'DEF', 'MC', 'MC', 'DEL', 'DEL']];
 const TAC = ['presion', 'posesion', 'autobus', 'contra', 'equilibrada'];
@@ -16,7 +17,7 @@ function equipo(l) {
   const base = 78 + Math.floor(rnd() * 20);
   return { id: l, nombre: l === 'L' ? 'Locales' : 'Visitantes', puntuacion: base + 5 + Math.floor(rnd() * 10), quimica: 8, formacion: '2-3-1', tactica: t,
     habilidades: { ataque: Math.floor(rnd() * 6), defensa: Math.floor(rnd() * 6), contra: Math.floor(rnd() * 4) }, encaje: Math.floor(rnd() * 100), moral: Math.floor(rnd() * 100),
-    cansancio: rnd() < 0.2 ? 1 : 0, planB: plan ? { ...plan, encaje: Math.floor(rnd() * 100) } : null,
+    cansancio: rnd() < 0.2 ? 1 : 0, marcaje: rnd() < 0.4 ? `${l}${1 + Math.floor(rnd() * 6)}` : null, planB: plan ? { ...plan, encaje: Math.floor(rnd() * 100) } : null,
     jugadores: pick(FORM).map((p, i) => j(l, i, p, base + Math.floor(rnd() * 8))),
     suplentes: n === 0 ? [] : [j(l, 7, pick(['DEF', 'MC', 'DEL', 'POR']), base - 3), ...(n === 2 ? [j(l, 8, pick(['DEF', 'MC', 'DEL']), base - 4)] : [])] };
 }
@@ -25,7 +26,9 @@ let conPlan = 0; let activados = 0; let porCond = {};
 for (let i = 0; i < N; i++) {
   const L = equipo('L'); const V = equipo('V');
   let r;
-  try { r = simularPartido(L, V, `inv${i}`); } catch (e) { mal('excepción', String(e)); continue; }
+  const aforo = pick([18000, 30000, 42000]);
+  const cond = rnd() < 0.8 ? { estadio: 'normal', clima: pick(['despejado', 'lluvia', 'calor', 'frio', 'viento']), arbitro: arbitroDe(`inv${i}`), espectadores: Math.round(aforo * (0.05 + rnd() * 0.95)), aforo } : null;
+  try { r = simularPartido(L, V, `inv${i}`, cond); } catch (e) { mal('excepción', String(e)); continue; }
   // marcador
   if (r.goles.filter((g) => g.equipo === 'local').length !== r.golesLocal || r.goles.filter((g) => g.equipo === 'visitante').length !== r.golesVisitante) mal('marcador', i);
   const difEn = (lado, min) => { let d = 0; for (const g of r.goles) if (g.minuto < min) d += g.equipo === lado ? 1 : -1; return d; };
@@ -62,6 +65,20 @@ for (let i = 0; i < N; i++) {
     const e = lado === 'local' ? L : V;
     if (r.hechos.filter((h) => h.tipo === 'cambio' && h.equipo === lado).length > e.suplentes.length) mal('más cambios que suplentes', i);
   }
+  // marcaje: como mucho uno por equipo, en el minuto 0, del marcador pedido (si es de campo) al mejor de campo del rival
+  for (const [lado, e, o] of [['local', L, V], ['visitante', V, L]]) {
+    const ms = r.hechos.filter((h) => h.tipo === 'marcaje' && h.equipo === lado);
+    const pedido = e.marcaje && e.jugadores.find((x) => x.id === e.marcaje && x.pos !== 'POR');
+    if (ms.length > 1 || (!!pedido !== !!ms.length)) mal('marcaje: cuántos', { i, ms, marcaje: e.marcaje });
+    if (ms.length) {
+      const m = ms[0];
+      const mejor = o.jugadores.filter((x) => x.pos !== 'POR').sort((a, b) => b.media - a.media || b.ataque - a.ataque)[0];
+      if (m.minuto !== 0 || m.autor !== pedido.nombre || m.objetivo !== mejor.nombre) mal('marcaje: quién', m);
+    }
+    for (const h of r.hechos.filter((x) => (x.tipo === 'amarilla' || x.tipo === 'roja') && x.marca && x.equipo === lado)) if (!ms.length) mal('tarjeta de marcaje sin marcaje', h);
+  }
+  // árbitro y público en las condiciones guardadas
+  if (cond && (r.condiciones?.arbitro?.nombre !== cond.arbitro.nombre || r.condiciones?.espectadores !== cond.espectadores)) mal('condiciones', r.condiciones);
   // textos
   for (const x of eventos) { const t = textoAccion(x); if (t && /undefined|null|NaN|\{/.test(t)) mal('frase rota', t); }
   if (/undefined|null|NaN|\{/.test(r.resumen)) mal('crónica rota', r.resumen);
@@ -73,7 +90,7 @@ for (let i = 0; i < N; i++) {
     if ((a > b && !bien) || (b > a && !malo) || (a === b && !nada)) mal('crónica del plan B no cuadra', { a, b, resumen: r.resumen });
   }
   // determinismo
-  if (i % 50 === 0 && JSON.stringify(simularPartido(L, V, `inv${i}`)) !== JSON.stringify(r)) mal('no determinista', i);
+  if (i % 50 === 0 && JSON.stringify(simularPartido(L, V, `inv${i}`, cond)) !== JSON.stringify(r)) mal('no determinista', i);
 }
 console.log(`${N} partidos · equipos con plan B ${conPlan} · activados ${activados} (${(activados / conPlan * 100).toFixed(0)} %)`);
 console.log('activación por condición:', Object.entries(porCond).sort().map(([k, [n, a]]) => `${k} ${(a / n * 100).toFixed(0)} %`).join(' · '));

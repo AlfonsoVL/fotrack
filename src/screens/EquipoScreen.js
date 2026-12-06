@@ -647,11 +647,11 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
 
   // ── Pestaña Entrenador: el míster, cómo juega y cómo entrena; puntos y habilidades ──
   function SeccionEntrenador() {
-    if (!dc?.creado) return [SinClub(dc || d.entrenador, actualizarClub), d.semana.cerrada ? null : [Tacticas(), PlanB(), Entrenamiento()]];
+    if (!dc?.creado) return [SinClub(dc || d.entrenador, actualizarClub), d.semana.cerrada ? null : [Tacticas(), PlanB(), Marcaje(), Entrenamiento()]];
     return [
       CabeceraEditable(dc, actualizarClub),
       TarjetaMister(dc, actualizarClub),
-      d.semana.cerrada ? null : [Tacticas(), PlanB(), Entrenamiento(), Cierre()],
+      d.semana.cerrada ? null : [Tacticas(), PlanB(), Marcaje(), Entrenamiento(), Cierre()],
       PuntosYHabilidades(dc, actualizarClub, contenedor),
     ];
   }
@@ -772,6 +772,26 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
           enc && enc.valor < 40 ? 'Con tan poco encaje puede salirte mal: entrénala para que suba. ' : '',
           'Desde ahí, la pizarra se juega con ella contra la táctica de tu rival.')),
       h('button', { class: 'btn btn--secundario btn--compacto plan-b__quitar', type: 'button', onclick: () => elegir(null) }, icon('x', { size: 14 }), 'Quitar plan B'));
+  }
+
+  // ── Marcaje al hombre (6 dic): uno de tus titulares de campo se pega al mejor jugador de campo del rival ──
+  function Marcaje() {
+    const elegido = d.equipo.marcaje || null;
+    const campo = d.equipo.casillas.filter((c) => c.cromo && c.pos !== 'POR')
+      .map((c) => ({ id: c.cromo.jugador, nombre: c.cromo.nombre, pos: c.pos, defensa: c.cromo.atributos?.defensa ?? 60 }))
+      .sort((a, b) => b.defensa - a.defensa);
+    const eficacia = (def) => (def >= 85 ? 'marca muy bien' : def >= 65 ? 'marca regular' : 'apenas molesta');
+    const elegir = (id) => { if (id !== elegido) guardar(d.equipo.formacion, alineacion(), { marcaje: id }); };
+    const quien = campo.find((x) => x.id === elegido);
+    return h('section', { class: 'marcaje' },
+      h('h3', { class: 'seccion-titulo' }, 'Marcaje al hombre'),
+      h('p', { class: 'texto-suave' }, 'Uno de tus titulares se pega al mejor jugador de campo del rival (el de más media: en la previa sale como «A seguir»). Su estrella remata menos y sus habilidades especiales cuentan menos, pero tu marcador apenas ataca, hace más faltas (ojo con el árbitro) y se cansa antes. Cuanta más defensa tenga, mejor marca.'),
+      h('div', { class: 'plan-b__opciones', role: 'radiogroup', 'aria-label': 'Marcador' },
+        h('button', { type: 'button', role: 'radio', 'aria-checked': String(!elegido), class: ['entreno__tactica', !elegido && 'is-activa'], onclick: () => elegir(null) }, 'Sin marcaje'),
+        campo.map((x) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(x.id === elegido), class: ['entreno__tactica', x.id === elegido && 'is-activa'], onclick: () => elegir(x.id) },
+          h('span', {}, x.nombre.split(' ').slice(-1)[0]), h('small', {}, `${x.pos} · Def ${x.defensa}`)))),
+      quien ? h('p', { class: 'entreno__resumen' }, icon('crosshair', { size: 16 }),
+        h('span', {}, h('strong', {}, quien.nombre), ` (${quien.pos}, defensa ${quien.defensa}) ${eficacia(quien.defensa)}. Si le cambias por uno de su línea, el que entra sigue el marcaje.`)) : null);
   }
 
   // ── Entrenamiento de la semana (4 dic): táctica que se entrena e intensidad ──

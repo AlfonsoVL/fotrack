@@ -5,7 +5,7 @@ import { NotasPartido } from './JugadorSemana.js';
 import { h } from '../lib/dom.js';
 import { textoAccion } from '../logica/acciones.js';
 import { icon } from '../lib/icons.js';
-import { climaPorId, textoCondiciones, nombreEstadioDe } from '../logica/condiciones.js';
+import { climaPorId, textoCondiciones, nombreEstadioDe, estiloArbitro } from '../logica/condiciones.js';
 import { abrirHoja } from './Hoja.js';
 import { Escudo } from './Escudo.js';
 import { EscudoEquipo } from './EscudoEquipo.js';
@@ -52,6 +52,7 @@ const TIPO = {
     : `¡Roja directa a ${x.autor}${x.motivo ? ` por ${MOTIVO[x.motivo] || x.motivo}` : ''}!`) },
   cambio: { icono: 'repeat', texto: (x) => `Entra ${x.entra} por ${x.sale}${x.motivo ? ` (${x.motivo})` : ''}` },
   tactica: { icono: 'clipboard-list', texto: (x) => `Cambio de táctica: ${x.nombre}` },
+  marcaje: { icono: 'crosshair', texto: (x) => `Marcaje al hombre: ${x.autor} sobre ${x.objetivo}` },
   sancion: { icono: null, tarjeta: 'roja', texto: (x) => `${x.autor}, sancionado por la roja de la jornada pasada: juega ${x.entra}` },
 };
 // Goles a balón parado (4 dic): penalti, falta directa y de cabeza tras un córner
@@ -184,7 +185,9 @@ function Condiciones(p) {
   if (!p.condiciones) return null;
   const clima = climaPorId(p.condiciones.clima);
   return h('p', { class: 'partido__condiciones' }, icon(clima.icono, { size: 16 }),
-    h('span', {}, h('strong', {}, nombreEstadioDe(p.condiciones, p.equipos?.local?.nombre)), ` · ${textoCondiciones(p.condiciones)}`));
+    h('span', {}, h('strong', {}, nombreEstadioDe(p.condiciones, p.equipos?.local?.nombre)), ` · ${textoCondiciones(p.condiciones)}`,
+      p.condiciones.espectadores ? ` · ${String(p.condiciones.espectadores).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} espectadores` : '',
+      p.condiciones.arbitro ? ` · árbitro ${p.condiciones.arbitro.nombre} (${estiloArbitro(p.condiciones.arbitro.estilo).nombre.toLowerCase()})` : ''));
 }
 
 /** Encaje táctico con que salió cada equipo (partidos desde el 3 dic). */

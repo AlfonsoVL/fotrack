@@ -66,12 +66,42 @@ export function climaDe(ligaId, lunes) {
   return 'despejado';
 }
 
+// ── Árbitro (6 dic, a petición del usuario) ──
+// Uno por partido, fijo por semilla (liga|semana|local|visitante): se anuncia en la previa. Su estilo cambia cuánto
+// cuesta una falta: umbral de tarjeta (intensidad ≥ 0,80 + umbral), rojas directas, penaltis pitados y lo que el míster
+// protege a sus amonestados. Con uno tarjetero, la presión alta y los defensas duros se arriesgan más; con uno
+// permisivo, apretar sale más barato.
+export const ESTILOS_ARBITRO = [
+  { id: 'tarjetero', nombre: 'Tarjetero', icono: 'square', peso: 30, umbral: -0.03, temeraria: 1.3, penaltis: 1.15, protege: 1.3,
+    texto: 'Saca tarjeta a la mínima: cuidado con la presión alta y con los amonestados.' },
+  { id: 'normal', nombre: 'Normal', icono: 'flag', peso: 45, umbral: 0, temeraria: 1, penaltis: 1, protege: 1, texto: 'Ni muy duro ni muy blando.' },
+  { id: 'permisivo', nombre: 'Permisivo', icono: 'hand', peso: 25, umbral: 0.03, temeraria: 0.7, penaltis: 0.85, protege: 0.8,
+    texto: 'Deja jugar: se puede apretar más sin ver tarjeta.' },
+];
+// Colegiados inventados (no son árbitros reales)
+const COLEGIADOS = ['Ortega Ribas', 'Iglesias Peñalver', 'Sáez Navarrete', 'Prieto Ballester', 'Cuadra Ferrer', 'Hidalgo Roca', 'Vidal Escartín',
+  'Ramos Ugarte', 'Domínguez Sala', 'Molina Arrieta', 'Benítez Corral', 'Lozano Quintana', 'Pascual Oliveros', 'Herrero Campillo', 'Marín Calvet',
+  'Soler Aranda', 'Cabello Urquiza', 'Montero Albiol', 'Ferrándiz Toledo', 'Castaño Rivas'];
+export const estiloArbitro = (id) => porId(ESTILOS_ARBITRO, id, 'normal');
+/** Árbitro de un partido: { nombre, estilo } (fijo por semilla). */
+export function arbitroDe(semilla) {
+  const x = hash(`arbitro|${semilla}`);
+  let p = x % 100;
+  let estilo = 'normal';
+  for (const e of ESTILOS_ARBITRO) { if (p < e.peso) { estilo = e.id; break; } p -= e.peso; }
+  return { nombre: COLEGIADOS[Math.floor(x / 100) % COLEGIADOS.length], estilo };
+}
+const arbitroLimpio = (a) => (a && a.nombre ? { nombre: String(a.nombre).slice(0, 40), estilo: estiloArbitro(a.estilo).id } : null);
+
 /** Nombre del estadio (4 dic): libre, hasta 40 caracteres, sin signos raros. '' si no hay. */
 export const nombreEstadioLimpio = (t) => String(t || '').replace(/[<>{}\[\]"\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
 
 /** Condiciones de un partido: { estadio, nombre?, cesped: { altura, riego }, clima } (todas con valores válidos). */
 export const condicionesLimpias = (c = {}) => ({ estadio: estadioDe(c.estadio).id, ...(nombreEstadioLimpio(c.nombre) ? { nombre: nombreEstadioLimpio(c.nombre) } : {}),
-  cesped: cespedLimpio(c.cesped), clima: climaPorId(c.clima).id });
+  cesped: cespedLimpio(c.cesped), clima: climaPorId(c.clima).id,
+  // Desde el 6 dic: árbitro y público (los de la previa)
+  ...(arbitroLimpio(c.arbitro) ? { arbitro: arbitroLimpio(c.arbitro) } : {}),
+  ...(Number(c.espectadores) > 0 && Number(c.aforo) > 0 ? { espectadores: Math.round(Number(c.espectadores)), aforo: Math.round(Number(c.aforo)) } : {}) });
 /** Nombre del estadio de un partido, o «Estadio de <local>» si el local no le ha puesto nombre. */
 export const nombreEstadioDe = (c, local) => nombreEstadioLimpio(c?.nombre) || (local ? `Estadio de ${local}` : 'Estadio');
 

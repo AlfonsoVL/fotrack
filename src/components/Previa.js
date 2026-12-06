@@ -4,7 +4,7 @@ import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { escudoDe } from './Partido.js';
 import { RetratoMister } from './AvatarEntrenador.js';
-import { climaPorId } from '../logica/condiciones.js';
+import { climaPorId, estiloArbitro } from '../logica/condiciones.js';
 
 const miles = (n) => String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const RESULTADO = { G: 'Victoria', E: 'Empate', P: 'Derrota' };
@@ -46,7 +46,8 @@ export function DatosPartido(pv) {
     h('ul', {},
       fila('landmark', 'Estadio', pv.estadio),
       fila(c.icono, 'Tiempo', c.nombre, c.texto),
-      fila('users', 'Espectadores', e.lleno ? `${miles(e.total)} · ¡Lleno!` : miles(e.total), `${e.ocupacion} % del aforo (${miles(e.aforo)})`)),
+      fila('users', 'Espectadores', e.lleno ? `${miles(e.total)} · ¡Lleno!` : miles(e.total), `${e.ocupacion} % del aforo (${miles(e.aforo)}): ${e.ocupacion >= 80 ? 'la grada empuja al local' : e.ocupacion <= 25 ? 'poco ambiente' : 'buen ambiente'}`),
+      pv.arbitro ? fila(estiloArbitro(pv.arbitro.estilo).icono, 'Árbitro', `${pv.arbitro.nombre} · ${estiloArbitro(pv.arbitro.estilo).nombre.toLowerCase()}`, estiloArbitro(pv.arbitro.estilo).texto) : null),
     h('div', { class: 'previa__moral' }, h('small', {}, 'Moral del vestuario'), moral(pv.local), moral(pv.visitante)));
 }
 
