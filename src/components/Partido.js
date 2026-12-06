@@ -193,6 +193,46 @@ export function Alineaciones(p, { compacta = false } = {}) {
   return compacta ? { seccion, banquillo: banca } : seccion;
 }
 
+/**
+ * Alineaciones de la previa (6 dic, a petición del usuario): ya no se pueden tocar, así que se ven en lista, por
+ * líneas, con la demarcación de cada uno (su rol en la pizarra) y su media, y el banquillo; o en el campo.
+ */
+const LINEAS = [['POR', 'Portería'], ['DEF', 'Defensa'], ['MC', 'Centro del campo'], ['DEL', 'Delantera']];
+const demarcacion = (j) => {
+  const r = (ROLES[j.pos] || []).find((x) => x.id === j.rol) || (ROLES[j.pos] || []).find((x) => x.defecto);
+  return r ? r.nombre : j.pos;
+};
+function ListaAlineacion(p, lado) {
+  const eq = p.equipos[lado];
+  const fila = (j, suplente = false) => h('li', { class: ['alin-lista__fila', j.rareza && `rareza-${j.rareza}`, (j.cantera || j.nombre === 'Canterano') && 'is-cantera'] },
+    h('b', { class: 'alin-lista__pos' }, j.pos || '—'),
+    h('span', { class: 'alin-lista__nombre' }, h('strong', {}, j.nombre), h('small', {}, suplente ? 'Suplente' : j.cantera ? 'Canterano' : demarcacion(j))),
+    j.media ? h('span', { class: 'alin-lista__media' }, String(j.media)) : null);
+  const jug = eq.jugadores || [];
+  return h('div', { class: 'alin-lista' },
+    h('p', { class: 'alineacion__cabecera' }, escudoDe(eq, 'sm'), h('strong', {}, nombreDe(p, lado)), h('span', {}, eq.formacion || FORMACION_INICIAL)),
+    ...LINEAS.map(([pos, titulo]) => {
+      const de = jug.filter((j) => (j.pos || 'MC') === pos);
+      return de.length ? h('div', { class: 'alin-lista__linea' }, h('h4', {}, titulo), h('ul', {}, de.map((j) => fila(j)))) : null;
+    }),
+    (eq.suplentes || []).length ? h('div', { class: 'alin-lista__linea' }, h('h4', {}, 'Banquillo'), h('ul', {}, eq.suplentes.map((j) => fila(j, true)))) : null);
+}
+export function AlineacionesPrevia(p) {
+  let lado = p.mio || 'local';
+  let vista = 'lista';
+  const caja = h('div', {});
+  const tab = (l) => h('button', { class: ['tab', lado === l && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': lado === l ? 'true' : 'false', onclick: () => { lado = l; pintar(); } },
+    p.equipos[l].nombre);
+  const modo = (v, texto, ic) => h('button', { class: ['alin-modo__btn', vista === v && 'is-activa'], type: 'button', 'aria-pressed': vista === v ? 'true' : 'false', onclick: () => { vista = v; pintar(); } },
+    icon(ic, { size: 14 }), texto);
+  const pintar = () => caja.replaceChildren(
+    h('div', { class: 'tabs tabs--2', role: 'tablist' }, tab('local'), tab('visitante')),
+    h('div', { class: 'alin-modo' }, modo('lista', 'Lista', 'list'), modo('campo', 'Campo', 'shirt')),
+    vista === 'lista' ? ListaAlineacion(p, lado) : Alineacion(p, lado));
+  pintar();
+  return h('section', { class: 'partido-seccion' }, h('h3', {}, icon('shirt', { size: 18 }), 'Alineaciones'), caja);
+}
+
 /** Clima, estadio y césped del partido (desde el 4 dic). */
 function Condiciones(p) {
   if (!p.condiciones) return null;

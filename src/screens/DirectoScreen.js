@@ -13,7 +13,7 @@ import { TarjetaVestuario } from '../components/Vestuario.js';
 import { climaPorId, nombreEstadioDe } from '../logica/condiciones.js';
 import { TopBar } from '../components/TopBar.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
-import { escudoDe, nombreDe, filaHecho, eventosDe, Estadisticas, Alineaciones, abrirPartido } from '../components/Partido.js';
+import { escudoDe, nombreDe, filaHecho, eventosDe, Estadisticas, Alineaciones, AlineacionesPrevia, abrirPartido } from '../components/Partido.js';
 import { DURACION_DIRECTO } from '../logica/equipo.js';
 import { CaraACara, DatosPartido, CronicaPrevia, ClavesPartido, textoCuenta } from '../components/Previa.js';
 import { rotulo } from '../components/Rotulo.js';
@@ -225,7 +225,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       CronicaPrevia(pv, { fecha: `Jornada ${d.numero}` }),
       DatosPartido(pv),
       ClavesPartido(pv),
-      p.alineaciones ? Alineaciones(p)
+      p.alineaciones ? AlineacionesPrevia(p)
         : h('section', { class: 'partido-seccion' }, h('h3', {}, icon('shirt', { size: 18 }), 'Alineaciones'),
           h('p', { class: 'texto-suave' }, 'Las alineaciones de este partido se verán al empezar. Mientras, mira las del tuyo.')),
       d.descansa ? h('p', { class: 'texto-suave texto-centro' }, `Descansa: ${d.descansa}`) : null,

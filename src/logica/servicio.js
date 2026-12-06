@@ -614,7 +614,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
 
   /**
    * Respuesta de la acción `directo` entre el cierre (19:00) y el pitido (20:00): los cruces de la jornada `k` con su
-   * previa y, en el partido del jugador, las dos alineaciones que van a salir (sin táctica: se ve al empezar).
+   * previa y las alineaciones que van a salir en todos los partidos (desde el 6 dic; sin táctica: se ve al empezar).
    */
   async function previaJornada(jugador, liga, miembros, jornadas, w, k) {
     const ahora = reloj();
@@ -635,12 +635,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const arbitros = arbitrosJornada(liga.id, w, partidos);
     for (const [a, b] of partidos) {
       const mio = a === jugador ? 'local' : b === jugador ? 'visitante' : null;
-      let equipos = null; let hechos = [];
-      if (mio) {
-        const [ol, ov] = [await once(a), await once(b)];
-        equipos = { local: ol.vista, visitante: ov.vista };
-        hechos = [...ol.sanciones.map((x) => ({ ...x, equipo: 'local' })), ...ov.sanciones.map((x) => ({ ...x, equipo: 'visitante' }))];
-      }
+      // Las alineaciones de todos los partidos (6 dic, a petición del usuario: ya no se pueden tocar); la táctica, al empezar
+      const [ol, ov] = [await once(a), await once(b)];
+      const equipos = { local: ol.vista, visitante: ov.vista };
+      const hechos = [...ol.sanciones.map((x) => ({ ...x, equipo: 'local' })), ...ov.sanciones.map((x) => ({ ...x, equipo: 'visitante' }))];
       const previa = await previaDe(liga, miembros, jornadas, w, a, b, { numero: k + 1, total: liga.total, charlas, arbitro: arbitros[`${a}|${b}`],
         onces: equipos ? { local: equipos.local.jugadores, visitante: equipos.visitante.jugadores } : null });
       const datos = (x) => { const m = miembros.find((p) => p.jugador === x) || {}; return { nombre: m.equipo || 'Equipo', escudo: m.escudo || null }; };
