@@ -488,10 +488,15 @@ export function LigaScreen({ contenedor, id, onVolver }) {
         icon('image', { size: 16 }), d.escudo ? 'Cambiar' : 'Escudo') : null);
   }
 
-  // Copa de la liga (6 dic): por ahora solo la página; el trofeo llegará como imagen en public/copa/copa-liga.webp
+  // Copa de la liga (6 dic): el trofeo es una imagen con la placa lisa; el nombre de la liga se escribe encima
   function Copa() {
+    const nombre = String(d.nombre || '').toUpperCase();
+    // Cabe más letra cuanto más corto es el nombre (tamaño en % del ancho del trofeo)
+    const tamano = Math.max(3.4, Math.min(8, 72 / Math.max(nombre.length, 1)));
     return h('section', { class: 'copa' },
-      h('div', { class: 'copa__trofeo', 'aria-hidden': 'true' }, icon('trophy', { size: 72 })),
+      h('div', { class: 'copa__trofeo' },
+        h('img', { src: '/copa/copa-liga.webp?v=1', alt: `Trofeo de la Copa de ${d.nombre}`, width: 641, height: 900, decoding: 'async' }),
+        h('span', { class: 'copa__placa', style: { 'font-size': `${tamano}cqw` }, 'aria-hidden': 'true' }, nombre)),
       h('h3', { class: 'copa__titulo' }, `Copa de ${d.nombre}`),
       h('span', { class: 'copa__pronto' }, 'Próximamente'),
       h('p', { class: 'texto-suave' }, 'La copa de la liga llegará pronto: un torneo aparte, a eliminatorias, con su propio trofeo.'));
