@@ -2,7 +2,8 @@
 // y album · coleccion · pagina · cromo · repetidos · equipo · candidatos · guardar_equipo · ligas · crear_liga · unirse_liga · liga
 // · entrenador · guardar_entrenador · mejorar_habilidad · empezar_temporada · quitar_equipo
 // · fichajes · avisos · ofrecer_cromo · proponer_fichaje · responder_fichaje · cancelar_fichaje · reciclaje · reciclar · escudo_club · escudo_liga · guardar_avatar
-import { llamar, jugador, mismoOrigen, enviar, error, leerCuerpo } from '../_comun.js';
+import { randomInt } from 'node:crypto';
+import { llamar, jugador, nuevaSesion, mismoOrigen, enviar, error, leerCuerpo } from '../_comun.js';
 import { servicio, conAvatar } from '../_futrack.js';
 
 // Acciones del álbum, el equipo y las ligas (lógica común en src/logica/servicio.js)
@@ -16,6 +17,10 @@ const SERVICIO = {
   responder_fichaje: 'responderFichaje', cancelar_fichaje: 'cancelarFichaje', reciclaje: 'reciclaje', reciclar: 'reciclar', escudo_club: 'escudoClub', escudo_liga: 'escudoLiga', guardar_avatar: 'guardarAvatar',
 };
 
+// Sin 0/O/1/I/L para que se pueda dictar y teclear sin confusiones
+const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const limpiarCodigo = (t) => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+
 const NIVELES = ['facil', 'normal', 'dificil', 'leyenda'];
 
 export default async function handler(req, res) {
@@ -23,9 +28,23 @@ export default async function handler(req, res) {
   if (!mismoOrigen(req)) return enviar(res, 403, { error: 'Origen no permitido', tipo: 'origen' });
   const accion = String(req.query?.accion || '');
   try {
-    const id = await jugador(req, res);
     const b = await leerCuerpo(req);
+    // Canjear un código de traspaso: va antes de «jugador()» para no crear un jugador vacío que se quedaría huérfano
+    if (accion === 'traspaso_canjear') {
+      const codigo = limpiarCodigo(b.codigo);
+      if (codigo.length !== 8) return enviar(res, 400, { error: 'Código no válido', tipo: 'codigo' });
+      const token = nuevaSesion(res);
+      const vale = await llamar('traspaso_canjear', [codigo, token]);
+      if (!vale) { res.removeHeader('Set-Cookie'); return enviar(res, 400, { error: 'Código no válido o caducado', tipo: 'codigo' }); }
+      return enviar(res, 200, { ok: true });
+    }
+    const id = await jugador(req, res);
     switch (accion) {
+      case 'traspaso_crear': {
+        const codigo = Array.from({ length: 8 }, () => ALFABETO[randomInt(ALFABETO.length)]).join('');
+        const r = await llamar('traspaso_crear', [id, codigo]);
+        return enviar(res, 200, { codigo: `${codigo.slice(0, 4)}-${codigo.slice(4)}`, expira_en: r?.expira_en || 600 });
+      }
       case 'sesion': return enviar(res, 200, { ok: true });
       case 'empezar': {
         if (!NIVELES.includes(b.nivel)) return enviar(res, 400, { error: 'Nivel desconocido', tipo: 'sin_reto' });

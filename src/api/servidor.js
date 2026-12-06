@@ -35,6 +35,8 @@ async function llamar(accion, datos = {}) {
 export async function iniciar() {
   await llamar('sesion');
 }
+export const traspasoCrear = () => llamar('traspaso_crear');
+export const traspasoCanjear = (codigo) => llamar('traspaso_canjear', { codigo });
 export const empezarReto = (nivel, fecha) => llamar('empezar', { nivel, fecha });
 export const responder = (retoId, intento) => llamar('responder', { retoId, ...intento });
 export const misEstadisticas = () => llamar('estadisticas');

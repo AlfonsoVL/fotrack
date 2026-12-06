@@ -2,6 +2,7 @@
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { leer, guardar } from '../lib/storage.js';
+import * as api from '../api/index.js';
 
 export function aplicarTemaGuardado() {
   const t = leer('tema');
@@ -17,8 +18,27 @@ const esIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.
 
 export function Ajustes({ onReiniciarDemo = null } = {}) {
   const claro = () => document.documentElement.dataset.theme === 'light';
+  let vista = 'principal'; // principal | codigo | canjear
+  let codigo = null; let mensaje = null; let temporizador = null;
   const dialogo = h('dialog', { class: 'ajustes', 'aria-labelledby': 'ajustes-titulo' });
+  const volver = () => { clearInterval(temporizador); vista = 'principal'; codigo = null; mensaje = null; pintar(); };
+  const verCodigo = async () => {
+    vista = 'codigo'; codigo = null; mensaje = null; pintar();
+    try {
+      const r = await api.traspasoCrear();
+      codigo = r.codigo;
+      const fin = Date.now() + r.expira_en * 1000;
+      temporizador = setInterval(() => { if (Date.now() >= fin) { clearInterval(temporizador); codigo = null; mensaje = 'El código ha caducado.'; } pintar(); }, 1000);
+    } catch { mensaje = 'No se ha podido crear el código. Inténtalo otra vez.'; }
+    pintar();
+  };
+  const canjear = async (texto) => {
+    mensaje = 'Comprobando…'; pintar();
+    try { await api.traspasoCanjear(texto); window.location.hash = '#/'; window.location.reload(); }
+    catch (e) { mensaje = e?.tipo === 'limite' ? 'Demasiados intentos. Espera unos minutos.' : 'Código no válido o caducado.'; pintar(); }
+  };
   const pintar = () => {
+    if (vista !== 'principal') return pintarTraspaso();
     // replaceChildren no se salta los null (los escribiría como texto «null»): se filtran antes
     dialogo.replaceChildren(...[
       h('h2', { id: 'ajustes-titulo', class: 'ajustes__titulo' }, 'Ajustes'),
@@ -33,12 +53,29 @@ export function Ajustes({ onReiniciarDemo = null } = {}) {
         avisoInstalar
           ? h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: async () => { const a = avisoInstalar; avisoInstalar = null; a.prompt(); await a.userChoice.catch(() => {}); pintar(); } }, icon('download', { size: 18 }), 'Instalar la app')
           : h('p', { class: 'texto-suave' }, icon('download', { size: 16 }), esIos()
-            ? ' Para instalarla: toca Compartir en Safari y elige «Añadir a pantalla de inicio».'
+            ? ' Para instalarla: toca Compartir en Safari y elige «Añadir a pantalla de inicio». Luego, en la app, usa «Ya tengo cuenta» para traer tu cuenta.'
             : ' Para instalarla: abre el menú del navegador y elige «Instalar app» o «Añadir a pantalla de inicio».')),
+      api.esDemo() ? null : h('div', { class: 'ajustes__instalar' },
+        h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: verCodigo }, icon('share-2', { size: 18 }), 'Llevar mi cuenta a otro dispositivo'),
+        h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => { vista = 'canjear'; mensaje = null; pintar(); } }, icon('download', { size: 18 }), 'Ya tengo cuenta (tengo un código)')),
       onReiniciarDemo ? h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: onReiniciarDemo }, icon('refresh-cw', { size: 18 }), 'Reiniciar la demo') : null,
       h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: () => dialogo.close() }, 'Cerrar'),
     ].filter(Boolean));
   };
+  const pintarTraspaso = () => {
+    const entrada = h('input', { class: 'ajustes__codigo-entrada', type: 'text', inputmode: 'text', autocapitalize: 'characters', autocomplete: 'off', maxlength: 9, placeholder: 'XXXX-XXXX', 'aria-label': 'Código de traspaso' });
+    dialogo.replaceChildren(...[
+      h('h2', { id: 'ajustes-titulo', class: 'ajustes__titulo' }, vista === 'codigo' ? 'Llevar mi cuenta' : 'Ya tengo cuenta'),
+      vista === 'codigo'
+        ? h('p', { class: 'texto-suave' }, 'Abre Futrack en el otro dispositivo (por ejemplo, la app instalada), entra en Ajustes › «Ya tengo cuenta» y escribe este código. Vale 10 minutos y una sola vez.')
+        : h('p', { class: 'texto-suave' }, 'Escribe el código que te da Futrack en el otro dispositivo (Ajustes › «Llevar mi cuenta»). Lo que haya ahora en esta app se sustituirá por esa cuenta.'),
+      vista === 'codigo' ? h('p', { class: 'ajustes__codigo', 'aria-live': 'polite' }, codigo || '····-····') : entrada,
+      mensaje ? h('p', { class: 'texto-suave', role: 'status' }, mensaje) : null,
+      vista === 'canjear' ? h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: () => canjear(entrada.value) }, 'Recuperar mi cuenta') : null,
+      h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: volver }, 'Volver'),
+    ].filter(Boolean));
+  };
+  dialogo.addEventListener('close', () => { clearInterval(temporizador); vista = 'principal'; codigo = null; mensaje = null; });
   dialogo.addEventListener('click', (e) => { if (e.target === dialogo) dialogo.close(); });
   const boton = h('button', { class: 'icono-btn icono-btn--plano', type: 'button', 'aria-label': 'Ajustes', onclick: () => { pintar(); document.body.append(dialogo); dialogo.showModal(); } }, icon('settings', { size: 26 }));
   return boton;

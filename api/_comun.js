@@ -40,6 +40,13 @@ export async function jugador(req, res) {
   return filas[0].id;
 }
 
+/** Fija la cookie de sesión con un token nuevo (traspaso de cuenta: el token queda atado a un jugador que ya existe). */
+export function nuevaSesion(res) {
+  const token = randomBytes(32).toString('base64url');
+  res.setHeader('Set-Cookie', `${COOKIE}=${token}; Path=/; Max-Age=${DOS_ANIOS}; HttpOnly; Secure; SameSite=Lax`);
+  return token;
+}
+
 /** Solo peticiones del propio sitio (frena a otras webs; no a scripts que falsifiquen cabeceras). */
 export function mismoOrigen(req) {
   const sitio = req.headers['sec-fetch-site'];
@@ -62,7 +69,7 @@ export function error(res, e) {
   if (e?.name === 'Error' && e?.tipo && e?.estado) return enviar(res, e.estado, { error: m, tipo: e.tipo });
   const tipos = [
     ['No hay reto', 'sin_reto', 404], ['ya ha terminado', 'terminada', 409], ['Ya lo has probado', 'repetido', 409],
-    ['No hay partida', 'sin_reto', 404], ['Hoy ya has elegido', 'ya_elegido', 409], ['Escribe un jugador', 'vacio', 400], ['Sesión no válida', 'sesion', 401],
+    ['No hay partida', 'sin_reto', 404], ['Hoy ya has elegido', 'ya_elegido', 409], ['Escribe un jugador', 'vacio', 400], ['Sesión no válida', 'sesion', 401], ['Demasiados intentos', 'limite', 429],
   ];
   const t = tipos.find(([texto]) => m.includes(texto));
   if (!t) console.error('[futrack]', e);
