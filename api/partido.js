@@ -111,9 +111,6 @@ export default async function handler(req, res) {
     if (!p) { res.statusCode = 404; res.setHeader('cache-control', 'no-store'); return res.end(); }
     try {
       const jpg = await imagen(p);
-      if (q.get('b64') === '1' && process.env.ADMIN_CLAVE && q.get('clave') === process.env.ADMIN_CLAVE) { // TEMPORAL: comprobar la imagen
-        res.setHeader('content-type', 'text/plain'); res.setHeader('cache-control', 'no-store'); return res.end(jpg.toString('base64'));
-      }
       res.statusCode = 200;
       res.setHeader('content-type', 'image/jpeg');
       res.setHeader('content-length', String(jpg.length));
