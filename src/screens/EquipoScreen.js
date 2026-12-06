@@ -19,6 +19,7 @@ import { escudoPropio, SinClub, CabeceraEditable, TarjetaMister, PuntosYHabilida
 import { Escudo } from '../components/Escudo.js';
 import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento, PLAN_B_MINUTOS, PLAN_B_CUANDO } from '../logica/manager.js';
 import { liderazgoDe, FORMACIONES, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA } from '../logica/equipo.js';
+import { eficaciaMarcaje } from '../logica/liga.js';
 import { ComoSeCalculaQuimica } from '../components/ReglasLiga.js';
 import { ALTURAS, RIEGOS, estadioDe, factorCondiciones } from '../logica/condiciones.js';
 
@@ -775,25 +776,61 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
   }
 
   // ── Marcaje al hombre (6 dic): uno de tus titulares de campo se pega al mejor jugador de campo del rival ──
-  function Marcaje() {
+  // Selector visual (a petición del usuario): botón con el marcador elegido y hoja con «Sin marcaje» y los titulares
+  // de campo con su cromo, sus características y cómo marcaría.
+  const opcionesMarcaje = () => d.equipo.casillas.filter((c) => c.cromo && c.pos !== 'POR').map((c) => {
+    const a = c.cromo.atributos || {};
+    const ef = eficaciaMarcaje({ atributos: a });
+    return { c, id: c.cromo.jugador, cromo: c.cromo, pos: c.pos, a, ef,
+      nivel: ef >= 0.9 ? { id: 'alta', texto: 'Marca muy bien' } : ef >= 0.5 ? { id: 'media', texto: 'Marca regular' } : { id: 'baja', texto: 'Apenas molesta' } };
+  }).sort((x, y) => (y.a.defensa ?? 0) - (x.a.defensa ?? 0));
+  function abrirMarcaje() {
+    const lista = opcionesMarcaje();
     const elegido = d.equipo.marcaje || null;
-    const campo = d.equipo.casillas.filter((c) => c.cromo && c.pos !== 'POR')
-      .map((c) => ({ id: c.cromo.jugador, nombre: c.cromo.nombre, pos: c.pos, defensa: c.cromo.atributos?.defensa ?? 60 }))
-      .sort((a, b) => b.defensa - a.defensa);
-    const eficacia = (def) => (def >= 85 ? 'marca muy bien' : def >= 65 ? 'marca regular' : 'apenas molesta');
-    const elegir = (id) => { if (id !== elegido) guardar(d.equipo.formacion, alineacion(), { marcaje: id }); };
-    const quien = campo.find((x) => x.id === elegido);
+    abrirHoja({
+      titulo: 'Marcaje al hombre',
+      clase: 'hoja--elegir',
+      contenido: ({ cerrar }) => {
+        const elegir = (id) => { cerrar(); if (id !== elegido) guardar(d.equipo.formacion, alineacion(), { marcaje: id }); };
+        const barra = (nombre, v, destacada = false) => h('span', { class: ['marcador__atributo', destacada && 'is-destacado'] },
+          h('small', {}, nombre), h('span', { class: 'marcador__barra', 'aria-hidden': 'true' }, h('i', { style: { width: `${Math.max(0, Math.min(99, v ?? 0))}%` } })), h('b', {}, String(v ?? '–')));
+        const fila = (o) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(o.id === elegido), class: ['candidato', 'marcador', o.id === elegido && 'is-elegido'], onclick: () => elegir(o.id) },
+          Cromo(o.cromo, { tamano: 'mini' }),
+          h('span', { class: 'candidato__datos' },
+            h('strong', {}, o.cromo.nombre),
+            h('span', {}, `${o.pos} · Media ${o.cromo.atributos.media}${o.c.forma ? ` · forma ${o.c.forma > 0 ? '+' : ''}${o.c.forma}` : ''}`),
+            o.cromo.especiales?.length ? h('span', { class: 'candidato__especial' }, `✦ ${o.cromo.especiales.map((e) => e.efectoNombre).join(' · ')}`) : null,
+            h('span', { class: 'marcador__atributos' }, barra('Defensa', o.a.defensa, true), barra('Ataque', o.a.ataque), barra('Creación', o.a.creacion)),
+            h('span', { class: ['marcador__eficacia', `is-${o.nivel.id}`] }, icon('crosshair', { size: 12 }), `${o.nivel.texto} (${Math.round(o.ef * 100)}\u00a0%)`,
+              o.pos !== 'DEF' ? ` · deja de atacar` : '')),
+          h('span', { class: 'candidato__marca', 'aria-hidden': 'true' }));
+        return h('div', { class: 'elegir' },
+          h('p', { class: 'elegir__nota' }, 'Tu marcador se pega al mejor jugador de campo del rival, sea quien sea, si es una estrella clara (saca 3 de media al segundo o tiene habilidad especial); si no, juega libre. Cuanta más defensa, mejor marca. Lo que cuesta: apenas ataca, hace más faltas (ojo con el árbitro tarjetero) y se cansa antes.'),
+          h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Marcador' },
+            h('button', { type: 'button', role: 'radio', 'aria-checked': String(!elegido), class: ['candidato', 'marcador', 'marcador--nadie', !elegido && 'is-elegido'], onclick: () => elegir(null) },
+              h('span', { class: 'marcador__icono', 'aria-hidden': 'true' }, icon('shield', { size: 26 })),
+              h('span', { class: 'candidato__datos' }, h('strong', {}, 'Sin marcaje'), h('span', {}, 'Todos juegan a lo suyo: nadie persigue a su estrella.')),
+              h('span', { class: 'candidato__marca', 'aria-hidden': 'true' })),
+            lista.map(fila)));
+      },
+    });
+  }
+  function Marcaje() {
+    const o = opcionesMarcaje().find((x) => x.id === d.equipo.marcaje) || null;
+    const pistas = (d.rivales || []).filter((r) => r.ultimaEstrella);
     return h('section', { class: 'marcaje' },
       h('h3', { class: 'seccion-titulo' }, 'Marcaje al hombre'),
-      h('p', { class: 'texto-suave' }, 'No sabrás el once del rival hasta el domingo, así que es una orden: tu marcador irá a por su mejor jugador de campo, sea quien sea, pero solo si es una estrella clara (saca 3 de media al segundo o tiene habilidad especial); si no, juega libre y no pierdes nada. Su estrella remata menos y sus habilidades cuentan menos; tu marcador apenas ataca, hace más faltas (ojo con el árbitro) y se cansa antes. Cuanta más defensa tenga, mejor marca.'),
-      (d.rivales || []).some((r) => r.ultimaEstrella) ? h('ul', { class: 'marcaje__pistas' }, (d.rivales || []).filter((r) => r.ultimaEstrella).map((r) => h('li', {}, icon('crosshair', { size: 14 }),
-        h('span', {}, `${r.rival}: la última jornada su mejor jugador fue `, h('strong', {}, r.ultimaEstrella.nombre), ` (${r.ultimaEstrella.media})`)))) : null,
-      h('div', { class: 'plan-b__opciones', role: 'radiogroup', 'aria-label': 'Marcador' },
-        h('button', { type: 'button', role: 'radio', 'aria-checked': String(!elegido), class: ['entreno__tactica', !elegido && 'is-activa'], onclick: () => elegir(null) }, 'Sin marcaje'),
-        campo.map((x) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(x.id === elegido), class: ['entreno__tactica', x.id === elegido && 'is-activa'], onclick: () => elegir(x.id) },
-          h('span', {}, x.nombre.split(' ').slice(-1)[0]), h('small', {}, `${x.pos} · Def ${x.defensa}`)))),
-      quien ? h('p', { class: 'entreno__resumen' }, icon('crosshair', { size: 16 }),
-        h('span', {}, h('strong', {}, quien.nombre), ` (${quien.pos}, defensa ${quien.defensa}) ${eficacia(quien.defensa)}. Si le cambias por uno de su línea, el que entra sigue el marcaje.`)) : null);
+      h('p', { class: 'texto-suave' }, 'Elige quién se pega a la estrella del rival. No sabrás su once hasta el domingo: si no tiene una estrella clara, tu marcador juega libre y no pierdes nada.'),
+      h('button', { class: ['marcaje-boton', o && 'is-activo'], type: 'button', onclick: abrirMarcaje, 'aria-label': o ? `Marcador: ${o.cromo.nombre}. Cambiar` : 'Sin marcaje. Elegir marcador' },
+        o ? Cromo(o.cromo, { tamano: 'mini' }) : h('span', { class: 'marcador__icono', 'aria-hidden': 'true' }, icon('shield', { size: 26 })),
+        h('span', { class: 'marcaje-boton__texto' },
+          h('small', {}, 'Marcador'),
+          h('strong', {}, o ? o.cromo.nombre : 'Sin marcaje'),
+          o ? h('span', { class: ['marcador__eficacia', `is-${o.nivel.id}`] }, icon('crosshair', { size: 12 }), `${o.pos} · Defensa ${o.a.defensa ?? '–'} · ${o.nivel.texto.toLowerCase()}`)
+            : h('span', {}, 'Toca para elegir a uno de tus titulares')),
+        icon('chevron-right', { size: 22 })),
+      pistas.length ? h('ul', { class: 'marcaje__pistas' }, pistas.map((r) => h('li', {}, icon('star', { size: 14 }),
+        h('span', {}, `${r.rival}: la última jornada su mejor jugador fue `, h('strong', {}, r.ultimaEstrella.nombre), ` (${r.ultimaEstrella.media})`)))) : null);
   }
 
   // ── Entrenamiento de la semana (4 dic): táctica que se entrena e intensidad ──

@@ -158,7 +158,7 @@ export const AFICION = { peso: 0.1, media: 0.4, final: 0.08 };
 // remata ×0,5, hace ×1,8 faltas con +0,04 de intensidad (más tarjetas) y se cansa 1 punto más en los tramos 46-60 y
 // 76-90. Si cambian al marcador por uno de su línea, el que entra sigue el marcaje; si sale el marcado (o hay roja), se acaba.
 export const MARCAJE = { tiro: 0.55, especiales: 0.5, rival: 0.97, tiroMarcador: 0.5, faltas: 1.8, intensidad: 0.04, desgaste: 1, destaca: 3 };
-const eficaciaMarcaje = (j) => Math.min(1, Math.max(0.2, ((j?.atributos?.defensa ?? 60) - 40) / 50));
+export const eficaciaMarcaje = (j) => Math.min(1, Math.max(0.2, ((j?.atributos?.defensa ?? 60) - 40) / 50));
 const conEficacia = (f, e) => 1 - (1 - f) * e;
 // Lesiones (6 dic, a petición del usuario): al final de cada tramo. Por cada entrada dura o temeraria que recibe un
 // equipo (las que acaban en tarjeta por «entrada dura» o roja directa), un 10 % de que se lesione uno de sus jugadores de

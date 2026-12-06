@@ -1837,3 +1837,30 @@ button.carta:active { transform: scale(0.97); }
 .marcaje__pistas li { display: flex; align-items: center; gap: 6px; }
 .alineado__lesion { display: inline-flex; align-items: center; justify-content: center; width: 12px; height: 12px; margin-left: 2px; border-radius: 3px; background: #e5484d; color: #fff; }
 .alineado__lesion .icon { stroke-width: 3; }
+
+/* Selector visual del marcaje al hombre (6 dic) */
+.marcaje-boton { display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg);
+  border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); color: inherit; text-align: left; cursor: pointer; }
+.marcaje-boton.is-activo { border-color: var(--c-acento); box-shadow: var(--brillo-acento); }
+.marcaje-boton .cromo--mini { width: 52px; height: 70px; flex: none; }
+.marcaje-boton__texto { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.marcaje-boton__texto small { font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-texto-suave); }
+.marcaje-boton__texto strong { font-family: var(--font-ui); font-size: var(--fs-lg); }
+.marcaje-boton__texto > span { font-size: var(--fs-sm); color: var(--c-texto-suave); }
+.marcador__icono { flex: none; display: grid; place-items: center; width: 52px; height: 70px; border-radius: var(--r-md);
+  border: 1px dashed var(--c-borde-fuerte); color: var(--c-texto-suave); background: var(--c-superficie-hundida); }
+.candidato.marcador { width: 100%; color: inherit; text-align: left; font: inherit; }
+.candidato.marcador.is-elegido { border-color: var(--c-acento); box-shadow: var(--brillo-acento); }
+.candidato.marcador.is-elegido .candidato__marca { border-color: var(--c-acento); background: radial-gradient(circle, var(--c-acento) 45%, transparent 50%); }
+.marcador__atributos { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.marcador__atributo { display: grid; grid-template-columns: 62px 1fr 24px; align-items: center; gap: 6px; }
+.marcador__atributo small { font-size: var(--fs-2xs); color: var(--c-texto-suave); }
+.marcador__atributo b { font-size: var(--fs-xs); text-align: right; color: var(--c-texto); }
+.marcador__barra { height: 5px; border-radius: 3px; background: var(--c-superficie-hundida); overflow: hidden; }
+.marcador__barra i { display: block; height: 100%; border-radius: inherit; background: var(--c-texto-suave); }
+.marcador__atributo.is-destacado small, .marcador__atributo.is-destacado b { color: var(--c-acento); font-weight: var(--fw-semibold); }
+.marcador__atributo.is-destacado .marcador__barra i { background: var(--c-acento); }
+.marcador__eficacia { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: var(--fs-xs) !important; font-weight: var(--fw-semibold); }
+.marcador__eficacia.is-alta { color: var(--c-acento) !important; }
+.marcador__eficacia.is-media { color: #f5b942 !important; }
+.marcador__eficacia.is-baja { color: #ff8a3d !important; }
