@@ -600,7 +600,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const publico = hechas?.espectadores && hechas?.aforo ? { total: hechas.espectadores, aforo: hechas.aforo, lleno: hechas.espectadores >= hechas.aforo,
       ocupacion: Math.round((hechas.espectadores / hechas.aforo) * 100) } : calculado;
     const base = { numero, total, equipos: tabla.length, estadio, clima: condiciones.clima, espectadores: publico, local, visitante, ida };
-    const arbitro = hechas?.arbitro || arbitroDe(semilla); // 6 dic: el árbitro del partido, fijo por semilla
+    // 6 dic: el árbitro del partido, fijo por semilla (los partidos jugados antes de existir no tienen: ninguno)
+    const arbitro = hechas ? hechas.arbitro || null : arbitroDe(semilla);
     base.arbitro = arbitro;
     const intro = introPartido(base, semilla);
     return { condiciones, estadio, espectadores: publico, arbitro, intro, claves: clavesPartido(base), local, visitante, ida };

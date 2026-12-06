@@ -3,7 +3,7 @@
 // (lo exigen los navegadores): `prepararAudio` desbloquea el audio en el primer toque.
 import { leer, guardar } from './storage.js';
 
-const CLAVE = 'futrack.sonido';
+const CLAVE = 'sonido'; // storage.js ya pone el prefijo «futrack.»
 export const sonidoActivo = () => leer(CLAVE, true) !== false;
 export const ponerSonido = (on) => guardar(CLAVE, !!on);
 
