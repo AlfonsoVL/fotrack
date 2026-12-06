@@ -1,7 +1,8 @@
 // Ficha pública de un equipo de la liga (6 dic, a petición del usuario: «al hacer click en un equipo, un pop up con
 // la información pública: racha, resultados, última alineación…, nada secreto»). Todo sale de lo que la liga ya
 // enseña en la pestaña Jornadas (partidos jugados y terminados de esta temporada): nada de la semana en curso (ni
-// alineación, ni táctica, ni plan B, ni marcaje, ni entrenamiento, ni quiniela, ni habilidades del míster).
+// alineación, ni táctica, ni plan B, ni marcaje, ni entrenamiento, ni quiniela, ni habilidades del míster). El césped
+// solo el de partidos ya jugados en casa (el de esta semana no se ve hasta el partido).
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { abrirHoja } from './Hoja.js';
@@ -27,6 +28,12 @@ export function partidosDeEquipo(jornadas, clave) {
     }
   }
   return out.sort((a, b) => (a.jornada.numero || 0) - (b.jornada.numero || 0));
+}
+
+/** «corto y regado», «alto», «normal»… (lo normal solo se dice si todo es normal). */
+export function textoCesped(c) {
+  const partes = [c?.altura && c.altura !== 'normal' ? c.altura : null, c?.riego && c.riego !== 'normal' ? c.riego : null].filter(Boolean);
+  return partes.length ? partes.join(' y ') : 'normal';
 }
 
 function racha(jugados) {
@@ -58,6 +65,11 @@ export function abrirEquipoLiga(fila, d) {
   // Estadio: nombre y medidas (con su aforo); para ligas sin el dato, el nombre del último partido en casa
   const est = fila.estadio || null;
   const estadio = est?.nombre || jugados.find((x) => x.lado === 'local' && x.p.condiciones?.nombre)?.p.condiciones.nombre;
+  // Césped que ha preparado en casa (6 dic): se ve en la ficha de cada partido ya jugado; aquí, % por combinación
+  const enCasa = jugados.filter((x) => x.lado === 'local' && x.p.condiciones?.cesped);
+  const cespedes = {};
+  for (const x of enCasa) { const k = textoCesped(x.p.condiciones.cesped); cespedes[k] = (cespedes[k] || 0) + 1; }
+  const lineaCesped = Object.entries(cespedes).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${Math.round((100 * n) / enCasa.length)} %`).join(' · ');
   const miles = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const escudo = (tamano) => (fila.escudo ? Escudo(fila.escudo, { tamano, etiqueta: `Escudo de ${fila.equipo}` }) : EscudoEquipo(fila.equipo, { tamano }));
   const mister = fila.mister ? (/^m[ií]ster\b/i.test(fila.mister) ? fila.mister : `Míster ${fila.mister}`) : null;
@@ -74,6 +86,9 @@ export function abrirEquipoLiga(fila, d) {
           mister ? h('span', { class: 'ficha-equipo__mister' }, fila.misterAvatar ? RetratoMister(fila.misterAvatar.avatar, { escudo: fila.escudo, nombre: fila.mister, tamano: 'md' }) : null, mister) : null,
           estadio ? h('small', { class: 'ficha-equipo__estadio' }, icon('landmark', { size: 14 }), h('span', {}, h('b', {}, estadio),
             est?.medidas ? ` · campo ${estadioDe(est.medidas).nombre.toLowerCase()} · ${miles(AFORO[est.medidas] || AFORO.normal)} de aforo` : '')) : null,
+          h('small', { class: 'ficha-equipo__estadio' }, icon('sprout', { size: 14 }), h('span', {}, enCasa.length
+            ? [h('b', {}, 'Césped: '), lineaCesped, ` (${enCasa.length} ${enCasa.length === 1 ? 'partido' : 'partidos'} en casa)`]
+            : 'Césped: aún no ha jugado en casa')),
           fila.entroTarde ? h('small', {}, 'Entró con la temporada empezada') : null)),
       h('div', { class: 'ficha-equipo__datos' },
         dato(fila.pj, 'jugados'), dato(`${fila.g}-${fila.e}-${fila.p}`, 'G-E-P'), dato(`${fila.gf}:${fila.gc}`, 'goles'), dato(porteriasCero, 'a cero')),
