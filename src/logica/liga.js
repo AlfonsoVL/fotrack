@@ -173,7 +173,9 @@ const LINEA = { POR: 0, DEF: 1, MC: 2, DEL: 3 };
 const ROL_DEFECTO = { POR: 'portero', DEF: 'central', MC: 'mixto', DEL: 'referencia' };
 const AGRESIVIDAD = { presion: 1.25, contra: 1.12, autobus: 1.05, posesion: 0.85 };
 const DUREZA = { DEF: 0.08, MC: 0.04, DEL: 0, POR: 0 };
-const PESO_FALTA = { DEF: 3, MC: 2, DEL: 1, POR: 0.2 };
+// Portero ×0,02 (6 dic, a petición del usuario: con solo 2 cambios casi nunca hay portero suplente, así que su
+// expulsión tiene que ser casi imposible; antes ×0,2). Además, el portero nunca ve la roja directa ni la segunda amarilla.
+const PESO_FALTA = { DEF: 3, MC: 2, DEL: 1, POR: 0.02 };
 const PESO_TIRO = { DEL: 3, MC: 1.6, DEF: 0.6, POR: 0 };
 export const UMBRAL_TARJETA = 0.8;
 // Rojas (6 dic, a petición del usuario: «demasiadas»; había roja en el 15 % de los partidos, 21 % con árbitro
@@ -441,8 +443,9 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       + cansado + (tramo === 5 ? 0.05 : 0) - (autor.amarillas ? ROJAS.frenoAmonestado : 0) - 0.15 * esp(autor, 'limpio') + (marcando(autor, t) ? MARCAJE.intensidad : 0);
     const marca = marcando(autor, t) ? t.marcaje.objetivo.nombre : null;
     if (intensidad < UMBRAL_TARJETA + arb.umbral) return;
+    if (autor.sitio === 'POR' && autor.amarillas) return; // el portero amonestado no se juega la segunda
     t.tarjetas += 1;
-    const temeraria = r() < (cansado ? ROJAS.temerariaCansado : ROJAS.temeraria) * arb.temeraria;
+    const temeraria = autor.sitio !== 'POR' && r() < (cansado ? ROJAS.temerariaCansado : ROJAS.temeraria) * arb.temeraria;
     const minuto = minutoDe([[t.lado, autor.nombre]], desde, hasta, { tras: temeraria || !!autor.amarillas });
     const motivo = intensidad < 0.88 ? 'falta táctica' : intensidad < 0.95 ? 'entrada a destiempo' : 'entrada dura';
     if (temeraria || motivo === 'entrada dura') rival.golpes.push(minuto); // puede lesionar al rival (lesiones, al final del tramo)
