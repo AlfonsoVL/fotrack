@@ -10,6 +10,8 @@ import { EscudoEquipo } from './EscudoEquipo.js';
 import { RetratoMister } from './AvatarEntrenador.js';
 import { Alineacion, abrirPartido } from './Partido.js';
 import { tactica as tacticaDe } from '../logica/manager.js';
+import { estadioDe } from '../logica/condiciones.js';
+import { AFORO } from '../logica/previa.js';
 
 /** Partidos de un equipo (por su clave) en las jornadas jugadas, del más antiguo al más reciente. */
 export function partidosDeEquipo(jornadas, clave) {
@@ -53,7 +55,10 @@ export function abrirEquipoLiga(fila, d) {
     if (!x.suyos) porteriasCero += 1;
   }
   const top = Object.entries(goleadores).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const estadio = jugados.find((x) => x.lado === 'local' && x.p.condiciones?.nombre)?.p.condiciones.nombre;
+  // Estadio: nombre y medidas (con su aforo); para ligas sin el dato, el nombre del último partido en casa
+  const est = fila.estadio || null;
+  const estadio = est?.nombre || jugados.find((x) => x.lado === 'local' && x.p.condiciones?.nombre)?.p.condiciones.nombre;
+  const miles = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const escudo = (tamano) => (fila.escudo ? Escudo(fila.escudo, { tamano, etiqueta: `Escudo de ${fila.equipo}` }) : EscudoEquipo(fila.equipo, { tamano }));
   const mister = fila.mister ? (/^m[ií]ster\b/i.test(fila.mister) ? fila.mister : `Míster ${fila.mister}`) : null;
   const dato = (valor, texto) => h('span', { class: 'ficha-equipo__dato' }, h('strong', {}, String(valor)), h('small', {}, texto));
@@ -67,7 +72,8 @@ export function abrirEquipoLiga(fila, d) {
         h('div', { class: 'ficha-equipo__quien' },
           h('strong', {}, `${fila.posicion}.º · ${fila.pts} ${fila.pts === 1 ? 'punto' : 'puntos'}`),
           mister ? h('span', { class: 'ficha-equipo__mister' }, fila.misterAvatar ? RetratoMister(fila.misterAvatar.avatar, { escudo: fila.escudo, nombre: fila.mister, tamano: 'md' }) : null, mister) : null,
-          estadio ? h('small', {}, icon('landmark', { size: 14 }), estadio) : null,
+          estadio ? h('small', { class: 'ficha-equipo__estadio' }, icon('landmark', { size: 14 }), h('span', {}, h('b', {}, estadio),
+            est?.medidas ? ` · campo ${estadioDe(est.medidas).nombre.toLowerCase()} · ${miles(AFORO[est.medidas] || AFORO.normal)} de aforo` : '')) : null,
           fila.entroTarde ? h('small', {}, 'Entró con la temporada empezada') : null)),
       h('div', { class: 'ficha-equipo__datos' },
         dato(fila.pj, 'jugados'), dato(`${fila.g}-${fila.e}-${fila.p}`, 'G-E-P'), dato(`${fila.gf}:${fila.gc}`, 'goles'), dato(porteriasCero, 'a cero')),

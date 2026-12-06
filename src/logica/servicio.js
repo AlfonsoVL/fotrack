@@ -222,8 +222,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const miembros = await almacen.miembros(ligaId);
     return Promise.all(miembros.map(async (m) => {
       const e = await almacen.entrenador(m.jugador);
-      if (!(e && e.nombre && e.club)) return { ...m, escudo: null, mister: null, misterAvatar: null };
-      return { ...m, equipo: e.club, mister: e.nombre, misterAvatar: avatarEntrenadorLimpio(e.avatar) || avatarPorDefecto(`${e.nombre}|${e.club}`, e.colores), escudo: { siglas: siglasDe(e.club), colores: e.colores, patron: e.patron || 'liso', nombre: e.club, url: urlImagen(e.escudoImg) } };
+      // Estadio (6 dic, ficha pública del equipo): nombre y medidas, públicos (salen en la previa y en el partido)
+      const estadio = { nombre: nombreEstadioLimpio(e?.estadioNombre) || `Estadio de ${(e && e.club) || m.equipo}`, medidas: estadioDe(e?.estadio).id };
+      if (!(e && e.nombre && e.club)) return { ...m, escudo: null, mister: null, misterAvatar: null, estadio };
+      return { ...m, estadio, equipo: e.club, mister: e.nombre, misterAvatar: avatarEntrenadorLimpio(e.avatar) || avatarPorDefecto(`${e.nombre}|${e.club}`, e.colores), escudo: { siglas: siglasDe(e.club), colores: e.colores, patron: e.patron || 'liso', nombre: e.club, url: urlImagen(e.escudoImg) } };
     }));
   }
 
@@ -1365,6 +1367,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const escudos = Object.fromEntries(miembros.map((m) => [m.jugador, m.escudo]));
       const misters = Object.fromEntries(miembros.map((m) => [m.jugador, m.mister]));
       const avatares = Object.fromEntries(miembros.map((m) => [m.jugador, m.misterAvatar ? { avatar: m.misterAvatar } : null]));
+      const estadios = Object.fromEntries(miembros.map((m) => [m.jugador, m.estadio || null]));
       const dDirecto = directo ? directoDe(directo.semana, reloj()) : null;
       const anonimo = (j) => ({
         semana: j.semana, numero: j.numero, total: j.total || liga.total, temporada: temporadaDe(j),
@@ -1389,7 +1392,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           return tr ? { goleador: vista(tr.goleador), defensa: vista(tr.defensa), racha: vista(tr.racha) } : null;
         })(),
         clasificacion: tabla.map((x) => ({
-          ...x, soyYo: x.id === jugador, entroTarde: !!ventajas[x.id], id: undefined, clave: refMiembro(liga.id, x.id), escudo: escudos[x.id] || null, mister: misters[x.id] || null, misterAvatar: avatares[x.id] || null,
+          ...x, soyYo: x.id === jugador, entroTarde: !!ventajas[x.id], id: undefined, clave: refMiembro(liga.id, x.id), estadio: estadios[x.id] || null, escudo: escudos[x.id] || null, mister: misters[x.id] || null, misterAvatar: avatares[x.id] || null,
           ...(liga.creador === jugador && x.id !== jugador ? { ref: refMiembro(liga.id, x.id) } : {}),
         })),
         jornadas: deEsta.map(anonimo), semana: s,
