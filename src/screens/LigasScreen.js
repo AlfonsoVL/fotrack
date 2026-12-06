@@ -13,6 +13,7 @@ import { SubirEscudo } from '../components/SubirEscudo.js';
 import { RetratoMister } from '../components/AvatarEntrenador.js';
 import { BotonReglasLiga, TarjetaReglasLiga } from '../components/ReglasLiga.js';
 import { FilaPartido, FilaPrevia } from '../components/Partido.js';
+import { abrirEquipoLiga } from '../components/FichaEquipoLiga.js';
 import { jornadaVista as yaVista, marcarVista } from './DirectoScreen.js';
 import { directoDe } from '../logica/equipo.js';
 
@@ -132,7 +133,9 @@ export function LigaScreen({ contenedor, id, onVolver }) {
   function Clasificacion() {
     return h('div', { class: 'tabla-scroll' }, h('table', { class: 'tabla' },
       h('thead', {}, h('tr', {}, ['#', 'Equipo', 'Pts', 'PJ', 'G', 'E', 'P', 'DG'].map((t) => h('th', { scope: 'col' }, t)))),
-      h('tbody', {}, d.clasificacion.map((x) => h('tr', { class: x.soyYo ? 'is-yo' : null },
+      h('tbody', {}, d.clasificacion.map((x) => h('tr', { class: [x.soyYo && 'is-yo', x.clave && 'is-tocable'], tabindex: x.clave ? '0' : null, role: x.clave ? 'button' : null,
+        'aria-label': x.clave ? `Ver la ficha de ${x.equipo}` : null,
+        onclick: x.clave ? () => abrirEquipoLiga(x, d) : null, onkeydown: x.clave ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirEquipoLiga(x, d); } } : null },
         h('td', {}, String(x.posicion)),
         h('td', { class: 'tabla__equipo' }, x.escudo ? Escudo(x.escudo, { tamano: 'sm', etiqueta: `Escudo de ${x.equipo}` }) : EscudoEquipo(x.equipo, { tamano: 'sm' }), h('span', { class: 'tabla__nombres' },
           h('span', {}, x.soyYo ? `${x.equipo} (tú)` : x.equipo, x.entroTarde ? h('sup', { class: 'tabla__tarde', title: 'Entró con la temporada empezada' }, '*') : null),

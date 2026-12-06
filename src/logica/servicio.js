@@ -1369,7 +1369,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const anonimo = (j) => ({
         semana: j.semana, numero: j.numero, total: j.total || liga.total, temporada: temporadaDe(j),
         descansa: j.descansa ? nombres[j.descansa] || null : null,
-        partidos: j.partidos.map((p) => ({ ...p, mio: p.local === jugador ? 'local' : p.visitante === jugador ? 'visitante' : null, local: undefined, visitante: undefined })),
+        descansaClave: j.descansa ? refMiembro(liga.id, j.descansa) : null,
+        // `claves`: referencia opaca de cada equipo (6 dic, ficha pública del equipo al tocarlo en la clasificación)
+        partidos: j.partidos.map((p) => ({ ...p, mio: p.local === jugador ? 'local' : p.visitante === jugador ? 'visitante' : null,
+          claves: { local: refMiembro(liga.id, p.local), visitante: refMiembro(liga.id, p.visitante) }, local: undefined, visitante: undefined })),
       });
       const s = semanaAhora();
       const proxima = liga.estado === 'jugando' && liga.inicio ? sumarSemanas(liga.inicio, deEsta.length) : null;
@@ -1386,7 +1389,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           return tr ? { goleador: vista(tr.goleador), defensa: vista(tr.defensa), racha: vista(tr.racha) } : null;
         })(),
         clasificacion: tabla.map((x) => ({
-          ...x, soyYo: x.id === jugador, entroTarde: !!ventajas[x.id], id: undefined, escudo: escudos[x.id] || null, mister: misters[x.id] || null, misterAvatar: avatares[x.id] || null,
+          ...x, soyYo: x.id === jugador, entroTarde: !!ventajas[x.id], id: undefined, clave: refMiembro(liga.id, x.id), escudo: escudos[x.id] || null, mister: misters[x.id] || null, misterAvatar: avatares[x.id] || null,
           ...(liga.creador === jugador && x.id !== jugador ? { ref: refMiembro(liga.id, x.id) } : {}),
         })),
         jornadas: deEsta.map(anonimo), semana: s,

@@ -104,7 +104,7 @@ export function Estadisticas(p) {
 }
 
 /** Alineación de un equipo en un medio campo, con goles, tarjetas y MVP marcados. */
-function Alineacion(p, lado, { conBanquillo = true } = {}) {
+export function Alineacion(p, lado, { conBanquillo = true } = {}) {
   const eq = p.equipos[lado];
   const sitios = FORMACIONES[eq.formacion] || FORMACIONES[FORMACION_INICIAL];
   const deLado = (tipo) => [...(tipo === 'gol' ? p.goles : (p.hechos || []).filter((x) => x.tipo === tipo))].filter((x) => x.equipo === lado);

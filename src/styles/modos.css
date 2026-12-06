@@ -1929,3 +1929,33 @@ button.carta:active { transform: scale(0.97); }
 .marcador__icono:has(.marcador__img) { border-style: solid; }
 .previa__icono-img { width: 24px; height: 24px; }
 .hecho__minuto.is-previa { font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* Ficha pública de un equipo de la liga (6 dic) */
+.tabla tr.is-tocable { cursor: pointer; }
+.tabla tr.is-tocable:active td { background: rgba(255, 255, 255, 0.05); }
+.ficha-equipo { display: flex; flex-direction: column; gap: var(--sp-4); }
+.ficha-equipo__cabecera { display: flex; align-items: center; gap: var(--sp-3); }
+.ficha-equipo__quien { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ficha-equipo__quien > strong { font-family: var(--font-ui); font-size: var(--fs-xl); }
+.ficha-equipo__quien small { display: inline-flex; align-items: center; gap: 4px; color: var(--c-texto-suave); }
+.ficha-equipo__mister { display: inline-flex; align-items: center; gap: 8px; color: var(--c-texto-suave); }
+.ficha-equipo__datos { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2); }
+.ficha-equipo__dato { display: flex; flex-direction: column; align-items: center; padding: var(--sp-2); border-radius: var(--r-md); background: var(--c-superficie); }
+.ficha-equipo__dato strong { font-family: var(--font-ui); font-size: var(--fs-lg); }
+.ficha-equipo__dato small { font-size: var(--fs-2xs); color: var(--c-texto-suave); text-align: center; }
+.ficha-equipo__seccion h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 var(--sp-2); font-family: var(--font-ui); text-transform: uppercase; letter-spacing: 0.04em; font-size: var(--fs-sm); }
+.ficha-equipo__forma { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.ficha-equipo__chips { display: inline-flex; gap: 4px; }
+.res { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 6px; font-family: var(--font-ui); font-weight: var(--fw-black); color: #fff; }
+.res--G { background: #1f9d55; } .res--E { background: #6b7a8c; } .res--P { background: #d64550; }
+.ficha-equipo__resultados { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ficha-equipo__resultados li > button, .ficha-equipo__resultados li.is-descanso { width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  border-radius: var(--r-md); border: 1px solid var(--c-borde); background: var(--c-superficie); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ficha-equipo__resultados li.is-descanso { color: var(--c-texto-suave); cursor: default; }
+.ficha-equipo__j { font-family: var(--font-ui); font-weight: var(--fw-black); color: var(--c-texto-suave); min-width: 28px; }
+.ficha-equipo__rival { flex: 1; display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ficha-equipo__goleadores { list-style: none; margin: 0 0 var(--sp-2); padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ficha-equipo__goleadores li { display: flex; justify-content: space-between; }
+.ficha-equipo__linea { display: flex; align-items: center; gap: 4px; margin: 4px 0 0; font-size: var(--fs-sm); color: var(--c-texto-suave); }
+.ficha-equipo__nota { font-size: var(--fs-xs); margin: 0; }
+.ficha-equipo__rival .escudo--xs { width: 18px; height: 18px; flex: none; }

@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-06-ficha-equipo', icono: 'shirt', titulo: 'Toca un equipo en la clasificación',
+        texto: 'Al tocar cualquier equipo de tu liga se abre su ficha: puesto, puntos, su forma en los últimos partidos y la racha, todos sus resultados (tocando uno ves el partido), goleadores, tarjetas, tácticas que ha usado y su última alineación. Solo lo ya jugado: su equipo y su táctica de esta semana siguen en secreto.' },
       { id: '2026-12-06-menos-rojas', icono: 'square', titulo: 'Menos tarjetas rojas',
         texto: 'Las rojas eran demasiado frecuentes: ahora hay alguna en 1 de cada 15 partidos (antes, 1 de cada 7). Los amonestados se contienen más y las entradas temerarias son más raras. Con un árbitro tarjetero, sigue habiendo más.' },
       { id: '2026-12-06-rotulos', icono: 'volume-2', titulo: 'INICIO, GOL y FINAL en el directo',
