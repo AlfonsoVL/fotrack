@@ -2005,12 +2005,44 @@ button.carta:active { transform: scale(0.97); }
 .ajustes__instalar svg { vertical-align: -3px; }
 .ajustes__codigo { margin: 0; text-align: center; font-family: var(--font-display, var(--font-ui)); font-size: var(--fs-3xl, 2rem); font-weight: var(--fw-black); letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
 .ajustes__codigo-entrada { width: 100%; padding: var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--c-borde); background: var(--c-superficie); color: inherit; font: inherit; font-size: var(--fs-xl); text-align: center; letter-spacing: 0.1em; text-transform: uppercase; }
-/* Copa de la liga (6 dic): página provisional */
-.copa { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); padding: var(--sp-6) var(--sp-4); text-align: center; border: 1px dashed var(--c-borde); border-radius: var(--r-lg); background: var(--c-superficie); }
-.copa__trofeo { position: relative; width: min(62%, 240px); container-type: inline-size; filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.45)); }
+/* Copa de la liga (6 dic) */
+.copa-pagina { display: flex; flex-direction: column; gap: var(--sp-4); }
+.copa { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); padding: var(--sp-5) var(--sp-4); text-align: center; border: 1px solid var(--c-borde); border-radius: var(--r-lg); background: var(--c-superficie); }
+.copa__cabecera { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); width: 100%; }
+.copa__titulo { margin: 0; font-size: var(--fs-2xl); font-weight: var(--fw-black); }
+.copa p { margin: 0; max-width: 36ch; line-height: 1.45; }
+.copa__info { font-size: var(--fs-sm); }
+.copa__campeon { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4); border-radius: var(--r-pill); background: linear-gradient(90deg, #f4d27a33, #f4d27a11); color: #f4d27a; }
+.copa__campeon small { display: block; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.8; text-align: left; }
+.copa__campeon strong { font-size: var(--fs-lg); color: var(--c-texto); }
+.copa__rondas { display: flex; flex-direction: column; gap: var(--sp-3); }
+.copa__ronda { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--c-borde); background: var(--c-superficie); }
+.copa__ronda.is-por_jugar { opacity: 0.92; }
+.copa__ronda-cabecera { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.copa__ronda-cabecera strong { display: block; font-size: var(--fs-lg); font-weight: var(--fw-black); }
+.copa__ronda-cabecera small { color: var(--c-texto-suave); font-size: var(--fs-sm); }
+.copa__repe { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--c-acento); text-decoration: none; }
+.copa__nota { margin: calc(var(--sp-1) * -1) 0 var(--sp-2); font-size: var(--fs-sm); }
+.copa__chip { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 44px; padding: 1px 6px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: var(--fw-bold); white-space: nowrap; }
+.copa__chip.is-liga { background: var(--c-acento-suave); color: var(--c-acento); }
+.copa__chip.is-copa { background: #f4d27a26; color: #f4d27a; }
+.copa__calendario .mi-calendario__fila.is-copa { background: #f4d27a0d; }
+.copa__calendario .mi-calendario__fila.is-pasada { opacity: 0.7; }
+.fila-partido--incierta .fila-partido__equipo span { font-size: var(--fs-sm); color: var(--c-texto-suave); white-space: normal; }
+.fila-partido__pen, .marcador-final__desempate { display: block; font-size: var(--fs-xs); color: #f4d27a; font-weight: var(--fw-bold); }
+.directo__desempate { margin: 0; text-align: center; font-weight: var(--fw-black); color: #f4d27a; letter-spacing: 0.04em; }
+.tanda { list-style: none; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md, 10px); background: #f4d27a12; }
+.tanda > strong { display: block; margin-bottom: var(--sp-1); color: #f4d27a; }
+.tanda__lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm); }
+.tanda__tiro { display: flex; align-items: center; gap: 6px; }
+.tanda__tiro.is-visitante { justify-content: flex-end; flex-direction: row-reverse; }
+.tanda__tiro.is-gol svg { color: var(--c-exito, #22c55e); }
+.tanda__tiro.is-fallo svg { color: var(--c-error, #ef4444); }
+.copa__trofeo { position: relative; width: min(56%, 220px); container-type: inline-size; filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.45)); }
 .copa__trofeo img { display: block; width: 100%; height: auto; }
 /* La placa de mármol ocupa la parte baja del trofeo; el nombre va grabado en dorado */
 .copa__placa { position: absolute; left: 22%; width: 56%; top: 82%; height: 10%; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; font-family: var(--font-display, var(--font-ui)); font-weight: var(--fw-black); letter-spacing: 0.08em; color: #f4d27a; text-shadow: 0 1px 0 rgb(0 0 0 / 0.7), 0 0 6px rgb(255 214 110 / 0.35); }
 .copa__titulo { margin: 0; font-size: var(--fs-2xl); font-weight: var(--fw-black); }
-.copa__pronto { padding: 1px 10px; border-radius: var(--r-pill); background: var(--c-acento-suave); color: var(--c-acento); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.06em; }
-.copa p { margin: 0; max-width: 32ch; }
+.palmares__copa { display: block; width: 100%; padding-left: 22px; font-size: var(--fs-sm); color: #f4d27a; margin-top: 2px; }
+.copa__calendario .mi-calendario__fila { grid-template-columns: 60px 82px 1fr auto; }
+.copa__calendario .mi-calendario__fecha { white-space: nowrap; }

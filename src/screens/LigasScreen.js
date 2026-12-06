@@ -126,8 +126,8 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
   cargar();
 }
 
-export function LigaScreen({ contenedor, id, onVolver }) {
-  let pestana = 'clasificacion';
+export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) {
+  let pestana = ['clasificacion', 'jornadas', 'retos', 'copa'].includes(pestanaInicial) ? pestanaInicial : 'clasificacion';
   let d = null;
   let jornadaVista = null;
   // Marcadores en vivo (6 dic): tapados por defecto, para quien quiere ver la repetición sin saber nada; la elección se recuerda
@@ -230,6 +230,7 @@ export function LigaScreen({ contenedor, id, onVolver }) {
     return h('section', { class: 'palmares' }, h('h3', { class: 'seccion-titulo' }, 'Palmarés'),
       h('ul', {}, [...d.palmares].reverse().map((x) => h('li', {},
         h('span', {}, icon('trophy', { size: 16, className: 'icono-oro' }), `Temporada ${x.temporada}: `, h('strong', {}, x.campeon || '—'), ` · ${x.puntos} pts`),
+        x.copa ? h('span', { class: 'palmares__copa' }, icon('trophy', { size: 13 }), 'Copa: ', h('strong', {}, x.copa.campeon), ` (final contra ${x.copa.finalista})`) : null,
         trofeos(x)))));
   }
 
@@ -488,18 +489,132 @@ export function LigaScreen({ contenedor, id, onVolver }) {
         icon('image', { size: 16 }), d.escudo ? 'Cambiar' : 'Escudo') : null);
   }
 
-  // Copa de la liga (6 dic): el trofeo es una imagen con la placa lisa; el nombre de la liga se escribe encima
-  function Copa() {
+  // Copa de la liga (6 dic): trofeo con el nombre de la liga, cuadro por rondas (miércoles) y calendario con la liga
+  const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const fechaCorta = (f) => { const x = new Date(`${f}T12:00:00Z`); return `${DIAS[x.getUTCDay()]} ${x.getUTCDate()} ${MESES[x.getUTCMonth()]}`; };
+  const fechaLarga = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const sumaDias = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+
+  function TrofeoCopa() {
     const nombre = String(d.nombre || '').toUpperCase();
     // Cabe más letra cuanto más corto es el nombre (tamaño en % del ancho del trofeo)
     const tamano = Math.max(3.4, Math.min(8, 72 / Math.max(nombre.length, 1)));
-    return h('section', { class: 'copa' },
-      h('div', { class: 'copa__trofeo' },
-        h('img', { src: '/copa/copa-liga.webp?v=1', alt: `Trofeo de la Copa de ${d.nombre}`, width: 641, height: 900, decoding: 'async' }),
-        h('span', { class: 'copa__placa', style: { 'font-size': `${tamano}cqw` }, 'aria-hidden': 'true' }, nombre)),
-      h('h3', { class: 'copa__titulo' }, `Copa de ${d.nombre}`),
-      h('span', { class: 'copa__pronto' }, 'Próximamente'),
-      h('p', { class: 'texto-suave' }, 'La copa de la liga llegará pronto: un torneo aparte, a eliminatorias, con su propio trofeo.'));
+    return h('div', { class: 'copa__trofeo' },
+      h('img', { src: '/copa/copa-liga.webp?v=1', alt: `Trofeo de la Copa de ${d.nombre}`, width: 641, height: 900, decoding: 'async' }),
+      h('span', { class: 'copa__placa', style: { 'font-size': `${tamano}cqw` }, 'aria-hidden': 'true' }, nombre));
+  }
+
+  /** Quién sale de un cruce anterior: «Ganador de A / B». */
+  const UNA_RONDA = { Semifinales: 'la semifinal', 'Cuartos de final': 'el cuarto de final', 'Octavos de final': 'el octavo de final', 'Dieciseisavos de final': 'el dieciseisavo' };
+  function ganadorDeCruce(rondas, i, k) {
+    const c = rondas[i - 1]?.cruces?.[k];
+    if (!c) return 'Por decidir';
+    if (c.local && c.visitante) return `Ganador de ${c.local.nombre} / ${c.visitante.nombre}`;
+    return `Ganador de ${UNA_RONDA[rondas[i - 1].nombre] || 'la ronda'} ${k + 1}`;
+  }
+
+  function FilaCruce(r, i, c, rondas) {
+    const enlace = r.estado === 'previa' || r.estado === 'directo';
+    if (c.jugado && c.partido) return FilaPartido(c.partido, { titulo: `Copa · ${r.nombre}` });
+    const eq = (e, lado) => e || { nombre: ganadorDeCruce(rondas, i, c.de?.[lado === 'local' ? 0 : 1]), escudo: null, porDecidir: true };
+    const p = { mio: c.mio, equipos: { local: eq(c.local, 'local'), visitante: eq(c.visitante, 'visitante') } };
+    if (c.jugado && c.sinJugar) {
+      return h('div', { class: 'fila-partido fila-partido--previa' },
+        h('span', { class: ['fila-partido__equipo', c.ganador === 'local' && 'is-gana'] }, escudoCopa(p.equipos.local), h('span', {}, p.equipos.local.nombre)),
+        h('span', { class: 'fila-partido__vs' }, 'sin jugar'),
+        h('span', { class: ['fila-partido__equipo', 'fila-partido__equipo--visitante', c.ganador === 'visitante' && 'is-gana'] }, h('span', {}, p.equipos.visitante.nombre), escudoCopa(p.equipos.visitante)));
+    }
+    if (!c.local || !c.visitante) {
+      return h('div', { class: ['fila-partido', 'fila-partido--previa', 'fila-partido--incierta', c.mio && 'is-mio'] },
+        h('span', { class: 'fila-partido__equipo' }, c.local ? escudoCopa(c.local) : null, h('span', {}, p.equipos.local.nombre)),
+        h('span', { class: 'fila-partido__vs' }, 'vs'),
+        h('span', { class: 'fila-partido__equipo fila-partido__equipo--visitante' }, h('span', {}, p.equipos.visitante.nombre), c.visitante ? escudoCopa(c.visitante) : null));
+    }
+    return FilaPrevia(p, enlace ? { insignia: r.estado === 'directo' ? 'live' : 'previa',
+      href: `#/directo/${encodeURIComponent(d.id)}/copa-vivo/${encodeURIComponent(c.local.nombre)}` } : {});
+  }
+  const escudoCopa = (e) => (e.escudo ? Escudo(e.escudo, { tamano: 'sm', etiqueta: `Escudo de ${e.nombre}` }) : EscudoEquipo(e.nombre, { tamano: 'sm' }));
+
+  function RondaCopa(r, i, rondas) {
+    const repe = r.estado === 'jugada' ? h('a', { class: 'copa__repe', href: `#/directo/${encodeURIComponent(d.id)}/copa-${r.numero}` }, icon('play', { size: 14 }), 'Repetición') : null;
+    return h('section', { class: ['copa__ronda', `is-${r.estado}`] },
+      h('header', { class: 'copa__ronda-cabecera' },
+        h('div', {}, h('strong', {}, r.nombre), h('small', {}, `${fechaCorta(r.fecha)} · 20:00`)),
+        r.estado === 'directo' ? h('span', { class: 'insignia-live' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'LIVE')
+          : r.estado === 'previa' ? h('span', { class: 'insignia-live is-previa' }, 'PREVIA') : repe),
+      r.cruces.length ? h('div', { class: 'jornada__partidos' }, r.cruces.map((c) => FilaCruce(r, i, c, rondas)))
+        : h('p', { class: 'texto-suave' }, i === 0 ? 'Los cruces salen en el sorteo.' : 'Se sabrán al jugarse la ronda anterior.'));
+  }
+
+  /** Calendario de la temporada: la liga los domingos y la copa los miércoles, con tu rival en cada fecha. */
+  function CalendarioTemporada(c) {
+    const filas = [];
+    for (const j of listaJornadas()) {
+      const p = (j.partidos || []).find((x) => x.mio);
+      let rival = j.jugada ? '' : 'Descansas';
+      let extra = null;
+      if (p) {
+        const otro = p.mio === 'local' ? 'visitante' : 'local';
+        rival = `${p.mio === 'local' ? 'vs' : 'en casa de'} ${p.equipos[otro].nombre}`;
+        if (j.jugada) {
+          const mios = p.mio === 'local' ? p.golesLocal : p.golesVisitante; const suyos = p.mio === 'local' ? p.golesVisitante : p.golesLocal;
+          const res = mios > suyos ? 'G' : mios < suyos ? 'P' : 'E';
+          extra = h('span', { class: ['mi-calendario__resultado', `is-${res}`] }, `${mios}-${suyos} ${res}`);
+        }
+      }
+      filas.push({ fecha: sumaDias(j.semana, 6), tipo: 'liga', etiqueta: `J${j.numero}`, rival, extra });
+    }
+    for (const [i, r] of (c.rondas || []).entries()) {
+      const cr = r.cruces.find((x) => x.mio);
+      let rival = !c.sorteada ? 'Sorteo pendiente' : c.participo === false ? 'No participas' : 'Eliminado';
+      let extra = null;
+      if (cr) {
+        const otro = cr.mio === 'local' ? 'visitante' : 'local';
+        rival = cr[otro] ? `${cr.mio === 'local' ? 'vs' : 'en casa de'} ${cr[otro].nombre}` : `vs ${ganadorDeCruce(c.rondas, i, cr.de?.[cr.mio === 'local' ? 1 : 0])}`;
+        if (cr.jugado) {
+          const gano = cr.ganador === cr.mio;
+          extra = h('span', { class: ['mi-calendario__resultado', gano ? 'is-G' : 'is-P'] }, gano ? 'Pasa' : 'Fuera');
+        }
+      } else if (c.sorteada && !c.eliminado && c.participo) {
+        // Aún en juego pero el cruce depende de rondas anteriores
+        rival = 'Si sigues vivo';
+      }
+      filas.push({ fecha: r.fecha, tipo: 'copa', etiqueta: { Semifinales: 'Semis', 'Dieciseisavos de final': '1/16' }[r.nombre] || r.nombre.replace(' de final', ''), rival, extra, sinRival: !cr && c.sorteada && (c.eliminado || c.participo === false) });
+    }
+    if (!filas.length) return null;
+    filas.sort((a, b) => a.fecha.localeCompare(b.fecha));
+    const hoy = new Date().toISOString().slice(0, 10);
+    return h('section', { class: 'mi-calendario copa__calendario' },
+      h('h3', { class: 'mi-calendario__titulo' }, icon('calendar-days', { size: 18 }), 'Calendario de la temporada'),
+      h('p', { class: 'texto-suave copa__nota' }, 'Liga los domingos y copa los miércoles, a las 20:00.'),
+      h('ul', {}, filas.map((f) => h('li', {}, h('div', { class: ['mi-calendario__fila', `is-${f.tipo}`, f.fecha < hoy && 'is-pasada'] },
+        h('span', { class: ['copa__chip', `is-${f.tipo}`] }, f.tipo === 'copa' ? icon('trophy', { size: 12 }) : null, f.etiqueta),
+        h('span', { class: 'mi-calendario__fecha' }, fechaCorta(f.fecha)),
+        h('span', { class: 'mi-calendario__rival' }, f.rival),
+        f.extra || h('span', { class: 'mi-calendario__pendiente' }, f.fecha >= hoy && !f.sinRival ? 'por jugar' : ''))))));
+  }
+
+  function Copa() {
+    const c = d.copa || { disponible: false, motivo: 'sin_temporada' };
+    const cabecera = h('div', { class: 'copa__cabecera' }, TrofeoCopa(), h('h3', { class: 'copa__titulo' }, c.nombre || `Copa de ${d.nombre}`));
+    if (!c.disponible) {
+      return h('section', { class: 'copa' }, cabecera,
+        h('p', { class: 'texto-suave' }, c.motivo === 'corta'
+          ? `La copa se juega en temporadas de ${c.minimo} jornadas o más: con pocos equipos no hay hueco para las eliminatorias.`
+          : 'La copa se sortea durante la temporada. Cuando el creador empiece una, aquí verás el cuadro y las fechas.'));
+    }
+    const campeon = c.campeon ? h('div', { class: 'copa__campeon' }, icon('trophy', { size: 22 }),
+      h('div', {}, h('small', {}, 'Campeón'), h('strong', {}, c.campeon.soyYo ? `${c.campeon.nombre} (tú)` : c.campeon.nombre))) : null;
+    const info = !c.sorteada
+      ? h('p', { class: 'copa__info' }, h('strong', {}, `Sorteo: ${fechaLarga(c.sorteo)}`),
+        h('br'), `${c.equipos} equipos de la liga${c.invitados ? ` y ${c.invitados} ${c.invitados === 1 ? 'invitado' : 'invitados'} de fuera` : ''}, a partido único. `
+        + 'El sorteo deja hecho todo el cuadro y juega en casa el que vaya más abajo en la clasificación ese día.')
+      : h('p', { class: 'copa__info texto-suave' }, `${c.equipos} equipos de la liga${c.invitados ? ` y ${c.invitados} invitados` : ''} · partido único · en casa el que iba más abajo el día del sorteo`);
+    return h('div', { class: 'copa-pagina' },
+      h('section', { class: 'copa' }, cabecera, campeon, info),
+      h('div', { class: 'copa__rondas' }, c.rondas.map((r, i) => RondaCopa(r, i, c.rondas))),
+      CalendarioTemporada(c));
   }
 
   function pintar() {

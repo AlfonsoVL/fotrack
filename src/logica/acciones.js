@@ -113,6 +113,7 @@ export function describirAcciones({ goles, hechos, eq }, semilla) {
 // ── Frases ──────────────────────────────────────────────────────────────────────────────────────────────────────
 // {A} autor, {P} portero, {M} marcador tras el gol, {E} quien entra, {S} quien sale
 const GOL = {
+  prorroga: ['¡Gol de {A} en la prórroga! Las piernas pesan, pero él llega ({M})', '¡{A} marca en la prórroga y desata la locura! ({M})', '¡Gol de {A}! Con el partido roto, encuentra el hueco en la prórroga ({M})', '¡{A} aparece en la prórroga para marcar! ({M})'],
   contra: ['¡Gol de {A} a la contra! Salida en tromba y definición perfecta ({M})', '¡{A} culmina un contragolpe de manual! ({M})', '¡Gol de {A}! Robo, tres pases y para dentro ({M})', '¡{A} se va solo al espacio y no perdona! ({M})'],
   robo: ['¡Gol de {A} tras un robo en campo rival! ({M})', '¡La presión da premio: {A} roba y marca! ({M})', '¡{A} aprovecha la pérdida del rival y la mete! ({M})', '¡Gol de {A}! Presión arriba, error del rival y a la red ({M})'],
   toque: ['¡Gol de {A} tras una jugada de veinte pases! ({M})', '¡Golazo de {A}! Combinación de tiralíneas ({M})', '¡{A} remata una jugada colectiva de manual! ({M})', '¡Gol de {A}! El balón circula hasta encontrar el hueco ({M})'],

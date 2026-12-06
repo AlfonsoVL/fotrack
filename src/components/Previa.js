@@ -22,8 +22,9 @@ function Lado(t, lado) {
   return h('div', { class: ['previa__lado', `previa__lado--${lado}`] },
     escudoDe(t, 'lg'),
     h('strong', { class: 'previa__club' }, t.nombre),
-    t.puesto && t.pj ? h('span', { class: 'previa__puesto' }, `${t.puesto}.º · ${t.pts} ${t.pts === 1 ? 'punto' : 'puntos'}`) : h('span', { class: 'previa__puesto' }, 'Se estrena'),
-    Forma(t.racha),
+    t.invitado ? h('span', { class: 'previa__puesto' }, 'Invitado a la copa')
+      : t.puesto && t.pj ? h('span', { class: 'previa__puesto' }, `${t.puesto}.º · ${t.pts} ${t.pts === 1 ? 'punto' : 'puntos'}`) : h('span', { class: 'previa__puesto' }, 'Se estrena'),
+    t.invitado ? h('span', { class: 'previa__forma texto-suave' }, 'De fuera de la liga') : Forma(t.racha),
     t.misterAvatar ? RetratoMister(t.misterAvatar.avatar || t.misterAvatar, { escudo: t.escudo, nombre: mister(t.mister), tamano: 'md', etiqueta: `Míster ${mister(t.mister)}` }) : null,
     t.mister ? h('small', { class: 'previa__mister' }, `Míster ${mister(t.mister)}`) : null);
 }

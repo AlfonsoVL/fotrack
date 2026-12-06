@@ -746,6 +746,10 @@ const almacen = {
     lista.push({ liga: ligaId, jugador, semana, ...datos }); guardar('demo.charlas', lista);
     return true;
   },
+  copa: async (ligaId, temporada) => (ligasDemo().find((x) => x.id === ligaId)?.copas || {})[temporada] || null,
+  guardarCopa: async (ligaId, temporada, datos) => {
+    const ligas = ligasDemo(); const l = ligas.find((x) => x.id === ligaId); l.copas = { ...(l.copas || {}), [temporada]: datos }; guardar('demo.ligas', ligas);
+  },
   guardarJornada: async (ligaId, semana, datos) => {
     const ligas = ligasDemo(); const l = ligas.find((x) => x.id === ligaId);
     l.jornadas = [...(l.jornadas || []).filter((j) => j.semana !== semana), datos]; guardar('demo.ligas', ligas);

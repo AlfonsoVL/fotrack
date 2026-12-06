@@ -17,16 +17,17 @@ export const escudoDe = (e, tamano) => (e.escudo ? Escudo(e.escudo, { tamano, et
 export const nombreDe = (p, lado) => (p.mio === lado ? `${p.equipos[lado].nombre} (tú)` : p.equipos[lado].nombre);
 
 /** Fila de la jornada: escudos, nombres y marcador. Toda la fila abre el partido. */
-export function FilaPartido(p, { jornada, onRepeticion = null } = {}) {
+export function FilaPartido(p, { jornada, titulo = null, onRepeticion = null } = {}) {
   const l = p.equipos.local; const v = p.equipos.visitante;
-  const gana = p.golesLocal > p.golesVisitante ? 'local' : p.golesVisitante > p.golesLocal ? 'visitante' : null;
+  const gana = p.ganador || (p.golesLocal > p.golesVisitante ? 'local' : p.golesVisitante > p.golesLocal ? 'visitante' : null);
   return h('button', {
-    class: ['fila-partido', p.mio && 'is-mio'], type: 'button', onclick: () => abrirPartido(p, { jornada, onRepeticion }),
+    class: ['fila-partido', p.mio && 'is-mio'], type: 'button', onclick: () => abrirPartido(p, { jornada, titulo, onRepeticion }),
     'aria-label': `${l.nombre} ${p.golesLocal}, ${v.nombre} ${p.golesVisitante}. Ver el partido`,
   },
     p.mio ? h('span', { class: 'fila-partido__mio' }, 'Tu partido') : null,
     h('span', { class: ['fila-partido__equipo', gana === 'local' && 'is-gana'] }, escudoDe(l, 'sm'), h('span', {}, nombreDe(p, 'local'))),
-    h('span', { class: 'fila-partido__marcador' }, `${p.golesLocal} - ${p.golesVisitante}`),
+    h('span', { class: 'fila-partido__marcador' }, `${p.golesLocal} - ${p.golesVisitante}`,
+      p.penaltis ? h('small', { class: 'fila-partido__pen' }, `(${p.penaltis.local}-${p.penaltis.visitante} pen.)`) : p.prorroga ? h('small', { class: 'fila-partido__pen' }, 'prórr.') : null),
     h('span', { class: ['fila-partido__equipo', 'fila-partido__equipo--visitante', gana === 'visitante' && 'is-gana'] }, h('span', {}, nombreDe(p, 'visitante')), escudoDe(v, 'sm')),
     icon('chevron-right', { size: 18 }));
 }
@@ -65,7 +66,8 @@ const TIPO = {
   guantes: { icono: 'hand', texto: (x) => `${x.autor} se pone los guantes` },
   lesion: { icono: 'plus', img: 'lesion', texto: (x) => `${x.autor} se retira lesionado${x.sinCambio ? ': su equipo se queda con uno menos' : ''}` },
   marcaje: { icono: 'crosshair', img: 'marcaje', texto: (x) => (x.libre ? `${x.autor} juega libre: el rival no tiene una estrella clara` : `Marcaje al hombre: ${x.autor} sobre ${x.objetivo}`) },
-  sancion: { icono: null, tarjeta: 'roja', texto: (x) => `${x.autor}, sancionado por la roja de la jornada pasada: juega ${x.entra}` },
+  sancion: { icono: null, tarjeta: 'roja', texto: (x) => `${x.autor}, sancionado por la roja del partido anterior: juega ${x.entra}` },
+  lesion_copa: { icono: 'plus', img: 'lesion', texto: (x) => `${x.autor} se lesionó en la copa y no juega: entra ${x.entra}` },
 };
 // Goles a balón parado (4 dic): penalti, falta directa y de cabeza tras un córner
 const JUGADA_GOL = { penalti: ' de penalti', falta: ' de falta directa', corner: ' de cabeza tras un córner' };
@@ -91,11 +93,23 @@ function Cronologia(p) {
   if (!todos.length) return h('p', { class: 'texto-suave' }, 'Un partido sin ocasiones claras.');
   const filas = [];
   let descanso = false;
+  let prorroga = false;
   for (const x of todos) {
     if (!descanso && x.minuto > 45) { filas.push(h('li', { class: 'hecho hecho--descanso' }, h('span', {}, 'Descanso'))); descanso = true; }
+    if (!prorroga && x.minuto > 90) { filas.push(h('li', { class: 'hecho hecho--descanso' }, h('span', {}, 'Prórroga'))); prorroga = true; }
     filas.push(filaHecho(p, x));
   }
-  return h('ol', { class: 'cronologia' }, filas, h('li', { class: 'hecho hecho--descanso' }, h('span', {}, 'Final')));
+  if (p.prorroga && !prorroga) filas.push(h('li', { class: 'hecho hecho--descanso' }, h('span', {}, 'Prórroga: sin goles')));
+  return h('ol', { class: 'cronologia' }, filas, p.penaltis ? TandaPenaltis(p) : null, h('li', { class: 'hecho hecho--descanso' }, h('span', {}, 'Final')));
+}
+
+/** Tanda de penaltis de un partido de copa: cada lanzamiento con ✓ o ✗ y el resultado. */
+export function TandaPenaltis(p) {
+  const t = p.penaltis;
+  return h('li', { class: 'tanda' },
+    h('strong', {}, `Penaltis: ${t.local}-${t.visitante}`),
+    h('ol', { class: 'tanda__lista' }, (t.tiros || []).map((x) => h('li', { class: ['tanda__tiro', `is-${x.equipo}`, x.gol ? 'is-gol' : 'is-fallo'] },
+      icon(x.gol ? 'check' : 'x', { size: 14 }), `${x.autor} (${nombreDe(p, x.equipo)})`))));
 }
 
 export function Estadisticas(p) {
@@ -247,20 +261,27 @@ function Condiciones(p) {
 const encajeDe = (p, lado) => (p.encaje?.[lado] != null
   ? h('small', { class: ['partido__encaje', p.encaje[lado] >= 70 ? 'is-alto' : p.encaje[lado] < 40 ? 'is-bajo' : null], title: 'Encaje táctico' }, `${p.encaje[lado]} %`) : null);
 
-export function abrirPartido(p, { jornada, onRepeticion = null } = {}) {
+/** «Tras la prórroga» / «Penaltis 4-3» de un partido de copa (6 dic). */
+export function textoDesempate(p) {
+  if (p.penaltis) return `Penaltis ${p.penaltis.local}-${p.penaltis.visitante}`;
+  if (p.prorroga) return 'Tras la prórroga';
+  return null;
+}
+
+export function abrirPartido(p, { jornada, titulo = null, onRepeticion = null } = {}) {
   const l = p.equipos.local; const v = p.equipos.visitante;
   const goleadores = (lado) => h('ul', { class: 'marcador-final__goleadores' },
     p.goles.filter((g) => g.equipo === lado).map((g) => h('li', {}, `${g.autor.split(' ').slice(-1)[0]} ${g.minuto}'`)));
   const tl = p.tacticas?.local; const tv = p.tacticas?.visitante;
   abrirHoja({
-    titulo: jornada ? `Jornada ${jornada}` : 'Partido',
+    titulo: titulo || (jornada ? `Jornada ${jornada}` : 'Partido'),
     clase: 'hoja--partido',
     contenido: h('div', { class: 'ficha-partido' },
       h('section', { class: ['marcador-final', p.mio && 'is-mio'] },
         h('div', { class: 'marcador-final__equipo' }, escudoDe(l, 'lg'), h('strong', {}, nombreDe(p, 'local')), goleadores('local')),
         h('div', { class: 'marcador-final__centro' },
           h('span', { class: 'marcador-final__goles', 'aria-label': `${p.golesLocal} a ${p.golesVisitante}` }, `${p.golesLocal} - ${p.golesVisitante}`),
-          h('small', {}, 'Final')),
+          h('small', {}, 'Final'), textoDesempate(p) ? h('small', { class: 'marcador-final__desempate' }, textoDesempate(p)) : null),
         h('div', { class: 'marcador-final__equipo' }, escudoDe(v, 'lg'), h('strong', {}, nombreDe(p, 'visitante')), goleadores('visitante'))),
       tl || tv ? h('p', { class: 'partido__tacticas' },
         h('span', {}, icon(tacticaDe(tl).icono, { size: 16 }), tacticaDe(tl).nombre, encajeDe(p, 'local')), h('span', { class: 'texto-suave' }, 'vs'),

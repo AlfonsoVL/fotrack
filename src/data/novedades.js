@@ -8,6 +8,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-06',
     cambios: [
+      { id: '2026-12-06-copa', icono: 'trophy', titulo: 'La copa de tu liga',
+        texto: 'Nueva pestaña «Copa» en tu liga: eliminatorias a partido único los miércoles a las 20:00, con previa, directo y repetición como la liga. El sorteo deja hecho todo el cuadro y juega en casa el que vaya más abajo ese día; si faltan equipos, entran invitados de fuera. Empate: prórroga y penaltis. Ojo: quien se lesione el miércoles se pierde la jornada de liga del domingo. El campeón se lleva un sobre con cromo de oro. Ahí mismo tienes el calendario con la liga y la copa.' },
       { id: '2026-12-06-ficha-equipo', icono: 'shirt', titulo: 'Toca un equipo en la clasificación',
         texto: 'Al tocar cualquier equipo de tu liga se abre su ficha: puesto, puntos, su forma en los últimos partidos y la racha, todos sus resultados (tocando uno ves el partido), goleadores, tarjetas, tácticas que ha usado, su última alineación, su estadio y el césped que suele preparar en casa. Solo lo ya jugado: su equipo y su táctica de esta semana siguen en secreto.' },
       { id: '2026-12-06-rotulos', icono: 'volume-2', titulo: 'INICIO, GOL y FINAL en el directo',

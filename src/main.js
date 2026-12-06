@@ -105,12 +105,17 @@ async function enrutar() {
     document.title = 'En directo · Futrack';
     // `directo/<liga>/vivo/<local>`: la jornada de hoy abierta en ese partido (al tocar su fila en Jornadas)
     // y `directo/<liga>/<jornada>/<local>`: la repetición abierta en ese partido (enlaces compartidos, /p/…)
-    const vivo = numero === 'vivo';
-    DirectoScreen({ contenedor, ligaId: decodeURIComponent(ligaId || ''), numero: numero && !vivo ? Number(numero) : null,
-      partido: local ? decodeURIComponent(local) : null, onVolver: () => ir(`liga/${ligaId}`) });
+    // Copa (6 dic): `directo/<liga>/copa-vivo|copa-<ronda>/<local>`
+    const copa = String(numero || '').startsWith('copa-');
+    const n = copa ? numero.slice(5) : numero;
+    const vivo = n === 'vivo';
+    if (copa) document.title = 'Copa · Futrack';
+    DirectoScreen({ contenedor, ligaId: decodeURIComponent(ligaId || ''), numero: n && !vivo ? Number(n) : null, copa,
+      partido: local ? decodeURIComponent(local) : null, onVolver: () => ir(`liga/${ligaId}${copa ? '/copa' : ''}`) });
   } else if (ruta.startsWith('liga/')) {
     document.title = 'Liga · Futrack';
-    LigaScreen({ contenedor, id: decodeURIComponent(ruta.slice(5)), onVolver: () => ir('ligas') });
+    const [idLiga, pestanaLiga] = ruta.slice(5).split('/');
+    LigaScreen({ contenedor, id: decodeURIComponent(idLiga), pestanaInicial: pestanaLiga || null, onVolver: () => ir('ligas') });
   } else if (ruta.startsWith('unirse/')) {
     const codigo = decodeURIComponent(ruta.slice(7)).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
     window.location.replace('#/ligas');

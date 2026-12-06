@@ -249,6 +249,15 @@ const almacen = {
     const [x] = await db().query('select futrack.abrir_sobre_semana($1, $2) as f', [jugador, semana]);
     return x?.f || null;
   },
+  // Copa de la liga (migración 046)
+  async copa(ligaId, temporada) {
+    const [x] = await db().query('select datos from futrack.copas where liga_id = $1 and temporada = $2', [ligaId, temporada]);
+    return x?.datos || null;
+  },
+  async guardarCopa(ligaId, temporada, datos) {
+    await db().query(`insert into futrack.copas (liga_id, temporada, datos) values ($1, $2, $3::jsonb)
+      on conflict (liga_id, temporada) do update set datos = excluded.datos, actualizada_at = now()`, [ligaId, temporada, JSON.stringify(datos)]);
+  },
   async guardarJornada(ligaId, semana, datos) {
     await db().query('insert into futrack.jornadas (liga_id, semana, datos) values ($1, $2, $3::jsonb) on conflict do nothing', [ligaId, semana, JSON.stringify(datos)]);
   },

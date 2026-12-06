@@ -14,14 +14,16 @@ const fecha = (lunes) => {
   const d = new Date(Date.parse(`${lunes}T12:00:00Z`) + 6 * 86400000);
   return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' });
 };
-const TITULO = { duelo: 'Duelo de retos', quiniela: 'Quiniela', rescate: 'Sobre de rescate', regalo: 'Sobre de regalo' };
-const ICONO = { duelo: 'swords', quiniela: 'ticket', rescate: 'flame', regalo: 'package' };
+const TITULO = { duelo: 'Duelo de retos', quiniela: 'Quiniela', rescate: 'Sobre de rescate', regalo: 'Sobre de regalo', copa: 'Campeón de copa' };
+const ICONO = { duelo: 'swords', quiniela: 'ticket', rescate: 'flame', regalo: 'package', copa: 'trophy' };
 const RAREZA = { bronce: 'bronce', plata: 'plata', oro: 'oro', leyenda: 'leyenda' };
 const titulo = (p) => (p.liga ? `${TITULO[p.tipo] || 'Premio'} · ${p.liga}` : TITULO[p.tipo] || 'Premio');
 const detalle = (p) => (p.tipo === 'duelo'
   ? `${p.empate ? 'Ganaste (empatado arriba)' : 'Ganaste'} la semana del ${fecha(p.semana)} con ${p.puntos} puntos.`
   : p.tipo === 'regalo'
     ? `${p.motivo || 'Un regalo de Futrack'}.${RAREZA[p.rareza] ? ` Cromo de ${RAREZA[p.rareza]} asegurado.` : ''}`
+  : p.tipo === 'copa'
+    ? 'Ganaste la copa de la liga. Cromo de oro asegurado.'
   : p.tipo === 'rescate'
     ? `Dos jornadas seguidas últimos (hasta la jornada ${p.numero}). Un refuerzo para remontar.`
     : `Acertaste el ${p.marcador} exacto del domingo ${fecha(p.semana)}.`);

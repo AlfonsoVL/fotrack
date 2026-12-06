@@ -72,13 +72,24 @@ export function semanaAnterior(lunes) { return sumar(lunes, -7); }
 // ha pasado hasta el minuto en curso y la jornada no cuenta para la clasificación (antispoiler).
 export const DURACION_DIRECTO = 5 * 60;
 /** Instante (Date) del cierre de la semana que empieza en `lunes`: su domingo a las CIERRE_HORA de Madrid. */
-export function cierreDe(lunes) {
-  const [y, m, d] = sumar(lunes, 6).split('-').map(Number);
+export function cierreDe(lunes, dia = 6) {
+  const [y, m, d] = sumar(lunes, dia).split('-').map(Number);
   for (const desfase of [1, 2]) {
     const t = new Date(Date.UTC(y, m - 1, d, CIERRE_HORA - desfase));
     if (Number(partes(t).hour) === CIERRE_HORA) return t;
   }
   return new Date(Date.UTC(y, m - 1, d, CIERRE_HORA - 1));
+}
+// ── Copa (6 dic): los partidos son el miércoles de la semana a la misma hora; mismo directo (90' o 120' con prórroga) ──
+export const cierreCopaDe = (lunes) => cierreDe(lunes, 2);
+export const limiteCopaDe = (lunes) => new Date(cierreCopaDe(lunes).getTime() - CORTE_MINUTOS * 60000);
+/** Directo de una ronda de copa: como `directoDe`, pero el miércoles y con `duracion` minutos de partido (90 o 120). */
+export function directoCopaDe(lunes, ahora = new Date(), duracion = 90) {
+  const inicio = cierreCopaDe(lunes).getTime();
+  const fin = inicio + (DURACION_DIRECTO * 1000 * duracion) / 90;
+  const t = ahora.getTime();
+  return { inicio, fin, enCurso: t >= inicio && t < fin, terminado: t >= fin, previa: t >= inicio - CORTE_MINUTOS * 60000 && t < inicio,
+    minuto: Math.max(0, Math.min(duracion, Math.floor(((t - inicio) / (DURACION_DIRECTO * 1000)) * 90))) };
 }
 /** Instante (Date) en que se cierran las decisiones de la semana `lunes`: CORTE_MINUTOS antes de la jornada. */
 export function limiteDe(lunes) { return new Date(cierreDe(lunes).getTime() - CORTE_MINUTOS * 60000); }
