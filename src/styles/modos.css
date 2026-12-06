@@ -1819,3 +1819,13 @@ button.carta:active { transform: scale(0.97); }
 /* Al arrastrar, el nombre del hueco más cercano va por encima de la ficha (debajo lo tapaba ella) */
 .pizarra__campo.is-arrastrando .pizarra__zona.is-cerca small { top: auto; bottom: calc(100% + 22px); transform: translate(-50%, 0); padding: 2px 8px; border-radius: var(--r-pill); background: rgba(4, 12, 22, 0.88); z-index: 5; }
 .pizarra__campo.is-arrastrando .pizarra__zona.is-cerca { z-index: 4; }
+
+/* Plan B (6 dic): regla «si en el minuto … voy … paso a …» */
+.plan-b { display: flex; flex-direction: column; gap: var(--sp-3); }
+.plan-b .texto-suave { margin: 0; font-size: var(--fs-sm); }
+.plan-b__anadir { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
+.plan-b__regla { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-md); background: var(--c-superficie); }
+.plan-b__paso { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.04em; color: var(--c-texto-suave); }
+.plan-b__opciones { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.plan-b__opciones small { font-size: var(--fs-2xs); opacity: 0.8; }
+.plan-b__quitar { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; }

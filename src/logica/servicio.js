@@ -34,7 +34,7 @@ import { validarImagen, urlImagen } from './imagen.js';
 import { avatarEntrenadorLimpio } from './avatarEntrenador.js';
 import {
   HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias,
-  puntosEntrenador, proximoPunto, familiaridades, entrenamientoLimpio, formaEntrenamiento, cansancioEntrenamiento, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, encajeTactico,
+  puntosEntrenador, proximoPunto, familiaridades, entrenamientoLimpio, planBLimpio, formaEntrenamiento, cansancioEntrenamiento, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, encajeTactico,
 } from './manager.js';
 import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLimpio } from './condiciones.js';
 import { JUGADOR_SEMANA_DESDE, FORMA_CRECIDO, jugadorDeLaSemana, galonesDe } from './notas.js';
@@ -259,6 +259,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, alineacion, opciones);
     equipo.tactica = tacticaDe(guardado?.tactica).id;
     equipo.entrenamiento = entrenamiento;
+    equipo.planB = planBLimpio(guardado?.planB, equipo.tactica);
     equipo.crecido = crecido;
     equipo.lanzador = guardado?.lanzador && alineacion.includes(guardado.lanzador) ? guardado.lanzador : null;
     equipo.balonParado = balonParadoDe(equipo);
@@ -486,8 +487,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         ficha.sanciones = aplicarSanciones(ficha, sancionadosDe(anterior, m.jugador));
         // Moral de esta liga (resultados y charlas de la temporada) y encaje de su táctica con el once que sale
         ficha.moral = moralEnLiga(liga, jugadas, m.jugador, charlas, w).valor;
-        ficha.encaje = encajeTactico(ficha.jugadores, { quimica: ficha.quimica, moral: ficha.moral, cantera: entrenador.habilidades.cantera || 0,
-          familiaridad: await familiaridadDe(m.jugador, w) })[ficha.tactica]?.valor ?? 50;
+        const encajes = encajeTactico(ficha.jugadores, { quimica: ficha.quimica, moral: ficha.moral, cantera: entrenador.habilidades.cantera || 0,
+          familiaridad: await familiaridadDe(m.jugador, w) });
+        ficha.encaje = encajes[ficha.tactica]?.valor ?? 50;
+        // Plan B (6 dic): con el encaje de su táctica (y su familiaridad); el rival no lo ve hasta que se pone
+        if (equipo.planB) ficha.planB = { ...equipo.planB, encaje: encajes[equipo.planB.tactica]?.valor ?? 50 };
         fichas[m.jugador] = ficha;
       }
       const sinAtributos = (l) => l.map(({ atributos, esp, ...j }) => j); // eslint-disable-line no-unused-vars
@@ -848,7 +852,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         { ...opcionesDe(jugador, s.lunes, ent.habilidades, guardado?.capitan || null, entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id), await crecidoDe(jugador, s.lunes)), veteranos: plantilla.veteranos,
           roles: rolesLimpios(formacion, guardado?.formacion === formacion ? guardado?.roles : null), tactica: tacticaDe(guardado?.tactica).id });
     },
-    async guardarEquipo(jugador, { formacion, alineacion, tactica, capitan, suplentes, cesped, roles, entrenamiento, lanzador }) {
+    async guardarEquipo(jugador, { formacion, alineacion, tactica, capitan, suplentes, cesped, roles, entrenamiento, lanzador, planB }) {
       const s = semanaAhora();
       if (s.cerrada) throw new ErrorServicio('El equipo de esta semana ya está cerrado', 'terminada', 409);
       if (!FORMACIONES[formacion]) throw new ErrorServicio('Formación no válida');
@@ -878,7 +882,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       // Lanzador de faltas y penaltis: el pedido o el de antes, si sigue de titular (null = automático)
       const pedidoLanz = lanzador === undefined ? anterior?.lanzador ?? null : lanzador;
       const lanz = pedidoLanz && sinDuplicados.includes(pedidoLanz) ? pedidoLanz : null;
-      await almacen.guardarEquipo(jugador, s.lunes, formacion, sinDuplicados, t, cap, banca, campo, papeles, entGuardar, lanz);
+      // Plan B: el pedido o el de antes (null = sin plan B; si coincide con la táctica de la semana, se quita)
+      const plan = planBLimpio(planB === undefined ? anterior?.planB : planB, t);
+      await almacen.guardarEquipo(jugador, s.lunes, formacion, sinDuplicados, t, cap, banca, campo, papeles, entGuardar, lanz, plan);
       const ent = await entrenadorDe(jugador, todos);
       const entrenamientoAhora = entrenamientoLimpio(entGuardar, t);
       const crecido = await crecidoDe(jugador, s.lunes);
@@ -889,6 +895,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       equipo.entrenamiento = entrenamientoAhora;
       equipo.crecido = crecido;
       equipo.lanzador = lanz;
+      equipo.planB = plan;
       equipo.balonParado = balonParadoDe(equipo);
       equipo.entrenamientoElegido = !!entGuardar;
       const historial = await almacen.tacticasUsadas(jugador);

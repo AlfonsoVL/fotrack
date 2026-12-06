@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-06-plan-b', icono: 'clipboard-list', titulo: 'Plan B: cambia de táctica en pleno partido',
+        texto: 'En Mi equipo › Entrenador puedes dejar un plan B: «si en el 61\' (o el 76\') voy perdiendo, empatando o ganando, paso a otra táctica». Si se cumple, desde ahí la pizarra se juega con la nueva (cuenta su encaje: entrenarla ayuda). Tu rival no lo ve hasta que pasa, y la crónica cuenta si te salió bien.' },
       { id: '2026-12-06-cambios-mister', icono: 'repeat', titulo: 'Tu míster lee el partido',
         texto: 'Los cambios ya no son siempre dos por cansancio. Perdiendo, tu míster mete a un atacante por un defensa; ganando por poco (sobre todo con autobús), cierra el partido con un defensa; con el partido resuelto, da descanso; cambia al amonestado antes de que vea la segunda; y si nadie está fundido, puede no hacer ninguno. Elige bien el banquillo: de él salen los cambios.' },
       { id: '2026-12-06-acciones', icono: 'list-ordered', titulo: 'Cada jugada cuenta cómo fue',

@@ -17,7 +17,7 @@ import { duracionCorta } from '../lib/format.js';
 import { Marca } from '../components/Sello.js';
 import { escudoPropio, SinClub, CabeceraEditable, TarjetaMister, PuntosYHabilidades, EstadioClub } from './MiClubScreen.js';
 import { Escudo } from '../components/Escudo.js';
-import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento } from '../logica/manager.js';
+import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento, PLAN_B_MINUTOS, PLAN_B_CUANDO } from '../logica/manager.js';
 import { liderazgoDe, FORMACIONES, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA } from '../logica/equipo.js';
 import { ComoSeCalculaQuimica } from '../components/ReglasLiga.js';
 import { ALTURAS, RIEGOS, estadioDe, factorCondiciones } from '../logica/condiciones.js';
@@ -647,11 +647,11 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
 
   // ── Pestaña Entrenador: el míster, cómo juega y cómo entrena; puntos y habilidades ──
   function SeccionEntrenador() {
-    if (!dc?.creado) return [SinClub(dc || d.entrenador, actualizarClub), d.semana.cerrada ? null : [Tacticas(), Entrenamiento()]];
+    if (!dc?.creado) return [SinClub(dc || d.entrenador, actualizarClub), d.semana.cerrada ? null : [Tacticas(), PlanB(), Entrenamiento()]];
     return [
       CabeceraEditable(dc, actualizarClub),
       TarjetaMister(dc, actualizarClub),
-      d.semana.cerrada ? null : [Tacticas(), Entrenamiento(), Cierre()],
+      d.semana.cerrada ? null : [Tacticas(), PlanB(), Entrenamiento(), Cierre()],
       PuntosYHabilidades(dc, actualizarClub, contenedor),
     ];
   }
@@ -736,6 +736,42 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       encajes ? h('p', { class: 'texto-suave tacticas__nota' }, 'El encaje sale de tu once (forma, atributos, química, defensas) y, en la presión alta, de la moral',
         variasLigas ? ' (aquí, la media de tus ligas; en cada partido cuenta la de esa liga).' : '.',
         ' La familiaridad empieza en 40 en todas (+5 de encaje), sube cada domingo que juegas una táctica (hasta +12 en 3 domingos) y baja si no la usas, sin pasar de 40. Ojo: tus rivales ven la táctica de tu última jornada.') : null);
+  }
+
+  // ── Plan B (6 dic): si en el 61' o el 76' vas perdiendo, empatando o ganando, pasas a otra táctica ──
+  function PlanB() {
+    const actual = d.equipo.tactica;
+    const plan = d.equipo.planB;
+    const encajes = d.equipo.encajes || {};
+    const otras = d.tacticas.filter((t) => t.id !== actual);
+    const elegir = (cambio) => guardar(d.equipo.formacion, alineacion(), { planB: cambio === null ? null : { ...plan, ...cambio } });
+    const porDefecto = () => ({ tactica: actual === 'contra' ? 'presion' : 'contra', cuando: 'perdiendo', minuto: PLAN_B_MINUTOS[0] });
+    const cabecera = [h('h3', { class: 'seccion-titulo' }, 'Plan B'),
+      h('p', { class: 'texto-suave' }, 'Una regla por si el partido se tuerce (o se pone de cara): si se cumple, tu equipo cambia de táctica para lo que queda. Tu rival no la ve hasta que pasa.')];
+    if (!plan) {
+      return h('section', { class: 'plan-b' }, cabecera,
+        h('button', { class: 'btn btn--secundario btn--compacto plan-b__anadir', type: 'button', onclick: () => elegir(porDefecto()) }, icon('plus', { size: 16 }), 'Añadir plan B'));
+    }
+    const enc = encajes[plan.tactica];
+    const opciones = (lista, valor, clave, texto) => h('div', { class: 'plan-b__opciones', role: 'radiogroup' }, lista.map((x) => h('button', {
+      type: 'button', role: 'radio', 'aria-checked': String(x.id === valor), class: ['entreno__tactica', x.id === valor && 'is-activa'],
+      onclick: () => { if (x.id !== valor) elegir({ [clave]: x.id }); },
+    }, texto(x))));
+    return h('section', { class: 'plan-b' }, cabecera,
+      h('div', { class: 'plan-b__regla' },
+        h('span', { class: 'plan-b__paso' }, 'Si en el minuto'),
+        opciones(PLAN_B_MINUTOS.map((m) => ({ id: m })), plan.minuto, 'minuto', (x) => `${x.id}'`),
+        h('span', { class: 'plan-b__paso' }, 'voy'),
+        opciones(PLAN_B_CUANDO, plan.cuando, 'cuando', (x) => x.nombre),
+        h('span', { class: 'plan-b__paso' }, 'paso a'),
+        opciones(otras, plan.tactica, 'tactica', (t) => [icon(t.icono, { size: 16 }), h('span', {}, t.nombre),
+          encajes[t.id] ? h('small', {}, `${encajes[t.id].valor} %`) : null])),
+      h('p', { class: 'entreno__resumen' }, icon(tacticaDe(plan.tactica).icono, { size: 16 }),
+        h('span', {}, `Si en el ${plan.minuto}' vas ${plan.cuando}, pasas a `, h('strong', {}, tacticaDe(plan.tactica).nombre),
+          enc ? ` · encaje ${enc.valor} %` : '', '. ',
+          enc && enc.valor < 40 ? 'Con tan poco encaje puede salirte mal: entrénala para que suba. ' : '',
+          'Desde ahí, la pizarra se juega con ella contra la táctica de tu rival.')),
+      h('button', { class: 'btn btn--secundario btn--compacto plan-b__quitar', type: 'button', onclick: () => elegir(null) }, icon('x', { size: 14 }), 'Quitar plan B'));
   }
 
   // ── Entrenamiento de la semana (4 dic): táctica que se entrena e intensidad ──

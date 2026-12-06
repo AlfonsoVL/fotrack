@@ -6,7 +6,7 @@
 // del entrenador (ataque, defensa, contraataque).
 
 import { mediaFuera } from './posiciones.js';
-import { tactica, ventajaTactica } from './manager.js';
+import { tactica, ventajaTactica, cumplePlanB } from './manager.js';
 import { factorMoral } from './moral.js';
 import { cronicaPartido } from './cronica.js';
 import { describirAcciones } from './acciones.js';
@@ -231,7 +231,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   const porteroDe = (t) => enJuego(t).find((j) => j.sitio === 'POR')?.nombre || 'el portero';
   const hechos = [];
   const goles = [];
-  const [fL, fV] = topeMister(factorOcasiones(local, visitante, condiciones), factorOcasiones(visitante, local, condiciones));
+  let [fL, fV] = topeMister(factorOcasiones(local, visitante, condiciones), factorOcasiones(visitante, local, condiciones));
   const calor = cansancioClima(condiciones); // con calor, un punto más de desgaste por tramo
 
   // Suplente fuera de su sitio (5 dic): la media que tendría en ese puesto con sus atributos (logica/posiciones.js);
@@ -250,7 +250,8 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     t.cambios += 1;
     if (linea) {
       const efecto = LINEA[s.pos] > LINEA[tit.sitio] ? CAMBIOS_MISTER.arriesgar : CAMBIOS_MISTER.cerrar;
-      t.propio *= efecto.propio; t.alRival *= efecto.rival;
+      const peso = t.planB ? 0.5 : 1; // con el plan B ya puesto, el cambio de dibujo suma la mitad (no se disparan juntos)
+      t.propio *= efecto.propio ** peso; t.alRival *= efecto.rival ** peso;
     }
     const minutoCambio = minutoLibre(desde, hasta);
     entrada.set(clave(t.lado, s.nombre), minutoCambio);
@@ -454,6 +455,19 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
         j.desgaste += dd; j.valor -= dd;
       }
     }
+    // Plan B (6 dic): si se cumple su condición al empezar su tramo, el equipo pasa a la otra táctica (con su encaje)
+    // y la pizarra de lo que queda se recalcula. Va antes de los cambios: el míster ya decide con la táctica nueva.
+    let cambioPlan = false;
+    for (const [t, rival] of [[L, V], [V, L]]) {
+      const plan = t.e.planB;
+      if (!plan || t.planB || tramo !== (plan.minuto === 76 ? 5 : 4) || !cumplePlanB(plan, t.goles - rival.goles)) continue;
+      const de = t.e.tactica;
+      t.e = { ...t.e, tactica: plan.tactica, encaje: plan.encaje ?? t.e.encaje };
+      t.planB = { minuto: minutoLibre(desde, desde + 1), de, a: plan.tactica, cuando: plan.cuando };
+      hechos.push({ minuto: t.planB.minuto, equipo: t.lado, tipo: 'tactica', de, a: plan.tactica, nombre: tactica(plan.tactica).nombre, cuando: plan.cuando });
+      cambioPlan = true;
+    }
+    if (cambioPlan) [fL, fV] = topeMister(factorOcasiones(L.e, V.e, condiciones), factorOcasiones(V.e, L.e, condiciones));
     if (tramo >= 4) { cambiar(L, V, tramo, desde, desde + 8); cambiar(V, L, tramo, desde, desde + 8); }
     const ratio = fuerza(L) / fuerza(V);
     const desgasteMedio = (t) => { const js = enJuego(t); return js.reduce((m, j) => m + (j.desgaste || 0), 0) / Math.max(1, js.length); };
@@ -504,7 +518,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   const cambiosClave = hechos.filter((h) => h.tipo === 'cambio');
   // Cómo fue cada acción (6 dic, acciones.js): por la táctica, el rol y la habilidad del jugador, el cansancio y el
   // marcador; con su propio azar (no cambia el partido)
-  describirAcciones({ goles, hechos, eq: { local: { e: local, campo: L.campo }, visitante: { e: visitante, campo: V.campo } } }, semilla);
+  describirAcciones({ goles, hechos, eq: { local: { e: local, campo: L.campo, planB: L.planB }, visitante: { e: visitante, campo: V.campo, planB: V.planB } } }, semilla);
   // Crónica (5 dic): bolsas de frases por situación en cronica.js, con su propio azar (no cambia el partido)
   const golFalta = goles.find((g) => g.jugada === 'falta');
   const quien = (nombre) => [...L.campo, ...V.campo].find((j) => j.nombre === nombre);

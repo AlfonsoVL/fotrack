@@ -32,7 +32,8 @@ export function describirAcciones({ goles, hechos, eq }, semilla) {
   const r = azar(hash(`${semilla}|acciones`));
   const jugador = (lado, nombre) => (eq[lado]?.campo || []).find((j) => j.nombre === nombre);
   const otro = (lado) => (lado === 'local' ? 'visitante' : 'local');
-  const tac = (lado) => tactica(eq[lado]?.e?.tactica).id;
+  // Con el plan B puesto (6 dic), desde su minuto cuenta la táctica nueva
+  const tac = (lado, minuto = 0) => { const p = eq[lado]?.planB; return tactica(p && minuto >= p.minuto ? p.a : eq[lado]?.e?.tactica).id; };
   const desgaste = (lado) => { const c = (eq[lado]?.campo || []).filter((j) => !j.expulsado); return c.reduce((m, j) => m + (j.desgaste || 0), 0) / Math.max(1, c.length); };
   const equipoTiene = (lado, efecto) => (eq[lado]?.campo || []).some((j) => tieneEsp(j, efecto));
 
@@ -45,7 +46,7 @@ export function describirAcciones({ goles, hechos, eq }, semilla) {
       continue;
     }
     const j = jugador(g.equipo, g.autor) || {};
-    const mia = tac(g.equipo); const suya = tac(otro(g.equipo));
+    const mia = tac(g.equipo, g.minuto); const suya = tac(otro(g.equipo), g.minuto);
     const tarde = g.minuto > 60;
     const pesos = {
       contra: (mia === 'contra' ? 3 : 0.4) + (suya === 'presion' ? 2 : 0) + (tieneEsp(j, 'velocidad') ? 2.5 : 0) + (mia === 'autobus' ? 1.5 : 0),
@@ -70,7 +71,7 @@ export function describirAcciones({ goles, hechos, eq }, semilla) {
   for (const h of hechos) {
     if (['parada', 'palo', 'fuera'].includes(h.tipo)) {
       const j = jugador(h.equipo, h.autor) || {};
-      const mia = tac(h.equipo);
+      const mia = tac(h.equipo, h.minuto);
       h.como = sortear({
         normal: 2,
         lejana: (j.sitio === 'MC' ? 1.2 : 0.3) + (tieneEsp(j, 'disparo') ? 3 : 0),
@@ -81,7 +82,7 @@ export function describirAcciones({ goles, hechos, eq }, semilla) {
     } else if (h.tipo === 'amarilla' || h.tipo === 'roja') {
       if (h.motivo === 'segunda amarilla') continue;
       const j = jugador(h.equipo, h.autor) || {};
-      const suya = tac(otro(h.equipo)); const mia = tac(h.equipo);
+      const suya = tac(otro(h.equipo), h.minuto); const mia = tac(h.equipo, h.minuto);
       const antes = goles.filter((g) => g.minuto <= h.minuto);
       const mios = antes.filter((g) => g.equipo === h.equipo).length; const suyos = antes.length - mios;
       h.como = sortear({
@@ -188,6 +189,12 @@ const CAMBIO = {
   otro: ['Entra {E} por {S}', 'Cambio: sale {S}, entra {E}'],
 };
 
+// Plan B (6 dic): el equipo cambia de táctica por el marcador ({T} = «la presión alta», «el autobús»…)
+const TACTICA = [
+  'Cambio de plan desde la banda: ahora, {T}', 'El míster cambia el guion: toca {T}', 'Plan B en marcha: {T}',
+  'Nueva consigna desde la banda: {T}', 'Cambio de pizarra: ahora toca {T}', 'Se acabó lo de antes: {T}',
+];
+
 const rellenar = (f, v) => f.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const de = (lista, x) => lista[hash(`${x.tipo}|${x.minuto}|${x.autor || x.entra || ''}|${x.equipo}`) % lista.length];
 
@@ -199,6 +206,7 @@ function listaDe(x) {
     case 'amarilla': return [`amarilla|${x.como || 'normal'}`, TARJETA[x.como] || TARJETA.normal];
     case 'roja': return x.motivo === 'segunda amarilla' ? ['segunda', SEGUNDA] : [`roja|${x.como || 'normal'}`, ROJA[x.como] || ROJA.normal];
     case 'cambio': return [`cambio|${x.motivo}`, CAMBIO[x.motivo] || CAMBIO.otro];
+    case 'tactica': return ['tactica', TACTICA];
     default: return [null, null];
   }
 }
@@ -210,6 +218,6 @@ function listaDe(x) {
 export function textoAccion(x) {
   const [, lista] = listaDe(x);
   if (!lista) return null;
-  const vars = { A: x.autor, P: x.portero, M: x.marcador, E: x.entra, S: x.sale, MOT: MOTIVO[x.motivo] || x.motivo || 'una falta' };
+  const vars = { T: x.a ? tactica(x.a).con : '', A: x.autor, P: x.portero, M: x.marcador, E: x.entra, S: x.sale, MOT: MOTIVO[x.motivo] || x.motivo || 'una falta' };
   return rellenar(Number.isInteger(x.v) ? lista[x.v % lista.length] : de(lista, x), vars);
 }

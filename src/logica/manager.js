@@ -138,6 +138,23 @@ export const intensidadDe = (id) => INTENSIDAD[id] || INTENSIDAD.normal;
 export function entrenamientoLimpio(e, tacticaJugada = TACTICA_INICIAL) {
   return { tactica: TACTICA[e?.tactica] ? e.tactica : tactica(tacticaJugada).id, intensidad: INTENSIDAD[e?.intensidad] ? e.intensidad : 'normal' };
 }
+// ── Plan B (6 dic, decidido con el usuario) ──
+// Una regla opcional por semana: «si en el minuto 61 (o 76) voy perdiendo / empatando / ganando, paso a <táctica>».
+// La decide el jugador (no el míster solo, para que la táctica de la semana siga siendo la gran decisión), el rival no
+// la ve y, si se cumple, desde ese tramo la pizarra se recalcula con la táctica nueva y su encaje (con su familiaridad).
+export const PLAN_B_MINUTOS = [61, 76];
+export const PLAN_B_CUANDO = [
+  { id: 'perdiendo', nombre: 'perdiendo' }, { id: 'empatando', nombre: 'empatando' }, { id: 'ganando', nombre: 'ganando' },
+];
+/** Plan B válido ({ tactica, cuando, minuto }) o null (sin plan, táctica no válida o la misma que la de la semana). */
+export function planBLimpio(p, tacticaSemana = null) {
+  if (!p || !TACTICA[p.tactica] || p.tactica === tacticaSemana) return null;
+  if (!PLAN_B_CUANDO.some((c) => c.id === p.cuando)) return null;
+  return { tactica: p.tactica, cuando: p.cuando, minuto: PLAN_B_MINUTOS.includes(Number(p.minuto)) ? Number(p.minuto) : PLAN_B_MINUTOS[0] };
+}
+/** ¿Se cumple la condición del plan B con este marcador (goles propios − del rival)? */
+export const cumplePlanB = (p, dif) => !!p && (p.cuando === 'perdiendo' ? dif < 0 : p.cuando === 'ganando' ? dif > 0 : dif === 0);
+
 /** Cambio de forma por el entrenamiento (la intensa no quita forma con vestuario 3 o más). */
 export const formaEntrenamiento = (e, vestuario = 0) => { const x = intensidadDe(e?.intensidad).forma; return x < 0 && vestuario >= 3 ? 0 : x; };
 export const cansancioEntrenamiento = (e) => intensidadDe(e?.intensidad).cansancio;
