@@ -2,7 +2,7 @@
 // Solo guarda la interfaz (HTML, JS, CSS, tipografías, iconos). NUNCA guarda nada del juego:
 // las llamadas a /api/ van siempre a la red, para no servir retos de otro día
 // ni saltarse la comprobación del servidor (regla anti-spoiler).
-const VERSION = 'v9';
+const VERSION = 'v10';
 const CACHE_APP = `futrack-app-${VERSION}`;
 const CACHE_FUENTES = `futrack-fuentes-${VERSION}`;
 const PRECARGA = ['/', '/manifest.webmanifest?v=1', '/icons/icon-192.png?v=1', '/icons/icon-512.png?v=1'];
@@ -32,7 +32,7 @@ self.addEventListener('activate', (e) => {
 const esFuente = (u) => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
 const esInterfaz = (u) => u.origin === self.location.origin
   && (u.pathname.startsWith('/assets/') || u.pathname.startsWith('/icons/')
-      || u.pathname.startsWith('/cromos/') || u.pathname.startsWith('/avatares/') || u.pathname.startsWith('/jugadores/') || u.pathname.startsWith('/logros/') || u.pathname.startsWith('/especiales/') || u.pathname.startsWith('/sellos/')
+      || u.pathname.startsWith('/cromos/') || u.pathname.startsWith('/avatares/') || u.pathname.startsWith('/jugadores/') || u.pathname.startsWith('/logros/') || u.pathname.startsWith('/especiales/') || u.pathname.startsWith('/sellos/') || u.pathname.startsWith('/iconos/')
       || u.pathname === '/manifest.webmanifest');
 
 self.addEventListener('fetch', (e) => {

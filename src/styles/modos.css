@@ -1886,8 +1886,8 @@ button.carta:active { transform: scale(0.97); }
   background: linear-gradient(180deg, #fff 0%, rgb(var(--rotulo-2)) 55%, rgb(var(--rotulo)) 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
   -webkit-text-stroke: 1px rgba(255, 255, 255, 0.35);
   filter: drop-shadow(0 0 14px rgba(var(--rotulo), 0.75)) drop-shadow(0 4px 0 rgba(0, 0, 0, 0.35)); }
-.rotulo__silbato { width: 70px; height: 58px; color: rgb(var(--rotulo-2)); filter: drop-shadow(0 0 10px rgba(var(--rotulo), 0.8)); animation: rotulo-silbato 0.35s ease-in-out 0.45s 3; }
-.rotulo__red { width: 96px; height: 84px; color: rgb(var(--rotulo-2)); filter: drop-shadow(0 0 8px rgba(var(--rotulo), 0.8)); transform-origin: 50% 0; animation: rotulo-red 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) 0.4s both; }
+.rotulo__silbato { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 0 10px rgba(var(--rotulo), 0.8)); animation: rotulo-silbato 0.35s ease-in-out 0.45s 3; }
+.rotulo__red { width: 104px; height: 104px; object-fit: contain; filter: drop-shadow(0 0 8px rgba(var(--rotulo), 0.8)); transform-origin: 50% 0; animation: rotulo-red 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) 0.4s both; }
 .rotulo__detalle { position: relative; margin-top: 2px; font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; letter-spacing: 0.08em;
   font-size: var(--fs-sm); color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); animation: rotulo-palabra 2.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s both; }
 .rotulo__confeti { position: absolute; inset: 0; }
@@ -1919,3 +1919,13 @@ button.carta:active { transform: scale(0.97); }
 .directo__sonido { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
   border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); color: var(--c-texto-suave); cursor: pointer; }
 .directo__sonido.is-activo { color: var(--c-acento); border-color: rgba(46, 230, 107, 0.5); }
+
+/* Iconos ilustrados del partido (6 dic) */
+.icono-partido { display: inline-block; object-fit: contain; flex: none; }
+.hecho__img { width: 22px; height: 22px; }
+.seccion-titulo--icono { display: flex; align-items: center; gap: 8px; }
+.seccion-titulo__img { width: 32px; height: 32px; }
+.marcador__img { width: 42px; height: 42px; }
+.marcador__icono:has(.marcador__img) { border-style: solid; }
+.previa__icono-img { width: 24px; height: 24px; }
+.hecho__minuto.is-previa { font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.04em; }

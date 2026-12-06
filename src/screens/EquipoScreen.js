@@ -20,6 +20,7 @@ import { Escudo } from '../components/Escudo.js';
 import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento, PLAN_B_MINUTOS, PLAN_B_CUANDO } from '../logica/manager.js';
 import { liderazgoDe, FORMACIONES, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA } from '../logica/equipo.js';
 import { eficaciaMarcaje } from '../logica/liga.js';
+import { IconoPartido } from '../components/IconoPartido.js';
 import { ComoSeCalculaQuimica } from '../components/ReglasLiga.js';
 import { ALTURAS, RIEGOS, estadioDe, factorCondiciones } from '../logica/condiciones.js';
 
@@ -747,7 +748,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const otras = d.tacticas.filter((t) => t.id !== actual);
     const elegir = (cambio) => guardar(d.equipo.formacion, alineacion(), { planB: cambio === null ? null : { ...plan, ...cambio } });
     const porDefecto = () => ({ tactica: actual === 'contra' ? 'presion' : 'contra', cuando: 'perdiendo', minuto: PLAN_B_MINUTOS[0] });
-    const cabecera = [h('h3', { class: 'seccion-titulo' }, 'Plan B'),
+    const cabecera = [h('h3', { class: 'seccion-titulo seccion-titulo--icono' }, IconoPartido('pizarra', { clase: 'seccion-titulo__img' }), 'Plan B'),
       h('p', { class: 'texto-suave' }, 'Una regla por si el partido se tuerce (o se pone de cara): si se cumple, tu equipo cambia de táctica para lo que queda. Tu rival no la ve hasta que pasa.')];
     if (!plan) {
       return h('section', { class: 'plan-b' }, cabecera,
@@ -819,10 +820,10 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const o = opcionesMarcaje().find((x) => x.id === d.equipo.marcaje) || null;
     const pistas = (d.rivales || []).filter((r) => r.ultimaEstrella);
     return h('section', { class: 'marcaje' },
-      h('h3', { class: 'seccion-titulo' }, 'Marcaje al hombre'),
+      h('h3', { class: 'seccion-titulo seccion-titulo--icono' }, IconoPartido('marcaje', { clase: 'seccion-titulo__img' }), 'Marcaje al hombre'),
       h('p', { class: 'texto-suave' }, 'Elige quién se pega a la estrella del rival. No sabrás su once hasta el domingo: si no tiene una estrella clara, tu marcador juega libre y no pierdes nada.'),
       h('button', { class: ['marcaje-boton', o && 'is-activo'], type: 'button', onclick: abrirMarcaje, 'aria-label': o ? `Marcador: ${o.cromo.nombre}. Cambiar` : 'Sin marcaje. Elegir marcador' },
-        o ? Cromo(o.cromo, { tamano: 'mini' }) : h('span', { class: 'marcador__icono', 'aria-hidden': 'true' }, icon('shield', { size: 26 })),
+        o ? Cromo(o.cromo, { tamano: 'mini' }) : h('span', { class: 'marcador__icono', 'aria-hidden': 'true' }, IconoPartido('marcaje', { clase: 'marcador__img' })),
         h('span', { class: 'marcaje-boton__texto' },
           h('small', {}, 'Marcador'),
           h('strong', {}, o ? o.cromo.nombre : 'Sin marcaje'),

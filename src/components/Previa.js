@@ -5,6 +5,7 @@ import { icon } from '../lib/icons.js';
 import { escudoDe } from './Partido.js';
 import { RetratoMister } from './AvatarEntrenador.js';
 import { climaPorId, estiloArbitro } from '../logica/condiciones.js';
+import { IconoPartido } from './IconoPartido.js';
 
 const miles = (n) => String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const RESULTADO = { G: 'Victoria', E: 'Empate', P: 'Derrota' };
@@ -39,7 +40,7 @@ export function CaraACara(pv, centro = null) {
 export function DatosPartido(pv) {
   const c = climaPorId(pv.condiciones?.clima);
   const e = pv.espectadores || {};
-  const fila = (ic, titulo, valor, nota) => h('li', {}, icon(ic, { size: 18 }), h('div', {}, h('small', {}, titulo), h('strong', {}, valor), nota ? h('span', {}, nota) : null));
+  const fila = (ic, titulo, valor, nota) => h('li', {}, typeof ic === 'string' ? icon(ic, { size: 18 }) : ic, h('div', {}, h('small', {}, titulo), h('strong', {}, valor), nota ? h('span', {}, nota) : null));
   const moral = (t) => h('div', { class: 'previa__moral-fila' }, h('span', {}, t.nombre),
     h('span', { class: 'previa__moral-barra', 'aria-hidden': 'true' }, h('i', { class: t.moral >= 60 ? 'is-alta' : t.moral <= 40 ? 'is-baja' : 'is-media', style: { width: `${t.moral}%` } })), h('b', {}, String(t.moral)));
   return h('section', { class: 'previa__datos' },
@@ -47,7 +48,7 @@ export function DatosPartido(pv) {
       fila('landmark', 'Estadio', pv.estadio),
       fila(c.icono, 'Tiempo', c.nombre, c.texto),
       fila('users', 'Espectadores', e.lleno ? `${miles(e.total)} · ¡Lleno!` : miles(e.total), `${e.ocupacion} % del aforo (${miles(e.aforo)}): ${e.ocupacion >= 80 ? 'la grada empuja al local' : e.ocupacion <= 25 ? 'poco ambiente' : 'buen ambiente'}`),
-      pv.arbitro ? fila(estiloArbitro(pv.arbitro.estilo).icono, 'Árbitro', `${pv.arbitro.nombre} · ${estiloArbitro(pv.arbitro.estilo).nombre.toLowerCase()}`, estiloArbitro(pv.arbitro.estilo).texto) : null),
+      pv.arbitro ? fila(IconoPartido('tarjetas', { clase: 'previa__icono-img' }), 'Árbitro', `${pv.arbitro.nombre} · ${estiloArbitro(pv.arbitro.estilo).nombre.toLowerCase()}`, estiloArbitro(pv.arbitro.estilo).texto) : null),
     h('div', { class: 'previa__moral' }, h('small', {}, 'Moral del vestuario'), moral(pv.local), moral(pv.visitante)));
 }
 

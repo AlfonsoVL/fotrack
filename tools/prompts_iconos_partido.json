@@ -1,0 +1,17 @@
+{
+  "descripcion": "Iconos ilustrados del partido (6 dic): silbato y red del rótulo del directo, tarjetas del árbitro en la previa, marcaje al hombre, lesión y pizarra del plan B. Mismo estilo que los sellos (tools/prompts_sellos.json). Se pasan con python3 -I tools/preparar_iconos_partido.py <hoja.png> a public/iconos/.",
+  "pasos": [
+    "Adjuntar la carta de oro solo como referencia de estilo.",
+    "Fondo magenta croma (#FF00FF).",
+    "Hoja de 3×2 (1536×1024, celdas de 512)."
+  ],
+  "iconos": "Usa la imagen adjunta SOLO como referencia de estilo (no copies la carta ni el jugador). Hoja de 6 iconos para una app de fútbol en una cuadrícula de 3 columnas × 2 filas, lienzo de 1536×1024 px (celdas de 512×512), fondo magenta croma liso #FF00FF en toda la hoja, sin líneas de cuadrícula ni sombras en el fondo. Cada icono centrado en su celda, de unos 360×360 px y separado de los bordes, visto de frente, recto y sin perspectiva exagerada. Estilo: digital semirrealista de cromo de fútbol, metal plateado claro (#F5F5F5 a #BFC6D1) con relieve, biselado, brillos suaves y un contorno exterior oscuro fino (#1A1A1A). Todo en plata y gris para que el juego pueda teñirlo de blanco, verde o dorado; solo llevan color los detalles que se indican. Formas simples y gruesas que se lean a 32 px. Sin texto, números, letras, logotipos, marcas ni escudos, y nada de magenta ni rosa en los iconos. Orden, de izquierda a derecha y de arriba abajo: 1) Silbato de árbitro clásico, de perfil, con su anilla y tres pequeñas líneas de sonido saliendo de la boquilla. 2) Balón de fútbol clásico de pentágonos hundiendo la red de una portería: el larguero y los dos postes delante, la malla curvada hacia atrás por el balón. 3) Dos tarjetas de árbitro superpuestas y algo abiertas en abanico: delante una amarilla (#F5C518) y detrás una roja (#E5484D), con brillo de plástico. 4) Marcaje al hombre: una diana de mira (círculo con cruz y cuatro marcas) sobre la silueta simple de un jugador corriendo. 5) Botiquín médico de mano, con asa y una cruz blanca grande en el frontal sobre un panel rojo (#E5484D). 6) Pizarra táctica pequeña con marco de metal, dos círculos, una cruz y una flecha curva dibujados con trazo de tiza blanca.",
+  "orden": [
+    "silbato",
+    "red",
+    "tarjetas",
+    "marcaje",
+    "lesion",
+    "pizarra"
+  ]
+}

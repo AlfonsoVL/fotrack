@@ -3,6 +3,7 @@
 // Las jornadas anteriores al 2 dic no traen `hechos` ni `estadisticas`: entonces solo se ven los goles.
 import { NotasPartido } from './JugadorSemana.js';
 import { h } from '../lib/dom.js';
+import { IconoPartido } from './IconoPartido.js';
 import { textoAccion } from '../logica/acciones.js';
 import { icon } from '../lib/icons.js';
 import { climaPorId, textoCondiciones, nombreEstadioDe, estiloArbitro } from '../logica/condiciones.js';
@@ -51,9 +52,9 @@ const TIPO = {
   roja: { icono: null, texto: (x) => (x.motivo === 'segunda amarilla' ? `¡Segunda amarilla y a la calle, ${x.autor}!`
     : `¡Roja directa a ${x.autor}${x.motivo ? ` por ${MOTIVO[x.motivo] || x.motivo}` : ''}!`) },
   cambio: { icono: 'repeat', texto: (x) => `Entra ${x.entra} por ${x.sale}${x.motivo ? ` (${x.motivo})` : ''}` },
-  tactica: { icono: 'clipboard-list', texto: (x) => `Cambio de táctica: ${x.nombre}` },
-  lesion: { icono: 'plus', texto: (x) => `${x.autor} se retira lesionado${x.sinCambio ? ': su equipo se queda con uno menos' : ''}` },
-  marcaje: { icono: 'crosshair', texto: (x) => (x.libre ? `${x.autor} juega libre: el rival no tiene una estrella clara` : `Marcaje al hombre: ${x.autor} sobre ${x.objetivo}`) },
+  tactica: { icono: 'clipboard-list', img: 'pizarra', texto: (x) => `Cambio de táctica: ${x.nombre}` },
+  lesion: { icono: 'plus', img: 'lesion', texto: (x) => `${x.autor} se retira lesionado${x.sinCambio ? ': su equipo se queda con uno menos' : ''}` },
+  marcaje: { icono: 'crosshair', img: 'marcaje', texto: (x) => (x.libre ? `${x.autor} juega libre: el rival no tiene una estrella clara` : `Marcaje al hombre: ${x.autor} sobre ${x.objetivo}`) },
   sancion: { icono: null, tarjeta: 'roja', texto: (x) => `${x.autor}, sancionado por la roja de la jornada pasada: juega ${x.entra}` },
 };
 // Goles a balón parado (4 dic): penalti, falta directa y de cabeza tras un córner
@@ -70,8 +71,8 @@ export function filaHecho(p, x) {
   // Frase según cómo fue (6 dic, logica/acciones.js); penaltis, faltas fallidas y sanciones, con la de siempre
   const frase = textoAccion(x) || t.texto(x);
   return h('li', { class: ['hecho', `hecho--${x.tipo}`, `hecho--${x.equipo}`] },
-    h('span', { class: 'hecho__minuto' }, x.minuto ? `${x.minuto}'` : 'Previa'),
-    h('span', { class: 'hecho__icono', 'aria-hidden': 'true' }, t.icono ? icon(t.icono, { size: 16 }) : h('span', { class: `tarjeta tarjeta--${t.tarjeta || x.tipo}` })),
+    h('span', { class: ['hecho__minuto', !x.minuto && 'is-previa'] }, x.minuto ? `${x.minuto}'` : 'Previa'),
+    h('span', { class: 'hecho__icono', 'aria-hidden': 'true' }, t.img ? IconoPartido(t.img, { clase: 'hecho__img' }) : t.icono ? icon(t.icono, { size: 16 }) : h('span', { class: `tarjeta tarjeta--${t.tarjeta || x.tipo}` })),
     h('span', { class: 'hecho__texto' }, frase, h('small', {}, nombreDe(p, x.equipo))));
 }
 

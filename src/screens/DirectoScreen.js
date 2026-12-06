@@ -17,6 +17,7 @@ import { escudoDe, nombreDe, filaHecho, eventosDe, Estadisticas, Alineaciones, a
 import { DURACION_DIRECTO } from '../logica/equipo.js';
 import { CaraACara, DatosPartido, CronicaPrevia, ClavesPartido, textoCuenta } from '../components/Previa.js';
 import { rotulo } from '../components/Rotulo.js';
+import { precargarIconosRotulo } from '../components/IconoPartido.js';
 import { prepararAudio, sonidoActivo, ponerSonido } from '../lib/sonidos.js';
 
 const SONDEO = 4000;
@@ -346,5 +347,6 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver }) {
     } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); }
   }
   prepararAudio();
+  precargarIconosRotulo();
   cargar();
 }
