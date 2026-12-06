@@ -13,7 +13,8 @@ import { EscudoEquipo } from './EscudoEquipo.js';
 import { tactica as tacticaDe } from '../logica/manager.js';
 import { FORMACIONES, FORMACION_INICIAL, zonasDe, ROLES } from '../logica/equipo.js';
 
-export const escudoDe = (e, tamano) => (e.escudo ? Escudo(e.escudo, { tamano, etiqueta: `Escudo de ${e.nombre}` }) : EscudoEquipo(e.nombre, { tamano }));
+export const escudoDe = (e, tamano) => (e.porDecidir ? h('span', { class: ['escudo-incognita', `escudo-incognita--${tamano}`], 'aria-hidden': 'true' }, icon('help-circle', { size: tamano === 'lg' ? 40 : 20 }))
+  : e.escudo ? Escudo(e.escudo, { tamano, etiqueta: `Escudo de ${e.nombre}` }) : EscudoEquipo(e.nombre, { tamano }));
 export const nombreDe = (p, lado) => (p.mio === lado ? `${p.equipos[lado].nombre} (tú)` : p.equipos[lado].nombre);
 
 /** Fila de la jornada: escudos, nombres y marcador. Toda la fila abre el partido. */

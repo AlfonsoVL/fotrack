@@ -2046,3 +2046,43 @@ button.carta:active { transform: scale(0.97); }
 .palmares__copa { display: block; width: 100%; padding-left: 22px; font-size: var(--fs-sm); color: #f4d27a; margin-top: 2px; }
 .copa__calendario .mi-calendario__fila { grid-template-columns: 60px 82px 1fr auto; }
 .copa__calendario .mi-calendario__fecha { white-space: nowrap; }
+/* Calendario de la temporada (6 dic): vista mensual y hoja de cada fecha */
+.cal__titulo { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.cal__vista { flex: none; display: inline-flex; padding: 2px; }
+.cal__vista .tab { min-height: 32px; padding: 4px 10px; }
+.cal { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--c-borde); border-radius: var(--r-lg); background: var(--c-superficie); }
+.cal__cabecera { display: flex; align-items: center; justify-content: space-between; }
+.cal__cabecera .icono-btn[disabled] { opacity: 0.3; }
+.cal__mes { font-family: var(--font-ui); font-size: var(--fs-lg); }
+.cal__semana, .cal__rejilla { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal__semana span { text-align: center; font-size: var(--fs-xs); color: var(--c-texto-suave); font-weight: var(--fw-bold); }
+.cal__celda { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 58px; padding: 4px 1px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--c-texto); font: inherit; }
+.cal__celda.is-vacia { visibility: hidden; }
+.cal__celda.is-pasada { opacity: 0.6; }
+.cal__celda.is-hoy { border-color: var(--c-acento); }
+.cal__celda.is-hoy .cal__dia { color: var(--c-acento); }
+.cal__celda.is-partido { cursor: pointer; background: var(--c-fondo); border-color: var(--c-borde); }
+.cal__celda.is-partido.is-pasada { opacity: 0.85; }
+.cal__celda.is-copa { background: #f4d27a14; border-color: #f4d27a55; }
+.cal__dia { font-size: var(--fs-sm); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
+.cal__celda .copa__chip { min-width: 0; padding: 0 4px; font-size: 10px; line-height: 16px; }
+.cal__res { font-size: 10px; font-weight: var(--fw-black); font-variant-numeric: tabular-nums; }
+.cal__res.is-G { color: var(--c-acento); } .cal__res.is-P { color: var(--c-error); } .cal__res.is-E { color: var(--c-texto-suave); }
+.cal__celda .directo__punto { width: 8px; height: 8px; }
+.cal__leyenda { margin: 0; font-size: var(--fs-xs); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.cal__leyenda .copa__chip { min-width: 0; }
+button.mi-calendario__fila { cursor: pointer; }
+.cal-hoja { display: flex; flex-direction: column; gap: var(--sp-3); }
+.cal-hoja__fecha, .cal-hoja__comp { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; }
+.cal-hoja__fecha { font-weight: var(--fw-bold); }
+.cal-hoja__comp { color: var(--c-texto-suave); font-size: var(--fs-sm); }
+.cal-hoja__cara { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--sp-2); padding: var(--sp-4) var(--sp-2); border-radius: var(--r-lg); background: var(--c-superficie); border: 1px solid var(--c-borde); }
+.cal-hoja__equipo { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); text-align: center; }
+.cal-hoja__equipo strong { font-size: var(--fs-md); line-height: 1.2; }
+.cal-hoja__equipo .icon { color: var(--c-texto-suave); }
+.cal-hoja__vs { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-2xl); color: var(--c-texto-suave); }
+.cal-hoja__resto h4 { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-texto-suave); }
+.escudo-incognita { display: inline-flex; align-items: center; justify-content: center; color: var(--c-texto-suave); flex: none; }
+.escudo-incognita--sm { width: 28px; height: 28px; }
+.escudo-incognita--lg { width: 64px; height: 64px; }
+.fila-partido:has(.escudo-incognita) .fila-partido__equipo span:not(.escudo-incognita) { white-space: normal; font-size: var(--fs-xs); line-height: 1.25; color: var(--c-texto-suave); }

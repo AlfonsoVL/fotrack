@@ -12,7 +12,7 @@ import { compartir } from '../lib/share.js';
 import { SubirEscudo } from '../components/SubirEscudo.js';
 import { RetratoMister } from '../components/AvatarEntrenador.js';
 import { BotonReglasLiga, TarjetaReglasLiga } from '../components/ReglasLiga.js';
-import { FilaPartido, FilaPrevia } from '../components/Partido.js';
+import { FilaPartido, FilaPrevia, abrirPartido, escudoDe } from '../components/Partido.js';
 import { abrirEquipoLiga } from '../components/FichaEquipoLiga.js';
 import { jornadaVista as yaVista, marcarVista } from './DirectoScreen.js';
 import { directoDe } from '../logica/equipo.js';
@@ -564,51 +564,152 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
   }
 
   /** Calendario de la temporada: la liga los domingos y la copa los miércoles, con tu rival en cada fecha. */
-  function CalendarioTemporada(c) {
-    const filas = [];
+  // Calendario de la temporada (6 dic, a petición del usuario): lista o calendario mensual; cada fecha abre su partido
+  let vistaCal = leer('calendario.vista', 'calendario') === 'lista' ? 'lista' : 'calendario';
+  let mesCal = null; // 'AAAA-MM' que se enseña en el calendario
+  const fechaPartido = (f) => { const t = fechaLarga(f); return `${t.charAt(0).toUpperCase()}${t.slice(1)} · 20:00`; };
+
+  /** Hoja de una fecha sin jugar (o de una jornada que descansaste): tu cruce grande y el resto de partidos. */
+  function abrirFecha(ev) {
+    abrirHoja({
+      titulo: ev.titulo,
+      contenido: ({ cerrar }) => {
+        const mio = ev.cruces.find((x) => x.mio);
+        const grande = (x) => h('div', { class: 'cal-hoja__cara' },
+          h('div', { class: 'cal-hoja__equipo' }, x.equipos.local.porDecidir ? icon('help-circle', { size: 40 }) : escudoDe(x.equipos.local, 'lg'), h('strong', {}, x.equipos.local.nombre)),
+          h('span', { class: 'cal-hoja__vs' }, 'VS'),
+          h('div', { class: 'cal-hoja__equipo' }, x.equipos.visitante.porDecidir ? icon('help-circle', { size: 40 }) : escudoDe(x.equipos.visitante, 'lg'), h('strong', {}, x.equipos.visitante.nombre)));
+        return h('div', { class: 'cal-hoja' },
+          h('p', { class: 'cal-hoja__fecha' }, icon('calendar-days', { size: 16 }), fechaPartido(ev.fecha)),
+          ev.tipo === 'copa' ? h('p', { class: 'cal-hoja__comp' }, icon('trophy', { size: 14 }), `Copa de ${d.nombre} · partido único`) : h('p', { class: 'cal-hoja__comp' }, `Liga · ${ev.titulo}`),
+          mio ? grande(mio) : h('p', { class: 'texto-suave' }, ev.nota || 'No juegas esta fecha.'),
+          mio ? h('p', { class: 'texto-suave texto-centro' }, mio.mio === 'si-pasas' ? 'Tu cruce si pasas la ronda anterior. Juega en casa el que iba más abajo el día del sorteo.'
+            : mio.mio === 'local' ? 'En tu campo' : `En el campo de ${mio.equipos.local.nombre}`) : null,
+          ev.enlace ? h('a', { class: 'btn btn--primario', href: ev.enlace, onclick: cerrar }, icon('radio', { size: 18 }), ev.enlaceTexto) : null,
+          ev.cruces.length > 1 || (!mio && ev.cruces.length) ? h('section', { class: 'cal-hoja__resto' },
+            h('h4', {}, ev.tipo === 'copa' ? 'Toda la ronda' : 'Toda la jornada'),
+            h('div', { class: 'jornada__partidos' }, ev.cruces.filter((x) => x !== mio).map((x) => (x.jugado ? FilaPartido(x, { jornada: ev.numero, titulo: ev.tipo === 'copa' ? ev.titulo : null }) : FilaPrevia(x))))) : null);
+      },
+    });
+  }
+
+  /** Fechas de la temporada: liga los domingos y copa los miércoles, con lo que hace falta para la fila, la celda y la hoja. */
+  function eventosTemporada(c) {
+    const out = [];
     for (const j of listaJornadas()) {
       const p = (j.partidos || []).find((x) => x.mio);
-      let rival = j.jugada ? '' : 'Descansas';
-      let extra = null;
+      let rival = j.jugada ? 'No jugaste' : 'Descansas';
+      let res = null;
       if (p) {
         const otro = p.mio === 'local' ? 'visitante' : 'local';
         rival = `${p.mio === 'local' ? 'vs' : 'en casa de'} ${p.equipos[otro].nombre}`;
         if (j.jugada) {
           const mios = p.mio === 'local' ? p.golesLocal : p.golesVisitante; const suyos = p.mio === 'local' ? p.golesVisitante : p.golesLocal;
-          const res = mios > suyos ? 'G' : mios < suyos ? 'P' : 'E';
-          extra = h('span', { class: ['mi-calendario__resultado', `is-${res}`] }, `${mios}-${suyos} ${res}`);
+          res = { letra: mios > suyos ? 'G' : mios < suyos ? 'P' : 'E', texto: `${mios}-${suyos}` };
         }
-      }
-      filas.push({ fecha: sumaDias(j.semana, 6), tipo: 'liga', etiqueta: `J${j.numero}`, rival, extra });
+      } else if (!j.jugada && !j.descansa) rival = 'Por jugar';
+      const vivo = d.directo?.numero === j.numero ? 'directo' : d.previa?.numero === j.numero ? 'previa' : null;
+      const ev = { fecha: sumaDias(j.semana, 6), tipo: 'liga', numero: j.numero, etiqueta: `J${j.numero}`, titulo: `Jornada ${j.numero}`, rival, res,
+        cruces: (j.partidos || []).map((x) => ({ ...x, jugado: !!j.jugada })), nota: j.descansa ? `Descansa ${j.descansa}.` : null,
+        enlace: vivo ? `#/directo/${encodeURIComponent(d.id)}` : null, enlaceTexto: vivo === 'directo' ? 'Ver el directo' : 'Ver la previa' };
+      ev.abrir = () => (j.jugada && p ? abrirPartido(p, { jornada: j.numero }) : abrirFecha(ev));
+      out.push(ev);
     }
+    // Mi cruce en cada ronda: el conocido o, si sigo vivo, el que me toca si paso (por el cuadro)
+    const miIndice = (i) => {
+      const k = c.rondas[i].cruces.findIndex((x) => x.mio);
+      if (k >= 0) return k;
+      if (i === 0 || c.eliminado || !c.participo) return -1;
+      const antes = miIndice(i - 1);
+      return antes >= 0 && !c.rondas[i - 1].cruces[antes].jugado ? Math.floor(antes / 2) : -1;
+    };
     for (const [i, r] of (c.rondas || []).entries()) {
-      const cr = r.cruces.find((x) => x.mio);
+      let cr = r.cruces.find((x) => x.mio);
+      const potencial = !cr && c.sorteada ? miIndice(i) : -1;
       let rival = !c.sorteada ? 'Sorteo pendiente' : c.participo === false ? 'No participas' : 'Eliminado';
-      let extra = null;
+      if (potencial >= 0) {
+        const x = r.cruces[potencial];
+        const yoLocal = c.rondas[i - 1] && miIndice(i - 1) % 2 === 0;
+        const otro = yoLocal ? 'visitante' : 'local';
+        rival = `Si pasas: vs ${x[otro]?.nombre || ganadorDeCruce(c.rondas, i, x.de?.[yoLocal ? 1 : 0])}`;
+      }
+      let res = null;
       if (cr) {
         const otro = cr.mio === 'local' ? 'visitante' : 'local';
         rival = cr[otro] ? `${cr.mio === 'local' ? 'vs' : 'en casa de'} ${cr[otro].nombre}` : `vs ${ganadorDeCruce(c.rondas, i, cr.de?.[cr.mio === 'local' ? 1 : 0])}`;
-        if (cr.jugado) {
-          const gano = cr.ganador === cr.mio;
-          extra = h('span', { class: ['mi-calendario__resultado', gano ? 'is-G' : 'is-P'] }, gano ? 'Pasa' : 'Fuera');
-        }
-      } else if (c.sorteada && !c.eliminado && c.participo) {
-        // Aún en juego pero el cruce depende de rondas anteriores
-        rival = 'Si sigues vivo';
+        if (cr.jugado) res = cr.ganador === cr.mio ? { letra: 'G', texto: 'Pasa' } : { letra: 'P', texto: 'Fuera' };
       }
-      filas.push({ fecha: r.fecha, tipo: 'copa', etiqueta: { Semifinales: 'Semis', 'Dieciseisavos de final': '1/16' }[r.nombre] || r.nombre.replace(' de final', ''), rival, extra, sinRival: !cr && c.sorteada && (c.eliminado || c.participo === false) });
+      const eq = (x, k, lado) => x[lado] || { nombre: ganadorDeCruce(c.rondas, i, x.de?.[lado === 'local' ? 0 : 1]), escudo: null, porDecidir: true };
+      const cruces = r.cruces.map((x, k) => (x.jugado && x.partido ? { ...x.partido, jugado: true }
+        : { mio: x.mio || (k === potencial ? 'si-pasas' : null), jugado: false, equipos: { local: eq(x, k, 'local'), visitante: eq(x, k, 'visitante') } }));
+      const enVivo = r.estado === 'previa' || r.estado === 'directo';
+      const ev = { fecha: r.fecha, tipo: 'copa', numero: r.numero, etiqueta: { Semifinales: 'Semis', 'Dieciseisavos de final': '1/16' }[r.nombre] || r.nombre.replace(' de final', ''),
+        titulo: `Copa · ${r.nombre}`, rival, res, cruces, sinRival: !cr && c.sorteada && (c.eliminado || c.participo === false),
+        nota: !c.sorteada ? `Los cruces salen en el sorteo del ${fechaLarga(c.sorteo)}.` : c.eliminado ? 'Ya estás eliminado.' : 'No juegas esta ronda.',
+        enlace: enVivo ? `#/directo/${encodeURIComponent(d.id)}/copa-vivo` : null, enlaceTexto: r.estado === 'directo' ? 'Ver el directo' : 'Ver la previa' };
+      const mioJugado = cr?.jugado && cr.partido;
+      ev.abrir = () => (mioJugado ? abrirPartido(cr.partido, { titulo: ev.titulo }) : abrirFecha(ev));
+      out.push(ev);
     }
-    if (!filas.length) return null;
-    filas.sort((a, b) => a.fecha.localeCompare(b.fecha));
+    return out.sort((a, b) => a.fecha.localeCompare(b.fecha));
+  }
+
+  function CalendarioMes(eventos, hoy) {
+    const meses = [...new Set(eventos.map((e) => e.fecha.slice(0, 7)))];
+    if (!mesCal || !meses.includes(mesCal)) mesCal = meses.includes(hoy.slice(0, 7)) ? hoy.slice(0, 7) : (eventos.find((e) => e.fecha >= hoy) || eventos[eventos.length - 1]).fecha.slice(0, 7);
+    const k = meses.indexOf(mesCal);
+    const [y, m] = mesCal.split('-').map(Number);
+    const primero = new Date(Date.UTC(y, m - 1, 1));
+    const dias = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const hueco = (primero.getUTCDay() + 6) % 7; // lunes primero
+    const porDia = new Map(eventos.filter((e) => e.fecha.startsWith(mesCal)).map((e) => [Number(e.fecha.slice(8)), e]));
+    const mesTexto = primero.toLocaleDateString('es-ES', { month: 'long', timeZone: 'UTC' });
+    const nombreMes = `${mesTexto.charAt(0).toUpperCase()}${mesTexto.slice(1)} ${y}`;
+    const celdas = [];
+    for (let i = 0; i < hueco; i += 1) celdas.push(h('span', { class: 'cal__celda is-vacia' }));
+    for (let dia = 1; dia <= dias; dia += 1) {
+      const f = `${mesCal}-${String(dia).padStart(2, '0')}`;
+      const e = porDia.get(dia);
+      const clases = ['cal__celda', f === hoy && 'is-hoy', f < hoy && 'is-pasada'];
+      if (!e) { celdas.push(h('span', { class: clases }, h('span', { class: 'cal__dia' }, String(dia)))); continue; }
+      celdas.push(h('button', { class: [...clases, 'is-partido', `is-${e.tipo}`, e.res && `res-${e.res.letra}`], type: 'button', onclick: e.abrir,
+        'aria-label': `${e.titulo}, ${fechaLarga(e.fecha)}: ${e.rival}${e.res ? ` (${e.res.texto})` : ''}` },
+        h('span', { class: 'cal__dia' }, String(dia)),
+        h('span', { class: ['copa__chip', `is-${e.tipo}`] }, e.tipo === 'copa' ? icon('trophy', { size: 10 }) : null, e.tipo === 'copa' ? ({ Octavos: '1/8', Cuartos: '1/4', Semis: 'Semi', '1/16': '1/16' }[e.etiqueta] || e.etiqueta) : e.etiqueta),
+        e.res ? h('span', { class: ['cal__res', `is-${e.res.letra}`] }, e.res.letra === 'G' && e.tipo === 'copa' ? '✓' : e.res.letra === 'P' && e.tipo === 'copa' ? '✗' : e.res.texto)
+          : e.enlace ? h('span', { class: 'directo__punto', 'aria-hidden': 'true' }) : null));
+    }
+    const mover = (n) => { mesCal = meses[k + n]; pintar(); };
+    return h('div', { class: 'cal' },
+      h('div', { class: 'cal__cabecera' },
+        h('button', { class: 'icono-btn icono-btn--plano', type: 'button', 'aria-label': 'Mes anterior', disabled: k <= 0, onclick: () => mover(-1) }, icon('chevron-left', { size: 20 })),
+        h('strong', { class: 'cal__mes' }, nombreMes),
+        h('button', { class: 'icono-btn icono-btn--plano', type: 'button', 'aria-label': 'Mes siguiente', disabled: k >= meses.length - 1, onclick: () => mover(1) }, icon('chevron-right', { size: 20 }))),
+      h('div', { class: 'cal__semana', 'aria-hidden': 'true' }, ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((x) => h('span', {}, x))),
+      h('div', { class: 'cal__rejilla' }, celdas),
+      h('p', { class: 'cal__leyenda texto-suave' }, h('span', { class: 'copa__chip is-liga' }, 'J'), ' liga (domingo) · ', h('span', { class: 'copa__chip is-copa' }, icon('trophy', { size: 10 })), ' copa (miércoles) · toca un partido para verlo'));
+  }
+
+  function CalendarioTemporada(c) {
+    const eventos = eventosTemporada(c);
+    if (!eventos.length) return null;
     const hoy = new Date().toISOString().slice(0, 10);
+    const cambiar = (v) => { vistaCal = v; guardar('calendario.vista', v); pintar(); };
     return h('section', { class: 'mi-calendario copa__calendario' },
-      h('h3', { class: 'mi-calendario__titulo' }, icon('calendar-days', { size: 18 }), 'Calendario de la temporada'),
+      h('div', { class: 'cal__titulo' },
+        h('h3', { class: 'mi-calendario__titulo' }, icon('calendar-days', { size: 18 }), 'Calendario de la temporada'),
+        h('div', { class: 'tabs cal__vista', role: 'tablist', 'aria-label': 'Ver como' },
+          ...[['calendario', 'calendar-days', 'Calendario'], ['lista', 'list', 'Lista']].map(([v, ic, t]) => h('button', {
+            class: ['tab', vistaCal === v && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': String(vistaCal === v), 'aria-label': t, onclick: () => cambiar(v),
+          }, icon(ic, { size: 16 }))))),
       h('p', { class: 'texto-suave copa__nota' }, 'Liga los domingos y copa los miércoles, a las 20:00.'),
-      h('ul', {}, filas.map((f) => h('li', {}, h('div', { class: ['mi-calendario__fila', `is-${f.tipo}`, f.fecha < hoy && 'is-pasada'] },
-        h('span', { class: ['copa__chip', `is-${f.tipo}`] }, f.tipo === 'copa' ? icon('trophy', { size: 12 }) : null, f.etiqueta),
-        h('span', { class: 'mi-calendario__fecha' }, fechaCorta(f.fecha)),
-        h('span', { class: 'mi-calendario__rival' }, f.rival),
-        f.extra || h('span', { class: 'mi-calendario__pendiente' }, f.fecha >= hoy && !f.sinRival ? 'por jugar' : ''))))));
+      vistaCal === 'calendario' ? CalendarioMes(eventos, hoy)
+        : h('ul', {}, eventos.map((f) => h('li', {}, h('button', { class: ['mi-calendario__fila', `is-${f.tipo}`, f.fecha < hoy && 'is-pasada'], type: 'button', onclick: f.abrir },
+          h('span', { class: ['copa__chip', `is-${f.tipo}`] }, f.tipo === 'copa' ? icon('trophy', { size: 12 }) : null, f.etiqueta),
+          h('span', { class: 'mi-calendario__fecha' }, fechaCorta(f.fecha)),
+          h('span', { class: 'mi-calendario__rival' }, f.rival),
+          f.res ? h('span', { class: ['mi-calendario__resultado', `is-${f.res.letra}`] }, f.tipo === 'copa' ? f.res.texto : `${f.res.texto} ${f.res.letra}`)
+            : h('span', { class: 'mi-calendario__pendiente' }, f.fecha >= hoy && !f.sinRival ? 'por jugar' : ''))))));
   }
 
   function Copa() {
