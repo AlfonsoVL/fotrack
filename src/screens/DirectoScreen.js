@@ -51,7 +51,7 @@ function hastaMinuto(p, m) {
   };
 }
 
-export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver }) {
+export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver, prueba = null }) {
   let d = null;            // respuesta del servidor
   let modo = null;         // 'previa' | 'directo' | 'pregunta' | 'repeticion' | 'final'
   let elegido = 0;         // partido que se ve en grande
@@ -336,13 +336,13 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, onVolver }) {
   async function cargar() {
     render(contenedor, LoadingState('Saltando al césped…'));
     try {
-      d = await api.directo(ligaId, numero, { previa: true });
+      d = prueba ? prueba() : await api.directo(ligaId, numero, { previa: true }); // `prueba`: página de prueba temporal
       desfase = d.ahora - Date.now();
       const mio = d.partidos.findIndex((p) => p.mio);
       elegido = mio >= 0 ? mio : 0;
       if (d.previa) empezarPrevia();
       else if (d.enCurso) empezarDirecto();
-      else if (numero || !jornadaVista(d.liga.id, d.semana)) { modo = 'pregunta'; pintar(); }
+      else if (prueba || numero || !jornadaVista(d.liga.id, d.semana)) { modo = 'pregunta'; pintar(); }
       else alFinal();
     } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); }
   }

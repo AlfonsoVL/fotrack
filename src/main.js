@@ -20,6 +20,7 @@ import { PremiosScreen } from './screens/PremiosScreen.js';
 import { FichajesScreen } from './screens/FichajesScreen.js';
 import { ReciclajeScreen } from './screens/ReciclajeScreen.js';
 import { DirectoScreen } from './screens/DirectoScreen.js';
+import { partidoDePrueba } from './screens/PruebaPartido.js'; // PRUEBA TEMPORAL (#/prueba-partido)
 import { NOMBRE_NIVEL } from './lib/format.js';
 import { leer, guardar } from './lib/storage.js';
 import { Toast } from './components/Toast.js';
@@ -100,6 +101,9 @@ async function enrutar() {
   } else if (ruta === 'ligas') {
     document.title = 'Mis ligas · Futrack';
     LigasScreen({ contenedor, onInicio: inicio, onRuta: ir });
+  } else if (ruta === 'prueba-partido') { // PRUEBA TEMPORAL: borrar con screens/PruebaPartido.js
+    document.title = 'Partido de prueba · Futrack';
+    DirectoScreen({ contenedor, ligaId: 'prueba', prueba: partidoDePrueba, onVolver: inicio });
   } else if (ruta.startsWith('directo/')) {
     const [, ligaId, numero] = ruta.split('/');
     document.title = 'En directo · Futrack';
