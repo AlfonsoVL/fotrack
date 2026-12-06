@@ -488,6 +488,15 @@ export function LigaScreen({ contenedor, id, onVolver }) {
         icon('image', { size: 16 }), d.escudo ? 'Cambiar' : 'Escudo') : null);
   }
 
+  // Copa de la liga (6 dic): por ahora solo la página; el trofeo llegará como imagen en public/copa/copa-liga.webp
+  function Copa() {
+    return h('section', { class: 'copa' },
+      h('div', { class: 'copa__trofeo', 'aria-hidden': 'true' }, icon('trophy', { size: 72 })),
+      h('h3', { class: 'copa__titulo' }, `Copa de ${d.nombre}`),
+      h('span', { class: 'copa__pronto' }, 'Próximamente'),
+      h('p', { class: 'texto-suave' }, 'La copa de la liga llegará pronto: un torneo aparte, a eliminatorias, con su propio trofeo.'));
+  }
+
   function pintar() {
     const tab = (clave, texto) => h('button', { class: ['tab', pestana === clave && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': pestana === clave ? 'true' : 'false', onclick: () => { pestana = clave; pintar(); } }, texto);
     render(contenedor, h('div', { class: 'pantalla pantalla--liga' },
@@ -500,10 +509,10 @@ export function LigaScreen({ contenedor, id, onVolver }) {
         h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('megaphone', { size: 22 })),
         h('span', {}, h('strong', {}, 'Charla pendiente con el vestuario'), h('small', {}, 'Está en Mi equipo › Liga, en «Vestuario»')),
         icon('chevron-right', { size: 20 })) : null,
-      h('div', { class: 'tabs tabs--3', role: 'tablist' }, tab('clasificacion', 'Clasificación'), tab('jornadas', 'Jornadas'), tab('retos', 'Duelo')),
-      pestana === 'clasificacion' ? Clasificacion() : pestana === 'retos' ? Duelo() : Jornadas(),
-      Trofeos(),
-      Palmares(),
+      h('div', { class: 'tabs tabs--4', role: 'tablist' }, tab('clasificacion', 'Clasificación'), tab('jornadas', 'Jornadas'), tab('retos', 'Duelo'), tab('copa', 'Copa')),
+      pestana === 'clasificacion' ? Clasificacion() : pestana === 'retos' ? Duelo() : pestana === 'copa' ? Copa() : Jornadas(),
+      pestana === 'copa' ? null : Trofeos(),
+      pestana === 'copa' ? null : Palmares(),
       TarjetaCodigo(d),
       d.soyCreador && d.clasificacion.some((x) => x.ref)
         ? h('button', { class: 'btn btn--secundario btn--compacto liga__quitar', type: 'button', onclick: quitarEquipos }, icon('users', { size: 18 }), 'Quitar un equipo')

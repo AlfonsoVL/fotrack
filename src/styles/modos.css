@@ -1494,6 +1494,7 @@ button.carta:active { transform: scale(0.97); }
 
 /* ── Duelo de retos, quiniela y premios (4 dic) ── */
 .tabs--3 { grid-template-columns: repeat(3, 1fr); }
+.tabs--4 { grid-template-columns: repeat(4, 1fr); }
 .duelo { display: flex; flex-direction: column; gap: var(--sp-3); }
 .duelo__intro, .duelo__anterior { display: flex; align-items: flex-start; gap: var(--sp-2); margin: 0; font-size: var(--fs-sm); }
 .duelo__intro .icon, .duelo__anterior .icon { flex: none; margin-top: 2px; color: #ffd34d; }
@@ -2004,3 +2005,9 @@ button.carta:active { transform: scale(0.97); }
 .ajustes__instalar svg { vertical-align: -3px; }
 .ajustes__codigo { margin: 0; text-align: center; font-family: var(--font-display, var(--font-ui)); font-size: var(--fs-3xl, 2rem); font-weight: var(--fw-black); letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
 .ajustes__codigo-entrada { width: 100%; padding: var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--c-borde); background: var(--c-superficie); color: inherit; font: inherit; font-size: var(--fs-xl); text-align: center; letter-spacing: 0.1em; text-transform: uppercase; }
+/* Copa de la liga (6 dic): página provisional */
+.copa { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); padding: var(--sp-6) var(--sp-4); text-align: center; border: 1px dashed var(--c-borde); border-radius: var(--r-lg); background: var(--c-superficie); }
+.copa__trofeo { color: var(--c-acento); }
+.copa__titulo { margin: 0; font-size: var(--fs-2xl); font-weight: var(--fw-black); }
+.copa__pronto { padding: 1px 10px; border-radius: var(--r-pill); background: var(--c-acento-suave); color: var(--c-acento); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.06em; }
+.copa p { margin: 0; max-width: 32ch; }
