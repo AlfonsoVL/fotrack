@@ -19,6 +19,8 @@ import { CaraACara, DatosPartido, CronicaPrevia, ClavesPartido, textoCuenta } fr
 import { rotulo } from '../components/Rotulo.js';
 import { precargarIconosRotulo } from '../components/IconoPartido.js';
 import { prepararAudio, sonidoActivo, ponerSonido } from '../lib/sonidos.js';
+import { compartir } from '../lib/share.js';
+import { Toast } from '../components/Toast.js';
 
 const SONDEO = 4000;
 const MS_MINUTO = (DURACION_DIRECTO * 1000) / 90;
@@ -91,6 +93,30 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     rotulo('inicio', { detalle: p ? `${p.equipos.local.nombre} - ${p.equipos.visitante.nombre}` : '' });
   }
   /** Botón para silenciar el pitido y el gol (se recuerda en este móvil). */
+  // ── Compartir el partido que se ve (6 dic, a petición del usuario) ──
+  // El enlace /p/<liga>/<jornada>/<local>/<visitante> (api/partido.js) lleva la imagen con los dos escudos y
+  // «Previa» / «En directo» y abre este mismo partido; nunca lleva el marcador.
+  function enlacePartido(p) {
+    return p?.claves ? `${window.location.origin}/p/${encodeURIComponent(d.liga.id)}/${d.numero}/${p.claves.local}/${p.claves.visitante}` : null;
+  }
+  async function compartirPartido() {
+    const p = d.partidos[elegido] || d.partidos[0];
+    const url = enlacePartido(p) || window.location.href;
+    const que = modo === 'previa' ? 'Previa' : !d.terminado && !numero ? '🔴 En directo' : `Jornada ${d.numero}`;
+    const r = await compartir(`${que}: ${p.equipos.local.nombre} - ${p.equipos.visitante.nombre} (${d.liga.nombre})\n${url}`);
+    if (r === 'copiado') Toast('Enlace del partido copiado.');
+  }
+  /** La URL de la pestaña dice qué partido se ve, para que copiarla o recargar lleve a ese mismo. */
+  function fijarHash() {
+    const p = d?.partidos?.[elegido];
+    if (prueba || !p) return;
+    const h2 = `#/directo/${encodeURIComponent(d.liga.id)}/${numero ? d.numero : 'vivo'}/${encodeURIComponent(p.equipos.local.nombre)}`;
+    if (window.location.hash !== h2) history.replaceState(null, '', h2);
+  }
+  const Acciones = () => h('div', { class: 'directo__acciones' },
+    prueba ? null : h('button', { type: 'button', class: 'directo__sonido', 'aria-label': 'Compartir este partido', onclick: compartirPartido }, icon('share-2', { size: 18 })),
+    BotonSonido());
+
   function BotonSonido() {
     const b = h('button', { type: 'button', class: ['directo__sonido', sonidoActivo() && 'is-activo'], 'aria-pressed': String(sonidoActivo()),
       'aria-label': sonidoActivo() ? 'Silenciar el pitido y los goles' : 'Activar el sonido', onclick: () => {
@@ -136,7 +162,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     return h('section', { class: 'directo__otros' },
       h('h3', { class: 'seccion-titulo' }, icon('radio', { size: 18 }), 'Carrusel de la jornada'),
       h('ul', {}, lista.map((p, i) => h('li', {}, h('button', {
-        class: ['directo__otro', i === elegido && 'is-actual', p.mio && 'is-mio'], type: 'button', onclick: () => { elegido = i; pintar(); },
+        class: ['directo__otro', i === elegido && 'is-actual', p.mio && 'is-mio'], type: 'button', onclick: () => { elegido = i; fijarHash(); pintar(); },
       }, h('span', {}, escudoDe(p.equipos.local, 'sm'), p.equipos.local.nombre),
       h('b', {}, modo === 'previa' ? 'vs' : `${p.golesLocal} - ${p.golesVisitante}`),
       h('span', {}, p.equipos.visitante.nombre, escudoDe(p.equipos.visitante, 'sm')))))));
@@ -157,7 +183,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     const p = lista[elegido] || lista[0];
     const eventos = eventosDe(p).slice().reverse();
     render(contenedor, h('div', { class: 'pantalla pantalla--directo' },
-      TopBar({ titulo: `Jornada ${d.numero}${d.total ? ` de ${d.total}` : ''}`, onVolver: () => { parar(); onVolver(); }, derecha: BotonSonido() }),
+      TopBar({ titulo: `Jornada ${d.numero}${d.total ? ` de ${d.total}` : ''}`, onVolver: () => { parar(); onVolver(); }, derecha: Acciones() }),
       h('p', { class: 'directo__liga texto-suave' }, d.liga.nombre),
       Marcador(p, m),
       Controles(),
@@ -218,7 +244,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     const cuenta = h('div', { class: 'previa__cuenta', role: 'timer', 'aria-live': 'off' },
       h('small', {}, 'Empieza en'), h('strong', {}, textoCuenta(faltan())), h('small', {}, 'a las 20:00'));
     render(contenedor, h('div', { class: 'pantalla pantalla--directo pantalla--previa' },
-      TopBar({ titulo: `Jornada ${d.numero}${d.total ? ` de ${d.total}` : ''}`, onVolver: () => { parar(); onVolver(); }, derecha: BotonSonido() }),
+      TopBar({ titulo: `Jornada ${d.numero}${d.total ? ` de ${d.total}` : ''}`, onVolver: () => { parar(); onVolver(); }, derecha: Acciones() }),
       h('p', { class: 'directo__liga texto-suave' }, d.liga.nombre),
       h('p', { class: 'previa__aviso' }, icon('lock', { size: 14 }), 'Alineaciones cerradas · previa del partido'),
       CaraACara(pv, cuenta),
@@ -256,6 +282,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       const mio = d.partidos.findIndex((p) => p.mio);
       const pedido = viendo ? d.partidos.findIndex((p) => p.equipos.local.nombre === viendo) : -1;
       elegido = pedido >= 0 ? pedido : mio >= 0 ? mio : 0;
+      fijarHash();
       if (d.terminado) alFinal(); else empezarDirecto();
     } catch { if (intento < 10) setTimeout(() => arrancar(intento + 1), 2000); }
   }
@@ -343,6 +370,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       const mio = d.partidos.findIndex((p) => p.mio);
       const pedido = partido ? d.partidos.findIndex((p) => p.equipos.local.nombre === partido) : -1; // el de la fila tocada
       elegido = pedido >= 0 ? pedido : mio >= 0 ? mio : 0;
+      fijarHash();
       if (d.previa) empezarPrevia();
       else if (d.enCurso) empezarDirecto();
       else if (prueba || numero || !jornadaVista(d.liga.id, d.semana)) { modo = 'pregunta'; pintar(); }

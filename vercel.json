@@ -51,8 +51,22 @@
   ],
   "rewrites": [
     {
+      "source": "/p/:liga/:num/:l/:v/imagen.jpg",
+      "destination": "/api/partido?liga=:liga&num=:num&l=:l&v=:v&img=1"
+    },
+    {
+      "source": "/p/:liga/:num/:l/:v",
+      "destination": "/api/partido?liga=:liga&num=:num&l=:l&v=:v"
+    },
+    {
       "source": "/r/:n/:num/:r",
       "destination": "/api/r?n=:n&num=:num&r=:r"
     }
-  ]
+  ],
+  "functions": {
+    "api/partido.js": {
+      "includeFiles": "{api/_fuentes/**,public/logo-futrack.png}",
+      "memory": 1024
+    }
+  }
 }

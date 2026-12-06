@@ -108,9 +108,10 @@ async function enrutar() {
     const [, ligaId, numero, local] = ruta.split('/');
     document.title = 'En directo · Futrack';
     // `directo/<liga>/vivo/<local>`: la jornada de hoy abierta en ese partido (al tocar su fila en Jornadas)
+    // y `directo/<liga>/<jornada>/<local>`: la repetición abierta en ese partido (enlaces compartidos, /p/…)
     const vivo = numero === 'vivo';
     DirectoScreen({ contenedor, ligaId: decodeURIComponent(ligaId || ''), numero: numero && !vivo ? Number(numero) : null,
-      partido: vivo && local ? decodeURIComponent(local) : null, onVolver: () => ir(`liga/${ligaId}`) });
+      partido: local ? decodeURIComponent(local) : null, onVolver: () => ir(`liga/${ligaId}`) });
   } else if (ruta.startsWith('liga/')) {
     document.title = 'Liga · Futrack';
     LigaScreen({ contenedor, id: decodeURIComponent(ruta.slice(5)), onVolver: () => ir('ligas') });

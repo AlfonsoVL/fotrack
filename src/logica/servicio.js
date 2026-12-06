@@ -642,7 +642,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const previa = await previaDe(liga, miembros, jornadas, w, a, b, { numero: k + 1, total: liga.total, charlas, arbitro: arbitros[`${a}|${b}`],
         onces: equipos ? { local: equipos.local.jugadores, visitante: equipos.visitante.jugadores } : null });
       const datos = (x) => { const m = miembros.find((p) => p.jugador === x) || {}; return { nombre: m.equipo || 'Equipo', escudo: m.escudo || null }; };
-      lista.push({ mio, previa, condiciones: previa.condiciones, golesLocal: 0, golesVisitante: 0, goles: [], hechos: hechos.map(({ id, ...x }) => x), // eslint-disable-line no-unused-vars
+      lista.push({ mio, claves: { local: refMiembro(liga.id, a), visitante: refMiembro(liga.id, b) }, previa, condiciones: previa.condiciones, golesLocal: 0, golesVisitante: 0, goles: [], hechos: hechos.map(({ id, ...x }) => x), // eslint-disable-line no-unused-vars
         alineaciones: !!equipos, equipos: equipos || { local: datos(a), visitante: datos(b) } });
     }
     lista.sort((x, y) => (y.mio ? 1 : 0) - (x.mio ? 1 : 0));
@@ -1158,6 +1158,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         descansa: j.descansa ? nombres[j.descansa] || null : null,
         partidos: await Promise.all(j.partidos.map(async (p) => ({
           ...partidoHasta(p, jugador, minuto, d.terminado),
+          claves: { local: refMiembro(liga.id, p.local), visitante: refMiembro(liga.id, p.visitante) }, // para compartirlo (/p/…)
           // La previa (estadio, público, crónica previa, místers) solo al entrar, no en cada sondeo
           ...(conPrevia ? { previa: await previaDe(liga, miembros, jornadas, j.semana, p.local, p.visitante,
             { numero: j.numero, total: j.total || liga.total, charlas: charlasP, condiciones: p.condiciones,

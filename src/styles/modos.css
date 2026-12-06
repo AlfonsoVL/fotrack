@@ -1986,3 +1986,4 @@ button.carta:active { transform: scale(0.97); }
 .alin-lista__nombre strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .alin-lista__nombre small { color: var(--c-texto-suave); font-size: var(--fs-xs); }
 .alin-lista__media { font-weight: var(--fw-black); font-variant-numeric: tabular-nums; font-size: var(--fs-lg); }
+.directo__acciones { display: flex; gap: var(--sp-2); align-items: center; }
