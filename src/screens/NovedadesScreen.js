@@ -4,13 +4,14 @@ import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { leer, guardar } from '../lib/storage.js';
 import { TopBar } from '../components/TopBar.js';
-import { NOVEDADES, CAMBIOS } from '../data/novedades.js';
+import { NOVEDADES, CAMBIOS, RETIRADAS } from '../data/novedades.js';
 
 const CLAVE = 'novedades.vista';
 
 /** Cambios que el jugador aún no ha visto (lista vacía si los ha visto todos). */
 export function novedadesSinVer() {
-  const vista = leer(CLAVE, null);
+  const guardada = leer(CLAVE, null);
+  const vista = guardada in RETIRADAS ? RETIRADAS[guardada] : guardada; // la última vista ya no está: cuenta la de debajo
   const i = CAMBIOS.findIndex((c) => c.id === vista);
   return i < 0 ? CAMBIOS : CAMBIOS.slice(0, i);
 }
@@ -26,7 +27,7 @@ export function NovedadesScreen({ contenedor, onInicio }) {
   window.dispatchEvent(new Event('futrack:avisos'));
   render(contenedor, h('div', { class: 'pantalla pantalla--novedades' },
     TopBar({ titulo: 'Novedades', onVolver: onInicio }),
-    h('p', { class: 'texto-suave novedades__intro' }, 'Todo lo que cambia en Futrack, de lo más nuevo a lo más antiguo. Las reglas completas de la liga están en el botón «?» de Ligas.'),
+    h('p', { class: 'texto-suave novedades__intro' }, 'Las funciones grandes que llegan a Futrack, de lo más nuevo a lo más antiguo. Las reglas completas de la liga están en el botón «?» de Ligas.'),
     NOVEDADES.map((d) => h('section', { class: 'novedades__dia' },
       h('h2', { class: 'novedades__fecha' }, fechaLarga(d.fecha)),
       h('ul', { class: 'novedades__lista' }, d.cambios.map((c) => h('li', { class: ['novedad', nuevos.has(c.id) && 'is-nueva'] },
