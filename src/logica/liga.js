@@ -181,7 +181,12 @@ export const UMBRAL_TARJETA = 0.8;
 // Rojas (6 dic, a petición del usuario: «demasiadas»; había roja en el 15 % de los partidos, 21 % con árbitro
 // tarjetero): roja directa en el 1 % de las tarjetas (1,5 % si está cansado; antes 2 y 3 %) y el amonestado se
 // contiene más (hace faltas ×0,3 en vez de ×0,4 y −0,25 de intensidad en vez de −0,2).
-export const ROJAS = { temeraria: 0.01, temerariaCansado: 0.015, pesoAmonestado: 0.3, frenoAmonestado: 0.25 };
+export const ROJAS = { temeraria: 0.01, temerariaCansado: 0.015, pesoAmonestado: 0.3, frenoAmonestado: 0.25, inicio: [0.3, 0.75] };
+// Tras la primera jornada real (6 dic, a petición del usuario: una roja directa en el 10' y un partido con 11 amarillas):
+// en los primeros minutos el árbitro casi no saca la roja directa (`ROJAS.inicio`: ×0,3 en el 1-15' y ×0,75 en el 16-30',
+// que es ×0,3 hasta el 20' y normal después, de media) y, como en la realidad, compensa cuando el partido ya va cargado
+// de tarjetas (`COMPENSA`: desde la 6.ª entre los dos equipos, cada una sube 0,05 el listón, como mucho 0,2).
+export const COMPENSA = { desde: 6, porTarjeta: 0.05, tope: 0.2 };
 
 // ── Balón parado (4 dic, decidido con el usuario) ──
 // Parte de los goles esperados de cada equipo sale de jugadas a balón parado, sin cambiar el total medio:
@@ -442,10 +447,11 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     const intensidad = r() * 0.9 + (DUREZA[autor.sitio] || 0) + (tactica(t.e.tactica).id === 'presion' ? 0.05 : 0)
       + cansado + (tramo === 5 ? 0.05 : 0) - (autor.amarillas ? ROJAS.frenoAmonestado : 0) - 0.15 * esp(autor, 'limpio') + (marcando(autor, t) ? MARCAJE.intensidad : 0);
     const marca = marcando(autor, t) ? t.marcaje.objetivo.nombre : null;
-    if (intensidad < UMBRAL_TARJETA + arb.umbral) return;
+    const cargado = Math.min(COMPENSA.tope, Math.max(0, t.tarjetas + rival.tarjetas - COMPENSA.desde + 1) * COMPENSA.porTarjeta);
+    if (intensidad < UMBRAL_TARJETA + arb.umbral + cargado) return;
     if (autor.sitio === 'POR' && autor.amarillas) return; // el portero amonestado no se juega la segunda
     t.tarjetas += 1;
-    const temeraria = autor.sitio !== 'POR' && r() < (cansado ? ROJAS.temerariaCansado : ROJAS.temeraria) * arb.temeraria;
+    const temeraria = autor.sitio !== 'POR' && r() < (cansado ? ROJAS.temerariaCansado : ROJAS.temeraria) * arb.temeraria * (ROJAS.inicio[tramo] ?? 1);
     const minuto = minutoDe([[t.lado, autor.nombre]], desde, hasta, { tras: temeraria || !!autor.amarillas });
     const motivo = intensidad < 0.88 ? 'falta táctica' : intensidad < 0.95 ? 'entrada a destiempo' : 'entrada dura';
     if (temeraria || motivo === 'entrada dura') rival.golpes.push(minuto); // puede lesionar al rival (lesiones, al final del tramo)
