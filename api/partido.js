@@ -40,7 +40,7 @@ async function datosPartido(ligaId, numero, cl, cv, esCopa = false) {
     from futrack.liga_miembros m left join futrack.entrenadores e on e.jugador_id = m.jugador_id where m.liga_id = $1`, [ligaId]);
   const equipo = (clave) => {
     const inv = copa && /^i\d{1,2}$/.test(clave) ? copa.invitados?.[`inv:${clave.slice(1)}`] : null;
-    if (inv) return { nombre: inv.nombre, escudo: escudoPorNombre(inv.nombre), img: null };
+    if (inv) return { nombre: inv.nombre, escudo: inv.escudo || escudoPorNombre(inv.nombre), img: null };
     const m = miembros.find((x) => refMiembro(ligaId, x.jugador) === clave);
     if (!m) return null;
     if (m.club) return { nombre: m.club, escudo: { siglas: siglasDe(m.club), colores: m.colores, patron: m.patron || 'liso' }, img: m.escudoImg || null };

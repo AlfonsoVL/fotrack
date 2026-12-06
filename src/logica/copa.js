@@ -57,25 +57,37 @@ export function planCopa(liga, equipos) {
 }
 
 // Equipos invitados: nombres de pueblo inventados (nada real) y jugadores con apellidos corrientes
-// Parodias de clubes reales (6 dic, a petición del usuario: «como el Nottingan Prisa»); solo el nombre, escudo genérico
-const INVITADOS = ['Nottingan Prisa', 'Real Suciedad', 'Borussia Dormimund', 'Manchester Untado', 'Tottenjam Hotspur', 'París Sin Germán',
-  'AC Milanesa', 'Atlético de Mandril', 'Aston Birra', 'Olympique de Marcha', 'Juventus de Turrón', 'Real Bestis', 'Wolverjamón',
-  'Chalé 04', 'Ajá de Ámsterdam', 'Galatasarao', 'Oporto-Bello', 'Bayern Muñeco', 'Inter de Mi Abuela', 'Celtic de Glasgo'];
+// Parodias de clubes reales (6 dic, nombres elegidos por el usuario) con los colores oficiales del club que parodian
+// en un escudo genérico (nada de escudos reales). Si una liga necesitara más de seis, se repiten con «B».
+export const INVITADOS = [
+  { nombre: 'ArseAnal', escudo: { siglas: 'ARS', colores: ['#DB0007', '#FFFFFF'], patron: 'liso' } },
+  { nombre: 'AC Milanesas', escudo: { siglas: 'ACM', colores: ['#000000', '#FB090B'], patron: 'rayas' } },
+  { nombre: 'Sporting de la Siesta', escudo: { siglas: 'SDS', colores: ['#FFFFFF', '#008057'], patron: 'aros' } },
+  { nombre: 'Boca Seca', escudo: { siglas: 'BS', colores: ['#103F79', '#F3B229'], patron: 'franja' } },
+  { nombre: 'París Sin Germán', escudo: { siglas: 'PSG', colores: ['#004170', '#DA291C'], patron: 'centro' } },
+  { nombre: 'Librepool', escudo: { siglas: 'LFC', colores: ['#C8102E', '#F6EB61'], patron: 'liso' } },
+];
+
+/** Los `n` invitados de una copa (siempre los mismos para la misma semilla: también antes del sorteo). */
+export function invitadosDe(semilla, n) {
+  const r = azar(`sorteo|${semilla}`);
+  const orden = [...INVITADOS].sort(() => r() - 0.5);
+  return Array.from({ length: n }, (_, i) => {
+    const x = orden[i % orden.length];
+    return i < orden.length ? { ...x } : { nombre: `${x.nombre} B`, escudo: { ...x.escudo } };
+  });
+}
 const NOMBRES = ['Álex', 'Javi', 'Sergio', 'Pablo', 'Raúl', 'Nacho', 'Óscar', 'Diego', 'Luis', 'Toni', 'Mario', 'Jorge', 'Fran', 'Carlos', 'Edu', 'Kike'];
 const APELLIDOS = ['Benítez', 'Lorente', 'Prieto', 'Cuesta', 'Gallardo', 'Pascual', 'Morales', 'Vidal', 'Herrero', 'Montero', 'Soler', 'Reyes',
   'Carmona', 'Fuentes', 'Rivas', 'Aguado', 'Calvo', 'Ibarra', 'Mena', 'Quintana', 'Salas', 'Tovar', 'Uría', 'Zamora'];
 
 /** Sorteo: `ranking` = ids de la liga del mejor al peor el día del sorteo. Devuelve { cuadro, invitados, ranking }. */
 export function sortear(semilla, ranking, tamano) {
-  const r = azar(`sorteo|${semilla}`);
-  const libres = [...INVITADOS].sort(() => r() - 0.5);
+  const lista = invitadosDe(semilla, Math.max(0, tamano - ranking.length));
+  const r = azar(`cuadro|${semilla}`);
   const invitados = {};
   const todos = [...ranking];
-  for (let i = 0; todos.length < tamano; i += 1) {
-    const id = `${prefijoInvitado}${i + 1}`;
-    invitados[id] = { nombre: i < libres.length ? libres[i] : `${libres[i % libres.length]} B` };
-    todos.push(id);
-  }
+  lista.forEach((x, i) => { const id = `${prefijoInvitado}${i + 1}`; invitados[id] = x; todos.push(id); });
   // Barajado de Fisher-Yates con la semilla del sorteo
   const cuadro = [...todos];
   for (let i = cuadro.length - 1; i > 0; i -= 1) { const j = Math.floor(r() * (i + 1)); [cuadro[i], cuadro[j]] = [cuadro[j], cuadro[i]]; }
@@ -120,7 +132,7 @@ export function crucesRonda(copa, i) {
  * Ficha de un equipo invitado para simular: siete jugadores de la media `media` (± un poco), 2-3-1 equilibrado y
  * tres suplentes. `quimica` = la media de la de los rivales de esa ronda.
  */
-export function fichaInvitado(id, nombre, { media = 68, quimica = 0, sitios, semilla }) {
+export function fichaInvitado(id, nombre, { media = 68, quimica = 0, sitios, semilla, escudo = null }) {
   const r = azar(`inv|${semilla}|${id}`);
   const usados = new Set();
   const nombreJugador = () => {
@@ -146,7 +158,7 @@ export function fichaInvitado(id, nombre, { media = 68, quimica = 0, sitios, sem
   const mediaReal = jugadores.reduce((t, j) => t + j.media, 0) / jugadores.length;
   return {
     id, nombre, invitado: true, puntuacion: Math.round(mediaReal) + Math.round(quimica), quimica: Math.round(quimica), formacion: '2-3-1',
-    tactica: 'equilibrada', habilidades: {}, escudo: null, lanzador: null, marcaje: null, jugadores, suplentes,
+    tactica: 'equilibrada', habilidades: {}, escudo: escudo || null, lanzador: null, marcaje: null, jugadores, suplentes,
     moral: 50, encaje: 50, sanciones: [],
   };
 }

@@ -40,7 +40,7 @@ import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLi
 import { JUGADOR_SEMANA_DESDE, FORMA_CRECIDO, jugadorDeLaSemana, galonesDe } from './notas.js';
 import { rescatesTemporada } from './rescate.js';
 import { espectadores, introPartido, clavesPartido } from './previa.js';
-import { planCopa, sortear, crucesRonda, ganadorDe, fichaInvitado, desempatar, esInvitado, MIN_JORNADAS_COPA } from './copa.js';
+import { planCopa, sortear, crucesRonda, ganadorDe, fichaInvitado, desempatar, esInvitado, invitadosDe, MIN_JORNADAS_COPA } from './copa.js';
 import { espSimulacion, especialesDe, ESPECIALISTAS } from './especialistas.js';
 import { DUELO_DESDE, tablaDuelo, ganadoresDuelo, quinielaLimpia, resultadoQuiniela, SIGNOS } from './duelo.js';
 import { metricasLiga } from './logrosLiga.js';
@@ -671,12 +671,12 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const sitios = rolesLimpios(FORMACION_INICIAL).map((zona, k) => ({ pos: FORMACIONES[FORMACION_INICIAL][k].pos, rol: zona.split(':')[0], zona }));
     for (const x of cruces.flatMap((c) => [c.local, c.visitante]).filter(esInvitado)) {
       const nombre = copa.invitados[x]?.nombre || 'Invitado';
-      const f = fichaInvitado(x, nombre, { media, quimica, sitios, semilla: `${liga.id}|${copa.temporada}|${i}` });
+      const f = fichaInvitado(x, nombre, { media, quimica, sitios, semilla: `${liga.id}|${copa.temporada}|${i}`, escudo: copa.invitados[x]?.escudo });
       f.estadio = 'normal'; f.estadioNombre = `Municipal de ${nombre.replace(/^(CD|UD|SD|CF|Real|Racing|Atlético|Deportivo|Unión|Sporting)\s+/, '')}`;
       f.sanciones = aplicarSanciones(f, sancionCopa(x));
       fichas[x] = f;
     }
-    const invitados = Object.fromEntries(Object.entries(copa.invitados).map(([id, v]) => [id, { jugador: id, equipo: v.nombre }]));
+    const invitados = Object.fromEntries(Object.entries(copa.invitados).map(([id, v]) => [id, { jugador: id, equipo: v.nombre, escudo: v.escudo || null }]));
     const sinAtributos = (l) => l.map(({ atributos, esp, ...j }) => j); // eslint-disable-line no-unused-vars
     const vista = (f) => ({ nombre: f.nombre, formacion: f.formacion, puntuacion: f.puntuacion, tactica: f.tactica, escudo: f.escudo,
       encaje: f.encaje, moral: f.moral, jugadores: sinAtributos(f.jugadores), suplentes: sinAtributos(f.suplentes), ...(f.invitado ? { invitado: true } : {}) });
@@ -718,7 +718,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const duracion = duracionRonda(r);
     const d = directoCopaDe(r.semana, ahora, duracion);
     const final = i === copa.rondas.length - 1;
-    const invitados = Object.fromEntries(Object.entries(copa.invitados).map(([k, v]) => [k, { jugador: k, equipo: v.nombre }]));
+    const invitados = Object.fromEntries(Object.entries(copa.invitados).map(([k, v]) => [k, { jugador: k, equipo: v.nombre, escudo: v.escudo || null }]));
     const charlas = conPrevia || d.previa ? await charlasDe(liga.id) : null;
     const mio = (p) => (p.local === jugador ? 'local' : p.visitante === jugador ? 'visitante' : null);
     const previaDeP = (p) => previaDe(liga, miembros, jornadas, r.semana, p.local, p.visitante, { charlas, condiciones: p.condiciones,
@@ -805,13 +805,16 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     if (!copa0) {
       const plan = liga.estado === 'jugando' ? planCopa(liga, miembros.length) : null;
       if (!plan) return { nombre, disponible: false, motivo: liga.estado === 'jugando' ? 'corta' : 'sin_temporada', minimo: MIN_JORNADAS_COPA };
+      const inv = invitadosDe(`${liga.id}|${liga.temporada}`, Math.max(0, plan.tamano - miembros.length));
       return { nombre, disponible: true, sorteada: false, sorteo: plan.sorteo, tamano: plan.tamano, equipos: miembros.length,
-        invitados: Math.max(0, plan.tamano - miembros.length),
+        invitados: inv.length,
+        participantes: [...miembros.map((m) => ({ nombre: m.equipo, escudo: m.escudo || null, soyYo: m.jugador === jugador })),
+          ...inv.map((x) => ({ nombre: x.nombre, escudo: x.escudo, invitado: true }))],
         rondas: plan.rondas.map((r) => ({ numero: r.numero, nombre: r.nombre, semana: r.semana, fecha: r.fecha, estado: 'por_jugar', cruces: [] })) };
     }
     const ahora = reloj();
     const copa = copaVisible(copa0);
-    const equipo = (x) => (!x ? null : esInvitado(x) ? { nombre: copa.invitados[x]?.nombre || 'Invitado', escudo: null, invitado: true }
+    const equipo = (x) => (!x ? null : esInvitado(x) ? { nombre: copa.invitados[x]?.nombre || 'Invitado', escudo: copa.invitados[x]?.escudo || null, invitado: true }
       : { nombre: datos[x]?.equipo || 'Equipo retirado', escudo: datos[x]?.escudo || null, clave: refMiembro(liga.id, x), soyYo: x === jugador });
     const rondas = copa.rondas.map((r, i) => {
       const real = copa0.rondas[i];
@@ -836,7 +839,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const campeon = final.partidos ? equipo(ganadorDe(final.partidos[0])) : null;
     // ¿Sigo vivo? (para el calendario)
     const caido = copa.rondas.some((r) => r.partidos?.some((p) => (p.local === jugador || p.visitante === jugador) && ganadorDe(p) !== jugador));
-    return { nombre, disponible: true, sorteada: true, sorteo: copa.sorteo, tamano: copa.tamano, equipos: copa.ranking.filter((x) => !esInvitado(x)).length,
+    // Participantes con su estado: sigue, eliminado (solo rondas cuyo directo ya acabó) o campeón
+    const fuera = new Set(copa.rondas.flatMap((r) => (r.partidos || []).map((p) => (ganadorDe(p) === p.local ? p.visitante : p.local))));
+    const participantes = copa.ranking.map((x) => ({ ...equipo(x), eliminado: fuera.has(x) || undefined, campeon: campeon && ganadorDe(final.partidos[0]) === x ? true : undefined }));
+    return { nombre, disponible: true, sorteada: true, sorteo: copa.sorteo, tamano: copa.tamano, participantes, equipos: copa.ranking.filter((x) => !esInvitado(x)).length,
       invitados: Object.keys(copa.invitados).length, participo: copa.ranking.includes(jugador), eliminado: caido, rondas, campeon };
   }
 

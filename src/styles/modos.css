@@ -2125,3 +2125,19 @@ button.mi-calendario__fila { cursor: pointer; }
 .sorteo.is-final .sorteo__anuncio { font-size: var(--fs-sm); font-weight: var(--fw-bold); padding: 0 var(--sp-3); }
 .copa__ver-sorteo { margin-top: var(--sp-1); }
 body.sin-scroll { overflow: hidden; }
+.copa__equipos { width: 100%; text-align: left; }
+.copa__equipos h4 { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .06em; color: var(--c-texto-suave); }
+.copa__equipos ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.copa__equipo { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px 8px; border-radius: 10px; background: var(--c-fondo); border: 1px solid var(--c-borde); font-size: var(--fs-sm); }
+.copa__equipo-nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fw-bold); }
+.copa__equipo small { flex: none; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--c-texto-suave); }
+.copa__equipo.is-invitado small { color: #f4d27a; }
+.copa__equipo.is-yo { border-color: var(--c-acento); }
+.copa__equipo.is-fuera { opacity: .45; }
+.copa__equipo.is-fuera .copa__equipo-nombre { text-decoration: line-through; }
+.copa__equipo.is-campeon { border-color: #f4d27a; background: #f4d27a1a; color: #f4d27a; }
+.copa__equipos h4 { display: flex; align-items: center; justify-content: space-between; }
+.copa__leyenda { display: inline-flex; align-items: center; gap: 4px; text-transform: none; letter-spacing: 0; font-weight: var(--fw-bold); }
+.copa__muestra { width: 12px; height: 12px; border-radius: 3px; border: 1px dashed #f4d27a; }
+.copa__equipo.is-invitado { border-style: dashed; border-color: #f4d27a88; }
+.copa__equipo { padding: 6px; }

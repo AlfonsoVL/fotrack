@@ -688,6 +688,18 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
             : h('span', { class: 'mi-calendario__pendiente' }, f.fecha >= hoy && !f.sinRival ? 'por jugar' : ''))))));
   }
 
+  /** Los equipos de la copa con su escudo (los invitados, con el suyo inventado) y cómo va cada uno. */
+  function Participantes(c) {
+    const lista = c.participantes || [];
+    if (!lista.length) return null;
+    return h('div', { class: 'copa__equipos' },
+      h('h4', {}, `${lista.length} equipos`, lista.some((e) => e.invitado) ? h('span', { class: 'copa__leyenda' }, h('i', { class: 'copa__muestra' }), 'invitados') : null),
+      h('ul', {}, lista.map((e) => h('li', { class: ['copa__equipo', e.soyYo && 'is-yo', e.eliminado && 'is-fuera', e.campeon && 'is-campeon', e.invitado && 'is-invitado'], title: `${e.nombre}${e.invitado ? ' · invitado' : ''}${e.eliminado ? ' · eliminado' : ''}` },
+        escudoDe(e, 'sm'),
+        h('span', { class: 'copa__equipo-nombre' }, e.soyYo ? `${e.nombre} (tú)` : e.nombre),
+        e.campeon ? icon('trophy', { size: 14 }) : null))));
+  }
+
   function Copa() {
     const c = d.copa || { disponible: false, motivo: 'sin_temporada' };
     const cabecera = h('div', { class: 'copa__cabecera' }, TrofeoCopa(), h('h3', { class: 'copa__titulo' }, c.nombre || `Copa de ${d.nombre}`));
@@ -710,7 +722,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
       onFin: () => { const v = leer('sorteos.vistos', {}) || {}; v[claveSorteo] = true; guardar('sorteos.vistos', v); } });
     if (c.sorteada && !(leer('sorteos.vistos', {}) || {})[claveSorteo] && !sorteoLanzado) { sorteoLanzado = true; setTimeout(verSorteo, 400); }
     return h('div', { class: 'copa-pagina' },
-      h('section', { class: 'copa' }, cabecera, campeon, info,
+      h('section', { class: 'copa' }, cabecera, campeon, info, Participantes(c),
         c.sorteada ? h('button', { class: 'btn btn--secundario btn--compacto copa__ver-sorteo', type: 'button', onclick: verSorteo }, icon('play', { size: 16 }), 'Ver el sorteo') : null),
       h('div', { class: 'copa__rondas' }, c.rondas.map((r, i) => RondaCopa(r, i, c.rondas))),
       CalendarioTemporada(c));

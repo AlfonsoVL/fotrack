@@ -46,6 +46,10 @@ export function Escudo(escudo, { tamano = 'md', etiqueta } = {}) {
     g.append(el('path', { d: 'M0 46 46 0h14L0 60Z', fill: c2 }));
   } else if (patron === 'franja') {
     g.append(el('rect', { x: 0, y: 24, width: 64, height: 16, fill: c2 }));
+  } else if (patron === 'centro') {
+    g.append(el('rect', { x: 22, y: 0, width: 20, height: 66, fill: c2 }));
+  } else if (patron === 'aros') {
+    for (let y = 4; y < 66; y += 16) g.append(el('rect', { x: 0, y, width: 64, height: 8, fill: c2 }));
   }
   // Placa con las siglas
   const placa = patron === 'liso' ? c1 : (patron === 'franja' ? c2 : c1);
