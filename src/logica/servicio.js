@@ -1306,15 +1306,25 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const miembros = await miembrosDe(liga0.id);
       if (miembros.some((m) => m.jugador === jugador)) return liga0;
       if (miembros.length >= 20) throw new ErrorServicio('Esa liga ya está llena (20 equipos)', 'limite', 409);
+      // Del cierre del domingo (19:00) al final del directo no se puede entrar en una liga en juego (6 dic): cambiaría
+      // los cruces de la previa que ya se están viendo.
+      const sem = semanaAhora();
+      if (liga0.estado === 'jugando' && sem.cerrada && !directoDe(sem.lunes, reloj()).terminado) {
+        throw new ErrorServicio('La jornada está a punto de empezar o se está jugando: únete cuando termine el directo', 'limite', 409);
+      }
       // Con la temporada empezada se entra con el balance del último (puntos, partidos, goles…).
-      let ventaja = null;
+      let ventaja = null; let sinJugar = false;
       const { liga, jornadas } = await ponerAlDia(liga0);
       if (liga.estado === 'jugando') {
         const { tabla, deEsta } = tablaTemporada(liga, miembros, jornadas);
         const ult = tabla[tabla.length - 1];
         if (deEsta.length && ult) ventaja = { pts: ult.pts, pj: ult.pj, g: ult.g, e: ult.e, p: ult.p, gf: ult.gf, gc: ult.gc, temporada: liga.temporada, jornada: deEsta.length };
+        sinJugar = !deEsta.length;
       }
       await almacen.unirse(liga.id, jugador, e, ventaja);
+      // Si aún no se ha jugado ninguna jornada (6 dic, Villalobos: entró un equipo el domingo de la primera), la
+      // temporada se recalcula con los equipos de ahora para que haya ida y vuelta completa.
+      if (sinJugar) await almacen.actualizarLiga(liga.id, { total: jornadasDeTemporada(miembros.length + 1) });
       return liga;
     },
     async empezarTemporada(jugador, { id }) {
