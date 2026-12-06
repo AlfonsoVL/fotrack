@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-06-menos-rojas', icono: 'square', titulo: 'Menos tarjetas rojas',
+        texto: 'Las rojas eran demasiado frecuentes: ahora hay alguna en 1 de cada 15 partidos (antes, 1 de cada 7). Los amonestados se contienen más y las entradas temerarias son más raras. Con un árbitro tarjetero, sigue habiendo más.' },
       { id: '2026-12-06-rotulos', icono: 'volume-2', titulo: 'INICIO, GOL y FINAL en el directo',
         texto: 'En el directo y en la repetición, al empezar, en cada gol y al acabar cruza la pantalla un rótulo con el pitido del árbitro o el gol con la red y la grada. El sonido se quita con el altavoz de arriba.' },
       { id: '2026-12-06-lesiones', icono: 'plus', titulo: 'Lesiones',

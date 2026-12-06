@@ -113,7 +113,7 @@ export function factorOcasiones(e, rival, condiciones = null) {
 // al final). Quién la hace: defensas ×3, medios ×2, delanteros ×1, portero ×0,2 (los amonestados, menos).
 // Intensidad = azar × 0,9 + dureza del puesto (DEF 0,08, MC 0,04) + presión 0,05 + cansancio + último tramo
 // 0,05 − 0,2 si ya tiene amarilla (y la hace con menos frecuencia). ≥ 0,80 es tarjeta: «falta táctica», «entrada a
-// destiempo» o «entrada dura»; de las tarjetas, un 2 % (3 % si está cansado) es roja directa por entrada temeraria,
+// destiempo» o «entrada dura»; de las tarjetas, un 1 % (1,5 % si está cansado; ROJAS) es roja directa por entrada temeraria,
 // y la segunda amarilla también es roja. Calibrado (4.000 partidos de 80 contra 80): 2,9 goles, 3,7 amarillas,
 // unas 0,15 rojas y 21 faltas por partido. El expulsado no se sustituye y se pierde la siguiente jornada de esa liga (servicio.js).
 
@@ -176,6 +176,10 @@ const DUREZA = { DEF: 0.08, MC: 0.04, DEL: 0, POR: 0 };
 const PESO_FALTA = { DEF: 3, MC: 2, DEL: 1, POR: 0.2 };
 const PESO_TIRO = { DEL: 3, MC: 1.6, DEF: 0.6, POR: 0 };
 export const UMBRAL_TARJETA = 0.8;
+// Rojas (6 dic, a petición del usuario: «demasiadas»; había roja en el 15 % de los partidos, 21 % con árbitro
+// tarjetero): roja directa en el 1 % de las tarjetas (1,5 % si está cansado; antes 2 y 3 %) y el amonestado se
+// contiene más (hace faltas ×0,3 en vez de ×0,4 y −0,25 de intensidad en vez de −0,2).
+export const ROJAS = { temeraria: 0.01, temerariaCansado: 0.015, pesoAmonestado: 0.3, frenoAmonestado: 0.25 };
 
 // ── Balón parado (4 dic, decidido con el usuario) ──
 // Parte de los goles esperados de cada equipo sale de jugadas a balón parado, sin cambiar el total medio:
@@ -408,17 +412,17 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   }
   function falta(t, rival, tramo, desde, hasta) {
     const lista = enJuego(t);
-    const autor = elegir(lista, (j) => (PESO_FALTA[j.sitio] || 1) * (ROL_FALTA[j.rol] || 1) * (j.amarillas ? 0.4 : 1) * (1 + j.desgaste / 12) * mult(-0.6, esp(j, 'limpio'))
+    const autor = elegir(lista, (j) => (PESO_FALTA[j.sitio] || 1) * (ROL_FALTA[j.rol] || 1) * (j.amarillas ? ROJAS.pesoAmonestado : 1) * (1 + j.desgaste / 12) * mult(-0.6, esp(j, 'limpio'))
       * (marcando(j, t) ? MARCAJE.faltas : 1));
     if (!autor) return;
     t.faltas += 1;
     const cansado = autor.desgaste >= 5 ? 0.06 : 0;
     const intensidad = r() * 0.9 + (DUREZA[autor.sitio] || 0) + (tactica(t.e.tactica).id === 'presion' ? 0.05 : 0)
-      + cansado + (tramo === 5 ? 0.05 : 0) - (autor.amarillas ? 0.2 : 0) - 0.15 * esp(autor, 'limpio') + (marcando(autor, t) ? MARCAJE.intensidad : 0);
+      + cansado + (tramo === 5 ? 0.05 : 0) - (autor.amarillas ? ROJAS.frenoAmonestado : 0) - 0.15 * esp(autor, 'limpio') + (marcando(autor, t) ? MARCAJE.intensidad : 0);
     const marca = marcando(autor, t) ? t.marcaje.objetivo.nombre : null;
     if (intensidad < UMBRAL_TARJETA + arb.umbral) return;
     t.tarjetas += 1;
-    const temeraria = r() < (cansado ? 0.03 : 0.02) * arb.temeraria;
+    const temeraria = r() < (cansado ? ROJAS.temerariaCansado : ROJAS.temeraria) * arb.temeraria;
     const minuto = minutoDe([[t.lado, autor.nombre]], desde, hasta, { tras: temeraria || !!autor.amarillas });
     const motivo = intensidad < 0.88 ? 'falta táctica' : intensidad < 0.95 ? 'entrada a destiempo' : 'entrada dura';
     if (temeraria || motivo === 'entrada dura') rival.golpes.push(minuto); // puede lesionar al rival (lesiones, al final del tramo)
