@@ -66,7 +66,7 @@ export function notasPartido(p, lado) {
       if (penaltis) { nota += penaltis * NOTA.paradaPenalti; motivo.push(veces(penaltis, 'paró un penalti', 'penaltis parados')); }
     }
     // Marcaje al hombre (6 dic): anular a su par (sin gol y como mucho un tiro) suma
-    const marca = hechos.find((h) => h.tipo === 'marcaje' && h.equipo === lado && h.id === j.id);
+    const marca = hechos.find((h) => h.tipo === 'marcaje' && !h.libre && h.equipo === lado && h.id === j.id);
     if (marca) {
       const susGoles = (p.goles || []).filter((g) => g.equipo === rival && g.autor === marca.objetivo).length;
       const susTiros = hechos.filter((h) => h.equipo === rival && h.autor === marca.objetivo && ['parada', 'palo', 'fuera', 'penalti', 'falta_directa'].includes(h.tipo)).length;

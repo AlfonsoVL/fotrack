@@ -52,7 +52,7 @@ const TIPO = {
     : `¡Roja directa a ${x.autor}${x.motivo ? ` por ${MOTIVO[x.motivo] || x.motivo}` : ''}!`) },
   cambio: { icono: 'repeat', texto: (x) => `Entra ${x.entra} por ${x.sale}${x.motivo ? ` (${x.motivo})` : ''}` },
   tactica: { icono: 'clipboard-list', texto: (x) => `Cambio de táctica: ${x.nombre}` },
-  marcaje: { icono: 'crosshair', texto: (x) => `Marcaje al hombre: ${x.autor} sobre ${x.objetivo}` },
+  marcaje: { icono: 'crosshair', texto: (x) => (x.libre ? `${x.autor} juega libre: el rival no tiene una estrella clara` : `Marcaje al hombre: ${x.autor} sobre ${x.objetivo}`) },
   sancion: { icono: null, tarjeta: 'roja', texto: (x) => `${x.autor}, sancionado por la roja de la jornada pasada: juega ${x.entra}` },
 };
 // Goles a balón parado (4 dic): penalti, falta directa y de cabeza tras un córner

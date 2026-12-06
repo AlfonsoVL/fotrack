@@ -785,7 +785,9 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const quien = campo.find((x) => x.id === elegido);
     return h('section', { class: 'marcaje' },
       h('h3', { class: 'seccion-titulo' }, 'Marcaje al hombre'),
-      h('p', { class: 'texto-suave' }, 'Uno de tus titulares se pega al mejor jugador de campo del rival (el de más media: en la previa sale como «A seguir»). Su estrella remata menos y sus habilidades especiales cuentan menos, pero tu marcador apenas ataca, hace más faltas (ojo con el árbitro) y se cansa antes. Cuanta más defensa tenga, mejor marca.'),
+      h('p', { class: 'texto-suave' }, 'No sabrás el once del rival hasta el domingo, así que es una orden: tu marcador irá a por su mejor jugador de campo, sea quien sea, pero solo si es una estrella clara (saca 3 de media al segundo o tiene habilidad especial); si no, juega libre y no pierdes nada. Su estrella remata menos y sus habilidades cuentan menos; tu marcador apenas ataca, hace más faltas (ojo con el árbitro) y se cansa antes. Cuanta más defensa tenga, mejor marca.'),
+      (d.rivales || []).some((r) => r.ultimaEstrella) ? h('ul', { class: 'marcaje__pistas' }, (d.rivales || []).filter((r) => r.ultimaEstrella).map((r) => h('li', {}, icon('crosshair', { size: 14 }),
+        h('span', {}, `${r.rival}: la última jornada su mejor jugador fue `, h('strong', {}, r.ultimaEstrella.nombre), ` (${r.ultimaEstrella.media})`)))) : null,
       h('div', { class: 'plan-b__opciones', role: 'radiogroup', 'aria-label': 'Marcador' },
         h('button', { type: 'button', role: 'radio', 'aria-checked': String(!elegido), class: ['entreno__tactica', !elegido && 'is-activa'], onclick: () => elegir(null) }, 'Sin marcaje'),
         campo.map((x) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(x.id === elegido), class: ['entreno__tactica', x.id === elegido && 'is-activa'], onclick: () => elegir(x.id) },
@@ -839,7 +841,8 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
           : [h('strong', {}, `${r.enCasa ? 'En casa' : 'Fuera'} contra ${r.rival}`),
             h('span', { class: 'rival__pista' }, r.ultimaTactica
               ? [icon(tacticaDe(r.ultimaTactica).icono, { size: 16 }), ` La última jornada jugó con ${tacticaDe(r.ultimaTactica).nombre}. ¿La repetirá?`]
-              : 'Aún no sabemos cómo juega: es su primera jornada.')],
+              : 'Aún no sabemos cómo juega: es su primera jornada.'),
+            r.ultimaEstrella ? h('span', { class: 'rival__pista' }, icon('crosshair', { size: 16 }), ` Su mejor jugador fue ${r.ultimaEstrella.nombre} (${r.ultimaEstrella.media}). ¿Volverá a jugar?`) : null],
         r.clima ? h('span', { class: 'rival__condiciones', title: r.clima.texto }, icon(r.clima.icono, { size: 16 }),
           h('span', {}, h('strong', {}, `Pronóstico: ${r.clima.nombre.toLowerCase()}`),
             r.descansa ? '' : ` · ${r.enCasa ? 'en casa' : 'fuera'}: ${r.estadioNombre || (r.enCasa ? 'tu estadio' : 'su estadio')}, campo ${estadioDe(r.estadio).nombre.toLowerCase()}`,

@@ -325,10 +325,16 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       // Expulsados en la última jornada de esta liga: se pierden la de este domingo
       const ultimaJornada = [...jornadas].filter((j) => j.semana < lunes).sort((x, y) => y.semana.localeCompare(x.semana))[0];
       const sancionados = [...sancionadosDe(ultimaJornada, jugador).values()];
-      let ultima = null;
+      let ultima = null; let estrella = null;
       for (const j of [...jornadas].reverse()) {
         const p = (j.partidos || []).find((x) => x.local === rival || x.visitante === rival);
-        if (p?.tacticas) { ultima = p.local === rival ? p.tacticas.local : p.tacticas.visitante; break; }
+        if (!p?.tacticas) continue;
+        ultima = p.local === rival ? p.tacticas.local : p.tacticas.visitante;
+        // Su mejor jugador de campo en ese partido (6 dic, pista para el marcaje al hombre: su once no se sabe hasta el domingo)
+        const once = (p.local === rival ? p.equipos?.local : p.equipos?.visitante)?.jugadores || [];
+        const mejor = once.filter((x) => x.pos !== 'POR' && !x.cantera).sort((a, b) => (b.media || 0) - (a.media || 0))[0];
+        estrella = mejor ? { nombre: mejor.nombre, media: mejor.media, pos: mejor.pos } : null;
+        break;
       }
       const moral = moralEnLiga(l, jornadas, jugador, await charlasDe(l.id)).valor;
       const enCasa = par[0] === jugador;
@@ -338,7 +344,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const estadioNombre = delLocal.estadioNombre || `Estadio de ${enCasa ? (miembros.find((m) => m.jugador === jugador)?.equipo || 'tu club') : (miembros.find((m) => m.jugador === rival)?.equipo || 'tu rival')}`;
       // Quiniela del domingo (4 dic): tu pronóstico de este partido; se puede cambiar hasta el cierre
       const q = quinielas.find((x) => String(x.liga) === String(l.id) && x.semana === lunes);
-      out.push({ liga: l.nombre, ligaId: l.id, rival: miembros.find((m) => m.jugador === rival)?.equipo || 'Rival', enCasa, ultimaTactica: ultima, sancionados,
+      out.push({ liga: l.nombre, ligaId: l.id, rival: miembros.find((m) => m.jugador === rival)?.equipo || 'Rival', enCasa, ultimaTactica: ultima, ultimaEstrella: estrella, sancionados,
         moral: { valor: moral, estado: estadoMoral(moral) }, estadio, estadioNombre, clima: climaPorId(climaDe(l.id, lunes)),
         quiniela: { pronostico: q ? { signo: q.signo, mios: q.mios, suyos: q.suyos } : null, cerrada } });
     }

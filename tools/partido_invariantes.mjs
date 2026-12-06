@@ -67,12 +67,15 @@ for (let i = 0; i < N; i++) {
   }
   // marcaje: como mucho uno por equipo, en el minuto 0, del marcador pedido (si es de campo) al mejor de campo del rival
   for (const [lado, e, o] of [['local', L, V], ['visitante', V, L]]) {
-    const ms = r.hechos.filter((h) => h.tipo === 'marcaje' && h.equipo === lado);
+    const todos = r.hechos.filter((h) => h.tipo === 'marcaje' && h.equipo === lado);
+    const ms = todos.filter((h) => !h.libre);
     const pedido = e.marcaje && e.jugadores.find((x) => x.id === e.marcaje && x.pos !== 'POR');
-    if (ms.length > 1 || (!!pedido !== !!ms.length)) mal('marcaje: cuántos', { i, ms, marcaje: e.marcaje });
+    const [mejor, segundo] = o.jugadores.filter((x) => x.pos !== 'POR').sort((a, b) => b.media - a.media || b.ataque - a.ataque);
+    const estrella = mejor && (mejor.media >= (segundo?.media || 0) + 3 || (mejor.esp || []).length > 0);
+    if (todos.length > 1 || (!!pedido !== !!todos.length)) mal('marcaje: cuántos', { i, todos, marcaje: e.marcaje });
+    if (pedido && (!!ms.length !== !!estrella)) mal('marcaje: estrella clara', { i, mejor: mejor?.media, segundo: segundo?.media });
     if (ms.length) {
       const m = ms[0];
-      const mejor = o.jugadores.filter((x) => x.pos !== 'POR').sort((a, b) => b.media - a.media || b.ataque - a.ataque)[0];
       if (m.minuto !== 0 || m.autor !== pedido.nombre || m.objetivo !== mejor.nombre) mal('marcaje: quién', m);
     }
     for (const h of r.hechos.filter((x) => (x.tipo === 'amarilla' || x.tipo === 'roja') && x.marca && x.equipo === lado)) if (!ms.length) mal('tarjeta de marcaje sin marcaje', h);

@@ -152,12 +152,12 @@ export const CAMBIOS_MISTER = {
 // además ×(1 + 0,08·o): el estadio aprieta al final. Sin público en las condiciones (pruebas), nada.
 export const AFICION = { peso: 0.1, media: 0.4, final: 0.08 };
 // Marcaje al hombre (6 dic, a petición del usuario): el marcador elegido se pega al mejor jugador de campo del rival
-// (el de más media) mientras los dos estén en el campo. Lo bien que marca (eficacia) sale de su defensa: 90 o más → 1,
+// (el de más media) mientras los dos estén en el campo, si es una estrella clara (ver abajo). Lo bien que marca (eficacia) sale de su defensa: 90 o más → 1,
 // 65 → 0,5, 50 o menos → 0,2 (un delantero apenas molesta). Al marcado, con eficacia 1: remata ×0,55 y sus habilidades
 // especiales cuentan la mitad; su equipo genera ×0,97 (con menos eficacia, proporcionalmente menos). Al marcador:
 // remata ×0,5, hace ×1,8 faltas con +0,04 de intensidad (más tarjetas) y se cansa 1 punto más en los tramos 46-60 y
 // 76-90. Si cambian al marcador por uno de su línea, el que entra sigue el marcaje; si sale el marcado (o hay roja), se acaba.
-export const MARCAJE = { tiro: 0.55, especiales: 0.5, rival: 0.97, tiroMarcador: 0.5, faltas: 1.8, intensidad: 0.04, desgaste: 1 };
+export const MARCAJE = { tiro: 0.55, especiales: 0.5, rival: 0.97, tiroMarcador: 0.5, faltas: 1.8, intensidad: 0.04, desgaste: 1, destaca: 3 };
 const eficaciaMarcaje = (j) => Math.min(1, Math.max(0.2, ((j?.atributos?.defensa ?? 60) - 40) / 50));
 const conEficacia = (f, e) => 1 - (1 - f) * e;
 const LINEA = { POR: 0, DEF: 1, MC: 2, DEL: 3 };
@@ -238,10 +238,15 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   const V = preparar(visitante, 'visitante');
   const enJuego = (t) => t.campo.filter((j) => !j.expulsado);
   // Marcaje al hombre (6 dic): quién marca a quién (se anuncia antes del pitido)
+  // Se pone sin saber el once del rival (6 dic): solo se activa si el rival tiene una estrella clara (su mejor jugador de
+  // campo saca al segundo `MARCAJE.destaca` de media o tiene habilidad especial); si no, el marcador juega libre.
   for (const [t, rival] of [[L, V], [V, L]]) {
     const m = t.e.marcaje && t.campo.find((j) => j.id === t.e.marcaje && j.sitio !== 'POR');
-    const obj = m && rival.campo.filter((j) => j.sitio !== 'POR' && !j.cantera).sort((a, b) => (b.media || 0) - (a.media || 0) || (b.ataque || 0) - (a.ataque || 0))[0];
-    if (m && obj) t.marcaje = { marcador: m, objetivo: obj, eficacia: eficaciaMarcaje(m) };
+    if (!m) continue;
+    const [obj, segundo] = rival.campo.filter((j) => j.sitio !== 'POR' && !j.cantera).sort((a, b) => (b.media || 0) - (a.media || 0) || (b.ataque || 0) - (a.ataque || 0));
+    const estrella = obj && ((obj.media || 0) >= (segundo?.media || 0) + MARCAJE.destaca || (obj.esp || []).length > 0);
+    if (estrella) t.marcaje = { marcador: m, objetivo: obj, eficacia: eficaciaMarcaje(m) };
+    else t.libre = m;
   }
   const rivalDe = (t) => (t === L ? V : L);
   const marcaActiva = (t) => !!t.marcaje && !t.marcaje.marcador.expulsado && t.campo.includes(t.marcaje.marcador)
@@ -255,7 +260,10 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   const porteroDe = (t) => enJuego(t).find((j) => j.sitio === 'POR')?.nombre || 'el portero';
   const hechos = [];
   const goles = [];
-  for (const t of [L, V]) if (t.marcaje) hechos.push({ minuto: 0, equipo: t.lado, tipo: 'marcaje', autor: t.marcaje.marcador.nombre, id: t.marcaje.marcador.id || null, objetivo: t.marcaje.objetivo.nombre });
+  for (const t of [L, V]) {
+    if (t.marcaje) hechos.push({ minuto: 0, equipo: t.lado, tipo: 'marcaje', autor: t.marcaje.marcador.nombre, id: t.marcaje.marcador.id || null, objetivo: t.marcaje.objetivo.nombre });
+    else if (t.libre) hechos.push({ minuto: 0, equipo: t.lado, tipo: 'marcaje', autor: t.libre.nombre, id: t.libre.id || null, libre: true });
+  }
   let [fL, fV] = topeMister(factorOcasiones(local, visitante, condiciones), factorOcasiones(visitante, local, condiciones));
   const calor = cansancioClima(condiciones); // con calor, un punto más de desgaste por tramo
   // Árbitro y público (6 dic): sin árbitro, el normal (no cambia nada); sin público, sin efecto

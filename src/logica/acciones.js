@@ -200,6 +200,8 @@ const TACTICA = [
 
 // Marcaje al hombre (6 dic): antes del pitido
 const MARCAJE = ['Marcaje al hombre: {A} se pega a {O}', '{A} será la sombra de {O}', 'Orden del míster: {A}, a por {O} todo el partido', '{A} no dejará respirar a {O}'];
+// Sin estrella clara en el rival, el marcador juega libre
+const MARCAJE_LIBRE = ['Sin una estrella clara a la que marcar, {A} juega libre', '{A} no tiene a quién perseguir: juega a lo suyo', 'El rival no tiene estrella: {A} se olvida del marcaje'];
 
 const rellenar = (f, v) => f.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const de = (lista, x) => lista[hash(`${x.tipo}|${x.minuto}|${x.autor || x.entra || ''}|${x.equipo}`) % lista.length];
@@ -213,7 +215,7 @@ function listaDe(x) {
     case 'roja': return x.motivo === 'segunda amarilla' ? ['segunda', SEGUNDA] : [`roja|${x.como || 'normal'}`, ROJA[x.como] || ROJA.normal];
     case 'cambio': return [`cambio|${x.motivo}`, CAMBIO[x.motivo] || CAMBIO.otro];
     case 'tactica': return ['tactica', TACTICA];
-    case 'marcaje': return ['marcaje', MARCAJE];
+    case 'marcaje': return x.libre ? ['marcaje|libre', MARCAJE_LIBRE] : ['marcaje', MARCAJE];
     default: return [null, null];
   }
 }
