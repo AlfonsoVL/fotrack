@@ -1,5 +1,6 @@
 // Iconos ilustrados del partido (6 dic, hoja del usuario con tools/prompts_iconos_partido.json; pasados con
-// tools/preparar_iconos_partido.py a public/iconos/): silbato, red, tarjetas, marcaje, lesion y pizarra.
+// tools/preparar_iconos_partido.py a public/iconos/): silbato, red, tarjetas, marcaje, lesion y pizarra; y «cerrado»
+// (pizarra con candado, 6 dic, para Equipo cerrado / Alineaciones cerradas en Mi equipo).
 import { h } from '../lib/dom.js';
 
 export const ICONOS_PARTIDO = ['silbato', 'red', 'tarjetas', 'marcaje', 'lesion', 'pizarra'];

@@ -600,7 +600,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const e = d.equipo;
     return [
       h('section', { class: 'cerrado' },
-        h('div', { class: 'cerrado__candado', 'aria-hidden': 'true' }, icon('lock', { size: 64 })),
+        IconoPartido('cerrado', { clase: 'cerrado__icono', perezoso: false }),
         h('h2', {}, d.semana.jugada ? 'Equipo cerrado' : 'Alineaciones cerradas'),
         h('p', {}, d.semana.jugada ? 'Los partidos de la jornada ya se han simulado y la clasificación está actualizada.'
           : `Desde las ${HORA_LIMITE} ya no se puede tocar el equipo. La jornada empieza a las ${CIERRE_HORA}:00 y se juega en directo en tus ligas. Mientras, en cada liga tienes la previa del partido.`)),

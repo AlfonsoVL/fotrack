@@ -294,8 +294,7 @@ button.cromo:active { transform: scale(0.97); }
 .equipo__acciones { display: flex; flex-direction: column; gap: var(--sp-3); }
 .aviso-equipo { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-md); background: #fbe7b3; color: #4a3300; font-weight: var(--fw-semibold); font-size: var(--fs-sm); }
 .cerrado { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); text-align: center; padding: var(--sp-4) 0; }
-.cerrado__candado { display: grid; place-items: center; width: 110px; height: 124px; color: #2a1a00;
-  clip-path: polygon(50% 0, 100% 13%, 100% 56%, 50% 100%, 0 56%, 0 13%); background: linear-gradient(160deg, #ffe08a, var(--nivel-leyenda) 45%, var(--nivel-leyenda-2)); }
+.cerrado__icono { width: 150px; height: 150px; filter: drop-shadow(0 10px 18px rgb(0 0 0 / .45)); }
 .cerrado h2 { font-family: var(--font-ui); font-size: var(--fs-3xl); }
 .cerrado p { color: var(--c-texto-suave); }
 .resumen-semana { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-lg); border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); }
