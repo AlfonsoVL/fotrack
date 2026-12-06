@@ -250,6 +250,7 @@ const almacen = {
 };
 
 export const servicio = crearServicio(almacen);
+export { almacen }; // ENSAYO TEMPORAL (api/admin/ensayo.js): borrar este export con el endpoint
 
 /** Añade el avatar (con la camiseta del club donde más años jugó) al futbolista del final de partida (solo existe con la partida terminada). */
 export async function conAvatar(estado) {
