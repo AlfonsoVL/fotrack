@@ -212,7 +212,9 @@ export function LigaScreen({ contenedor, id, onVolver }) {
         h('span', {}, valor)));
     return h('section', { class: 'trofeos' },
       h('h3', { class: 'seccion-titulo' }, enJuego ? `Trofeos · temporada ${d.temporada}` : `Trofeos de la temporada ${d.temporada}`,
-        enJuego ? h('span', { class: 'trofeos__vivo' }, 'en juego') : null),
+        enJuego ? h('span', { class: 'trofeos__vivo' }, 'provisionales') : null),
+      // 6 dic: «en juego» se confundía con la jornada en juego; son los de la temporada y no dan sobre
+      enJuego ? h('p', { class: 'texto-suave trofeos__nota' }, 'Cómo van los trofeos de la temporada: se entregan al acabar la última jornada y quedan en el palmarés. No dan sobres.') : null,
       h('ul', {},
         tarjeta(t.goleador, 'goal', 'Equipo más goleador', `${t.goleador.valor} ${t.goleador.valor === 1 ? 'gol' : 'goles'} a favor`),
         tarjeta(t.defensa, 'shield', 'Mejor defensa', `${t.defensa.valor} ${t.defensa.valor === 1 ? 'gol encajado' : 'goles encajados'}`),
