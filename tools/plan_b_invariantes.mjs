@@ -1,0 +1,80 @@
+// Simulación de comprobación del plan B: invariantes en muchos partidos al azar
+import { simularPartido } from '../src/logica/liga.js';
+import { textoAccion } from '../src/logica/acciones.js';
+import { cumplePlanB, planBLimpio } from '../src/logica/manager.js';
+const ATR = { POR: { ataque: 15, creacion: 45, defensa: 55, porteria: 90 }, DEF: { ataque: 55, creacion: 65, defensa: 90, porteria: 10 }, MC: { ataque: 75, creacion: 90, defensa: 70, porteria: 10 }, DEL: { ataque: 92, creacion: 75, defensa: 40, porteria: 10 } };
+const FORM = [['POR', 'DEF', 'DEF', 'MC', 'MC', 'MC', 'DEL'], ['POR', 'DEF', 'DEF', 'DEF', 'MC', 'MC', 'DEL'], ['POR', 'DEF', 'DEF', 'MC', 'MC', 'DEL', 'DEL']];
+const TAC = ['presion', 'posesion', 'autobus', 'contra', 'equilibrada'];
+const CUANDO = ['perdiendo', 'empatando', 'ganando'];
+let s0 = 12345; const rnd = () => { s0 = (s0 * 1103515245 + 12345) % 2147483648; return s0 / 2147483648; };
+const pick = (l) => l[Math.floor(rnd() * l.length)];
+const j = (l, i, p, m) => ({ id: `${l}${i}`, nombre: `${l} ${p}${i}`, pos: p, ataque: ATR[p].ataque, media: m, forma: Math.floor(rnd() * 9) - 4, atributos: { ...ATR[p], porteria: p === 'POR' ? 60 + Math.floor(rnd() * 40) : 10 } });
+function equipo(l) {
+  const t = pick(TAC);
+  const plan = rnd() < 0.7 ? planBLimpio({ tactica: pick(TAC), cuando: pick(CUANDO), minuto: pick([61, 76]) }, t) : null;
+  const n = Math.floor(rnd() * 3);
+  const base = 78 + Math.floor(rnd() * 20);
+  return { id: l, nombre: l === 'L' ? 'Locales' : 'Visitantes', puntuacion: base + 5 + Math.floor(rnd() * 10), quimica: 8, formacion: '2-3-1', tactica: t,
+    habilidades: { ataque: Math.floor(rnd() * 6), defensa: Math.floor(rnd() * 6), contra: Math.floor(rnd() * 4) }, encaje: Math.floor(rnd() * 100), moral: Math.floor(rnd() * 100),
+    cansancio: rnd() < 0.2 ? 1 : 0, planB: plan ? { ...plan, encaje: Math.floor(rnd() * 100) } : null,
+    jugadores: pick(FORM).map((p, i) => j(l, i, p, base + Math.floor(rnd() * 8))),
+    suplentes: n === 0 ? [] : [j(l, 7, pick(['DEF', 'MC', 'DEL', 'POR']), base - 3), ...(n === 2 ? [j(l, 8, pick(['DEF', 'MC', 'DEL']), base - 4)] : [])] };
+}
+const N = 50000; const fallos = {}; const mal = (k, ej) => { fallos[k] = fallos[k] || { n: 0, ej }; fallos[k].n++; };
+let conPlan = 0; let activados = 0; let porCond = {};
+for (let i = 0; i < N; i++) {
+  const L = equipo('L'); const V = equipo('V');
+  let r;
+  try { r = simularPartido(L, V, `inv${i}`); } catch (e) { mal('excepción', String(e)); continue; }
+  // marcador
+  if (r.goles.filter((g) => g.equipo === 'local').length !== r.golesLocal || r.goles.filter((g) => g.equipo === 'visitante').length !== r.golesVisitante) mal('marcador', i);
+  const difEn = (lado, min) => { let d = 0; for (const g of r.goles) if (g.minuto < min) d += g.equipo === lado ? 1 : -1; return d; };
+  for (const [lado, e] of [['local', L], ['visitante', V]]) {
+    const ts = r.hechos.filter((h) => h.tipo === 'tactica' && h.equipo === lado);
+    if (e.planB) conPlan++;
+    if (ts.length > 1) mal('más de un plan B', i);
+    if (!e.planB && ts.length) mal('plan B sin tenerlo', i);
+    if (e.planB) {
+      const desde = e.planB.minuto; // el plan mira el marcador al empezar su tramo
+      const cumple = cumplePlanB(e.planB, difEn(lado, desde));
+      const k = `${e.planB.cuando} ${desde}`; porCond[k] = porCond[k] || [0, 0]; porCond[k][0]++; if (ts.length) porCond[k][1]++;
+      if (cumple && !ts.length) mal('no se activó cumpliéndose', i);
+      if (!cumple && ts.length) mal('se activó sin cumplirse', { i, plan: e.planB, dif: difEn(lado, desde) });
+      if (ts.length) {
+        activados++;
+        const h = ts[0];
+        if (h.minuto < desde || h.minuto > desde + 1) mal('minuto del plan B', h.minuto);
+        if (h.a !== e.planB.tactica || h.de !== e.tactica || h.a === h.de) mal('táctica del plan B', h);
+      }
+    }
+  }
+  // minutos coherentes con cambios y rojas
+  const eventos = [...r.goles.map((g) => ({ ...g, tipo: 'gol' })), ...r.hechos];
+  for (const c of r.hechos.filter((h) => h.tipo === 'cambio')) {
+    if (eventos.some((x) => x.equipo === c.equipo && x.autor === c.entra && x.minuto < c.minuto)) mal('suplente actúa antes de entrar', i);
+    if (eventos.some((x) => x.equipo === c.equipo && x.autor === c.sale && x.minuto > c.minuto)) mal('sustituido actúa después', i);
+  }
+  for (const ro of r.hechos.filter((h) => h.tipo === 'roja')) {
+    if (eventos.some((x) => x !== ro && x.equipo === ro.equipo && x.autor === ro.autor && x.minuto > ro.minuto)) mal('expulsado actúa después', i);
+    if (r.hechos.some((x) => x.tipo === 'cambio' && x.equipo === ro.equipo && x.sale === ro.autor && x.minuto > ro.minuto)) mal('cambian a un expulsado', i);
+  }
+  for (const lado of ['local', 'visitante']) {
+    const e = lado === 'local' ? L : V;
+    if (r.hechos.filter((h) => h.tipo === 'cambio' && h.equipo === lado).length > e.suplentes.length) mal('más cambios que suplentes', i);
+  }
+  // textos
+  for (const x of eventos) { const t = textoAccion(x); if (t && /undefined|null|NaN|\{/.test(t)) mal('frase rota', t); }
+  if (/undefined|null|NaN|\{/.test(r.resumen)) mal('crónica rota', r.resumen);
+  // la crónica del plan B dice lo que pasó
+  const p = r.hechos.find((h) => h.tipo === 'tactica');
+  if (p) {
+    const a = r.goles.filter((g) => g.equipo === p.equipo && g.minuto > p.minuto).length; const b = r.goles.filter((g) => g.equipo !== p.equipo && g.minuto > p.minuto).length;
+    const bien = /le salió bien|funcionó:|giró a favor/.test(r.resumen); const malo = /le salió caro|no funcionó|lo aprovechó/.test(r.resumen); const nada = /sin que cambiara|movió el marcador|no se movió/.test(r.resumen);
+    if ((a > b && !bien) || (b > a && !malo) || (a === b && !nada)) mal('crónica del plan B no cuadra', { a, b, resumen: r.resumen });
+  }
+  // determinismo
+  if (i % 50 === 0 && JSON.stringify(simularPartido(L, V, `inv${i}`)) !== JSON.stringify(r)) mal('no determinista', i);
+}
+console.log(`${N} partidos · equipos con plan B ${conPlan} · activados ${activados} (${(activados / conPlan * 100).toFixed(0)} %)`);
+console.log('activación por condición:', Object.entries(porCond).sort().map(([k, [n, a]]) => `${k} ${(a / n * 100).toFixed(0)} %`).join(' · '));
+console.log(Object.keys(fallos).length ? fallos : 'SIN FALLOS');
