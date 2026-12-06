@@ -102,7 +102,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   // El enlace /p/<liga>/<jornada>/<local>/<visitante> (api/partido.js) lleva la imagen con los dos escudos y
   // «Previa» / «En directo» y abre este mismo partido; nunca lleva el marcador.
   function enlacePartido(p) {
-    return p?.claves && !copa ? `${window.location.origin}/p/${encodeURIComponent(d.liga.id)}/${d.numero}/${p.claves.local}/${p.claves.visitante}` : null;
+    return p?.claves ? `${window.location.origin}/p/${encodeURIComponent(d.liga.id)}/${copa ? 'c' : ''}${d.numero}/${p.claves.local}/${p.claves.visitante}` : null;
   }
   async function compartirPartido() {
     const p = d.partidos[elegido] || d.partidos[0];

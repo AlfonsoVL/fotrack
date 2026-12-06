@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { db } from './_comun.js';
-import { directoDe } from '../src/logica/equipo.js';
+import { directoDe, directoCopaDe } from '../src/logica/equipo.js';
 import { siglasDe } from '../src/logica/manager.js';
 import { escudoSvg, escudoPorNombre } from '../src/logica/escudoSvg.js';
 
@@ -25,13 +25,22 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const sumarSemanas = (lunes, n) => new Date(Date.parse(lunes) + n * 7 * 86400000).toISOString().slice(0, 10);
 
 /** Liga, jornada y los dos equipos (nombre, escudo) o null si algo no cuadra. */
-async function datosPartido(ligaId, numero, cl, cv) {
+async function datosPartido(ligaId, numero, cl, cv, esCopa = false) {
   const sql = db();
-  const [liga] = await sql.query(`select id, nombre, to_char(inicio, 'YYYY-MM-DD') as inicio, total from futrack.ligas where id = $1`, [ligaId]);
+  const [liga] = await sql.query(`select id, nombre, to_char(inicio, 'YYYY-MM-DD') as inicio, total, temporada from futrack.ligas where id = $1`, [ligaId]);
   if (!liga) return null;
+  // Copa (6 dic): ronda `numero` de la copa de la temporada; los invitados van como «i<n>»
+  let copa = null;
+  if (esCopa) {
+    const [c] = await sql.query('select datos from futrack.copas where liga_id = $1 and temporada = $2', [ligaId, liga.temporada || 0]);
+    copa = c?.datos || null;
+    if (!copa?.rondas?.[numero - 1]) return null;
+  }
   const miembros = await sql.query(`select m.jugador_id::text as jugador, m.equipo, e.club, e.colores, e.patron, e.escudo_img as "escudoImg"
     from futrack.liga_miembros m left join futrack.entrenadores e on e.jugador_id = m.jugador_id where m.liga_id = $1`, [ligaId]);
   const equipo = (clave) => {
+    const inv = copa && /^i\d{1,2}$/.test(clave) ? copa.invitados?.[`inv:${clave.slice(1)}`] : null;
+    if (inv) return { nombre: inv.nombre, escudo: escudoPorNombre(inv.nombre), img: null };
     const m = miembros.find((x) => refMiembro(ligaId, x.jugador) === clave);
     if (!m) return null;
     if (m.club) return { nombre: m.club, escudo: { siglas: siglasDe(m.club), colores: m.colores, patron: m.patron || 'liso' }, img: m.escudoImg || null };
@@ -40,6 +49,12 @@ async function datosPartido(ligaId, numero, cl, cv) {
   const local = equipo(cl); const visitante = equipo(cv);
   if (!local || !visitante || local === visitante) return null;
   let estado = 'jugado';
+  if (copa) {
+    const r = copa.rondas[numero - 1];
+    const d = directoCopaDe(r.semana, new Date(), (r.partidos || []).some((x) => x.prorroga) ? 120 : 90);
+    estado = Date.now() < d.inicio - 3600000 ? 'futuro' : Date.now() < d.inicio ? 'previa' : d.terminado ? 'jugado' : 'directo';
+    return { liga, numero, local, visitante, estado, copa: { ronda: r.nombre } };
+  }
   if (liga.inicio && numero <= (liga.total || 99)) {
     const d = directoDe(sumarSemanas(liga.inicio, numero - 1), new Date());
     estado = Date.now() < d.inicio - 3600000 ? 'futuro' : Date.now() < d.inicio ? 'previa' : d.terminado ? 'jugado' : 'directo';
@@ -92,7 +107,8 @@ ${escudo(p.visitante, iv, 950, 'ev')}
 <text x="250" y="482" text-anchor="middle" font-family="${FUENTE}" font-weight="bold" font-size="${nl.tam}" fill="#ffffff">${esc(nl.s)}</text>
 <text x="950" y="482" text-anchor="middle" font-family="${FUENTE}" font-weight="bold" font-size="${nv.tam}" fill="#ffffff">${esc(nv.s)}</text>
 <rect x="0" y="540" width="1200" height="90" fill="#000000" fill-opacity="0.35"/>
-<text x="600" y="597" text-anchor="middle" font-family="${FUENTE}" font-weight="bold" font-size="34" fill="#a9bdd0">${esc(`${String(p.liga.nombre).slice(0, 34)} · Jornada ${p.numero}${p.liga.total ? ` de ${p.liga.total}` : ''} · Domingo 20:00`)}</text>
+<text x="600" y="597" text-anchor="middle" font-family="${FUENTE}" font-weight="bold" font-size="34" fill="#a9bdd0">${esc(p.copa ? `Copa de ${String(p.liga.nombre).slice(0, 26)} · ${p.copa.ronda} · Miércoles 20:00`
+    : `${String(p.liga.nombre).slice(0, 34)} · Jornada ${p.numero}${p.liga.total ? ` de ${p.liga.total}` : ''} · Domingo 20:00`)}</text>
 </svg>`;
   return sharp(Buffer.from(svg)).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
 }
@@ -100,12 +116,15 @@ ${escudo(p.visitante, iv, 950, 'ev')}
 export default async function handler(req, res) {
   const url = new URL(req.url, BASE);
   const q = url.searchParams;
-  const ligaId = Number(q.get('liga')); const numero = Number(q.get('num'));
+  const ligaId = Number(q.get('liga'));
+  const crudo = String(q.get('num') || '');
+  const esCopa = /^c\d{1,2}$/.test(crudo);
+  const numero = Number(esCopa ? crudo.slice(1) : crudo);
   const cl = String(q.get('l') || ''); const cv = String(q.get('v') || '');
   const valido = Number.isInteger(ligaId) && ligaId > 0 && ligaId < 1e7 && Number.isInteger(numero) && numero > 0 && numero < 100
     && /^[0-9a-z]{1,8}$/.test(cl) && /^[0-9a-z]{1,8}$/.test(cv);
   let p = null;
-  try { p = valido ? await datosPartido(ligaId, numero, cl, cv) : null; } catch (e) { console.error('[futrack] partido', e); }
+  try { p = valido ? await datosPartido(ligaId, numero, cl, cv, esCopa) : null; } catch (e) { console.error('[futrack] partido', e); }
 
   if (q.get('img') === '1') {
     if (!p) { res.statusCode = 404; res.setHeader('cache-control', 'no-store'); return res.end(); }
@@ -123,17 +142,19 @@ export default async function handler(req, res) {
     }
   }
 
+  const enQue = p?.copa ? `Copa de ${p.liga.nombre} · ${p.copa.ronda}` : p ? `${p.liga.nombre} · Jornada ${p.numero}` : '';
   const titulo = p ? (p.estado === 'previa' ? `Previa · ${p.local.nombre} - ${p.visitante.nombre}`
     : p.estado === 'directo' ? `🔴 En directo · ${p.local.nombre} - ${p.visitante.nombre}`
-      : `${p.local.nombre} - ${p.visitante.nombre} · Jornada ${p.numero}`) : 'Futrack · ¿Reconoces su camino?';
-  const desc = p ? (p.estado === 'previa' ? `${p.liga.nombre} · Jornada ${p.numero}. Alineaciones cerradas: el partido empieza a las 20:00.`
-    : p.estado === 'directo' ? `${p.liga.nombre} · Jornada ${p.numero}. Se está jugando ahora mismo: síguelo en directo.`
-      : `${p.liga.nombre} · Jornada ${p.numero}. Mira la repetición sin saber el resultado.`)
+      : `${p.local.nombre} - ${p.visitante.nombre} · ${p.copa ? p.copa.ronda : `Jornada ${p.numero}`}`) : 'Futrack · ¿Reconoces su camino?';
+  const desc = p ? (p.estado === 'previa' ? `${enQue}. Alineaciones cerradas: el partido empieza a las 20:00.`
+    : p.estado === 'directo' ? `${enQue}. Se está jugando ahora mismo: síguelo en directo.`
+      : `${enQue}. Mira la repetición sin saber el resultado.`)
     : 'Adivina el futbolista por su trayectoria de clubes. Un reto nuevo cada día.';
   const imagenUrl = p ? `${BASE}${url.pathname.replace(/\/$/, '')}/imagen.jpg?e=${p.estado}` : `${BASE}/og/futrack.jpg`;
+  const pre = p?.copa ? 'copa-' : '';
   const destino = p ? (p.estado === 'previa' || p.estado === 'directo'
-    ? `/#/directo/${p.liga.id}/vivo/${encodeURIComponent(p.local.nombre)}`
-    : p.estado === 'jugado' ? `/#/directo/${p.liga.id}/${p.numero}/${encodeURIComponent(p.local.nombre)}` : `/#/liga/${p.liga.id}`) : '/';
+    ? `/#/directo/${p.liga.id}/${pre}vivo/${encodeURIComponent(p.local.nombre)}`
+    : p.estado === 'jugado' ? `/#/directo/${p.liga.id}/${pre}${p.numero}/${encodeURIComponent(p.local.nombre)}` : `/#/liga/${p.liga.id}${p.copa ? '/copa' : ''}`) : '/';
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8">
 <title>${esc(titulo)}</title>
 <meta name="description" content="${esc(desc)}">

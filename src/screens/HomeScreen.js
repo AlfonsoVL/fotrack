@@ -52,6 +52,16 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
       h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('newspaper', { size: 22 })),
       h('span', {}, h('strong', {}, `${l.nombre}: hoy hay partido`), h('small', {}, 'Alineaciones cerradas. Mira la previa: empieza a las 20:00')),
       icon('chevron-right', { size: 20 }))),
+    // Copa (6 dic): sorteo de la semana, previa y directo del miércoles
+    ...(avisos?.copa || []).slice(0, 2).map((c) => h('button', { class: ['aviso-fichajes', c.estado === 'directo' ? 'aviso-directo' : 'aviso-previa', 'aviso-copa'], type: 'button',
+      onclick: () => onRuta(c.estado === 'sorteo' ? `liga/${encodeURIComponent(c.id)}/copa` : `directo/${encodeURIComponent(c.id)}/copa-vivo${c.local && c.mio ? `/${encodeURIComponent(c.local)}` : ''}`) },
+      h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, c.estado === 'directo' ? h('span', { class: 'directo__punto' }) : icon('trophy', { size: 22 })),
+      h('span', {},
+        h('strong', {}, c.estado === 'sorteo' ? `Sorteo de la Copa de ${c.nombre}` : c.estado === 'directo' ? `¡Copa de ${c.nombre} en directo!` : `Copa de ${c.nombre}: hoy hay partido`),
+        h('small', {}, c.estado === 'sorteo'
+          ? (c.mio ? `${c.ronda}: ${c.local === c.rival ? `en casa de ${c.rival}` : `recibes a ${c.rival}`}, el miércoles a las 20:00` : 'Ya está hecho el cuadro: mira los cruces')
+          : c.mio ? `${c.ronda} contra ${c.rival}${c.estado === 'previa' ? '. Mira la previa: empieza a las 20:00' : ''}` : `${c.ronda}${c.estado === 'previa' ? ': empieza a las 20:00' : ': se está jugando ahora'}`)),
+      icon('chevron-right', { size: 20 }))),
     sinVer.length ? h('button', { class: 'aviso-fichajes aviso-novedades', type: 'button', onclick: () => onRuta('novedades') },
       h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('newspaper', { size: 22 })),
       h('span', {}, h('strong', {}, sinVer.length === 1 ? `Novedad: ${sinVer[0].titulo}` : `${sinVer.length} novedades en Futrack`),

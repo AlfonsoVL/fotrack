@@ -103,12 +103,15 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
     render(contenedor, h('div', { class: 'pantalla pantalla--ligas' },
       TopBar({ titulo: 'Mis ligas', onVolver: onInicio, derecha: BotonReglasLiga() }),
       ligas.length ? h('ul', { class: 'ligas' }, ligas.map((l) => h('li', {},
-        h('a', { class: 'liga-card', href: `#/liga/${l.id}` },
+        h('a', { class: 'liga-card', href: l.copa && l.copa.estado !== 'sorteo' ? `#/directo/${l.id}/copa-vivo` : l.copa ? `#/liga/${l.id}/copa` : `#/liga/${l.id}` },
           l.escudo ? h('img', { class: 'liga-card__icono liga-card__escudo', src: l.escudo, alt: '', loading: 'lazy' }) : h('span', { class: 'liga-card__icono' }, icon('users', { size: 26 })),
           h('span', { class: 'liga-card__datos' },
             h('strong', {}, l.nombre),
             h('span', {}, `${l.equipos} ${l.equipos === 1 ? 'equipo' : 'equipos'} · ${l.estado === 'inscripcion' ? 'En inscripción' : l.estado === 'terminada' ? `Temporada ${l.temporada} terminada` : `Temporada ${l.temporada} · jornada ${l.jornada}/${l.total}`}`),
-            l.enDirecto ? h('span', { class: 'liga-card__puesto liga-card__directo' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'Jornada en directo')
+            l.copa?.estado === 'directo' ? h('span', { class: 'liga-card__puesto liga-card__directo' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), `Copa en directo · ${l.copa.ronda}`)
+              : l.copa?.estado === 'previa' ? h('span', { class: 'liga-card__puesto liga-card__previa' }, icon('trophy', { size: 14 }), `Copa · ${l.copa.ronda} · 20:00`)
+              : l.enDirecto ? h('span', { class: 'liga-card__puesto liga-card__directo' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'Jornada en directo')
+              : l.copa?.estado === 'sorteo' ? h('span', { class: 'liga-card__puesto liga-card__previa' }, icon('trophy', { size: 14 }), 'Copa: ya hay sorteo')
               : l.enPrevia ? h('span', { class: 'liga-card__puesto liga-card__previa' }, icon('newspaper', { size: 14 }), 'Previa · 20:00')
               : porVer(l) ? h('span', { class: 'liga-card__puesto liga-card__directo is-repe' }, icon('play', { size: 14 }), 'Jornada jugada: ¡mírala!')
                 : h('span', { class: 'liga-card__puesto' }, icon('trophy', { size: 16, className: 'icono-oro' }), l.posicion ? `${l.posicion}.º` : '—', h('span', {}, `${l.puntos} pts`))),
@@ -424,6 +427,19 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
   }
 
   /** Jornada en directo ahora: tarjeta arriba con tu partido y el botón para verla. De 19:00 a 20:00, la previa. */
+  /** Tarjeta de la ronda de copa de hoy (miércoles): previa desde las 19:00 y en directo desde las 20:00. */
+  function CopaHoy() {
+    const r = (d.copa?.rondas || []).find((x) => x.estado === 'previa' || x.estado === 'directo');
+    if (!r) return null;
+    const c = r.cruces.find((x) => x.mio);
+    const vivo = r.estado === 'directo';
+    return h('a', { class: ['en-directo', !vivo && 'en-directo--previa', 'en-directo--copa'], href: `#/directo/${encodeURIComponent(d.id)}/copa-vivo${c?.local ? `/${encodeURIComponent(c.local.nombre)}` : ''}` },
+      h('span', { class: 'en-directo__cabecera' }, vivo ? h('span', { class: 'directo__punto', 'aria-hidden': 'true' }) : icon('trophy', { size: 14 }), `${vivo ? 'En directo' : 'Previa'} · Copa · ${r.nombre}`),
+      c?.local && c?.visitante ? h('strong', {}, `${c.local.nombre} - ${c.visitante.nombre}`) : h('strong', {}, 'Hoy hay copa'),
+      h('span', { class: 'en-directo__nota' }, vivo ? 'Se está jugando ahora: si hay empate, prórroga y penaltis.' : 'Alineaciones cerradas. Empieza a las 20:00.'),
+      h('span', { class: 'btn btn--primario btn--compacto' }, icon(vivo ? 'radio' : 'newspaper', { size: 16 }), vivo ? 'Ver el directo' : 'Ver la previa'));
+  }
+
   function EnDirecto() {
     if (!d.directo && d.previa) {
       const mio = (d.calendario || []).find((c) => c.numero === d.previa.numero)?.partidos?.find((p) => p.mio);
@@ -622,6 +638,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
     render(contenedor, h('div', { class: 'pantalla pantalla--liga' },
       TopBar({ titulo: d.nombre, onVolver, derecha: BotonReglasLiga() }),
       CabeceraLiga(),
+      CopaHoy(),
       EnDirecto(),
       Temporada(),
       // El vestuario (moral y charla) está en Mi equipo desde el 4 dic; aquí, solo un aviso si hay charla pendiente
