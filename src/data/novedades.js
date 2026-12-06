@@ -6,6 +6,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-04',
     cambios: [
+      { id: '2026-12-06-cambios-mister', icono: 'repeat', titulo: 'Tu míster lee el partido',
+        texto: 'Los cambios ya no son siempre dos por cansancio. Perdiendo, tu míster mete a un atacante por un defensa; ganando por poco (sobre todo con autobús), cierra el partido con un defensa; con el partido resuelto, da descanso; cambia al amonestado antes de que vea la segunda; y si nadie está fundido, puede no hacer ninguno. Elige bien el banquillo: de él salen los cambios.' },
       { id: '2026-12-06-acciones', icono: 'list-ordered', titulo: 'Cada jugada cuenta cómo fue',
         texto: 'En «Lo que pasó» y en el directo, los goles y las ocasiones ya no salen todos iguales: un gol puede llegar a la contra, tras un robo en la presión, con una jugada de toque, de cabeza, desde lejos o tras un regate, según tu táctica y quién lo marque (las habilidades especiales se notan). Además, el cansancio pesa: en la segunda parte, el equipo más cansado concede más y al final caen más goles; y un buen portero hace más paradas.' },
       { id: '2026-12-05-cronicas', icono: 'newspaper', titulo: 'Crónicas de los partidos, cada una distinta',

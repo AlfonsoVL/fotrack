@@ -172,6 +172,12 @@ const DETALLE = {
 
 // ── Incidencias ──
 const INCIDENCIA = {
+  // Cambios del míster por el marcador (6 dic): si salieron bien o mal
+  arriesgoBien: ['{E} se fue arriba con {A} en el {MIN}\' y le salió bien.', 'El cambio ofensivo de {E} ({A}, en el {MIN}\') dio resultado.', '{E} lo arriesgó todo con {A} en el {MIN}\' y encontró premio.'],
+  arriesgoMal: ['{E} lo arriesgó todo con {A} en el {MIN}\' y a la contra le cayó otro.', 'El cambio ofensivo de {E} en el {MIN}\' dejó huecos atrás y lo pagó.', '{E} se volcó con {A} en el {MIN}\', pero el que marcó fue el rival.'],
+  arriesgoNada: ['{E} metió a {A} en el {MIN}\' para buscar el gol, sin premio.', 'Ni con {A}, que entró en el {MIN}\' para atacar, encontró {E} el gol.', '{E} se fue arriba con {A} en el {MIN}\', pero no le alcanzó.'],
+  cerroBien: ['{E} cerró el partido con {A} en el {MIN}\' y ya no pasó nada.', 'Con {A} en el campo desde el {MIN}\', {E} echó el cerrojo.', 'El cambio defensivo de {E} ({A}, en el {MIN}\') hizo su trabajo.'],
+  cerroMal: ['{E} quiso amarrar el resultado con {A} en el {MIN}\', pero no le salió.', 'El cambio defensivo de {E} en el {MIN}\' no sirvió: le marcaron igual.', '{E} se encerró con {A} desde el {MIN}\' y lo pagó.'],
   expulsion: [
     'La expulsión de {A} ({MOT}) en el {MIN}\' dejó a {E} con uno menos.',
     '{A} vio la roja en el {MIN}\' ({MOT}) y {E} tuvo que jugar con diez.',
@@ -323,6 +329,16 @@ export function cronicaPartido(d, semilla) {
   }
   // El gol del suplente, salvo que ya sea el gol del que habla la apertura
   if (d.golSup && !(v.GOL === d.golSup.autor && v.MIN === d.golSup.minuto)) partes.push(una(INCIDENCIA.suplente, { A: d.golSup.autor, MIN: d.golSup.minuto }));
+
+  // El cambio del míster por el marcador (6 dic): el primero, si cambió el dibujo, y si salió bien o mal
+  const tactico = hechos.find((h) => h.tipo === 'cambio' && h.dibujo);
+  if (tactico && !(d.golSup && d.golSup.autor === tactico.entra && partes.some((x) => x.includes(tactico.entra))) && r() < 0.7) {
+    const tras = (lado2) => goles.filter((g) => g.equipo === lado2 && g.minuto > tactico.minuto).length;
+    const rivalDe = tactico.equipo === 'local' ? 'visitante' : 'local';
+    const ataca = tactico.motivo === 'arriesgar' || tactico.motivo === 'a por el partido';
+    const clave = ataca ? (tras(tactico.equipo) ? 'arriesgoBien' : tras(rivalDe) ? 'arriesgoMal' : 'arriesgoNada') : (tras(rivalDe) ? 'cerroMal' : 'cerroBien');
+    partes.push(una(INCIDENCIA[clave], { E: (tactico.equipo === 'local' ? local : visitante).nombre, A: tactico.entra, MIN: tactico.minuto }));
+  }
 
   // Pizarra y moral
   partes.push(...lineaPizarra(local, visitante, una, r));
