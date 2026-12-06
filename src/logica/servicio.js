@@ -36,7 +36,7 @@ import {
   HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias,
   puntosEntrenador, proximoPunto, familiaridades, entrenamientoLimpio, planBLimpio, formaEntrenamiento, cansancioEntrenamiento, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, encajeTactico,
 } from './manager.js';
-import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLimpio, arbitroDe } from './condiciones.js';
+import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLimpio, arbitroDe, arbitrosJornada } from './condiciones.js';
 import { JUGADOR_SEMANA_DESDE, FORMA_CRECIDO, jugadorDeLaSemana, galonesDe } from './notas.js';
 import { rescatesTemporada } from './rescate.js';
 import { espectadores, introPartido, clavesPartido } from './previa.js';
@@ -519,9 +519,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const vista = (f) => ({ nombre: f.nombre, formacion: f.formacion, puntuacion: f.puntuacion, tactica: f.tactica, escudo: f.escudo,
         encaje: f.encaje, moral: f.moral, jugadores: sinAtributos(f.jugadores), suplentes: sinAtributos(f.suplentes) });
       const resultados = [];
+      const arbitros = arbitrosJornada(liga.id, w, partidos); // los mismos que anunció la previa
       for (const [a, b] of partidos) {
         // Estadio y césped del local; clima de la liga ese domingo; árbitro y público, los de la previa (6 dic)
-        const pv = await previaDe(liga, miembros, jugadas, w, a, b, { numero: k + 1, total: liga.total, charlas });
+        const pv = await previaDe(liga, miembros, jugadas, w, a, b, { numero: k + 1, total: liga.total, charlas, arbitro: arbitros[`${a}|${b}`] });
         const condiciones = { estadio: fichas[a].estadio, nombre: fichas[a].estadioNombre, cesped: fichas[a].cesped, clima: climaDe(liga.id, w),
           arbitro: pv.arbitro, espectadores: pv.espectadores.total, aforo: pv.espectadores.aforo };
         const p = simularPartido(fichas[a], fichas[b], `${liga.id}|${w}|${a}|${b}`, condiciones);
@@ -558,7 +559,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
    * solo cuentan las de esta temporada anteriores a la semana `w`. `onces` = { local, visitante } con los jugadores de
    * cada equipo (para el mejor de cada uno), si se tienen. Nunca mira el resultado del partido.
    */
-  async function previaDe(liga, miembros, antes, w, a, b, { numero, total, charlas, onces = null, condiciones: hechas = null } = {}) {
+  async function previaDe(liga, miembros, antes, w, a, b, { numero, total, charlas, onces = null, condiciones: hechas = null, arbitro: delaJornada = null } = {}) {
     const datos = Object.fromEntries(miembros.map((m) => [m.jugador, m]));
     const deEsta = antes.filter((j) => temporadaDe(j) === (liga.temporada || 1) && j.semana < w).sort((x, y) => x.semana.localeCompare(y.semana));
     const nombres = Object.fromEntries(miembros.map((m) => [m.jugador, m.equipo]));
@@ -605,7 +606,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       ocupacion: Math.round((hechas.espectadores / hechas.aforo) * 100) } : calculado;
     const base = { numero, total, equipos: tabla.length, estadio, clima: condiciones.clima, espectadores: publico, local, visitante, ida };
     // 6 dic: el árbitro del partido, fijo por semilla (los partidos jugados antes de existir no tienen: ninguno)
-    const arbitro = hechas ? hechas.arbitro || null : arbitroDe(semilla);
+    const arbitro = hechas ? hechas.arbitro || null : delaJornada || arbitroDe(semilla);
     base.arbitro = arbitro;
     const intro = introPartido(base, semilla);
     return { condiciones, estadio, espectadores: publico, arbitro, intro, claves: clavesPartido(base), local, visitante, ida };
@@ -631,6 +632,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       return { vista: { nombre: f.nombre, formacion: f.formacion, escudo: f.escudo, jugadores: sinDatos(f.jugadores), suplentes: sinDatos(f.suplentes) }, sanciones };
     };
     const lista = [];
+    const arbitros = arbitrosJornada(liga.id, w, partidos);
     for (const [a, b] of partidos) {
       const mio = a === jugador ? 'local' : b === jugador ? 'visitante' : null;
       let equipos = null; let hechos = [];
@@ -639,7 +641,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         equipos = { local: ol.vista, visitante: ov.vista };
         hechos = [...ol.sanciones.map((x) => ({ ...x, equipo: 'local' })), ...ov.sanciones.map((x) => ({ ...x, equipo: 'visitante' }))];
       }
-      const previa = await previaDe(liga, miembros, jornadas, w, a, b, { numero: k + 1, total: liga.total, charlas,
+      const previa = await previaDe(liga, miembros, jornadas, w, a, b, { numero: k + 1, total: liga.total, charlas, arbitro: arbitros[`${a}|${b}`],
         onces: equipos ? { local: equipos.local.jugadores, visitante: equipos.visitante.jugadores } : null });
       const datos = (x) => { const m = miembros.find((p) => p.jugador === x) || {}; return { nombre: m.equipo || 'Equipo', escudo: m.escudo || null }; };
       lista.push({ mio, previa, condiciones: previa.condiciones, golesLocal: 0, golesVisitante: 0, goles: [], hechos: hechos.map(({ id, ...x }) => x), // eslint-disable-line no-unused-vars

@@ -67,7 +67,7 @@ export function climaDe(ligaId, lunes) {
 }
 
 // ── Árbitro (6 dic, a petición del usuario) ──
-// Uno por partido, fijo por semilla (liga|semana|local|visitante): se anuncia en la previa. Su estilo cambia cuánto
+// Uno por partido, de una rueda de 80 por liga (`arbitrosJornada`): se anuncia en la previa. Su estilo cambia cuánto
 // cuesta una falta: umbral de tarjeta (intensidad ≥ 0,80 + umbral), rojas directas, penaltis pitados y lo que el míster
 // protege a sus amonestados. Con uno tarjetero, la presión alta y los defensas duros se arriesgan más; con uno
 // permisivo, apretar sale más barato.
@@ -78,18 +78,55 @@ export const ESTILOS_ARBITRO = [
   { id: 'permisivo', nombre: 'Permisivo', icono: 'hand', peso: 25, umbral: 0.03, temeraria: 0.7, penaltis: 0.85, protege: 0.8,
     texto: 'Deja jugar: se puede apretar más sin ver tarjeta.' },
 ];
-// Colegiados inventados (no son árbitros reales)
+// Colegiados inventados (no son árbitros reales). 6 dic, a petición del usuario («una pool grande, que vayan
+// alternando»): 80, cada uno con su estilo fijo (24 tarjeteros, 36 normales y 20 permisivos, repartidos por hash), así
+// el jugador aprende a quién le toca. Cada liga los recorre en un orden propio, n por jornada, sin repetir ninguno
+// hasta haber pasado por todos (80 / 5 partidos = 16 jornadas).
 const COLEGIADOS = ['Ortega Ribas', 'Iglesias Peñalver', 'Sáez Navarrete', 'Prieto Ballester', 'Cuadra Ferrer', 'Hidalgo Roca', 'Vidal Escartín',
   'Ramos Ugarte', 'Domínguez Sala', 'Molina Arrieta', 'Benítez Corral', 'Lozano Quintana', 'Pascual Oliveros', 'Herrero Campillo', 'Marín Calvet',
-  'Soler Aranda', 'Cabello Urquiza', 'Montero Albiol', 'Ferrándiz Toledo', 'Castaño Rivas'];
+  'Soler Aranda', 'Cabello Urquiza', 'Montero Albiol', 'Ferrándiz Toledo', 'Castaño Rivas',
+  'Aguado Besga', 'Barrera Llobet', 'Bermejo Salinas', 'Bravo Echarri', 'Calvo Ripoll', 'Cano Elizalde', 'Carmona Vidaurre', 'Cervera Lastra',
+  'Crespo Albarracín', 'Durán Mestre', 'Escobar Lizarraga', 'Esteve Molins', 'Fuentes Garmendia', 'Gallego Pujadas', 'Garrido Ostolaza',
+  'Gimeno Barral', 'Guerrero Tormo', 'Ibáñez Cifuentes', 'Jurado Amezcua', 'León Mascaró', 'Lorente Viñuales', 'Luque Aldazabal',
+  'Maldonado Cots', 'Manzano Ezquerra', 'Mora Bellido', 'Morales Uribarri', 'Nieto Valcárcel', 'Núñez Salvatierra', 'Pastor Irigoyen',
+  'Peña Casals', 'Quesada Arnau', 'Reyes Olabarri', 'Rico Santamarta', 'Rojas Bonilla', 'Rubio Echevarne', 'Salas Montoliu', 'Sanz Arrizabalaga',
+  'Santos Villaverde', 'Serrano Puigdomènech', 'Suárez Mendiola', 'Tapia Garcés', 'Torres Lucientes', 'Valero Zubiri', 'Vargas Riudavets',
+  'Vega Altamira', 'Velázquez Oyarzun', 'Zamora Pallarés', 'Andrade Beltri', 'Blanco Isasi', 'Campos Ferrús', 'Delgado Urkiola', 'Esteban Codina',
+  'Fajardo Retuerta', 'Gil Aramburu', 'Hurtado Sangüesa', 'Lara Bellver', 'Medina Arteche', 'Navarro Soldevila', 'Ortiz Bengoa', 'Parra Aldecoa'];
+// Estilo de cada colegiado: ordenados por hash, los primeros 30 % tarjeteros, el 45 % siguiente normales y el resto permisivos
+const ESTILO_DE = (() => {
+  const orden = [...COLEGIADOS].sort((a, b) => hash(`estilo|${a}`) - hash(`estilo|${b}`) || a.localeCompare(b));
+  const n = orden.length; const corte1 = Math.round(n * 0.3); const corte2 = corte1 + Math.round(n * 0.45);
+  return Object.fromEntries(orden.map((x, i) => [x, i < corte1 ? 'tarjetero' : i < corte2 ? 'normal' : 'permisivo']));
+})();
+export const NUM_COLEGIADOS = COLEGIADOS.length;
+const colegiado = (nombre) => ({ nombre, estilo: ESTILO_DE[nombre] });
 export const estiloArbitro = (id) => porId(ESTILOS_ARBITRO, id, 'normal');
-/** Árbitro de un partido: { nombre, estilo } (fijo por semilla). */
+/** Árbitro de un partido suelto: { nombre, estilo } (fijo por semilla; para pruebas: en liga, `arbitrosJornada`). */
 export function arbitroDe(semilla) {
-  const x = hash(`arbitro|${semilla}`);
-  let p = x % 100;
-  let estilo = 'normal';
-  for (const e of ESTILOS_ARBITRO) { if (p < e.peso) { estilo = e.id; break; } p -= e.peso; }
-  return { nombre: COLEGIADOS[Math.floor(x / 100) % COLEGIADOS.length], estilo };
+  return colegiado(COLEGIADOS[hash(`arbitro|${semilla}`) % COLEGIADOS.length]);
+}
+
+/**
+ * Árbitros de una jornada de liga (6 dic): `pares` = [[local, visitante], …] → { 'local|visitante': { nombre, estilo } }.
+ * Cada liga recorre los 80 en su propio orden (barajado por su id), n por jornada según la semana: nadie repite en la
+ * misma jornada ni vuelve hasta haber pasado todos. No depende del orden de `pares` (se ordenan). Si con 3 o más
+ * partidos salieran todos del mismo estilo, el último se cambia por el siguiente de la rueda con otro estilo.
+ */
+export function arbitrosJornada(ligaId, lunes, pares) {
+  const rueda = [...COLEGIADOS].sort((a, b) => hash(`rueda|${ligaId}|${a}`) - hash(`rueda|${ligaId}|${b}`) || a.localeCompare(b));
+  const N = rueda.length;
+  const claves = pares.map(([a, b]) => `${a}|${b}`).sort();
+  const semana = Math.floor(Date.parse(`${lunes}T12:00:00Z`) / (7 * 86400000));
+  const inicio = ((semana * claves.length) % N + N) % N;
+  const elegidos = claves.map((_, i) => rueda[(inicio + i) % N]);
+  if (elegidos.length >= 3 && elegidos.every((x) => ESTILO_DE[x] === ESTILO_DE[elegidos[0]])) {
+    for (let k = elegidos.length; k < N; k += 1) {
+      const otro = rueda[(inicio + k) % N];
+      if (ESTILO_DE[otro] !== ESTILO_DE[elegidos[0]]) { elegidos[elegidos.length - 1] = otro; break; }
+    }
+  }
+  return Object.fromEntries(claves.map((c, i) => [c, colegiado(elegidos[i])]));
 }
 const arbitroLimpio = (a) => (a && a.nombre ? { nombre: String(a.nombre).slice(0, 40), estilo: estiloArbitro(a.estilo).id } : null);
 
