@@ -1415,12 +1415,17 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         // De 19:00 a 20:00: la jornada de hoy en previa (alineaciones cerradas, aún sin jugar)
         previa: !directo && s.cerrada && !s.jugada && liga.estado === 'jugando' && liga.inicio && liga.inicio <= s.lunes && semanasEntre(liga.inicio, s.lunes) < liga.total
           ? { numero: semanasEntre(liga.inicio, s.lunes) + 1, inicio: directoDe(s.lunes, reloj()).inicio, ahora: reloj().getTime() } : null,
-        // Jornada en directo ahora mismo (sin resultados: se ven en la acción `directo`, minuto a minuto)
+        // Jornada en directo ahora mismo. Marcador hasta el minuto actual (6 dic: «que salga el resultado en vivo» en
+        // Jornadas); nunca más allá: el final solo llega al acabar, igual que en la acción `directo`.
         directo: directo ? {
-          numero: directo.numero, semana: directo.semana, inicio: dDirecto.inicio, fin: dDirecto.fin, ahora: reloj().getTime(),
-          partidos: directo.partidos.map((p) => ({ equipos: { local: { nombre: p.equipos.local.nombre, escudo: p.equipos.local.escudo },
-            visitante: { nombre: p.equipos.visitante.nombre, escudo: p.equipos.visitante.escudo } },
-          mio: p.local === jugador ? 'local' : p.visitante === jugador ? 'visitante' : null })),
+          numero: directo.numero, semana: directo.semana, inicio: dDirecto.inicio, fin: dDirecto.fin, ahora: reloj().getTime(), minuto: dDirecto.minuto,
+          partidos: directo.partidos.map((p) => {
+            const goles = (p.goles || []).filter((g) => g.minuto <= dDirecto.minuto);
+            const gl = goles.filter((g) => g.equipo === 'local').length;
+            return { equipos: { local: { nombre: p.equipos.local.nombre, escudo: p.equipos.local.escudo },
+              visitante: { nombre: p.equipos.visitante.nombre, escudo: p.equipos.visitante.escudo } },
+            mio: p.local === jugador ? 'local' : p.visitante === jugador ? 'visitante' : null, golesLocal: gl, golesVisitante: goles.length - gl };
+          }),
         } : null,
       };
     },

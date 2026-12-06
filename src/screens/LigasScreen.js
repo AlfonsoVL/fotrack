@@ -16,6 +16,7 @@ import { FilaPartido, FilaPrevia } from '../components/Partido.js';
 import { abrirEquipoLiga } from '../components/FichaEquipoLiga.js';
 import { jornadaVista as yaVista, marcarVista } from './DirectoScreen.js';
 import { directoDe } from '../logica/equipo.js';
+import { leer, guardar } from '../lib/storage.js';
 
 // Antispoiler: una jornada jugada hace 3 días o menos que aún no se ha visto (ni en directo ni en la repetición)
 const DIAS_SIN_DESTRIPAR = 3;
@@ -129,6 +130,9 @@ export function LigaScreen({ contenedor, id, onVolver }) {
   let pestana = 'clasificacion';
   let d = null;
   let jornadaVista = null;
+  // Marcadores en vivo (6 dic): tapados por defecto, para quien quiere ver la repetición sin saber nada; la elección se recuerda
+  let verMarcadores = leer('marcadoresEnVivo', false) === true;
+  let sondeo = null;
 
   function Clasificacion() {
     return h('div', { class: 'tabla-scroll' }, h('table', { class: 'tabla' },
@@ -330,7 +334,39 @@ export function LigaScreen({ contenedor, id, onVolver }) {
   function enVivo(j, p) {
     const insignia = d.directo?.numero === j.numero ? 'live' : !d.directo && d.previa?.numero === j.numero ? 'previa' : null;
     if (!insignia) return {};
-    return { insignia, href: `#/directo/${encodeURIComponent(d.id)}/vivo/${encodeURIComponent(p.equipos.local.nombre)}` };
+    const vivo = insignia === 'live' && verMarcadores ? marcadorVivo(p.equipos.local.nombre) : null;
+    return { insignia, marcador: vivo, href: `#/directo/${encodeURIComponent(d.id)}/vivo/${encodeURIComponent(p.equipos.local.nombre)}` };
+  }
+  const marcadorVivo = (local) => {
+    const x = d.directo?.partidos?.find((q) => q.equipos.local.nombre === local);
+    return x && x.golesLocal != null ? [x.golesLocal, x.golesVisitante] : null;
+  };
+  function cambiarMarcadores() { verMarcadores = !verMarcadores; guardar('marcadoresEnVivo', verMarcadores); pintar(); }
+  const BotonMarcadores = () => h('button', { class: 'btn btn--secundario btn--compacto jornada__marcadores', type: 'button', 'aria-pressed': verMarcadores ? 'true' : 'false', onclick: cambiarMarcadores },
+    icon(verMarcadores ? 'eye-off' : 'eye', { size: 16 }), verMarcadores ? `Ocultar marcadores · min. ${d.directo.minuto}'` : 'Ver los marcadores en vivo');
+
+  /** Mientras hay directo, recarga la liga cada 20 s sin pantalla de carga (marcadores y, al acabar, los resultados). */
+  function sondear() {
+    clearTimeout(sondeo);
+    // En la previa, una sola recarga al pitido (20:00) para que salga LIVE; en directo, cada 20 s
+    const espera = d?.directo ? 20000 : d?.previa ? Math.max(2000, d.previa.inicio - d.previa.ahora + 2000) : null;
+    if (espera == null) return;
+    sondeo = setTimeout(async () => {
+      if (!contenedor.isConnected || !window.location.hash.startsWith(`#/liga/${encodeURIComponent(id)}`)) return;
+      try {
+        const n = await api.liga(id);
+        const terminado = d.directo && !n.directo;
+        d = n;
+        // Quien seguía los marcadores ya ha visto la jornada; quien no, recibe la pregunta de siempre (repetición o resultado)
+        if (terminado) {
+          const ultima = d.jornadas[d.jornadas.length - 1];
+          if (verMarcadores && ultima) marcarVista(d.id, ultima.semana);
+          else if (ultima && !yaVista(d.id, ultima.semana)) { pintarPregunta(ultima); return; }
+        }
+        pintar();
+      } catch { /* se reintenta en el siguiente */ }
+      sondear();
+    }, espera);
   }
 
   function Jornadas() {
@@ -352,6 +388,7 @@ export function LigaScreen({ contenedor, id, onVolver }) {
         h('span', {}, `Jornada ${j.numero} de ${j.total || d.total}`),
         h('button', { class: 'icono-btn', type: 'button', 'aria-label': 'Jornada siguiente', disabled: jornadaVista === lista.length - 1, onclick: () => { jornadaVista += 1; pintar(); } }, icon('chevron-right', { size: 22 }))),
       h('p', { class: ['jornada__fecha', 'texto-suave', !j.jugada && 'is-pendiente'] }, fecha),
+      d.directo?.numero === j.numero ? BotonMarcadores() : null,
       j.directo ? h('a', { class: 'en-directo en-directo--fila', href: `#/directo/${encodeURIComponent(d.id)}` },
         h('span', { class: 'en-directo__cabecera' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'Se está jugando ahora'),
         h('span', { class: 'btn btn--primario btn--compacto' }, icon('play', { size: 16 }), 'Ver el directo')) : null,
@@ -378,7 +415,8 @@ export function LigaScreen({ contenedor, id, onVolver }) {
     const mio = d.directo.partidos.find((p) => p.mio);
     return h('a', { class: 'en-directo', href: `#/directo/${encodeURIComponent(d.id)}` },
       h('span', { class: 'en-directo__cabecera' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), `En directo · Jornada ${d.directo.numero}`),
-      mio ? h('strong', {}, `${mio.equipos.local.nombre} - ${mio.equipos.visitante.nombre}`) : h('strong', {}, 'Se está jugando la jornada'),
+      mio ? h('strong', {}, verMarcadores && mio.golesLocal != null ? `${mio.equipos.local.nombre} ${mio.golesLocal} - ${mio.golesVisitante} ${mio.equipos.visitante.nombre}`
+        : `${mio.equipos.local.nombre} - ${mio.equipos.visitante.nombre}`) : h('strong', {}, 'Se está jugando la jornada'),
       h('span', { class: 'en-directo__nota' }, 'La clasificación se actualiza al pitido final.'),
       h('span', { class: 'btn btn--primario btn--compacto' }, icon('play', { size: 16 }), 'Ver el directo'));
   }
@@ -460,6 +498,7 @@ export function LigaScreen({ contenedor, id, onVolver }) {
       const ultima = d.jornadas[d.jornadas.length - 1];
       if (!d.directo && ultima && recienJugada(ultima.semana) && !yaVista(d.id, ultima.semana)) { pintarPregunta(ultima); return; }
       pintar();
+      sondear();
     } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); }
   }
   cargar();

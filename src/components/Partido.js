@@ -34,9 +34,10 @@ export function FilaPartido(p, { jornada, onRepeticion = null } = {}) {
 /** Fila de un partido por jugar: escudos y nombres con «vs» en medio (no se abre). */
 /**
  * Partido aún sin resultado. Con `href` (6 dic: desde las 19:00, cuando la página del partido ya está montada) la fila
- * entera es un enlace a ella y lleva la insignia `insignia` ('live' en juego, 'previa' de 19:00 a 20:00).
+ * entera es un enlace a ella y lleva la insignia `insignia` ('live' en juego, 'previa' de 19:00 a 20:00). `marcador`:
+ * [local, visitante] hasta el minuto actual, si el jugador ha elegido ver los marcadores en vivo.
  */
-export function FilaPrevia(p, { href = null, insignia = null } = {}) {
+export function FilaPrevia(p, { href = null, insignia = null, marcador = null } = {}) {
   const l = p.equipos.local; const v = p.equipos.visitante;
   return h(href ? 'a' : 'div', { class: ['fila-partido', 'fila-partido--previa', p.mio && 'is-mio', href && 'is-enlace'], ...(href ? { href } : {}),
     'aria-label': `${l.nombre} contra ${v.nombre}${insignia === 'live' ? ', en directo' : insignia === 'previa' ? ', previa' : ''}` },
@@ -44,7 +45,7 @@ export function FilaPrevia(p, { href = null, insignia = null } = {}) {
     h('span', { class: 'fila-partido__equipo is-gana' }, escudoDe(l, 'sm'), h('span', {}, nombreDe(p, 'local'))),
     insignia ? h('span', { class: 'fila-partido__centro' },
       h('span', { class: ['insignia-live', insignia === 'previa' && 'is-previa'] }, insignia === 'live' ? h('span', { class: 'directo__punto', 'aria-hidden': 'true' }) : null, insignia === 'live' ? 'LIVE' : 'PREVIA'),
-      h('span', { class: 'fila-partido__vs' }, 'vs'))
+      marcador ? h('span', { class: 'fila-partido__vivo' }, `${marcador[0]} - ${marcador[1]}`) : h('span', { class: 'fila-partido__vs' }, 'vs'))
       : h('span', { class: 'fila-partido__marcador fila-partido__vs' }, 'vs'),
     h('span', { class: 'fila-partido__equipo fila-partido__equipo--visitante is-gana' }, h('span', {}, nombreDe(p, 'visitante')), escudoDe(v, 'sm')));
 }
