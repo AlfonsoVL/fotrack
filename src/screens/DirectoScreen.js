@@ -53,7 +53,7 @@ function hastaMinuto(p, m) {
   };
 }
 
-export function DirectoScreen({ contenedor, ligaId, numero = null, partido = null, onVolver, prueba = null }) {
+export function DirectoScreen({ contenedor, ligaId, numero = null, partido = null, onVolver }) {
   let d = null;            // respuesta del servidor
   let modo = null;         // 'previa' | 'directo' | 'pregunta' | 'repeticion' | 'final'
   let elegido = 0;         // partido que se ve en grande
@@ -109,12 +109,12 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   /** La URL de la pestaña dice qué partido se ve, para que copiarla o recargar lleve a ese mismo. */
   function fijarHash() {
     const p = d?.partidos?.[elegido];
-    if (prueba || !p) return;
+    if (!p) return;
     const h2 = `#/directo/${encodeURIComponent(d.liga.id)}/${numero ? d.numero : 'vivo'}/${encodeURIComponent(p.equipos.local.nombre)}`;
     if (window.location.hash !== h2) history.replaceState(null, '', h2);
   }
   const Acciones = () => h('div', { class: 'directo__acciones' },
-    prueba ? null : h('button', { type: 'button', class: 'directo__sonido', 'aria-label': 'Compartir este partido', onclick: compartirPartido }, icon('share-2', { size: 18 })),
+    h('button', { type: 'button', class: 'directo__sonido', 'aria-label': 'Compartir este partido', onclick: compartirPartido }, icon('share-2', { size: 18 })),
     BotonSonido());
 
   function BotonSonido() {
@@ -365,7 +365,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   async function cargar() {
     render(contenedor, LoadingState('Saltando al césped…'));
     try {
-      d = prueba ? prueba() : await api.directo(ligaId, numero, { previa: true }); // `prueba`: página de prueba temporal
+      d = await api.directo(ligaId, numero, { previa: true });
       desfase = d.ahora - Date.now();
       const mio = d.partidos.findIndex((p) => p.mio);
       const pedido = partido ? d.partidos.findIndex((p) => p.equipos.local.nombre === partido) : -1; // el de la fila tocada
@@ -373,7 +373,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       fijarHash();
       if (d.previa) empezarPrevia();
       else if (d.enCurso) empezarDirecto();
-      else if (prueba || numero || !jornadaVista(d.liga.id, d.semana)) { modo = 'pregunta'; pintar(); }
+      else if (numero || !jornadaVista(d.liga.id, d.semana)) { modo = 'pregunta'; pintar(); }
       else alFinal();
     } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); }
   }
