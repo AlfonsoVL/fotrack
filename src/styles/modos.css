@@ -2405,3 +2405,54 @@ button.liga-cabecera__escudo { cursor: pointer; }
 .premio__marca { width: 44px; height: 44px; }
 .premio2__icono .premio__marca { width: 48px; height: 48px; }
 .premios-hero__btn { white-space: nowrap; padding: 10px 14px; font-size: var(--fs-lg); } .premio2__abrir { white-space: nowrap; }
+
+/* ===== Estadísticas con el diseño del usuario (7 dic) ===== */
+.pantalla--stats .topbar__titulo { font-size: clamp(1.7rem, 8.6vw, 2.4rem); font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; line-height: 1; padding-bottom: 6px; position: relative; }
+.pantalla--stats .topbar__titulo::after { content: ''; position: absolute; left: 10%; right: 10%; bottom: 0; height: 5px; border-radius: 50%; background: linear-gradient(90deg, transparent, var(--c-acento) 30%, #4dff8a 70%, transparent); transform: skewX(-20deg); }
+.pantalla--stats { gap: var(--sp-4); }
+.est-tarjetas { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2); }
+.est-tarjeta { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: var(--sp-2) 4px; border-radius: var(--r-lg); border: 2px solid #f2c14e; background: var(--c-superficie); box-shadow: 0 0 16px rgb(242 193 78 / .25), inset 0 0 12px rgb(242 193 78 / .08); text-align: center; }
+.est-tarjeta img { width: clamp(36px, 11vw, 48px); height: clamp(36px, 11vw, 48px); object-fit: contain; }
+.est-tarjeta__etiqueta { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: clamp(.6rem, 2.8vw, .8rem); text-transform: uppercase; line-height: 1; white-space: nowrap; }
+.est-tarjeta__valor { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: clamp(1.4rem, 7vw, 2rem); color: #ffd34d; line-height: 1; text-shadow: 0 2px 0 #6b4a00; white-space: nowrap; }
+.est-tabs { grid-template-columns: repeat(5, 1fr); padding: 0; background: none; border: 0; gap: 6px; }
+.est-tabs .tab { --c: var(--c-borde-fuerte); min-height: 40px; padding: 0 2px; border-radius: var(--r-md); border: 1px solid var(--c); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 30%, var(--c-superficie)), var(--c-superficie-hundida)); color: var(--c-texto); font-style: italic; font-weight: var(--fw-black); font-size: clamp(.68rem, 3.2vw, .9rem); text-transform: uppercase; }
+.est-tab--facil { --c: var(--nivel-facil); } .est-tab--normal { --c: var(--nivel-normal); } .est-tab--dificil { --c: var(--nivel-dificil); } .est-tab--leyenda { --c: var(--nivel-leyenda); }
+.est-tabs .tab.is-activa { background: linear-gradient(180deg, color-mix(in srgb, var(--c) 70%, #fff 15%), var(--c)); color: #0b1a10; box-shadow: 0 0 16px color-mix(in srgb, var(--c) 55%, transparent); border-color: transparent; }
+.est-tab--total.is-activa { background: linear-gradient(180deg, #4dff8a, var(--c-acento-2)); }
+.est-caja { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-xl, 20px); border: 2px solid #f2c14e; background: var(--c-superficie); box-shadow: 0 0 20px rgb(242 193 78 / .18); }
+.est-caja__titulo { margin: 0 0 var(--sp-2); font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-xl); text-transform: uppercase; color: #ffd34d; line-height: 1; }
+.est-intentos { margin: 0; padding: 0; list-style: none; }
+.est-intentos li { display: grid; grid-template-columns: 22px 1fr 28px; align-items: center; gap: var(--sp-2); padding: 5px 0; }
+.est-intentos li + li { border-top: 1px solid var(--c-borde); }
+.est-intentos__n, .est-intentos__v { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); line-height: 1; }
+.est-intentos__v { text-align: right; }
+.est-intentos__pista { height: 16px; }
+.est-intentos__barra { display: block; height: 100%; width: max(10px, calc(var(--v) * 100%)); border-radius: 6px; background: linear-gradient(180deg, #6dff9e, var(--c-acento-2)); box-shadow: 0 0 8px color-mix(in srgb, var(--c-acento) 45%, transparent); transform-origin: left; animation: est-crece .6s ease-out both; }
+.est-intentos li.is-fallo .est-intentos__barra { background: linear-gradient(180deg, #ffe07a, #e0a72a); box-shadow: 0 0 8px rgb(242 193 78 / .45); }
+@keyframes est-crece { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .est-intentos__barra { animation: none; } }
+.est-niveles { margin: 0; padding: 0; list-style: none; }
+.est-niveles li { --c: var(--c-acento); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 0; }
+.est-niveles li + li { border-top: 1px solid var(--c-borde); }
+.est-niveles li.nivel-facil { --c: var(--nivel-facil); } .est-niveles li.nivel-normal { --c: var(--nivel-normal); } .est-niveles li.nivel-dificil { --c: var(--nivel-dificil); } .est-niveles li.nivel-leyenda { --c: var(--nivel-leyenda); }
+.est-niveles__nombre { display: flex; align-items: center; gap: 6px; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-md); text-transform: uppercase; }
+.est-niveles__datos { display: flex; flex-direction: column; gap: 4px; padding-left: var(--sp-2); border-left: 1px solid var(--c-borde); min-width: 0; }
+.est-niveles__datos small { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-bold); font-size: .7rem; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.est-niveles__pista { height: 12px; border-radius: 6px; background: var(--c-superficie-hundida); border: 1px solid var(--c-borde); overflow: hidden; }
+.est-niveles__barra { display: block; height: 100%; width: calc(var(--v) * 100%); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 70%, #fff 25%), var(--c)); }
+.est-niveles__pct { min-width: 3.4em; text-align: right; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); color: #ffd34d; white-space: nowrap; }
+.est-coleccion { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--sp-3); width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.est-coleccion__img { width: 84px; height: 84px; }
+.est-coleccion__datos { display: flex; flex-direction: column; gap: var(--sp-2); padding-left: var(--sp-3); border-left: 1px solid var(--c-borde); min-width: 0; }
+.est-coleccion__total { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.est-coleccion__total small { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-sm); text-transform: uppercase; line-height: 1.05; }
+.est-coleccion__total strong { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: 2.6rem; color: #ffd34d; line-height: 1; text-shadow: 0 3px 0 #6b4a00; }
+.est-coleccion__rarezas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.est-rareza { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 4px 2px; border-radius: 8px; border: 1px solid var(--c-borde); background: var(--c-superficie-hundida); }
+.est-rareza img { width: 26px; height: 26px; }
+.est-rareza strong { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); line-height: 1; }
+.est-rareza.is-bronce { border-color: #c7834a; } .est-rareza.is-plata { border-color: #b8c3cf; } .est-rareza.is-oro { border-color: #f2c14e; } .est-rareza.is-leyenda { border-color: #a46cf0; }
+.est-tabs .tab.est-tab--total.is-activa { background: linear-gradient(180deg, #4dff8a, var(--c-acento-2)); color: var(--c-acento-texto); box-shadow: 0 0 16px color-mix(in srgb, var(--c-acento) 45%, transparent); }
+.est-tarjeta__etiqueta { font-size: clamp(.55rem, 2.5vw, .78rem); letter-spacing: -.01em; }
+.est-intentos__barra { width: calc(var(--v) * 100%); min-width: 6px; }

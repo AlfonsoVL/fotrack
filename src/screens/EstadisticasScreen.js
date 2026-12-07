@@ -6,66 +6,80 @@ import * as api from '../api/index.js';
 import { TopBar } from '../components/TopBar.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
-import { IconoNivel } from '../components/Sello.js';
+import { IconoNivel, Marca } from '../components/Sello.js';
 
-function Tarjeta(ico, valor, etiqueta) {
-  return h('div', { class: 'stat' }, Ilustrado(ico, 24, { clase: 'stat__icono' }), h('span', { class: 'stat__valor' }, valor), h('span', { class: 'stat__etiqueta' }, etiqueta));
+// 7 dic: diseño del usuario (maqueta de ChatGPT): cuatro tarjetas, pestañas Total y por nivel, intentos, por nivel
+// y la colección. Los colores de cada nivel son los de la app (los de los sellos), no los de la maqueta.
+const sumar = (xs) => xs.reduce((a, b) => a + b, 0);
+const pct = (g, j) => (j ? Math.round((g / j) * 100) : 0);
+const titulo = (t) => h('h3', { class: 'est-caja__titulo' }, t);
+
+function Tarjeta(dibujo, etiqueta, valor) {
+  return h('div', { class: 'est-tarjeta' }, dibujo, h('span', { class: 'est-tarjeta__etiqueta' }, etiqueta), h('strong', { class: 'est-tarjeta__valor' }, valor));
 }
 
-function Anillo(nivel, pct) {
-  return h('div', { class: ['anillo', `nivel-${nivel}`], style: { '--pct': pct }, role: 'img', 'aria-label': `${NOMBRE_NIVEL[nivel]}: ${pct} % de aciertos` },
-    h('span', { class: 'anillo__valor' }, `${pct}%`), h('span', { class: 'anillo__etiqueta' }, NOMBRE_NIVEL[nivel]));
-}
-
-function General(s) {
-  const maxRacha = Math.max(1, ...api.NIVELES.map((n) => s.porNivel[n].mejorRacha));
-  return h('div', { class: 'stats-general' },
-    h('div', { class: 'stats-rejilla' },
-      Tarjeta('flame', s.racha, 'Racha actual'),
-      Tarjeta('trophy', s.mejorRacha, 'Mejor racha'),
-      Tarjeta('circle-check', `${s.porcentaje}%`, 'Aciertos totales'),
-      Tarjeta('calendar-days', s.jugadas, 'Retos jugados')),
-    h('h2', { class: 'stats-titulo' }, 'Tus rachas por dificultad'),
-    h('ul', { class: 'barras' }, api.NIVELES.map((n) => h('li', { class: ['barra', `nivel-${n}`] },
-      h('span', { class: 'barra__nombre' }, IconoNivel(n, { tamano: 20 }), NOMBRE_NIVEL[n]),
-      h('span', { class: 'barra__pista' }, h('span', { class: 'barra__relleno', style: { '--v': s.porNivel[n].racha / maxRacha } })),
-      h('span', { class: 'barra__valor' }, s.porNivel[n].racha)))),
-    h('h2', { class: 'stats-titulo' }, 'Tu porcentaje por nivel'),
-    h('div', { class: 'anillos' }, api.NIVELES.map((n) => {
-      const x = s.porNivel[n];
-      return Anillo(n, x.jugadas ? Math.round((x.ganadas / x.jugadas) * 100) : 0);
-    })));
+function Intentos(dist) {
+  const max = Math.max(1, ...dist);
+  return h('section', { class: 'est-caja' }, titulo('Intentos'),
+    h('ol', { class: 'est-intentos', 'aria-label': 'Intentos que necesitaste' }, dist.map((v, i) => h('li', { class: i === 6 ? 'is-fallo' : null },
+      h('span', { class: 'est-intentos__n' }, i === 6 ? 'X' : String(i + 1)),
+      h('span', { class: 'est-intentos__pista' }, h('span', { class: 'est-intentos__barra', style: { '--v': v / max } })),
+      h('span', { class: 'est-intentos__v' }, String(v))))));
 }
 
 function PorNivel(s) {
-  return h('div', { class: 'stats-niveles' }, api.NIVELES.map((n) => {
-    const x = s.porNivel[n];
-    const max = Math.max(1, ...x.distribucion);
-    return h('section', { class: ['stats-nivel', `nivel-${n}`] },
-      h('h2', { class: 'stats-nivel__titulo' }, IconoNivel(n, { tamano: 24 }), NOMBRE_NIVEL[n],
-        h('span', { class: 'stats-nivel__resumen' }, `${x.ganadas}/${x.jugadas} · mejor racha ${x.mejorRacha}`)),
-      h('ol', { class: 'distribucion', 'aria-label': `Intentos necesarios en ${NOMBRE_NIVEL[n]}` }, x.distribucion.map((v, i) => h('li', {},
-        h('span', { class: 'distribucion__etiqueta' }, i === 6 ? 'X' : String(i + 1)),
-        h('span', { class: 'distribucion__barra', style: { '--v': v / max } }, String(v))))));
-  }));
+  return h('section', { class: 'est-caja' }, titulo('Por nivel'),
+    h('ul', { class: 'est-niveles' }, api.NIVELES.map((n) => {
+      const x = s.porNivel[n]; const p = pct(x.ganadas, x.jugadas);
+      return h('li', { class: `nivel-${n}` },
+        h('span', { class: 'est-niveles__nombre' }, IconoNivel(n, { tamano: 30 }), NOMBRE_NIVEL[n]),
+        h('span', { class: 'est-niveles__datos' }, h('small', {}, `${x.jugadas} ${x.jugadas === 1 ? 'jugada' : 'jugadas'} · racha ${x.racha}`),
+          h('span', { class: 'est-niveles__pista' }, h('span', { class: 'est-niveles__barra', style: { '--v': p / 100 } }))),
+        h('strong', { class: 'est-niveles__pct' }, `${p} %`));
+    })));
+}
+
+function Coleccion(cromos, onRuta) {
+  if (!cromos) return null;
+  const n = (r) => cromos.filter((c) => c.rareza === r).length;
+  return h('section', { class: 'est-caja' }, titulo('Tu colección'),
+    h('button', { class: 'est-coleccion', type: 'button', onclick: () => onRuta('album'), 'aria-label': 'Ir al álbum' },
+      Ilustrado(null, 92, { dibujo: 'album', clase: 'est-coleccion__img' }),
+      h('span', { class: 'est-coleccion__datos' },
+        h('span', { class: 'est-coleccion__total' }, h('small', {}, 'Futbolistas en tu álbum'), h('strong', {}, String(cromos.length))),
+        h('span', { class: 'est-coleccion__rarezas' }, ['bronce', 'plata', 'oro', 'leyenda'].map((r) => h('span', { class: `est-rareza is-${r}` }, Marca(`rareza-${r}`), h('strong', {}, String(n(r)))))))));
 }
 
 export function EstadisticasScreen({ contenedor, onInicio, onRuta }) {
-  let pestana = 'general';
+  let pestana = 'total';
   let stats = null;
+  let cromos = null;
   function pintar() {
-    const tab = (id, texto) => h('button', { class: ['tab', pestana === id && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': pestana === id ? 'true' : 'false', onclick: () => { pestana = id; pintar(); } }, texto);
+    const s = stats;
+    const x = pestana === 'total' ? null : s.porNivel[pestana];
+    const jugadas = x ? x.jugadas : s.jugadas;
+    const porcentaje = x ? pct(x.ganadas, x.jugadas) : s.porcentaje;
+    const dist = x ? x.distribucion : [0, 1, 2, 3, 4, 5, 6].map((i) => sumar(api.NIVELES.map((n) => s.porNivel[n].distribucion[i] || 0)));
+    const tab = (id, texto) => h('button', { class: ['tab', `est-tab--${id}`, pestana === id && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': pestana === id ? 'true' : 'false', onclick: () => { pestana = id; pintar(); } }, texto);
     render(contenedor, h('div', { class: 'pantalla pantalla--stats' },
       TopBar({ titulo: 'Estadísticas', onVolver: onInicio }),
-      h('div', { class: 'tabs', role: 'tablist' }, tab('general', 'General'), tab('nivel', 'Por nivel'),
-        h('button', { class: 'tab', type: 'button', onclick: () => onRuta('logros') }, 'Logros')),
-      pestana === 'general' ? General(stats) : PorNivel(stats)));
+      h('div', { class: 'est-tarjetas' },
+        Tarjeta(Ilustrado(null, 48, { dibujo: 'libreta' }), 'Jugadas', String(jugadas)),
+        Tarjeta(Ilustrado(null, 48, { dibujo: 'pista' }), 'Aciertos', `${porcentaje} %`),
+        Tarjeta(Ilustrado(null, 48, { dibujo: 'racha' }), 'Racha', String(x ? x.racha : s.racha)),
+        Tarjeta(Ilustrado(null, 48, { dibujo: 'trofeo-goleador' }), 'Mejor racha', String(x ? x.mejorRacha : s.mejorRacha))),
+      h('div', { class: 'tabs est-tabs', role: 'tablist' }, tab('total', 'Total'), ...api.NIVELES.map((n) => tab(n, NOMBRE_NIVEL[n]))),
+      Intentos(dist),
+      PorNivel(s),
+      Coleccion(cromos, onRuta),
+      h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => onRuta('logros') }, 'Ver mis logros')));
   }
   async function cargar() {
     render(contenedor, LoadingState());
     try {
       stats = await api.misEstadisticas();
       pintar();
+      try { cromos = await api.coleccion(); pintar(); } catch { /* sin colección: el resto sigue */ }
     } catch (e) {
       render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio }));
     }
