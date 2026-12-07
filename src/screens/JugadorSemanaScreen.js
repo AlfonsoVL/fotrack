@@ -4,6 +4,10 @@ import { h, render } from '../lib/dom.js';
 import * as api from '../api/index.js';
 import { icon } from '../lib/icons.js';
 import { Marca } from '../components/Sello.js';
+import { Ilustrado } from '../components/IconoPartido.js';
+import { Escudo } from '../components/Escudo.js';
+import { EscudoEquipo } from '../components/EscudoEquipo.js';
+import { abrirHoja } from '../components/Hoja.js';
 import { TopBar } from '../components/TopBar.js';
 import { Cromo } from '../components/Cromo.js';
 import { NuevoCromo } from '../components/NuevoCromo.js';
@@ -52,32 +56,77 @@ export async function JugadorSemanaScreen({ contenedor, onVolver, onRuta }) {
 
   const u = js.ultimo;
   const botonSobre = js.pendientes.length
-    ? h('button', { class: 'btn btn--primario', type: 'button', onclick: (e) => abrirSobre(e.currentTarget) },
-      icon('package', { size: 20 }), js.pendientes.length === 1 ? 'Abrir sobre de regalo' : `Abrir sobre de regalo (${js.pendientes.length})`)
+    ? h('button', { class: 'btn btn--primario jsemana__abrir', type: 'button', onclick: (e) => abrirSobre(e.currentTarget) },
+      js.pendientes.length === 1 ? 'Abrir sobre' : `Abrir sobre (${js.pendientes.length})`)
     : null;
 
+  // 7 dic: diseño del usuario (maqueta de ChatGPT). Icono de cada motivo de la nota.
+  const iconoMotivo = (m) => {
+    if (NEGATIVOS.has(m) || /amarilla|falló|fallados/.test(m)) return Ilustrado(null, 26, { dibujo: 'tarjetas' });
+    if (/gol|falta directa/.test(m)) return Marca('balon');
+    if (m === 'MVP') return Marca('estrella');
+    if (/portería a cero/.test(m)) return Ilustrado(null, 26, { dibujo: 'candado' });
+    if (/parada|penalti/.test(m)) return Ilustrado(null, 26, { dibujo: 'red' });
+    if (/^anuló/.test(m)) return Ilustrado(null, 26, { dibujo: 'marcaje' });
+    if (/^cromo de (\w+)/.test(m)) return Marca(`rareza-${m.split(' ')[2]}`);
+    if (m === 'victoria') return h('span', { class: 'jsemana__check' }, icon('check', { size: 16 }));
+    return icon('circle', { size: 18 });
+  };
+  const textoMotivo = (m) => (/^cromo de/.test(m) ? `${m.replace('cromo de', 'cromo modesto:')} ${m.endsWith('bronce') ? '+0,5' : '+0,25'}` : m);
+  const escudo = (e) => (e.escudo ? Escudo(e.escudo, { tamano: 'lg' }) : EscudoEquipo(e.nombre || '?', { tamano: 'lg' }));
+
+  function Partido() {
+    const p = u.partido;
+    if (!p) return u.liga ? h('section', { class: 'jsemana-caja' }, h('h3', { class: 'jsemana-caja__titulo' }, 'El partido'),
+      h('p', { class: 'jsemana__partido' }, `${u.liga}${u.rival ? ` · contra ${u.rival}` : ''}${u.marcador ? ` · ${u.marcador}` : ''}`)) : null;
+    const lado = (l) => h('div', { class: ['jsemana-marcador__equipo', p.mio === l && 'is-mio'] }, escudo(p[l]), h('strong', {}, p[l].nombre));
+    return h('section', { class: 'jsemana-caja jsemana-caja--azul' },
+      h('h3', { class: 'jsemana-caja__titulo' }, 'El partido'),
+      h('div', { class: 'jsemana-marcador' }, lado('local'), h('span', { class: 'jsemana-marcador__goles' }, `${p.golesLocal} - ${p.golesVisitante}`), lado('visitante')),
+      h('p', { class: 'jsemana-marcador__liga' }, `${p.jornada ? `Jornada ${p.jornada} · ` : ''}${u.liga}`));
+  }
+
+  function ayuda() {
+    abrirHoja({ titulo: '¿Cómo se elige?', contenido: () => h('div', {},
+      h('p', { class: 'texto-suave' }, 'Tras la jornada del domingo, cada jugador de tu equipo saca una nota. El de mejor nota se lleva un galón en su carta (no suma media), llega crecido a la semana siguiente (+2 de forma) y tú te llevas 1 sobre de regalo.'),
+      ComoSeEligeJugadorSemana()) });
+  }
+  const barraJs = () => TopBar({ titulo: 'Jugador de la semana', onVolver,
+    derecha: h('button', { class: 'topbar__info', type: 'button', 'aria-label': '¿Cómo se elige?', title: '¿Cómo se elige?', onclick: ayuda }, h('span', { 'aria-hidden': 'true' }, '?')) });
+
+  const galones = js.historial.length;
+  const susGalones = (u && js.galones?.[u.futbolista]) || 1; // los de este futbolista, como en la maqueta
   render(contenedor, h('div', { class: 'pantalla pantalla--jsemana' },
-    barra(),
-    h('div', { class: 'jsemana' },
-      u ? h('section', { class: 'jsemana__tarjeta' },
-        h('p', { class: 'jsemana__titulo' }, icon('medal', { size: 16 }), `Domingo ${fechaDomingo(u.semana)}`),
-        cromo ? Cromo(cromo, { tamano: 'medio', onClick: () => abrirCromo(u.futbolista) }) : null,
-        h('p', { class: 'jsemana__nombre' }, u.nombre),
-        h('div', { class: 'jsemana__nota' }, h('strong', {}, textoNota(u.nota)), h('small', {}, 'Nota')),
-        u.motivo.length ? h('ul', { class: 'jsemana__motivos' }, u.motivo.map((m) => h('li', { class: NEGATIVOS.has(m) || /amarillas$/.test(m) ? 'is-menos' : null }, m))) : null,
-        u.liga ? h('p', { class: 'jsemana__partido' }, `${u.liga}${u.rival ? ` · contra ${u.rival}` : ''}${u.marcador ? ` · ${u.marcador}` : ''}`) : null,
-        botonSobre || h('p', { class: 'jsemana__partido' }, icon('check', { size: 14 }), ' Sobre de regalo abierto'))
-        : h('section', { class: 'jsemana__tarjeta' },
-          Marca('galon', { clase: 'galon--grande' }),
-          h('p', { class: 'jsemana__vacio' }, 'Aún no tienes jugador de la semana. Se decide cada domingo, cuando termina la jornada en directo de tus ligas.')),
-      js.historial.length > 1 ? h('section', {},
-        h('h2', { class: 'seccion-titulo' }, 'Tus galones'),
-        h('ol', { class: 'jsemana__historial' }, js.historial.map((x) => h('li', {},
+    barraJs(),
+    u ? h('div', { class: 'jsemana' },
+      h('section', { class: 'jsemana-hero' },
+        h('div', { class: 'jsemana-hero__luz', 'aria-hidden': 'true' }),
+        h('div', { class: 'jsemana-hero__carta' },
+          cromo ? Cromo(cromo, { tamano: 'grande', onClick: () => abrirCromo(u.futbolista) }) : h('p', { class: 'jsemana__nombre' }, u.nombre),
+          h('p', { class: 'jsemana-hero__cinta' }, `Domingo ${fechaDomingo(u.semana)}`)),
+        h('div', { class: 'jsemana-hero__nota' }, h('strong', {}, textoNota(u.nota)), h('small', {}, 'Nota del partido'))),
+      u.motivo.length ? h('section', { class: 'jsemana-caja' },
+        h('h3', { class: 'jsemana-caja__titulo' }, 'Por qué'),
+        h('ul', { class: 'jsemana-motivos' }, u.motivo.map((m) => h('li', { class: NEGATIVOS.has(m) || /amarillas?$|falló|fallados/.test(m) ? 'is-menos' : null },
+          h('span', { class: 'jsemana-motivos__icono' }, iconoMotivo(m)), h('span', {}, textoMotivo(m)))))) : null,
+      Partido(),
+      botonSobre
+        ? h('section', { class: 'jsemana-premio' },
+          Ilustrado(null, 84, { dibujo: 'sobre', clase: 'jsemana-premio__img' }),
+          h('div', {}, h('p', { class: 'jsemana-premio__texto' }, js.pendientes.length === 1 ? 'Premio: 1 sobre de regalo' : `Premio: ${js.pendientes.length} sobres de regalo`), botonSobre))
+        : h('p', { class: 'jsemana__abierto' }, icon('check', { size: 14 }), ' Sobre de regalo abierto'),
+      h('section', { class: 'jsemana-galones' },
+        h('span', { class: 'jsemana-galones__titulo' }, 'Sus galones'),
+        h('span', { class: 'jsemana-galones__fila' }, ...Array.from({ length: Math.min(susGalones, 5) }, () => Marca('galon', { clase: 'galon--medio' }))),
+        h('strong', {}, `×${susGalones}`)),
+      galones > 1 ? h('section', {},
+        h('h2', { class: 'seccion-titulo' }, 'Semanas anteriores'),
+        h('ol', { class: 'jsemana__historial' }, js.historial.slice(1).map((x) => h('li', {},
           Marca('galon', { clase: 'galon--medio' }),
           h('span', {}, h('strong', {}, x.nombre), h('small', {}, `Domingo ${fechaDomingo(x.semana)}${x.liga ? ` · ${x.liga}` : ''}`)),
-          h('strong', { class: 'nota' }, textoNota(x.nota)))))) : null,
-      h('section', {},
-        h('h2', { class: 'seccion-titulo' }, '¿Cómo se elige?'),
-        h('p', { class: 'texto-suave' }, 'Tras la jornada del domingo, cada jugador de tu equipo saca una nota. El de mejor nota se lleva un galón en su carta (no suma media), llega crecido a la semana siguiente (+2 de forma) y tú te llevas 1 sobre de regalo.'),
-        ComoSeEligeJugadorSemana()))));
+          h('strong', { class: 'nota' }, textoNota(x.nota)))))) : null)
+      : h('div', { class: 'jsemana' }, h('section', { class: 'jsemana__tarjeta' },
+        Marca('galon', { clase: 'galon--grande' }),
+        h('p', { class: 'jsemana__vacio' }, 'Aún no tienes jugador de la semana. Se decide cada domingo, cuando termina la jornada en directo de tus ligas.')),
+      h('section', {}, h('h2', { class: 'seccion-titulo' }, '¿Cómo se elige?'), ComoSeEligeJugadorSemana()))));
 }

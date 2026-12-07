@@ -2320,3 +2320,46 @@ button.liga-cabecera__escudo { cursor: pointer; }
   .en-mercado .mercado__dueno { flex-direction: row; text-align: left; gap: 6px; }
   .en-mercado .mercado__dueno > span { align-items: flex-start; }
 }
+
+/* ===== Jugador de la semana con el diseño del usuario (7 dic) ===== */
+.pantalla--jsemana .topbar__titulo { font-size: clamp(1.5rem, 7.4vw, 2rem); font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; line-height: 1; padding-bottom: 6px; position: relative; white-space: nowrap; }
+.pantalla--jsemana .topbar__titulo::after { content: ''; position: absolute; left: 10%; right: 10%; bottom: 0; height: 5px; border-radius: 50%; background: linear-gradient(90deg, transparent, var(--c-acento) 30%, #4dff8a 70%, transparent); transform: skewX(-20deg); }
+.jsemana { display: flex; flex-direction: column; gap: var(--sp-4); }
+.jsemana-hero { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 0 var(--sp-3); }
+.jsemana-hero__luz { position: absolute; inset: -20px -16px 0; z-index: 0; pointer-events: none; background: radial-gradient(closest-side at 38% 45%, rgb(255 211 77 / .55), rgb(242 168 30 / .18) 55%, transparent 80%), repeating-conic-gradient(from 0deg at 38% 45%, rgb(255 220 120 / .12) 0 6deg, transparent 6deg 18deg); -webkit-mask: radial-gradient(closest-side at 38% 45%, #000 40%, transparent 100%); mask: radial-gradient(closest-side at 38% 45%, #000 40%, transparent 100%); }
+.jsemana-hero__carta { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
+.jsemana-hero__carta .carta, .jsemana-hero__carta .cromo--grande { width: min(56vw, 230px); filter: drop-shadow(0 8px 24px rgb(0 0 0 / .5)) drop-shadow(0 0 24px rgb(255 200 60 / .35)); }
+.jsemana-hero__cinta { position: relative; z-index: 2; margin: -18px 0 0; padding: 5px 18px; border-radius: 6px; background: linear-gradient(180deg, #ffe07a, #e0a72a); color: #2a1d00; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-sm); text-transform: uppercase; white-space: nowrap; box-shadow: 0 3px 0 #8a5a00, 0 6px 14px rgb(0 0 0 / .4); }
+.jsemana-hero__nota { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding-right: var(--sp-1); }
+.jsemana-hero__nota strong { display: grid; place-items: center; width: clamp(96px, 28vw, 118px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #6dff9e, var(--c-acento-2) 60%, #0d6b33); border: 4px solid #0b3d20; box-shadow: 0 0 0 3px #4dff8a, 0 0 28px color-mix(in srgb, var(--c-acento) 60%, transparent); font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: clamp(2.2rem, 10vw, 2.9rem); color: #ffd34d; text-shadow: 0 3px 0 #6b4a00; }
+.jsemana-hero__nota small { max-width: 110px; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); line-height: 1; text-transform: uppercase; text-align: center; }
+.jsemana-caja { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-xl, 20px); border: 2px solid #f2c14e; background: var(--c-superficie); box-shadow: 0 0 20px rgb(242 193 78 / .18); }
+.jsemana-caja--azul { border: 1px solid color-mix(in srgb, #4aa3ff 50%, var(--c-borde)); box-shadow: 0 0 18px rgb(74 163 255 / .14); }
+.jsemana-caja__titulo { margin: 0 0 var(--sp-2); font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-xl); text-transform: uppercase; color: #ffd34d; line-height: 1; }
+.jsemana-motivos { margin: 0; padding: 0; list-style: none; }
+.jsemana-motivos li { display: flex; align-items: center; gap: var(--sp-3); padding: 6px 0; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-md); text-transform: uppercase; }
+.jsemana-motivos li + li { border-top: 1px solid var(--c-borde); }
+.jsemana-motivos li.is-menos { color: #ff8a8a; }
+.jsemana-motivos__icono { flex: none; display: grid; place-items: center; width: 30px; height: 30px; }
+.jsemana-motivos__icono img { width: 28px; height: 28px; object-fit: contain; }
+.jsemana__check { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--c-acento); color: var(--c-acento-texto); }
+.jsemana-marcador { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--sp-2); }
+.jsemana-marcador__equipo { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; text-align: center; }
+.jsemana-marcador__equipo .escudo { width: 64px; height: 64px; }
+.jsemana-marcador__equipo strong { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-sm); text-transform: uppercase; line-height: 1.05; overflow-wrap: anywhere; }
+.jsemana-marcador__equipo.is-mio strong { color: var(--c-acento); }
+.jsemana-marcador__goles { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: clamp(2.4rem, 12vw, 3.4rem); color: #ffd34d; text-shadow: 0 3px 0 #6b4a00; white-space: nowrap; }
+.jsemana-marcador__liga { margin: var(--sp-2) 0 0; text-align: center; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-bold); font-size: var(--fs-sm); text-transform: uppercase; color: var(--c-texto-suave); }
+.jsemana-premio { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-xl, 20px); border: 2px solid #ffd34d; background: linear-gradient(100deg, #f7c948, #d99a1e 60%, #b97a10); box-shadow: 0 0 24px rgb(242 193 78 / .35); color: #2a1d00; }
+.jsemana-premio__img { width: 84px; height: 84px; filter: drop-shadow(0 4px 8px rgb(0 0 0 / .35)); }
+.jsemana-premio__texto { margin: 0 0 var(--sp-2); font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); line-height: 1.05; text-transform: uppercase; }
+.jsemana__abrir { width: 100%; font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; font-size: var(--fs-lg); box-shadow: 0 0 0 2px #0b5d2c, 0 4px 0 #0b5d2c; }
+.jsemana__abierto { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 0; color: var(--c-texto-suave); }
+.jsemana-galones { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-xl, 20px); border: 1px solid #f2c14e; background: var(--c-superficie); }
+.jsemana-galones__titulo { flex: 1; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); text-transform: uppercase; }
+.jsemana-galones__fila { display: flex; gap: 4px; }
+.jsemana-galones__fila img { width: 34px; height: 34px; }
+.jsemana-galones > strong { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-xl); }
+.pantalla--jsemana .topbar__titulo { font-size: clamp(1.1rem, 6.2vw, 1.8rem); overflow: hidden; text-overflow: ellipsis; }
+.jsemana-galones__titulo { white-space: nowrap; }
+.jsemana-galones__fila { min-width: 0; flex-wrap: wrap; justify-content: flex-end; } .jsemana-galones__fila img { width: clamp(24px, 7vw, 34px); height: auto; } .jsemana-hero { min-width: 0; } .jsemana-hero > * { min-width: 0; }

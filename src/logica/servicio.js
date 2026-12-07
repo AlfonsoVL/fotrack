@@ -1023,7 +1023,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   function vistaJugadorSemana(filas) {
     const con = filas.filter((f) => f.futbolista);
     const fila = (f) => ({ semana: f.semana, futbolista: f.futbolista, nombre: f.datos.nombre, nota: f.datos.nota, motivo: f.datos.motivo || [],
-      pos: f.datos.pos, rareza: f.datos.rareza, liga: f.datos.liga?.nombre || null, rival: f.datos.rival || null, marcador: f.datos.marcador || null,
+      pos: f.datos.pos, rareza: f.datos.rareza, liga: f.datos.liga?.nombre || null, ligaId: f.datos.liga?.id || null, rival: f.datos.rival || null, marcador: f.datos.marcador || null,
       sobreAbierto: !!f.sobreAbierto });
     const ultimo = con[con.length - 1];
     return {
@@ -1448,7 +1448,28 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
 
     /** Jugador de la semana: el último, los sobres por abrir y el historial (galones). */
     async jugadorSemana(jugador) {
-      return vistaJugadorSemana(await jugadoresSemanaAlDia(jugador));
+      const vista = vistaJugadorSemana(await jugadoresSemanaAlDia(jugador));
+      // 7 dic (diseño del usuario): el partido del último, con los dos escudos y la jornada. Las filas guardadas no
+      // lo traen, así que se busca en la jornada de esa semana de su liga (ya jugada: no destapa nada).
+      const u = vista.ultimo;
+      if (u?.ligaId) {
+        try {
+          const l0 = await almacen.liga(u.ligaId);
+          if (l0) {
+            const { jornadas } = await ponerAlDia(l0);
+            const j = jornadas.find((x) => x.semana === u.semana);
+            const p = (j?.partidos || []).find((x) => x.local === jugador || x.visitante === jugador);
+            if (p) {
+              const eq = (lado) => ({ nombre: p.equipos?.[lado]?.nombre || null, escudo: p.equipos?.[lado]?.escudo || null });
+              u.partido = { jornada: j.numero || null, local: eq('local'), visitante: eq('visitante'),
+                golesLocal: p.golesLocal, golesVisitante: p.golesVisitante, mio: p.local === jugador ? 'local' : 'visitante' };
+            }
+          }
+        } catch { /* sin partido: la pantalla usa el texto de siempre */ }
+      }
+      if (u) delete u.ligaId;
+      for (const x of vista.historial) delete x.ligaId;
+      return vista;
     },
     /** Abre el sobre de regalo del jugador de la semana (el más antiguo sin abrir, o el de `semana`). */
     async abrirSobreSemana(jugador, { semana } = {}) {
