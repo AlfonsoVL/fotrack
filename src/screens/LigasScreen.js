@@ -139,19 +139,49 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
   let verMarcadores = leer('marcadoresEnVivo', false) === true;
   let sondeo = null;
 
+  /** Últimos 5 resultados de mi equipo (V/E/D), del más antiguo al más reciente. */
+  function misUltimos() {
+    const out = [];
+    for (const j of d.jornadas || []) {
+      const p = (j.partidos || []).find((x) => x.mio);
+      if (!p || p.golesLocal == null) continue;
+      const mios = p.mio === 'local' ? p.golesLocal : p.golesVisitante; const suyos = p.mio === 'local' ? p.golesVisitante : p.golesLocal;
+      out.push({ letra: mios > suyos ? 'V' : mios < suyos ? 'D' : 'E', texto: `J${j.numero} · ${p.equipos.local.nombre} ${p.golesLocal}-${p.golesVisitante} ${p.equipos.visitante.nombre}` });
+    }
+    return out.slice(-5);
+  }
+
+  /** Tarjeta dorada de mi equipo (7 dic, diseño del usuario): escudo, puesto, puntos y últimos 5. */
+  function TuEquipo() {
+    const yo = d.clasificacion.find((x) => x.soyYo);
+    if (!yo || d.estado === 'inscripcion') return null;
+    const ult = misUltimos();
+    return h('section', { class: 'tu-equipo' },
+      h('span', { class: 'tu-equipo__escudo' }, yo.escudo ? Escudo(yo.escudo, { tamano: 'lg', etiqueta: `Escudo de ${yo.equipo}` }) : EscudoEquipo(yo.equipo, { tamano: 'lg' })),
+      h('span', { class: 'tu-equipo__dato' }, h('small', {}, 'Tu equipo'), h('strong', { class: 'tu-equipo__puesto' }, String(yo.posicion), h('sup', {}, 'º'))),
+      h('span', { class: 'tu-equipo__dato tu-equipo__pts' }, h('strong', {}, String(yo.pts)), h('small', {}, 'pts')),
+      h('span', { class: 'tu-equipo__dato tu-equipo__forma' }, h('small', {}, 'Últimos 5'),
+        ult.length ? h('span', { class: 'tu-equipo__pastillas' }, ult.map((r) => h('span', { class: ['forma-pastilla', `is-${r.letra}`], title: r.texto }, r.letra)))
+          : h('span', { class: 'texto-suave' }, 'Sin jugar')));
+  }
+
   function Clasificacion() {
-    return h('div', { class: 'tabla-scroll' }, h('table', { class: 'tabla' },
-      h('thead', {}, h('tr', {}, ['#', 'Equipo', 'Pts', 'PJ', 'G', 'E', 'P', 'DG'].map((t) => h('th', { scope: 'col' }, t)))),
-      h('tbody', {}, d.clasificacion.map((x) => h('tr', { class: [x.soyYo && 'is-yo', x.clave && 'is-tocable'], tabindex: x.clave ? '0' : null, role: x.clave ? 'button' : null,
+    const jugado = d.clasificacion.some((x) => x.pj > 0);
+    const ultimo = jugado && d.clasificacion.length >= 4 ? Math.max(...d.clasificacion.map((x) => x.posicion)) : null;
+    return h('div', { class: 'tabla-scroll tabla-liga' }, h('table', { class: 'tabla' },
+      h('thead', {}, h('tr', {}, ['#', 'Equipo', 'PJ', 'DG', 'PTS'].map((t) => h('th', { scope: 'col' }, t)))),
+      h('tbody', {}, d.clasificacion.map((x) => h('tr', { class: [x.soyYo && 'is-yo', x.posicion === ultimo && !x.soyYo && 'is-ultimo', x.clave && 'is-tocable'], tabindex: x.clave ? '0' : null, role: x.clave ? 'button' : null,
         'aria-label': x.clave ? `Ver la ficha de ${x.equipo}` : null,
         onclick: x.clave ? () => abrirEquipoLiga(x, d) : null, onkeydown: x.clave ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirEquipoLiga(x, d); } } : null },
-        h('td', {}, String(x.posicion)),
+        h('td', { class: 'tabla__puesto' }, jugado && x.posicion <= 3 ? h('span', { class: ['tabla__medalla', `is-${x.posicion}`] }, String(x.posicion)) : String(x.posicion)),
         h('td', { class: 'tabla__equipo' }, x.escudo ? Escudo(x.escudo, { tamano: 'sm', etiqueta: `Escudo de ${x.equipo}` }) : EscudoEquipo(x.equipo, { tamano: 'sm' }), h('span', { class: 'tabla__nombres' },
-          h('span', {}, x.soyYo ? `${x.equipo} (tú)` : x.equipo, x.entroTarde ? h('sup', { class: 'tabla__tarde', title: 'Entró con la temporada empezada' }, '*') : null),
+          h('span', { class: 'tabla__club' }, x.soyYo ? `${x.equipo} (tú)` : x.equipo, x.entroTarde ? h('sup', { class: 'tabla__tarde', title: 'Entró con la temporada empezada' }, '*') : null),
           x.mister ? h('small', { class: 'tabla__mister' }, x.misterAvatar ? RetratoMister(x.misterAvatar.avatar, { escudo: x.escudo, nombre: x.mister, tamano: 'sm' }) : null, /^m[ií]ster\b/i.test(x.mister) ? x.mister : `Míster ${x.mister}`) : null)),
-        h('td', { class: 'tabla__pts' }, String(x.pts)), h('td', {}, String(x.pj)), h('td', {}, String(x.g)), h('td', {}, String(x.e)), h('td', {}, String(x.p)),
-        h('td', {}, `${x.dg > 0 ? '+' : ''}${x.dg}`))))),
-      d.clasificacion.some((x) => x.entroTarde) ? h('p', { class: 'texto-suave tabla__nota' }, '* Entró con la temporada empezada: empieza con los puntos, partidos y goles del último en ese momento.') : null);
+        h('td', {}, String(x.pj)),
+        h('td', {}, `${x.dg > 0 ? '+' : ''}${x.dg}`),
+        h('td', { class: 'tabla__pts' }, String(x.pts)))))),
+      h('p', { class: 'texto-suave tabla__nota' }, 'Toca un equipo para ver su ficha (victorias, goles, forma…).',
+        d.clasificacion.some((x) => x.entroTarde) ? ' * Entró con la temporada empezada: empieza con los puntos, partidos y goles del último en ese momento.' : ''));
   }
 
   // ── Duelo de retos (4 dic): quién acierta mejor el reto diario esta semana ──
@@ -197,8 +227,8 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
         d.soyCreador ? h('p', { class: 'texto-suave' }, `La siguiente serían ${nombreJornadas(d.totalSiEmpieza)}.`) : h('p', { class: 'texto-suave' }, 'Quien creó la liga empezará la siguiente temporada.'),
         boton(`Empezar temporada ${d.temporada + 1}`));
     }
-    return h('section', { class: 'temporada' },
-      h('p', { class: 'temporada__titulo' }, icon('calendar-days', { size: 20 }), `Temporada ${d.temporada} · jornada ${d.jornada} de ${d.total}`),
+    // En juego (7 dic): temporada y jornada van en la cabecera; aquí, solo la barra y la próxima jornada
+    return h('section', { class: 'temporada temporada--fina' },
       h('span', { class: 'barra-progreso' }, h('span', { style: { width: `${(d.jornada / Math.max(1, d.total)) * 100}%` } })),
       d.directo ? h('p', { class: 'texto-suave' }, `La jornada ${d.directo.numero} se está jugando ahora`)
         : d.proximaJornada ? h('p', { class: 'texto-suave' }, `Próxima jornada: domingo ${d.proximaJornada.slice(8, 10)}/${d.proximaJornada.slice(5, 7)} a las 20:00`) : null);
@@ -209,21 +239,20 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
     const t = d.trofeos;
     if (!t || !d.jornadas.length) return null;
     const enJuego = d.estado === 'jugando';
-    const tarjeta = (x, icono, titulo, valor) => h('li', { class: ['trofeo', x.soyYo && 'is-mio'] },
-      h('span', { class: 'trofeo__icono', 'aria-hidden': 'true' }, icon(icono, { size: 22 })),
-      h('span', { class: 'trofeo__datos' },
-        h('small', {}, titulo),
-        h('strong', {}, x.soyYo ? `${x.equipo} (tú)` : x.equipo),
-        h('span', {}, valor)));
+    const columna = (x, img, titulo, valor) => h('li', { class: ['trofeo', x.soyYo && 'is-mio'] },
+      h('span', { class: 'trofeo__icono', 'aria-hidden': 'true' }, img),
+      h('span', { class: 'trofeo__cinta' }, titulo),
+      h('strong', { class: 'trofeo__equipo' }, x.soyYo ? `${x.equipo} (tú)` : x.equipo),
+      h('span', { class: 'trofeo__valor' }, valor));
     return h('section', { class: 'trofeos' },
-      h('h3', { class: 'seccion-titulo' }, enJuego ? `Trofeos · temporada ${d.temporada}` : `Trofeos de la temporada ${d.temporada}`,
-        enJuego ? h('span', { class: 'trofeos__vivo' }, 'provisionales') : null),
-      // 6 dic: «en juego» se confundía con la jornada en juego; son los de la temporada y no dan sobre
-      enJuego ? h('p', { class: 'texto-suave trofeos__nota' }, 'Cómo van los trofeos de la temporada: se entregan al acabar la última jornada y quedan en el palmarés. No dan sobres.') : null,
+      h('h3', { class: 'trofeos__titulo' }, enJuego ? 'Trofeos de la temporada' : `Trofeos de la temporada ${d.temporada}`,
+        enJuego ? h('span', { class: 'trofeos__vivo' }, ' · provisionales') : null),
       h('ul', {},
-        tarjeta(t.goleador, 'goal', 'Equipo más goleador', `${t.goleador.valor} ${t.goleador.valor === 1 ? 'gol' : 'goles'} a favor`),
-        tarjeta(t.defensa, 'shield', 'Mejor defensa', `${t.defensa.valor} ${t.defensa.valor === 1 ? 'gol encajado' : 'goles encajados'}`),
-        tarjeta(t.racha, 'flame', 'Mejor racha', t.racha.valor === 1 ? '1 partido sin perder' : `${t.racha.valor} partidos seguidos sin perder`)));
+        columna(t.goleador, Ilustrado('goal', 56), 'Más goleador', `${t.goleador.valor} ${t.goleador.valor === 1 ? 'gol' : 'goles'}`),
+        columna(t.defensa, Ilustrado('shield', 44), 'Mejor defensa', `${t.defensa.valor} ${t.defensa.valor === 1 ? 'encajado' : 'encajados'}`),
+        columna(t.racha, Ilustrado('flame', 56), 'Mejor racha', t.racha.valor === 1 ? '1 sin perder' : `${t.racha.valor} sin perder`)),
+      // 6 dic: «en juego» se confundía con la jornada en juego; son los de la temporada y no dan sobre
+      enJuego ? h('p', { class: 'texto-suave trofeos__nota' }, 'Se entregan al acabar la última jornada y quedan en el palmarés. No dan sobres.') : null);
   }
 
   function Palmares() {
@@ -470,14 +499,19 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
     });
   }
 
+  /** Cabecera de la liga (7 dic, diseño del usuario): escudo, nombre, temporada y jornada, y PREVIA / EN DIRECTO. */
   function CabeceraLiga() {
-    if (!d.escudo && !d.soyCreador) return null;
+    const vivo = d.directo ? 'directo' : d.previa ? 'previa' : null;
+    const sub = d.estado === 'jugando' ? `Temporada ${d.temporada} · Jornada ${d.jornada} de ${d.total}`
+      : d.estado === 'terminada' ? `Temporada ${d.temporada} terminada` : `En inscripción · ${d.equipos} ${d.equipos === 1 ? 'equipo' : 'equipos'}`;
+    const escudo = d.escudo ? h('img', { class: 'liga-cabecera__img', src: d.escudo, alt: `Escudo de ${d.nombre}` }) : Ilustrado('users', 64, { clase: 'liga-cabecera__img is-vacio' });
     return h('section', { class: 'liga-cabecera' },
-      d.escudo ? h('img', { class: 'liga-cabecera__escudo', src: d.escudo, alt: `Escudo de ${d.nombre}` })
-        : h('span', { class: 'liga-cabecera__escudo is-vacio', 'aria-hidden': 'true' }, icon('trophy', { size: 30 })),
-      h('span', { class: 'liga-cabecera__datos' }, h('strong', {}, d.nombre), h('small', {}, `${d.equipos} ${d.equipos === 1 ? 'equipo' : 'equipos'}`)),
-      d.soyCreador ? h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: cambiarEscudo },
-        icon('image', { size: 16 }), d.escudo ? 'Cambiar' : 'Escudo') : null);
+      d.soyCreador ? h('button', { class: 'liga-cabecera__escudo', type: 'button', onclick: cambiarEscudo, 'aria-label': d.escudo ? 'Cambiar el escudo de la liga' : 'Poner escudo a la liga' },
+        escudo, h('span', { class: 'liga-cabecera__editar', 'aria-hidden': 'true' }, icon('image', { size: 14 })))
+        : h('span', { class: 'liga-cabecera__escudo' }, escudo),
+      h('span', { class: 'liga-cabecera__datos' }, h('h2', {}, d.nombre), h('small', {}, sub)),
+      vivo ? h('a', { class: ['liga-cabecera__vivo', `is-${vivo}`], href: `#/directo/${encodeURIComponent(d.id)}` },
+        vivo === 'directo' ? [h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'En directo'] : 'Previa 20:00') : null);
   }
 
   // Copa de la liga (6 dic): trofeo con el nombre de la liga, cuadro por rondas (miércoles) y calendario con la liga
@@ -742,7 +776,8 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
         h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('megaphone', { size: 22 })),
         h('span', {}, h('strong', {}, 'Charla pendiente con el vestuario'), h('small', {}, 'Está en Mi equipo › Liga, en «Vestuario»')),
         icon('chevron-right', { size: 20 })) : null,
-      h('div', { class: 'tabs tabs--4', role: 'tablist' }, tab('clasificacion', 'Clasificación'), tab('jornadas', 'Jornadas'), tab('retos', 'Duelo'), tab('copa', 'Copa')),
+      h('div', { class: 'tabs tabs--4 liga-tabs', role: 'tablist' }, tab('clasificacion', 'Clasificación'), tab('jornadas', 'Jornadas'), tab('retos', 'Duelo'), tab('copa', 'Copa')),
+      pestana === 'clasificacion' ? TuEquipo() : null,
       pestana === 'clasificacion' ? Clasificacion() : pestana === 'retos' ? Duelo() : pestana === 'copa' ? Copa() : Jornadas(),
       pestana === 'copa' ? null : Trofeos(),
       pestana === 'copa' ? null : Palmares(),

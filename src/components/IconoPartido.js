@@ -17,7 +17,7 @@ const DIBUJO = {
   flame: '/iconos/racha.webp', ticket: '/iconos/quiniela.webp', trophy: '/sellos/rareza-oro.webp',
   'calendar-days': '/iconos/calendario.webp', 'calendar-check': '/iconos/calendario.webp', star: '/sellos/estrella.webp',
   package: '/iconos/sobre.webp', recycle: '/iconos/reciclaje.webp', 'book-open': '/iconos/album.webp',
-  users: '/iconos/ligas.webp', award: '/sellos/galon.webp', 'circle-check': '/sellos/estrella.webp',
+  users: '/iconos/ligas.webp', award: '/sellos/galon.webp', goal: '/sellos/balon.webp', 'circle-check': '/sellos/estrella.webp',
 };
 export function Ilustrado(lucide, tam = 20, { clase = '', dibujo = null } = {}) {
   const src = dibujo ? `/iconos/${dibujo}.webp` : DIBUJO[lucide];

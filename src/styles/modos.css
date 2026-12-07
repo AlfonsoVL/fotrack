@@ -2166,3 +2166,72 @@ body.sin-scroll { overflow: hidden; }
 /* Iconos ilustrados (7 dic) */
 .icono-ilustrado { object-fit: contain; flex: none; display: inline-block; vertical-align: middle; }
 .vacio__img { display: block; margin: 0 auto var(--sp-2); filter: drop-shadow(0 6px 14px rgb(0 0 0 / .35)); }
+/* ── Liga con el diseño del usuario (7 dic): cabecera, pestañas, tu equipo, tabla y trofeos ── */
+.pantalla--liga .topbar__titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.liga-cabecera { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--sp-3); padding: var(--sp-1) 0 var(--sp-2); border: 0; background: none; }
+.liga-cabecera__escudo { position: relative; display: grid; place-items: center; width: 72px; height: 72px; padding: 0; border: 0; background: none; color: inherit; cursor: default; }
+button.liga-cabecera__escudo { cursor: pointer; }
+.liga-cabecera__img { width: 72px; height: 72px; object-fit: contain; filter: drop-shadow(0 4px 12px rgb(0 0 0 / .45)); }
+.liga-cabecera__editar { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--c-superficie); border: 1px solid var(--c-borde-fuerte); color: var(--c-texto-suave); }
+.liga-cabecera__datos { display: flex; flex-direction: column; min-width: 0; padding-left: var(--sp-3); border-left: 2px solid var(--c-borde-fuerte); }
+.liga-cabecera__datos h2 { margin: 0; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: clamp(1.5rem, 7vw, 2rem); line-height: 1; text-transform: uppercase; letter-spacing: .01em; overflow-wrap: anywhere; }
+.liga-cabecera__datos small { margin-top: 4px; font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .02em; color: var(--c-texto-suave); }
+.liga-cabecera__vivo { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--r-md); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-sm); text-transform: uppercase; white-space: nowrap; text-decoration: none; }
+.liga-cabecera__vivo.is-directo { background: linear-gradient(180deg, #ff4b4b, #c81e1e); color: #fff; box-shadow: 0 0 16px rgb(255 60 60 / .45); }
+.liga-cabecera__vivo.is-directo .directo__punto { background: #fff; }
+.liga-cabecera__vivo.is-previa { background: linear-gradient(180deg, #ffd34d, #e0a72a); color: #2a1d00; }
+.temporada--fina { padding: 0; border: 0; background: none; gap: var(--sp-1); }
+.temporada--fina p { font-size: var(--fs-xs); }
+.pantalla--liga .liga-tabs { padding: 0; background: none; border: 0; gap: var(--sp-2); }
+.pantalla--liga .liga-tabs .tab { min-height: 44px; border-radius: var(--r-md); border: 1px solid var(--c-borde-fuerte); background: linear-gradient(180deg, color-mix(in srgb, var(--c-superficie) 85%, #fff 4%), var(--c-superficie-hundida)); color: var(--c-texto); text-transform: uppercase; font-weight: var(--fw-black); font-size: clamp(.82rem, 3.6vw, 1rem); letter-spacing: .01em; }
+.pantalla--liga .liga-tabs .tab.is-activa { border-color: transparent; background: linear-gradient(180deg, #4dff8a, var(--c-acento-2)); color: var(--c-acento-texto); box-shadow: 0 0 18px color-mix(in srgb, var(--c-acento) 45%, transparent); }
+/* Tu equipo */
+.tu-equipo { display: grid; grid-template-columns: auto auto auto 1fr; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-xl, 20px); border: 2px solid #f2c14e; background: radial-gradient(120% 140% at 0% 50%, rgb(242 193 78 / .16), transparent 60%), var(--c-superficie); box-shadow: 0 0 22px rgb(242 193 78 / .22), inset 0 0 18px rgb(242 193 78 / .08); }
+.tu-equipo__escudo .escudo--lg, .tu-equipo__escudo .escudo { width: 58px; height: 58px; filter: drop-shadow(0 0 10px rgb(242 193 78 / .5)); }
+.tu-equipo__dato { display: flex; flex-direction: column; align-items: center; padding-left: var(--sp-3); border-left: 1px solid var(--c-borde-fuerte); font-family: var(--font-ui); }
+.tu-equipo__dato small { font-weight: var(--fw-black); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .03em; color: var(--c-texto-suave); }
+.tu-equipo__puesto { font-size: 2.6rem; line-height: 1; font-weight: var(--fw-black); color: #ffd34d; text-shadow: 0 2px 0 #8a5a00, 0 0 18px rgb(255 211 77 / .35); }
+.tu-equipo__puesto sup { font-size: .45em; }
+.tu-equipo__pts { flex-direction: row; align-items: baseline; gap: 4px; }
+.tu-equipo__pts strong { font-size: 2.2rem; line-height: 1; font-weight: var(--fw-black); }
+.tu-equipo__forma { align-items: flex-start; min-width: 0; }
+.tu-equipo__pastillas { display: flex; gap: 3px; margin-top: 4px; }
+.forma-pastilla { display: grid; place-items: center; width: 22px; height: 24px; border-radius: 6px; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: .85rem; color: #fff; box-shadow: inset 0 -2px 0 rgb(0 0 0 / .25); }
+.forma-pastilla.is-V { background: linear-gradient(180deg, #4ce07a, #1e9e48); }
+.forma-pastilla.is-E { background: linear-gradient(180deg, #ffd34d, #d99a1e); color: #2a1d00; }
+.forma-pastilla.is-D { background: linear-gradient(180deg, #ff5a5a, #c42424); }
+@media (max-width: 420px) {
+  .tu-equipo { grid-template-columns: auto 1fr 1fr; row-gap: var(--sp-2); padding: var(--sp-3); }
+  .tu-equipo__forma { grid-column: 1 / -1; flex-direction: row; justify-content: center; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 0 0; border-left: 0; border-top: 1px solid var(--c-borde-fuerte); }
+  .tu-equipo__forma .tu-equipo__pastillas { margin-top: 0; }
+}
+/* Tabla */
+.tabla-liga { border-width: 2px; background: linear-gradient(180deg, var(--c-superficie), var(--c-superficie-hundida)); }
+.tabla-liga .tabla th { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-sm); text-transform: uppercase; color: var(--c-texto); }
+.tabla-liga .tabla td { padding-top: 6px; padding-bottom: 6px; font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-md); }
+.tabla-liga .tabla__club { font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; font-size: var(--fs-md); line-height: 1.1; }
+.tabla-liga .tabla__equipo .escudo--sm { width: 28px; height: 28px; }
+.tabla-liga .tabla__pts { color: #ffd34d; font-size: 1.35rem; }
+.tabla__puesto { width: 40px; }
+.tabla__medalla { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-weight: var(--fw-black); font-size: 1rem; color: #3a2600; box-shadow: inset 0 2px 0 rgb(255 255 255 / .5), inset 0 -3px 0 rgb(0 0 0 / .2), 0 0 0 2px rgb(0 0 0 / .35); }
+.tabla__medalla.is-1 { background: radial-gradient(circle at 35% 30%, #fff2a8, #f5c518 55%, #b8860b); }
+.tabla__medalla.is-2 { background: radial-gradient(circle at 35% 30%, #ffffff, #c9d1dc 55%, #7d8794); color: #1c2430; }
+.tabla__medalla.is-3 { background: radial-gradient(circle at 35% 30%, #ffd2a1, #cd7f32 55%, #7a4416); color: #2a1200; }
+.tabla-liga .tabla tr.is-yo td { background: rgb(43 212 106 / .26); }
+.tabla-liga .tabla tr.is-yo td:first-child { box-shadow: inset 3px 0 0 var(--c-acento); }
+.tabla-liga .tabla tr.is-ultimo td { background: rgb(200 40 40 / .24); }
+.tabla-liga .tabla__nota { padding: var(--sp-2) var(--sp-3); }
+/* Trofeos */
+.pantalla--liga .trofeos { padding: var(--sp-4) var(--sp-3) var(--sp-3); border-radius: var(--r-xl, 20px); border: 2px solid #f2c14e; background: radial-gradient(100% 80% at 50% 0%, rgb(242 193 78 / .12), transparent 70%), var(--c-superficie); box-shadow: 0 0 22px rgb(242 193 78 / .2); }
+.trofeos__titulo { margin: 0 0 var(--sp-3); text-align: center; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); text-transform: uppercase; color: #ffd34d; }
+.trofeos__titulo .trofeos__vivo { padding: 0; background: none; color: var(--c-texto); font-size: .8em; }
+.pantalla--liga .trofeos ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
+.pantalla--liga .trofeo { flex-direction: column; justify-content: flex-start; gap: 4px; padding: 0 var(--sp-1); border: 0; border-radius: 0; background: none; text-align: center; }
+.pantalla--liga .trofeo + .trofeo { border-left: 1px solid var(--c-borde-fuerte); }
+.pantalla--liga .trofeo.is-mio { box-shadow: none; }
+.pantalla--liga .trofeo__icono { display: grid; place-items: center; width: 64px; height: 64px; border: 0; border-radius: 50%; background: radial-gradient(circle, rgb(242 193 78 / .25), transparent 70%); color: #ffd34d; box-shadow: none; }
+.trofeo__cinta { padding: 3px 8px; border-radius: 6px; background: linear-gradient(180deg, #ffe07a, #e0a72a); color: #2a1d00; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: .72rem; text-transform: uppercase; white-space: nowrap; box-shadow: 0 2px 0 #8a5a00; }
+.trofeo__equipo { margin-top: 2px; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-sm); text-transform: uppercase; line-height: 1.1; overflow-wrap: anywhere; }
+.pantalla--liga .trofeo.is-mio .trofeo__equipo { color: var(--c-acento); }
+.trofeo__valor { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-bold); font-size: var(--fs-xs); color: #ffd34d; }
+.pantalla--liga .trofeos__nota { margin: var(--sp-3) 0 0; text-align: center; font-size: var(--fs-xs); }
