@@ -37,6 +37,8 @@ const ir = (ruta) => {
   else window.location.hash = `#/${ruta}`;
 };
 
+let nivelConfirmado = null; // nivel elegido en el inicio (con su confirmación) que aún no se ha abierto
+
 async function enrutar() {
   const ruta = (window.location.hash || '#/').replace(/^#\/?/, '');
   document.querySelectorAll('.toasts').forEach((t) => t.replaceChildren());
@@ -50,6 +52,15 @@ async function enrutar() {
   if (enReto) {
     const nivel = ruta.slice(5);
     if (!api.NIVELES.includes(nivel)) { ir(''); return; }
+    // Abrir un nivel gasta el reto del día (7 dic, aviso de un jugador: una pestaña que se quedó ayer en Difícil le
+    // metió hoy en Difícil sin preguntar). Solo se entra directo si se ha elegido en el inicio (con su confirmación)
+    // o si ya se eligió ese nivel hoy; si no, al inicio a elegir.
+    if (nivelConfirmado !== nivel) {
+      let estados = null;
+      try { estados = await api.estadosDeHoy(); } catch { /* sin estados: no arriesgar */ }
+      if (!estados?.[nivel]) { window.location.replace('#/'); return; }
+    }
+    nivelConfirmado = null;
     document.title = `${NOMBRE_NIVEL[nivel]} · Futrack`;
     RetoScreen({ contenedor, nivel, onInicio: inicio, onRuta: ir });
   } else if (ruta === 'reto') {
@@ -132,7 +143,7 @@ async function enrutar() {
     } catch { /* secundario: el inicio se pinta igual */ }
     if (!contenedor.isConnected) return;
     render(contenedor, HomeScreen({
-      stats, estados, album, avisos, onNivel: (n) => ir(`reto/${n}`), onRuta: ir,
+      stats, estados, album, avisos, onNivel: (n) => { nivelConfirmado = n; ir(`reto/${n}`); }, onRuta: ir,
       onReiniciarDemo: api.esDemo() ? () => { api.reiniciarDemo(); window.location.reload(); } : null,
     }));
   }
