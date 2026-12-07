@@ -54,7 +54,7 @@ import { habilidadesDe, validarElegidas, fichasDe, TROFEOS_FICHA } from './carre
 import { PAISES, NIVELES_SELECCION, VENTANAS, JORNADAS_EVALUADAS, MIN_PARTIDOS, FACTOR_ENTRENO, EXPERIENCIA_ESPECIALIDAD, paisDe, ventanaDe, proximaVentana,
   puntuacionSeleccion, convocatoria, especialidadDe } from './carreraSeleccion.js';
 import { INTENSIDADES_ENTRENO, TRAMOS_CARGA, cargaDe, riesgoEntreno, resolverEntreno, tramoCarga } from './carreraEntreno.js';
-import { MAX_PLANTILLA, POSICIONES, ATRIBUTOS, MAX_ATRIBUTO, atributosDe as atributosCarrera, gastoMejora, puntosCarrera, futbolistaVista, futbolistaLimpio, nombreClubLimpio } from './carrera.js';
+import { MAX_PLANTILLA, POSICIONES, ATRIBUTOS, MAX_ATRIBUTO, atributosDe as atributosCarrera, gastoMejora, puntosCarrera, futbolistaVista, futbolistaLimpio, nombreClubLimpio, factorProgreso, recargoAtributo } from './carrera.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
 /** Referencia opaca de un miembro para el navegador (al navegador no llegan los ids de los demás jugadores). */
@@ -441,7 +441,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const e = x.entreno; if (!e?.atributo || !e?.intensidad) continue;
       const carga = cargaDe(previas.map((j) => j.entrenos?.[x.ref]?.intensidad || null));
       const a = atributosCarrera(x.posicion, x.mejoras);
-      const r = resolverEntreno({ semilla: sem, numero, ref: x.ref, atributo: e.atributo, intensidad: e.intensidad, valor: a[e.atributo], carga,
+      const r = resolverEntreno({ semilla: sem, numero, ref: x.ref, atributo: e.atributo, intensidad: e.intensidad, valor: a[e.atributo], carga, recargo: recargoAtributo(x.posicion, e.atributo),
         riesgoFisico: riesgoFisico(a), forzarEquipo: x.entrenamiento === 'fuerte' });
       if (r) out[x.ref] = r;
     }
@@ -565,8 +565,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
             if (x) x.mejoras = { ...(x.mejoras || {}), [e.atributo]: ((x.mejoras || {})[e.atributo] || 0) + extra }; }
           if (e?.estado === 'tocado') e.estado = null; // con la selección no juega: el «tocado» no cuenta
           const atributo = c.especialidad || (x ? especialidadDe(x.posicion, x.mejoras) : null);
-          convocados[ref] = { ...c, sube: { atributo, valor: EXPERIENCIA_ESPECIALIDAD } };
-          if (x && atributo) x.mejoras = { ...(x.mejoras || {}), [atributo]: ((x.mejoras || {})[atributo] || 0) + EXPERIENCIA_ESPECIALIDAD };
+          // Como el entrenamiento, rinde menos cuanto más alto está el atributo (8 dic)
+          const valorEsp = x && atributo ? atributosCarrera(x.posicion, x.mejoras)[atributo] : 65;
+          const exp = Math.round(EXPERIENCIA_ESPECIALIDAD * factorProgreso(valorEsp) * 100) / 100;
+          convocados[ref] = { ...c, sube: { atributo, valor: exp } };
+          if (x && atributo) x.mejoras = { ...(x.mejoras || {}), [atributo]: ((x.mejoras || {})[atributo] || 0) + exp };
         }
         const ficha = (id) => (id === 'club' ? fichaClub(club, humanos, club.plan, semana, { numero: k + 1, semilla: sem, bajas, tocados })
           : fichaRival(club.rivales.find((r) => r.id === id), semana, k + 1, sem));

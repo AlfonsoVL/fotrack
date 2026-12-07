@@ -68,14 +68,37 @@ export const BASE = Object.fromEntries(DEMARCACIONES.map((d) => {
 }));
 export const MAX_ATRIBUTO = 99;
 
-/** Lo que cuesta subir un atributo de `v` a `v + 1`: 1 hasta 70, 2 hasta 78, 3 hasta 86, 4 hasta 94 y 5 después. */
-export const costeSubir = (v) => Math.max(1, Math.floor((v - 55) / 8));
+/**
+ * Lo que cuesta subir un atributo de `v` a `v + 1` (8 dic, revisión del equilibrio a petición del usuario: «que evolucione
+ * de manera continua sin llegar a ser mega estrella»). Antes, 1 punto hasta 70… 5 hasta 99: con los puntos reales de los
+ * retos (unos 28 por semana; mediana medida en producción el 7 dic, 34 la semana con 4,7 días jugados) un jugador llegaba
+ * a 99 de media en la primera temporada. Ahora crece un 10 % por punto de atributo: 8 en 65, 13 en 70, 22 en 75, 36 en 80,
+ * 59 en 85, 97 en 90 y 160 en 95. Con 28 puntos por semana (y el entrenamiento específico medio), la media sube de 65 a
+ * ~75 la 1.ª temporada, ~80 la 2.ª, ~83 la 3.ª, ~86 la 4.ª, ~89 la 6.ª y ~93 la 9.ª; quien juega todos los días (40 por
+ * semana) llega a 95 hacia la 9.ª temporada (unos 3 años) y quien juega poco (10-15), a 87-90 (`/tmp/economia.mjs`).
+ */
+export const COSTE = { base: 8, crece: 0.1 };
+export const costeSubir = (v) => Math.max(1, Math.round(COSTE.base * Math.exp(COSTE.crece * (v - 65))));
+/**
+ * Lo que rinde el entrenamiento a partir de un valor (8 dic): 1 hasta 66 y luego cae poco a poco (0,5 en 81, 0,1 desde 93).
+ * Entrenar siempre ayuda, pero cuanto mejor es el atributo menos se nota. Lo usan el entrenamiento específico y la
+ * experiencia con la selección.
+ */
+export const factorProgreso = (v) => Math.max(0.1, Math.min(1, (96 - (v || 0)) / 30));
 /** Lo que cuesta llevar un atributo de `desde` a `hasta`. */
-export function costeTramo(desde, hasta) {
+export function costeTramo(desde, hasta, recargo = 1) {
   let c = 0;
-  for (let v = desde; v < hasta; v += 1) c += costeSubir(v);
+  for (let v = desde; v < hasta; v += 1) c += Math.round(costeSubir(v) * recargo);
   return c;
 }
+/**
+ * Recargo de un atributo que pesa mucho en su posición (8 dic): sin él, el portero (portería pesa 0,7) subía su media el
+ * doble de rápido que los demás. Lo que pase de 0,3 de peso encarece en proporción (portería del portero ×2,3, tiro del
+ * delantero ×1,3); así todas las posiciones suben la media a un ritmo parecido.
+ */
+export const PESO_SIN_RECARGO = 0.3;
+export const recargoAtributo = (posicion, atributo) => Math.max(1, ((PESOS[posicionValida(posicion)] || {})[atributo] || 0) / PESO_SIN_RECARGO);
+export const costeAtributo = (posicion, atributo, v) => Math.round(costeSubir(v) * recargoAtributo(posicion, atributo));
 
 const posicionValida = (p) => (DEMARCACIONES.includes(p) ? p : 'MC');
 const secundariaValida = (p, s2) => (SECUNDARIAS[posicionValida(p)].includes(s2) ? s2 : SECUNDARIAS[posicionValida(p)][0] || null);
@@ -119,7 +142,7 @@ export const encajeSitio = (f, sitio) => (sitio === f.posicion ? 'principal' : s
  */
 export const gastoMejora = (posicion, mejoras, atributo, cuantos = 1) => {
   const v = atributosDe(posicion, mejoras)[atributo];
-  return costeTramo(v, Math.min(MAX_ATRIBUTO, v + cuantos));
+  return costeTramo(v, Math.min(MAX_ATRIBUTO, v + cuantos), recargoAtributo(posicion, atributo));
 };
 
 /** Puntos ganados con los retos: [{ estado, intentos, nivel, fecha }] → total y por día (para el desglose). */
@@ -140,7 +163,7 @@ export function futbolistaVista(f, { yo = false, capitan = false, puntos = null 
   if (puntos) {
     const gastados = Math.max(0, Number(f.gastados) || 0);
     v.puntos = { ganados: puntos.total, gastados, disponibles: Math.max(0, puntos.total - gastados), dias: puntos.dias.slice(0, 14) };
-    v.siguiente = Object.fromEntries(ATRIBUTOS.map((a) => [a, atributos[a] >= MAX_ATRIBUTO ? null : costeSubir(atributos[a])]));
+    v.siguiente = Object.fromEntries(ATRIBUTOS.map((a) => [a, atributos[a] >= MAX_ATRIBUTO ? null : costeAtributo(v.posicion, a, atributos[a])]));
   }
   return v;
 }

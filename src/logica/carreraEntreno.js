@@ -7,12 +7,13 @@
 
 import { hash } from './carreraLiga.js';
 
+import { factorProgreso as factorProgresoE } from './carrera.js';
 export const INTENSIDADES_ENTRENO = [
   // `sube` en puntos de atributo por semana (los medios se acumulan: dos semanas a 0,5 = +1)
-  { id: 'ligera', nombre: 'Ligera', sube: 0.5, lesion: 0, tocado: 0.02, carga: 0 },
-  { id: 'media', nombre: 'Media', sube: 1, lesion: 0.015, tocado: 0.05, carga: 1 },
-  { id: 'alta', nombre: 'Alta', sube: 1.5, lesion: 0.04, tocado: 0.1, carga: 2 },
-  { id: 'maxima', nombre: 'Máxima', sube: 2, lesion: 0.07, tocado: 0.16, carga: 3 },
+  { id: 'ligera', nombre: 'Ligera', sube: 0.25, lesion: 0, tocado: 0.02, carga: 0 },
+  { id: 'media', nombre: 'Media', sube: 0.5, lesion: 0.015, tocado: 0.05, carga: 1 },
+  { id: 'alta', nombre: 'Alta', sube: 0.75, lesion: 0.04, tocado: 0.1, carga: 2 },
+  { id: 'maxima', nombre: 'Máxima', sube: 1, lesion: 0.07, tocado: 0.16, carga: 3 },
 ];
 // La carga baja 2 cada semana (descansar con ligera la vacía) y multiplica el riesgo de la semana
 export const RECUPERA_CARGA = 2;
@@ -23,7 +24,8 @@ export const TRAMOS_CARGA = [
   { hasta: Infinity, factor: 1.8, nombre: 'Muy cargado' },
 ];
 export const MEDIA_TOCADO = 2; // lo que rinde de menos tocado
-export const FACTOR_DESDE_86 = 0.5; // a partir de 86 cuesta más: sube la mitad
+// Desde el 8 dic las subidas son la mitad que antes y bajan con el valor del atributo (`factorProgreso` de carrera.js)
+export { factorProgreso } from './carrera.js';
 
 export const intensidadDe = (id) => INTENSIDADES_ENTRENO.find((x) => x.id === id) || null;
 export const tramoCarga = (carga) => TRAMOS_CARGA.find((t) => carga <= t.hasta) || TRAMOS_CARGA[TRAMOS_CARGA.length - 1];
@@ -46,12 +48,12 @@ export function riesgoEntreno(intensidad, carga, { riesgoFisico = 1, forzarEquip
  * Resultado del entrenamiento de un jugador en una jornada → { atributo, intensidad, sube, estado: 'ok'|'tocado'|'lesion', carga }.
  * Lesionado: no sube nada (se rompió entrenando). Tocado: sube la mitad.
  */
-export function resolverEntreno({ semilla, numero, ref, atributo, intensidad, valor, carga, riesgoFisico = 1, forzarEquipo = false }) {
+export function resolverEntreno({ semilla, numero, ref, atributo, intensidad, valor, carga, riesgoFisico = 1, forzarEquipo = false, recargo = 1 }) {
   const i = intensidadDe(intensidad); if (!i || !atributo) return null;
   const r = riesgoEntreno(intensidad, carga, { riesgoFisico, forzarEquipo });
   const x = hash(`${semilla}|entreno|${numero}|${ref}`) / 4294967296;
   const estado = x < r.lesion ? 'lesion' : x < r.lesion + r.tocado ? 'tocado' : 'ok';
-  let sube = i.sube * (valor >= 86 ? FACTOR_DESDE_86 : 1);
+  let sube = (i.sube * factorProgresoE(valor)) / Math.max(1, recargo); // el atributo estrella de su posición, como al comprarlo
   if (estado === 'tocado') sube /= 2;
   if (estado === 'lesion') sube = 0;
   sube = Math.round(Math.max(0, Math.min(sube, 99 - (valor || 0))) * 100) / 100;

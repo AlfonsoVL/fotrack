@@ -113,8 +113,8 @@ export const DIVISIONES = { 1: 'Primera', 2: 'Segunda', 3: 'Tercera', 4: 'Region
 export const DIVISION_INICIAL = 4;
 export const ASCIENDEN = 2;
 export const DESCIENDEN = 2;
-export const REFUERZO_RIVAL = 5;
-export const REFUERZO_AUTO = 2;
+export const REFUERZO_RIVAL = 6;
+export const REFUERZO_AUTO = 6;
 const escalones = (division) => DIVISION_INICIAL - (DIVISIONES[division] ? division : DIVISION_INICIAL);
 /** Categoría de la temporada siguiente según el puesto final (de 1 a EQUIPOS_LIGA). */
 export function divisionSiguiente(division, puesto) {
@@ -137,7 +137,12 @@ export function divisionesClub(club) {
   return { actual: d, proxima: d };
 }
 
-export const mediaAuto = (semana, division) => Math.min(84 + REFUERZO_AUTO * escalones(division), Math.round(64 + 1.2 * semana + REFUERZO_AUTO * escalones(division)));
+// Compañeros automáticos (8 dic, revisión del equilibrio): el nivel lo marca la categoría, no la semana. Antes subían
+// 1,2 por semana (64 → 84 en una temporada) porque los jugadores mejoraban muy deprisa; con la economía nueva los humanos
+// suben unos 10 de media la primera temporada, así que los automáticos van casi fijos y algo por debajo del rival medio:
+// lo que hace subir al club es lo que mejoran sus jugadores.
+export const AUTO = { base: 62, sube: 0.15, tope: 3 };
+export const mediaAuto = (semana, division) => Math.round(AUTO.base + Math.min(AUTO.tope, AUTO.sube * semana) + REFUERZO_AUTO * escalones(division));
 
 const RIVALES = [
   ['Deportivo Bocadillo', '#c8102e', '#f2c200', 'rayas'], ['Real Sociedad Limitada', '#1d4fa3', '#ffffff', 'mitad'], ['Atlético Pachanga', '#d6202a', '#ffffff', 'rayas'],
@@ -148,7 +153,8 @@ const RIVALES = [
 ];
 // Nivel de cada rival: media del once al empezar y cuánto mejora por semana (2 fuertes, 5 medios, 2 flojos)
 // Con un partido por semana la temporada dura 18 semanas: suben menos por semana y con tope
-export const NIVELES_RIVAL = { fuerte: { base: 70, sube: 1.5, tope: 94 }, medio: { base: 65, sube: 1.3, tope: 89 }, flojo: { base: 60, sube: 1.1, tope: 84 } };
+// Desde el 8 dic (revisión del equilibrio) casi fijos por categoría: +0,15 por semana, como mucho +3 en la temporada
+export const NIVELES_RIVAL = { fuerte: { base: 69, sube: 0.15, tope: 72 }, medio: { base: 64, sube: 0.15, tope: 67 }, flojo: { base: 59, sube: 0.15, tope: 62 } };
 const REPARTO_NIVEL = ['fuerte', 'fuerte', 'medio', 'medio', 'medio', 'medio', 'medio', 'flojo', 'flojo'];
 const FORMACIONES_RIVAL = Object.keys(FORMACIONES_11);
 

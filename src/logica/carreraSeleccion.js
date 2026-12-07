@@ -8,11 +8,14 @@ import { ATRIBUTOS, PESOS, atributosDe, mediaDe } from './carrera.js';
 
 // Lo difícil que es ir convocado: la puntuación (abajo) tiene que llegar al umbral
 export const NIVELES_SELECCION = {
-  elite: { nombre: 'Muy difícil', umbral: 94 },
-  alta: { nombre: 'Difícil', umbral: 88 },
-  media: { nombre: 'Normal', umbral: 82 },
-  baja: { nombre: 'Asequible', umbral: 77 },
-  minima: { nombre: 'Fácil', umbral: 72 },
+  // 8 dic: subidos con la economía nueva (antes 94/88/82/77/72 con bono de categoría hasta +9): con 28 puntos por semana,
+  // fácil hacia el final de la 1.ª temporada, asequible en la 2.ª-3.ª, normal en la 3.ª-4.ª, difícil en la 4.ª-5.ª y muy
+  // difícil (España, Brasil…) hacia la 6.ª-7.ª, ya en Primera
+  elite: { nombre: 'Muy difícil', umbral: 96 },
+  alta: { nombre: 'Difícil', umbral: 90 },
+  media: { nombre: 'Normal', umbral: 85 },
+  baja: { nombre: 'Asequible', umbral: 80 },
+  minima: { nombre: 'Fácil', umbral: 75 },
 };
 const P = (id, nombre, bandera, nivel) => ({ id, nombre, bandera, nivel });
 export const PAISES = [
@@ -46,7 +49,7 @@ export const PESO_FORMA = 4; // puntos de puntuación por cada punto de nota med
 // Nota normal de cada demarcación (medida en temporadas simuladas): al portero y a los defensas les suben las porterías a
 // cero y las paradas, así que se les compara con lo suyo
 export const NOTA_REFERENCIA = { POR: 7.9, DFC: 7.1, LAT: 6.8, MCD: 6.6, MC: 6.5, EXT: 6.7, MCO: 6.6, DC: 6.9 };
-export const BONO_DIVISION = { 4: 0, 3: 3, 2: 6, 1: 9 }; // los seleccionadores miran más a las categorías de arriba
+export const BONO_DIVISION = { 4: 0, 3: 2, 2: 4, 1: 6 }; // los seleccionadores miran más a las categorías de arriba
 export const DESCUENTO_ESPECIALIDAD = 10; // la vía de la especialidad pide destacar mucho en un atributo
 export const FACTOR_ENTRENO = 2; // el entrenamiento específico de la semana con la selección cuenta el doble
 export const EXPERIENCIA_ESPECIALIDAD = 2; // y suma esto en su especialidad por partido convocado

@@ -23,10 +23,11 @@ import {
   POSICIONES, NOMBRE_POSICION, PIES, NOMBRE_PIE, ATRIBUTOS, NOMBRE_ATRIBUTO, ICONO_ATRIBUTO, TEXTO_ATRIBUTO, PESOS, MAX_PLANTILLA,
   ROPA_FUTBOLISTA, avatarFutbolistaPorDefecto, SECUNDARIAS, LINEA, SEGUNDA,
 } from '../logica/carrera.js';
-import { FORMACIONES_11, ROLES_11, JORNADAS, NIVELES_RIVAL, DIA_PARTIDO_NOMBRE, ESPECIAL_DE, UMBRAL_ESPECIAL } from '../logica/carreraLiga.js';
+import { FORMACIONES_11, ROLES_11, JORNADAS, NIVELES_RIVAL, DIA_PARTIDO_NOMBRE, ESPECIAL_DE, UMBRAL_ESPECIAL, REFUERZO_RIVAL } from '../logica/carreraLiga.js';
 import { EFECTOS } from '../logica/especiales.js';
 import { PlacaEspecial } from '../components/PlacaEspecial.js';
 import { HUECOS, PESO_PREMIO } from '../logica/carreraHabilidades.js';
+import { factorProgreso, costeSubir } from '../logica/carrera.js';
 import { TIPOS as TIPOS_MOMENTO, CICLO_AMARILLAS } from '../logica/carreraMomentos.js';
 import { PAISES, NIVELES_SELECCION, VENTANAS, JORNADAS_EVALUADAS, MIN_PARTIDOS, FACTOR_ENTRENO, EXPERIENCIA_ESPECIALIDAD, DESCUENTO_ESPECIALIDAD, BONO_DIVISION } from '../logica/carreraSeleccion.js';
 
@@ -211,11 +212,11 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       h('p', {}, 'Cada uno de vosotros es un futbolista del mismo club. Lo mejoráis con los retos diarios de siempre.'),
       h('ul', {},
         h('li', {}, h('strong', {}, 'Puntos: '), 'cada reto acertado desde que entras en el club suma 7 menos los intentos, más 1 en Normal, 2 en Difícil y 3 en Leyenda. Fallar no suma. Es el mismo reto que juegas cada día: no hay que jugar dos veces.'),
-        h('li', {}, h('strong', {}, 'Mejoras: '), `gastas los puntos en tus 10 atributos (tiro, regate, velocidad, pase, visión, cabeza, entrada, colocación, portería y físico). Subir uno cuesta 1 punto hasta 70, 2 hasta 78, 3 hasta 86, 4 hasta 94 y 5 hasta 99. Desde ${UMBRAL_ESPECIAL} desbloqueas habilidades especiales (hasta 3: la primera con un atributo de ${UMBRAL_ESPECIAL}, las otras con trofeos de temporada), y en los momentos clave cada opción usa el suyo (regatear, el regate y la velocidad; el pase filtrado, la visión…).`),
+        h('li', {}, h('strong', {}, 'Mejoras: '), `gastas los puntos en tus 10 atributos (tiro, regate, velocidad, pase, visión, cabeza, entrada, colocación, portería y físico). Subir uno cuesta más cuanto más alto está: ${costeSubir(65)} puntos en 65, ${costeSubir(70)} en 70, ${costeSubir(75)} en 75, ${costeSubir(80)} en 80, ${costeSubir(85)} en 85, ${costeSubir(90)} en 90 y ${costeSubir(95)} en 95. Así se mejora siempre, pero llegar a crack lleva temporadas. Desde ${UMBRAL_ESPECIAL} desbloqueas habilidades especiales (hasta 3: la primera con un atributo de ${UMBRAL_ESPECIAL}, las otras con trofeos de temporada), y en los momentos clave cada opción usa el suyo (regatear, el regate y la velocidad; el pase filtrado, la visión…).`),
         h('li', {}, h('strong', {}, 'Tu media '), 'depende de tu posición: al delantero le cuenta sobre todo el tiro, al extremo el regate y la velocidad, al mediapunta la visión, al central la entrada y la colocación, al portero la portería. El físico cuenta a casi todos y te protege de las lesiones.'),
         h('li', {}, h('strong', {}, 'Dos posiciones: '), `eliges una principal y, si quieres, una segunda afín (lateral y extremo, mediapunta y delantero…). En la segunda rindes ${SEGUNDA} menos; fuera de las dos, bastante menos. Así el capitán puede cambiar de formación sin dejar a nadie fuera.`),
         h('li', {}, h('strong', {}, 'El club: '), `hasta ${MAX_PLANTILLA} jugadores. Manda el capitán (quien lo fundó). Solo se puede estar en un club.`),
-        h('li', {}, h('strong', {}, 'La liga: '), `fútbol 11 contra 9 equipos automáticos, a ida y vuelta (${JORNADAS} jornadas), un partido por semana, los ${DIA_PARTIDO_NOMBRE} a las 21:00, para que os dé tiempo a mejorar entre partido y partido. Los rivales mejoran cada semana: los fuertes empiezan con media ${NIVELES_RIVAL.fuerte.base}, los flojos con ${NIVELES_RIVAL.flojo.base}.`),
+        h('li', {}, h('strong', {}, 'La liga: '), `fútbol 11 contra 9 equipos automáticos, a ida y vuelta (${JORNADAS} jornadas), un partido por semana, los ${DIA_PARTIDO_NOMBRE} a las 21:00, para que os dé tiempo a mejorar entre partido y partido. En Regional los fuertes tienen media ${NIVELES_RIVAL.fuerte.base}, los medios ${NIVELES_RIVAL.medio.base} y los flojos ${NIVELES_RIVAL.flojo.base} (suben un poco durante la temporada); cada categoría de arriba suma ${REFUERZO_RIVAL}. Los compañeros automáticos van algo por debajo del rival medio: lo que hace subir al club es lo que mejoráis vosotros.`),
         h('li', {}, h('strong', {}, 'Alineación: '), 'el capitán elige formación, táctica y quién juega en cada sitio; lo que no toque se rellena solo con el mejor en su posición. Los huecos sin nadie del club los cubre un compañero automático que también mejora con la temporada. Se cierra una hora antes del partido.'),
         h('li', {}, h('strong', {}, 'Momentos clave: '), 'en cada partido tienes 2 jugadas tuyas, una por parte, según tu posición (mano a mano, pase decisivo, uno contra uno en banda, cortar al rival o parar un mano a mano). Las decides antes o en el directo de las 21:00, hasta su minuto; si no, decide tu estilo. Sale mejor cuanto mejor es tu atributo frente al rival.'),
         h('li', {}, h('strong', {}, 'Antes del partido: '), 'tu estilo, tu energía (dosificar, normal o a tope) y tu entrenamiento (suave, normal o forzar). A tope y forzando rindes más, pero haces más faltas y te lesionas con más facilidad. Se cierran una hora antes.'),
@@ -579,8 +580,8 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('thead', {}, h('tr', {}, h('th', {}, 'Intensidad'), h('th', {}, 'Mejora'), h('th', {}, 'Lesión'), h('th', {}, 'Tocado'))),
         h('tbody', {}, e.opciones.map((o) => h('tr', { class: [elegido.intensidad === o.id && elegido.atributo && 'is-activa', !cerrado && elegido.atributo && 'is-tocable'],
           onclick: () => { if (!cerrado && elegido.atributo) guardar({ atributo: elegido.atributo, intensidad: o.id }); } },
-          h('td', {}, h('strong', {}, o.nombre)), h('td', {}, masUno(o.sube)), h('td', {}, pct(o.lesion)), h('td', {}, pct(o.tocado)))))),
-      h('small', { class: 'texto-suave' }, elegido.atributo ? 'Toca una fila para cambiar la intensidad. Desde 86 se mejora la mitad. Lo que mejoras es para siempre.' : 'Elige primero el atributo.'),
+          h('td', {}, h('strong', {}, o.nombre)), h('td', {}, masUno(Math.round(o.sube * factorProgreso(elegido.atributo ? d.yo.atributos[elegido.atributo] : 65) * 100) / 100)), h('td', {}, pct(o.lesion)), h('td', {}, pct(o.tocado)))))),
+      h('small', { class: 'texto-suave' }, elegido.atributo ? 'Toca una fila para cambiar la intensidad. Cuanto más alto está el atributo, menos se nota cada semana (la mejora de la tabla ya lo cuenta). Lo que mejoras es para siempre.' : 'Elige primero el atributo.'),
       e.estaSemana ? h('p', { class: ['carrera-entreno__resultado', `is-${e.estaSemana.estado}`] }, `Esta semana: ${NOMBRE_ATRIBUTO[e.estaSemana.atributo]} ${masUno(e.estaSemana.sube)} · ${RESULTADO_ENTRENO[e.estaSemana.estado]}`)
         : e.ultimo ? h('p', { class: ['carrera-entreno__resultado', `is-${e.ultimo.estado}`] }, `Jornada ${e.ultimo.numero}: ${NOMBRE_ATRIBUTO[e.ultimo.atributo]} ${masUno(e.ultimo.sube)} · ${RESULTADO_ENTRENO[e.ultimo.estado]}`) : null);
   }
