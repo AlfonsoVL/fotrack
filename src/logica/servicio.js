@@ -24,7 +24,7 @@
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista, coleccion } from './album.js';
 import {
   FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, candidatosBanquillo, semanaActual, limiteDe, HORA_LIMITE, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, MAX_VETERANOS_DESCANSO, calcularEquipo, alinearAutomatico, candidatos, rolesLimpios,
-  lunesDe, semanasEntre, semanaAnterior, directoDe, cierreDe, limiteCopaDe, directoCopaDe,
+  lunesDe, semanasEntre, semanaAnterior, directoDe, cierreDe, DURACION_DIRECTO, limiteCopaDe, directoCopaDe,
 } from './equipo.js';
 import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada, lanzadorAuto, valorBalonParado } from './liga.js';
 import { MAX_FICHAJES_SEMANA, MAX_PENDIENTES, CADUCA_HORAS, copias, copiaParaCambiar, caducada, usadosSemana, diaMadrid } from './fichajes.js';
@@ -44,6 +44,8 @@ import { planCopa, sortear, crucesRonda, ganadorDe, fichaInvitado, desempatar, e
 import { espSimulacion, especialesDe, ESPECIALISTAS } from './especialistas.js';
 import { DUELO_DESDE, tablaDuelo, ganadoresDuelo, quinielaLimpia, resultadoQuiniela, SIGNOS } from './duelo.js';
 import { metricasLiga } from './logrosLiga.js';
+import { JORNADAS as JORNADAS_CARRERA, FORMACIONES_11, ROLES_11, formacion11, rolValido, alinear, fichaClub, fichaRival, generarRivales,
+  primeraFecha, fechasTemporada, instanteMadrid, sumarDias, escudoDe as escudoCarrera, CIERRE_MINUTOS } from './carreraLiga.js';
 import { MAX_PLANTILLA, POSICIONES, ATRIBUTOS, MAX_ATRIBUTO, atributosDe as atributosCarrera, gastoMejora, puntosCarrera, futbolistaVista, futbolistaLimpio, nombreClubLimpio } from './carrera.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
@@ -350,10 +352,106 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   };
 
   /** Rival de esta semana en cada liga (solo con temporada en juego) y la táctica que usó en su último partido. */
+  // ── Liga del modo carrera (fase 2): 10 equipos, 18 jornadas, martes y viernes a las 21:00 ──
+  const DIRECTO_CARRERA_MS = DURACION_DIRECTO * 1000; // hasta que acaba el partido no se ve el resultado (fase 3: directo)
+  const humanosCarrera = (club, futbolistas) => futbolistas.map((f) => ({ ...f, ref: refMiembro(`c${club.id}`, f.jugador) }));
+  const semillaCarrera = (club) => `carrera|${club.id}|${club.temporada}`;
+  const diasEntre = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+  const semanaCarrera = (club, fecha) => Math.max(0, Math.floor(diasEntre(club.inicio, fecha) / 7));
+  const sinAtributosC = (l) => l.map(({ atributos, esp, avatar, ...j }) => j); // eslint-disable-line no-unused-vars
+  const vistaFichaC = (f) => ({ nombre: f.nombre, formacion: f.formacion, puntuacion: f.puntuacion, tactica: f.tactica, escudo: f.escudo,
+    jugadores: sinAtributosC(f.jugadores), suplentes: sinAtributosC(f.suplentes) });
+  const nombresCarrera = (club) => ({ club: club.nombre, ...Object.fromEntries((club.rivales || []).map((r) => [r.id, r.nombre])) });
+  const escudosCarrera = (club) => ({ club: escudoCarrera({ ...club, escudoUrl: urlImagen(club.escudoImg) }), ...Object.fromEntries((club.rivales || []).map((r) => [r.id, escudoCarrera(r)])) });
+
+  /** Juega las jornadas que ya tocan (se guardan) y cierra la temporada al acabar la última. */
+  async function ponerAlDiaCarrera(club, futbolistas) {
+    if (!club.inicio || !club.rivales) return { club, jornadas: [], enJuego: null };
+    const jornadas = await almacen.carreraJornadas(club.id, club.temporada);
+    const ahora = reloj().getTime();
+    if (club.estado === 'jugando') {
+      const fechas = fechasTemporada(club.inicio, JORNADAS_CARRERA);
+      const ids = ['club', ...club.rivales.map((r) => r.id)];
+      const humanos = humanosCarrera(club, futbolistas);
+      const sem = semillaCarrera(club);
+      for (let k = 0; k < JORNADAS_CARRERA; k += 1) {
+        if (jornadas.some((j) => j.numero === k + 1)) continue;
+        if (instanteMadrid(fechas[k]) > ahora) break;
+        const semana = semanaCarrera(club, fechas[k]);
+        const { partidos } = emparejar(ids, k);
+        const ficha = (id) => (id === 'club' ? fichaClub(club, humanos, club.plan, semana) : fichaRival(club.rivales.find((r) => r.id === id), semana, k + 1, sem));
+        const arbitros = arbitrosJornada(`c${club.id}`, sumarDias(club.inicio, 7 * k), partidos);
+        const res = partidos.map(([a, b]) => {
+          const fa = ficha(a); const fb = ficha(b);
+          const p = simularPartido(fa, fb, `${sem}|${k + 1}|${a}|${b}`, { clima: climaDe(`c${club.id}`, fechas[k]), arbitro: arbitros[`${a}|${b}`] });
+          return { ...p, equipos: { local: vistaFichaC(fa), visitante: vistaFichaC(fb) } };
+        });
+        const datos = { numero: k + 1, fecha: fechas[k], temporada: club.temporada, partidos: res };
+        await almacen.guardarCarreraJornada(club.id, club.temporada, k + 1, fechas[k], datos);
+        jornadas.push(datos);
+      }
+    }
+    jornadas.sort((a, b) => a.numero - b.numero);
+    const visible = (j) => instanteMadrid(j.fecha) + DIRECTO_CARRERA_MS <= ahora;
+    const terminadas = jornadas.filter(visible);
+    const enJuego = jornadas.find((j) => !visible(j)) || null;
+    if (club.estado === 'jugando' && terminadas.length >= JORNADAS_CARRERA) {
+      const tabla = clasificacion(Object.keys(nombresCarrera(club)), terminadas, nombresCarrera(club));
+      const mio = tabla.find((x) => x.id === 'club');
+      const palmares = [...(club.palmares || []).filter((x) => x.temporada !== club.temporada),
+        { temporada: club.temporada, campeon: tabla[0]?.equipo || null, puesto: mio?.posicion || null, puntos: mio?.pts || 0 }];
+      club = { ...club, estado: 'terminada', palmares };
+      await almacen.actualizarCarreraClub(club.id, { estado: 'terminada', palmares });
+    }
+    return { club, jornadas: terminadas, enJuego };
+  }
+
+  /** Lo que ve el navegador de la liga de la carrera. */
+  function vistaLigaCarrera(club, futbolistas, { jornadas, enJuego }, jugador) {
+    if (!club.inicio || !club.rivales) return null;
+    const nombres = nombresCarrera(club); const escudos = escudosCarrera(club);
+    const tabla = clasificacion(Object.keys(nombres), jornadas, nombres).map((x) => ({ ...x, escudo: escudos[x.id], soyYo: x.id === 'club',
+      nivel: x.id === 'club' ? null : club.rivales.find((r) => r.id === x.id)?.nivel }));
+    const fechas = fechasTemporada(club.inicio, JORNADAS_CARRERA);
+    const ids = Object.keys(nombres);
+    const jugadas = new Set(jornadas.map((j) => j.numero));
+    const resumen = (p) => ({ local: p.local, visitante: p.visitante, golesLocal: p.golesLocal, golesVisitante: p.golesVisitante });
+    const calendario = fechas.map((fecha, k) => {
+      const j = jornadas.find((x) => x.numero === k + 1);
+      const cruces = j ? j.partidos.map(resumen) : emparejar(ids, k).partidos.map(([a, b]) => ({ local: a, visitante: b }));
+      return { numero: k + 1, fecha, hora: instanteMadrid(fecha), jugada: jugadas.has(k + 1), enJuego: enJuego?.numero === k + 1, partidos: cruces };
+    });
+    const proxima = calendario.find((c) => !c.jugada) || null;
+    const mio = (c) => c?.partidos.find((p) => p.local === 'club' || p.visitante === 'club') || null;
+    const humanos = humanosCarrera(club, futbolistas);
+    const plan = club.plan || {};
+    const al = alinear(humanos, plan.formacion, { elegidos: plan.puestos || [], roles: plan.roles || [] });
+    const yoRef = refMiembro(`c${club.id}`, jugador);
+    const casilla = (c) => ({ sitio: c.sitio, d: c.d, x: c.x, y: c.y, rol: c.rol, media: c.media, encaje: c.encaje,
+      humano: c.humano ? { ref: c.humano.ref, nombre: c.humano.nombre, posicion: c.humano.posicion, secundaria: c.humano.secundaria || null, yo: c.humano.ref === yoRef } : null,
+      elegido: !!(plan.puestos || [])[c.sitio] });
+    const ahora = reloj().getTime();
+    const cerrada = proxima ? ahora >= proxima.hora - CIERRE_MINUTOS * 60000 : false;
+    return {
+      temporada: club.temporada, inicio: club.inicio, total: JORNADAS_CARRERA, jugadas: jornadas.length,
+      equipos: Object.fromEntries(ids.map((id) => [id, { nombre: nombres[id], escudo: escudos[id] }])),
+      clasificacion: tabla, calendario,
+      proxima: proxima ? { ...proxima, mio: mio(proxima), cerrada } : null,
+      enJuego: enJuego ? { numero: enJuego.numero, fecha: enJuego.fecha, termina: instanteMadrid(enJuego.fecha) + DIRECTO_CARRERA_MS } : null,
+      ultimo: (() => { const j = jornadas[jornadas.length - 1]; const p = j && mio(calendario[j.numero - 1]); return p ? { numero: j.numero, fecha: j.fecha, ...p } : null; })(),
+      alineacion: { formacion: al.formacion, tactica: plan.tactica || 'equilibrada', casillas: al.casillas.map(casilla), fuera: al.fuera,
+        banquillo: al.banquillo.map((x) => ({ ref: x.ref, nombre: x.nombre, posicion: x.posicion, secundaria: x.secundaria || null, yo: x.ref === yoRef })),
+        noConvocados: humanos.filter((x) => !al.casillas.some((c) => c.humano?.ref === x.ref) && !al.banquillo.some((b) => b.ref === x.ref)).map((x) => ({ ref: x.ref, nombre: x.nombre, posicion: x.posicion })) },
+      palmares: club.palmares || [],
+    };
+  }
+
   async function vistaCarrera(jugador) {
     const cd = await almacen.carreraDe(jugador);
     if (!cd) return { club: null };
-    const { club, futbolistas } = cd;
+    const { futbolistas } = cd;
+    const al = await ponerAlDiaCarrera(cd.club, futbolistas);
+    const club = al.club;
     const yo = futbolistas.find((f) => f.jugador === jugador);
     const hoy = diaMadrid(reloj().toISOString());
     const desde = diaMadrid(yo.unido || reloj().toISOString());
@@ -366,8 +464,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         escudo: { siglas: siglasDe(club.nombre), colores: club.colores, patron: club.patron || 'liso', nombre: club.nombre, url: urlImagen(club.escudoImg) },
         soyCapitan: club.capitan === jugador, plazas: futbolistas.length, max: MAX_PLANTILLA,
       },
-      yo: futbolistaVista(yo, { yo: true, capitan: club.capitan === jugador, puntos }),
+      yo: futbolistaVista({ ...yo, ref: refMiembro(`c${club.id}`, yo.jugador) }, { yo: true, capitan: club.capitan === jugador, puntos }),
       plantilla: futbolistas.map(vista).sort((a, b) => orden(a) - orden(b) || b.media - a.media || String(a.nombre).localeCompare(String(b.nombre))),
+      liga: vistaLigaCarrera(club, futbolistas, al, jugador),
       desde,
     };
   }
@@ -1779,10 +1878,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const cd = await almacen.carreraDe(jugador);
       if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
       const yo = cd.futbolistas.find((x) => x.jugador === jugador);
-      const f = futbolistaLimpio({ nombre: datos.nombre ?? yo.nombre, posicion: datos.posicion ?? yo.posicion, pie: datos.pie ?? yo.pie });
+      const f = futbolistaLimpio({ nombre: datos.nombre ?? yo.nombre, posicion: datos.posicion ?? yo.posicion, secundaria: 'secundaria' in datos ? datos.secundaria : yo.secundaria, pie: datos.pie ?? yo.pie });
       if (f.nombre.length < 2) throw new ErrorServicio('Ponle un nombre a tu futbolista', 'vacio');
       // La posición solo se cambia entre temporadas (decidido con el usuario); lo mejorado se conserva
-      if (f.posicion !== yo.posicion && cd.club.estado === 'jugando') throw new ErrorServicio('La posición solo se puede cambiar entre temporadas', 'limite', 409);
+      if ((f.posicion !== yo.posicion || (f.secundaria || null) !== (yo.secundaria || null)) && cd.club.estado === 'jugando') throw new ErrorServicio('La posición solo se puede cambiar entre temporadas', 'limite', 409);
       const avatar = 'avatar' in datos ? avatarEntrenadorLimpio(datos.avatar) : yo.avatar;
       await almacen.guardarFutbolistaCarrera(jugador, { ...f, avatar });
       return vistaCarrera(jugador);
@@ -1805,6 +1904,54 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const ok = await almacen.mejorarCarrera(jugador, mejoras, gastados, gastados + coste);
       if (!ok) throw new ErrorServicio('Se ha cruzado con otro cambio: inténtalo otra vez', 'servidor', 409);
       return vistaCarrera(jugador);
+    },
+
+    /** El capitán empieza la temporada: 9 rivales nuevos y la primera jornada el próximo martes o viernes. */
+    async empezarCarrera(jugador) {
+      const cd = await almacen.carreraDe(jugador);
+      if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
+      const { club } = cd;
+      if (club.capitan !== jugador) throw new ErrorServicio('Solo el capitán puede empezar la temporada', 'limite', 403);
+      if (club.estado === 'jugando') throw new ErrorServicio('La temporada ya está en juego', 'limite', 409);
+      const temporada = club.estado === 'terminada' ? (club.temporada || 1) + 1 : (club.temporada || 1);
+      const inicio = primeraFecha(reloj());
+      const rivales = generarRivales(`${club.id}|${temporada}`);
+      await almacen.actualizarCarreraClub(club.id, { estado: 'jugando', temporada, inicio, rivales, plan: club.plan || { formacion: '4-4-2', tactica: 'equilibrada', puestos: [], roles: [] } });
+      return vistaCarrera(jugador);
+    },
+    /** Pizarra del capitán: formación, táctica, quién juega en cada sitio (refs; null = automático) y roles. */
+    async planCarrera(jugador, { formacion, tactica, puestos, roles } = {}) {
+      const cd = await almacen.carreraDe(jugador);
+      if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
+      const { club, futbolistas } = cd;
+      if (club.capitan !== jugador) throw new ErrorServicio('Solo el capitán decide la alineación', 'limite', 403);
+      const al = await ponerAlDiaCarrera(club, futbolistas);
+      const liga = vistaLigaCarrera(al.club, futbolistas, al, jugador);
+      if (liga?.proxima?.cerrada || liga?.enJuego) throw new ErrorServicio('La alineación está cerrada hasta que acabe el partido', 'limite', 409);
+      const antes = club.plan || {};
+      const f = formacion11(formacion || antes.formacion);
+      const sitios = FORMACIONES_11[f];
+      const refs = new Set(humanosCarrera(club, futbolistas).map((x) => x.ref));
+      const cambiaFormacion = f !== antes.formacion;
+      const p0 = Array.isArray(puestos) ? puestos : (cambiaFormacion ? [] : antes.puestos || []);
+      const vistos = new Set();
+      const limpios = sitios.map((_, i) => { const r = p0[i]; if (!r || !refs.has(r) || vistos.has(r)) return null; vistos.add(r); return r; });
+      const r0 = Array.isArray(roles) ? roles : (cambiaFormacion ? [] : antes.roles || []);
+      const rolesL = sitios.map((st, i) => rolValido(st.d, r0[i]));
+      const tac = TACTICAS.some((t) => t.id === tactica) ? tactica : (antes.tactica || 'equilibrada');
+      await almacen.actualizarCarreraClub(club.id, { plan: { formacion: f, tactica: tac, puestos: limpios, roles: rolesL } });
+      return vistaCarrera(jugador);
+    },
+    /** Un partido entero de la liga de la carrera (ya terminado) para la ficha. */
+    async carreraPartido(jugador, { numero, indice = null } = {}) {
+      const cd = await almacen.carreraDe(jugador);
+      if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
+      const al = await ponerAlDiaCarrera(cd.club, cd.futbolistas);
+      const j = al.jornadas.find((x) => x.numero === Number(numero));
+      if (!j) throw new ErrorServicio('Ese partido aún no se ha jugado', 'sin_reto', 404);
+      const p = indice == null ? j.partidos.find((x) => x.local === 'club' || x.visitante === 'club') : j.partidos[Number(indice)];
+      if (!p) throw new ErrorServicio('No hay ese partido', 'sin_reto', 404);
+      return { ...p, jornada: j.numero, fecha: j.fecha };
     },
 
     async crearLiga(jugador, { nombre, equipo }) {

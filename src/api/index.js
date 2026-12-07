@@ -91,6 +91,9 @@ export const unirseCarrera = (codigo, futbolista) => a().unirseCarrera({ codigo,
 export const carreraInvitacion = (codigo) => a().carreraInvitacion({ codigo });
 export const guardarFutbolistaCarrera = (datos) => a().guardarFutbolistaCarrera(datos);
 export const mejorarCarrera = (atributo, cuantos = 1) => a().mejorarCarrera({ atributo, cuantos });
+export const empezarCarrera = () => a().empezarCarrera();
+export const planCarrera = (plan) => a().planCarrera(plan);
+export const carreraPartido = (numero, indice = null) => a().carreraPartido({ numero, indice });
 export const fichajes = () => a().fichajes();
 export const avisos = () => a().avisos();
 export const traspasoCrear = () => a().traspasoCrear();

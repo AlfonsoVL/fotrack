@@ -141,15 +141,16 @@ export function Alineacion(p, lado, { conBanquillo = true } = {}) {
   return h('div', { class: 'alineacion' },
     h('p', { class: 'alineacion__cabecera' }, escudoDe(eq, 'sm'), h('strong', {}, nombreDe(p, lado)),
       h('span', {}, `${eq.formacion || FORMACION_INICIAL}${eq.tactica ? ` · ${tacticaDe(eq.tactica).nombre}` : ''}`)),
-    h('div', { class: 'alineacion__campo', role: 'list', 'aria-label': `Alineación de ${eq.nombre}` },
+    h('div', { class: ['alineacion__campo', (eq.jugadores || []).length > 7 && 'is-once'], role: 'list', 'aria-label': `Alineación de ${eq.nombre}` },
       (eq.jugadores || []).map((j, i) => {
-        const s0 = sitios[i] || { x: 50, y: 50, pos: j.pos };
-        const s = (j.rol && (zonasDe(s0).find((z) => z.id === j.zona) || zonasDe(s0).find((z) => z.id === j.rol))) || s0; // su hueco en la pizarra
+        // Fútbol 11 (modo carrera): cada jugador trae su sitio en el campo (x, y) y su demarcación (etiqueta)
+        const s0 = j.x != null && j.y != null ? { x: j.x, y: j.y, pos: j.etiqueta || j.pos } : (sitios[i] || { x: 50, y: 50, pos: j.pos });
+        const s = (j.x == null && j.rol && (zonasDe(s0).find((z) => z.id === j.zona) || zonasDe(s0).find((z) => z.id === j.rol))) || s0; // su hueco en la pizarra
         const g = cuenta(goles, j.nombre); const am = cuenta(amarillas, j.nombre); const ro = cuenta(rojas, j.nombre);
         const esMvp = mvpAqui && p.mvp.nombre === j.nombre;
         const cantera = j.cantera || j.nombre === 'Canterano';
-        return h('div', { class: ['alineado', cantera && 'is-cantera', j.rareza && `rareza-${j.rareza}`], role: 'listitem', style: { left: `${s.x}%`, top: `${s.y}%` } },
-          h('span', { class: 'alineado__ficha' }, h('b', {}, j.pos || s.pos), j.media ? h('small', {}, String(j.media)) : null,
+        return h('div', { class: ['alineado', cantera && 'is-cantera', j.humano && 'is-humano', j.rareza && `rareza-${j.rareza}`], role: 'listitem', style: { left: `${s.x}%`, top: `${s.y}%` } },
+          h('span', { class: 'alineado__ficha' }, h('b', {}, j.etiqueta || j.pos || s.pos), j.media ? h('small', {}, String(j.media)) : null,
             esMvp ? h('span', { class: 'alineado__mvp', title: 'MVP' }, icon('star', { size: 10, fill: true })) : null),
           h('span', { class: 'alineado__nombre' }, j.nombre === 'Canterano' ? 'Canterano' : j.nombre.split(' ').slice(-1)[0],
             g ? h('span', { class: 'alineado__goles', title: `${g} ${g === 1 ? 'gol' : 'goles'}` }, icon('goal', { size: 10 }), g > 1 ? String(g) : '') : null,

@@ -440,7 +440,7 @@ export async function buscarFuente(q) {
 }
 
 export function reiniciarDemo() {
-  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas', 'demo.favorita', 'demo.jugadoresSemana', 'demo.quinielas', 'demo.premios', 'demo.reciclajes', 'demo.carrera'].forEach(borrar);
+  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas', 'demo.favorita', 'demo.jugadoresSemana', 'demo.quinielas', 'demo.premios', 'demo.reciclajes', 'demo.carrera', 'demo.carreraJornadas'].forEach(borrar);
 }
 
 // ── Álbum, equipo de la semana y ligas (lógica común en src/logica/servicio.js) ──
@@ -531,12 +531,12 @@ function ligasDemo() {
 }
 // ── Modo carrera en la demo ──
 const NOMBRES_CARRERA = ['Rubén «el Flaco»', 'Dani Ortiz', 'Javi Pulido', 'Sergio Mena', 'Álex Roig', 'Marcos Gil', 'Iván Soler', 'Pau Ferrer', 'Hugo Vidal', 'Óscar Lara'];
-const POS_CARRERA = ['POR', 'DEF', 'DEF', 'MC', 'MC', 'DEL', 'DEF', 'MC', 'DEL', 'DEF'];
+const POS_CARRERA = [['POR', null], ['DFC', 'MCD'], ['LAT', 'EXT'], ['MC', 'MCO'], ['MCD', 'MC'], ['DC', 'MCO'], ['DFC', 'LAT'], ['EXT', 'DC'], ['MC', 'MCD'], ['LAT', 'DFC']];
 function companerosDemo(semilla, n = 6) {
   return Array.from({ length: n }, (_, i) => {
-    const pos = POS_CARRERA[i % POS_CARRERA.length];
-    const fuerte = { POR: 'porteria', DEF: 'defensa', MC: 'creacion', DEL: 'ataque' }[pos];
-    return { jugador: `cc${i}|${semilla}`, nombre: NOMBRES_CARRERA[i % NOMBRES_CARRERA.length], posicion: pos, pie: i % 4 === 3 ? 'zurdo' : 'diestro',
+    const [pos, secundaria] = POS_CARRERA[i % POS_CARRERA.length];
+    const fuerte = { POR: 'porteria', DFC: 'defensa', LAT: 'defensa', MCD: 'defensa', MC: 'creacion', MCO: 'creacion', EXT: 'ataque', DC: 'ataque' }[pos];
+    return { jugador: `cc${i}|${semilla}`, nombre: NOMBRES_CARRERA[i % NOMBRES_CARRERA.length], posicion: pos, secundaria, pie: i % 4 === 3 ? 'zurdo' : 'diestro',
       avatar: null, mejoras: { [fuerte]: 2 + Math.floor(azarFijo(`m|${semilla}|${i}`) * 12), fisico: Math.floor(azarFijo(`f|${semilla}|${i}`) * 6) }, gastados: 0, unido: new Date().toISOString() };
   });
 }
@@ -736,6 +736,15 @@ const almacen = {
     for (const c of lista) for (const x of c.futbolistas) if (x.jugador === jugador) Object.assign(x, f);
     guardar('demo.carrera', lista);
   },
+  carreraJornadas: async (clubId, temporada) => leer('demo.carreraJornadas', []).filter((j) => j.club === String(clubId) && j.temporada === temporada).map((j) => j.datos).sort((a, b) => a.numero - b.numero),
+  guardarCarreraJornada: async (clubId, temporada, numero, fecha, datos) => {
+    const l = leer('demo.carreraJornadas', []);
+    if (!l.some((j) => j.club === String(clubId) && j.temporada === temporada && j.numero === numero)) l.push({ club: String(clubId), temporada, numero, fecha, datos });
+    guardar('demo.carreraJornadas', l);
+  },
+  actualizarCarreraClub: async (id, cambios) => {
+    const lista = carreraDemo(); const c = lista.find((x) => String(x.id) === String(id)); Object.assign(c, cambios); guardar('demo.carrera', lista);
+  },
   mejorarCarrera: async (jugador, mejoras, antes, despues) => {
     const lista = carreraDemo(); let ok = false;
     for (const c of lista) for (const x of c.futbolistas) if (x.jugador === jugador && (x.gastados || 0) === antes) { x.mejoras = mejoras; x.gastados = despues; ok = true; }
@@ -842,6 +851,9 @@ export const unirseCarrera = conEspera(servicio.unirseCarrera);
 export const carreraInvitacion = conEspera(servicio.carreraInvitacion);
 export const guardarFutbolistaCarrera = conEspera(servicio.guardarFutbolistaCarrera);
 export const mejorarCarrera = conEspera(servicio.mejorarCarrera);
+export const empezarCarrera = conEspera(servicio.empezarCarrera);
+export const planCarrera = conEspera(servicio.planCarrera);
+export const carreraPartido = conEspera(servicio.carreraPartido);
 export const fichajes = conEspera(servicio.fichajes);
 export const avisos = conEspera(servicio.avisos);
 export const directo = conEspera(servicio.directo);

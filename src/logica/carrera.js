@@ -7,11 +7,21 @@ import { puntosReto } from './duelo.js';
 import { avatarPorDefecto } from './avatarEntrenador.js';
 
 export const MAX_PLANTILLA = 16; // 11 titulares + 5 suplentes humanos (decidido con el usuario)
-export const POSICIONES = ['POR', 'DEF', 'MC', 'DEL'];
-export const NOMBRE_POSICION = { POR: 'Portero', DEF: 'Defensa', MC: 'Centrocampista', DEL: 'Delantero' };
+// Demarcaciones (7 dic, decidido con el usuario: con solo 4 posiciones el reparto del club decidía la formación).
+// Cada futbolista tiene una principal (rinde al 100 %) y una secundaria afín (−2 de media); fuera de las dos, la
+// penalización crece con la distancia (`PENALIZACION`). `linea` es la del motor del partido (POR, DEF, MC, DEL).
+export const DEMARCACIONES = ['POR', 'DFC', 'LAT', 'MCD', 'MC', 'EXT', 'MCO', 'DC'];
+export const POSICIONES = DEMARCACIONES; // nombre antiguo
+export const NOMBRE_POSICION = { POR: 'Portero', DFC: 'Central', LAT: 'Lateral', MCD: 'Pivote', MC: 'Medio', EXT: 'Extremo', MCO: 'Mediapunta', DC: 'Delantero centro' };
+export const NOMBRE_PLURAL = { POR: 'Porteros', DFC: 'Centrales', LAT: 'Laterales', MCD: 'Pivotes', MC: 'Medios', EXT: 'Extremos', MCO: 'Mediapuntas', DC: 'Delanteros centro' };
+export const LINEA = { POR: 'POR', DFC: 'DEF', LAT: 'DEF', MCD: 'MC', MC: 'MC', EXT: 'MC', MCO: 'MC', DC: 'DEL' };
+// Secundarias con sentido para cada principal (lateral ↔ carrilero o extremo, mediapunta ↔ falso 9…)
+export const SECUNDARIAS = { POR: [], DFC: ['MCD', 'LAT'], LAT: ['EXT', 'DFC'], MCD: ['DFC', 'MC'], MC: ['MCD', 'MCO'], EXT: ['LAT', 'MCO', 'DC'], MCO: ['MC', 'DC', 'EXT'], DC: ['MCO', 'EXT'] };
+// Orden en el campo (de atrás adelante) para medir distancias entre demarcaciones
+const ESCALON = { POR: 0, DFC: 1, LAT: 1.5, MCD: 2, MC: 2.5, EXT: 3, MCO: 3.2, DC: 4 };
+export const SEGUNDA = 2; // lo que se pierde en la secundaria
 export const PIES = ['diestro', 'zurdo', 'ambidiestro'];
 export const NOMBRE_PIE = { diestro: 'Diestro', zurdo: 'Zurdo', ambidiestro: 'Ambidiestro' };
-
 export const ATRIBUTOS = ['porteria', 'defensa', 'creacion', 'ataque', 'fisico'];
 export const NOMBRE_ATRIBUTO = { porteria: 'Portería', defensa: 'Defensa', creacion: 'Creación', ataque: 'Ataque', fisico: 'Físico' };
 export const ICONO_ATRIBUTO = { porteria: 'hand', defensa: 'shield', creacion: 'share-2', ataque: 'target', fisico: 'zap' };
@@ -26,17 +36,23 @@ export const TEXTO_ATRIBUTO = {
 // Cuánto cuenta cada atributo en la media según la demarcación (suman 1)
 export const PESOS = {
   POR: { porteria: 0.7, defensa: 0.1, creacion: 0.1, ataque: 0, fisico: 0.1 },
-  DEF: { porteria: 0, defensa: 0.55, creacion: 0.15, ataque: 0.1, fisico: 0.2 },
-  MC: { porteria: 0, defensa: 0.15, creacion: 0.5, ataque: 0.2, fisico: 0.15 },
-  DEL: { porteria: 0, defensa: 0.05, creacion: 0.15, ataque: 0.6, fisico: 0.2 },
+  DFC: { porteria: 0, defensa: 0.6, creacion: 0.1, ataque: 0.1, fisico: 0.2 },
+  LAT: { porteria: 0, defensa: 0.4, creacion: 0.2, ataque: 0.15, fisico: 0.25 },
+  MCD: { porteria: 0, defensa: 0.4, creacion: 0.35, ataque: 0.05, fisico: 0.2 },
+  MC: { porteria: 0, defensa: 0.15, creacion: 0.5, ataque: 0.15, fisico: 0.2 },
+  EXT: { porteria: 0, defensa: 0.05, creacion: 0.3, ataque: 0.4, fisico: 0.25 },
+  MCO: { porteria: 0, defensa: 0, creacion: 0.45, ataque: 0.4, fisico: 0.15 },
+  DC: { porteria: 0, defensa: 0.05, creacion: 0.1, ataque: 0.65, fisico: 0.2 },
 };
-// Atributos de partida: el de su línea un poco por encima; media de salida 65
-export const BASE = {
-  POR: { porteria: 68, defensa: 58, creacion: 55, ataque: 30, fisico: 60 },
-  DEF: { porteria: 20, defensa: 68, creacion: 60, ataque: 55, fisico: 63 },
-  MC: { porteria: 20, defensa: 60, creacion: 68, ataque: 62, fisico: 62 },
-  DEL: { porteria: 20, defensa: 45, creacion: 60, ataque: 69, fisico: 62 },
-};
+// Atributos de partida: 60 en lo de campo (20 de portería), y el atributo que más pesa sube hasta dar media 65
+export const BASE = Object.fromEntries(DEMARCACIONES.map((d) => {
+  const w = PESOS[d];
+  const b = d === 'POR' ? { porteria: 60, defensa: 55, creacion: 55, ataque: 30, fisico: 60 } : { porteria: 20, defensa: 58, creacion: 58, ataque: 58, fisico: 60 };
+  const top = Object.keys(w).sort((x, y) => w[y] - w[x])[0];
+  const media = Object.keys(w).reduce((t, a) => t + w[a] * b[a], 0);
+  b[top] = Math.round(b[top] + (65 - media) / w[top]);
+  return [d, b];
+}));
 export const MAX_ATRIBUTO = 99;
 
 /** Lo que cuesta subir un atributo de `v` a `v + 1`: 1 hasta 70, 2 hasta 78, 3 hasta 86, 4 hasta 94 y 5 después. */
@@ -48,7 +64,8 @@ export function costeTramo(desde, hasta) {
   return c;
 }
 
-const posicionValida = (p) => (POSICIONES.includes(p) ? p : 'MC');
+const posicionValida = (p) => (DEMARCACIONES.includes(p) ? p : 'MC');
+const secundariaValida = (p, s2) => (SECUNDARIAS[posicionValida(p)].includes(s2) ? s2 : SECUNDARIAS[posicionValida(p)][0] || null);
 /** Mejoras guardadas limpias: { atributo: n ≥ 0 } solo con atributos conocidos. */
 export function mejorasLimpias(m) {
   const out = {};
@@ -65,6 +82,22 @@ export function mediaDe(posicion, atributos) {
   const p = PESOS[posicionValida(posicion)];
   return Math.round(ATRIBUTOS.reduce((s, a) => s + (p[a] || 0) * (atributos[a] || 0), 0));
 }
+/**
+ * Media de un futbolista jugando en la demarcación `sitio`: con los pesos de ese sitio y, si no es la suya, lo que pierde
+ * (secundaria: su media −2; fuera: la menor entre su media y la de ese sitio, menos 4 por escalón de distancia, mínimo 5; un jugador de campo en la portería o un portero fuera, −25).
+ */
+export function mediaEnSitio(f, sitio) {
+  const p = posicionValida(f.posicion); const a = atributosDe(p, f.mejoras);
+  if (sitio === p) return mediaDe(p, a);
+  const propia = mediaDe(p, a);
+  if (sitio === f.secundaria) return Math.max(1, propia - SEGUNDA); // polivalente: rinde casi como en la suya
+  const alli = Math.min(propia, mediaDe(sitio, a));
+  if (sitio === 'POR' || p === 'POR') return Math.max(1, alli - 25);
+  return Math.max(1, alli - Math.max(5, Math.round(4 * Math.abs(ESCALON[sitio] - ESCALON[p]) + 3)));
+}
+/** Qué es ese sitio para el futbolista: 'principal' | 'secundaria' | 'fuera'. */
+export const encajeSitio = (f, sitio) => (sitio === f.posicion ? 'principal' : sitio === f.secundaria ? 'secundaria' : 'fuera');
+
 /**
  * Puntos gastados: lo que costó cada mejora desde el valor de partida de la posición en que se hizo. Como se pagan al
  * mejorar, se guardan aparte (`gastados`) para que un cambio de posición entre temporadas no los recalcule.
@@ -85,7 +118,7 @@ export function puntosCarrera(partidas) {
 export function futbolistaVista(f, { yo = false, capitan = false, puntos = null } = {}) {
   const atributos = atributosDe(f.posicion, f.mejoras);
   const v = {
-    nombre: f.nombre, posicion: posicionValida(f.posicion), pie: PIES.includes(f.pie) ? f.pie : 'diestro', avatar: f.avatar || null,
+    nombre: f.nombre, posicion: posicionValida(f.posicion), secundaria: secundariaValida(f.posicion, f.secundaria), pie: PIES.includes(f.pie) ? f.pie : 'diestro', avatar: f.avatar || null,
     atributos, media: mediaDe(f.posicion, atributos), soyYo: yo, capitan, unido: f.unido || null, ref: f.ref || null,
   };
   if (puntos) {
@@ -98,8 +131,8 @@ export function futbolistaVista(f, { yo = false, capitan = false, puntos = null 
 
 const limpio = (t, max) => String(t || '').replace(/[<>{}[\]"\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 /** Datos de un futbolista que se pueden guardar. */
-export function futbolistaLimpio({ nombre, posicion, pie } = {}) {
-  return { nombre: limpio(nombre, 22), posicion: posicionValida(posicion), pie: PIES.includes(pie) ? pie : 'diestro' };
+export function futbolistaLimpio({ nombre, posicion, secundaria, pie } = {}) {
+  return { nombre: limpio(nombre, 22), posicion: posicionValida(posicion), secundaria: secundariaValida(posicion, secundaria), pie: PIES.includes(pie) ? pie : 'diestro' };
 }
 /** Nombre del club de la carrera. */
 export const nombreClubLimpio = (t) => limpio(t, 28);
