@@ -9,9 +9,13 @@ import { energiaDe, riesgoLesion, formaCarrera } from './carreraMomentos.js';
 export const EQUIPOS_LIGA = 10;
 export const JORNADAS = 18; // 10 equipos, ida y vuelta
 // Un partido por semana (7 dic, a petición del usuario: para que dé tiempo a mejorar al futbolista entre partido y
-// partido): el miércoles a las 21:00 (el domingo es de la liga de cromos). 0 = lunes.
-export const DIAS_PARTIDO = [2];
-export const DIA_PARTIDO_NOMBRE = 'miércoles';
+// partido): el jueves a las 21:00, para no coincidir con la liga de cromos (domingo) ni con su copa (miércoles a las
+// 20:00; el usuario lo hizo notar). 0 = lunes.
+export const DIAS_PARTIDO = [3];
+export const DIA_PARTIDO_NOMBRE = 'jueves';
+// Fechas sin partido (la jornada pasa a la semana siguiente): Nochebuena, Navidad, Nochevieja, Año Nuevo y Reyes
+export const SIN_PARTIDO = new Set(['12-24', '12-25', '12-31', '01-01', '01-06']);
+const esDiaPartido = (iso) => DIAS_PARTIDO.includes(diaSemana(iso)) && !SIN_PARTIDO.has(iso.slice(5));
 export const HORA_PARTIDO = 21;
 export const CIERRE_MINUTOS = 60; // la alineación se cierra una hora antes
 export const MAX_SUPLENTES = 5;
@@ -70,15 +74,15 @@ export function instanteMadrid(iso, hora = HORA_PARTIDO) {
 /** Primera fecha de partido desde `ahora` (si hoy es día de partido y aún falta más de una hora, hoy). */
 export function primeraFecha(ahora) {
   let iso = hoyMadridDe(ahora);
-  for (let i = 0; i < 8; i += 1, iso = sumarDias(iso, 1)) {
-    if (DIAS_PARTIDO.includes(diaSemana(iso)) && instanteMadrid(iso) - CIERRE_MINUTOS * 60000 > ahora.getTime()) return iso;
+  for (let i = 0; i < 21; i += 1, iso = sumarDias(iso, 1)) {
+    if (esDiaPartido(iso) && instanteMadrid(iso) - CIERRE_MINUTOS * 60000 > ahora.getTime()) return iso;
   }
   return iso;
 }
 /** Las `n` fechas de partido desde `inicio` (incluida). */
 export function fechasTemporada(inicio, n = JORNADAS) {
   const out = []; let iso = inicio;
-  while (out.length < n) { if (DIAS_PARTIDO.includes(diaSemana(iso))) out.push(iso); iso = sumarDias(iso, 1); }
+  while (out.length < n) { if (esDiaPartido(iso)) out.push(iso); iso = sumarDias(iso, 1); }
   return out;
 }
 

@@ -354,7 +354,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   };
 
   /** Rival de esta semana en cada liga (solo con temporada en juego) y la táctica que usó en su último partido. */
-  // ── Liga del modo carrera (fase 2): 10 equipos, 18 jornadas, una por semana (miércoles a las 21:00) ──
+  // ── Liga del modo carrera (fase 2): 10 equipos, 18 jornadas, una por semana (jueves a las 21:00) ──
   const MAX_AMISTOSOS_DIA = 3;
   const NIVELES_AMISTOSO = ['flojo', 'medio', 'fuerte'];
   const DIRECTO_CARRERA_MS = DURACION_DIRECTO * 1000; // hasta que acaba el partido no se ve el resultado (fase 3: directo)
