@@ -765,8 +765,11 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
 
   function pintar() {
     const tab = (clave, texto) => h('button', { class: ['tab', pestana === clave && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': pestana === clave ? 'true' : 'false', onclick: () => { pestana = clave; pintar(); } }, texto);
+    // 7 dic: logo de Futrack en el centro de la barra (opción A elegida por el usuario); el título queda para lectores de pantalla
+    const barra = TopBar({ titulo: d.nombre, onVolver, derecha: BotonReglasLiga() });
+    barra.append(h('img', { class: 'topbar__logo', src: '/logo-futrack.webp', alt: '', 'aria-hidden': 'true', decoding: 'async', draggable: 'false' }));
     render(contenedor, h('div', { class: 'pantalla pantalla--liga' },
-      TopBar({ titulo: d.nombre, onVolver, derecha: BotonReglasLiga() }),
+      barra,
       CabeceraLiga(),
       CopaHoy(),
       EnDirecto(),

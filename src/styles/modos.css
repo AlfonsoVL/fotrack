@@ -2456,3 +2456,6 @@ button.liga-cabecera__escudo { cursor: pointer; }
 .est-tabs .tab.est-tab--total.is-activa { background: linear-gradient(180deg, #4dff8a, var(--c-acento-2)); color: var(--c-acento-texto); box-shadow: 0 0 16px color-mix(in srgb, var(--c-acento) 45%, transparent); }
 .est-tarjeta__etiqueta { font-size: clamp(.55rem, 2.5vw, .78rem); letter-spacing: -.01em; }
 .est-intentos__barra { width: calc(var(--v) * 100%); min-width: 6px; }
+/* Logo de Futrack en la barra de la liga (7 dic, opción A) */
+.pantalla--liga .topbar { position: relative; }
+.topbar__logo { position: absolute; left: 50%; top: 50%; height: 40px; width: auto; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 2px 8px rgb(0 0 0 / .5)); }
