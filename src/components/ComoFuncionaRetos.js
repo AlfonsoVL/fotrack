@@ -1,9 +1,9 @@
 // «¿Cómo funcionan los retos?» (7 dic, a petición del usuario): hoja con lo que ves en cada nivel, quién sale, qué
 // cromo te llevas y qué sobres. Sin nombres de futbolistas: cualquiera podría ser un reto futuro. Los números salen de las mismas constantes que el juego (si cambian, cambia esto solo).
 import { h } from '../lib/dom.js';
-import { icon } from '../lib/icons.js';
 import { abrirHoja } from './Hoja.js';
-import { IconoNivel } from './Sello.js';
+import { IconoNivel, Marca } from './Sello.js';
+import { IconoPartido } from './IconoPartido.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
 import { NIVEL_EXTRA, CALIDAD_EXTRA } from '../logica/atributos.js';
 import { SOBRES_POR_NIVEL, SOBRE_POR_NIVEL, SOBRES_LEYENDA_POR_INTENTO } from '../logica/equipo.js';
@@ -30,7 +30,7 @@ const INFO = {
   },
 };
 
-const reparto = (tabla) => Object.entries(tabla).map(([r, p]) => `${RAREZA[r]} ${p} %`).join(' · ');
+const reparto = (tabla) => Object.entries(tabla).map(([r, p]) => `${RAREZA[r]}\u00a0${p}\u00a0%`).join(' · ');
 
 function sobresTexto(n) {
   if (n === 'leyenda') {
@@ -49,7 +49,7 @@ function FichaNivel(n) {
       h('div', {}, h('dt', {}, 'Qué ves'), h('dd', {}, i.ves)),
       h('div', {}, h('dt', {}, 'Quién sale'), h('dd', {}, i.quien)),
       h('div', {}, h('dt', {}, 'Cromo'), h('dd', {}, NIVEL_EXTRA[n] ? `El del futbolista, con el sello ${NOMBRE_NIVEL[n]} (+${NIVEL_EXTRA[n]} de media).` : 'El del futbolista, con el sello Fácil (+0).')),
-      h('div', {}, h('dt', {}, 'Sobres'), h('dd', {}, sobresTexto(n),
+      h('div', {}, h('dt', {}, IconoPartido('sobre', { clase: 'como-retos__dt-img' }), 'Sobres'), h('dd', {}, sobresTexto(n),
         SOBRES_POR_NIVEL[n] ? h('small', {}, `Cada sobre: ${reparto(SOBRE_POR_NIVEL[n])}.`) : null))));
 }
 
@@ -58,12 +58,12 @@ export function abrirComoFuncionaRetos() {
     titulo: '¿Cómo funcionan los retos?',
     contenido: () => h('div', { class: 'como-retos' },
       h('ul', { class: 'como-retos__general' },
-        h('li', {}, icon('calendar-check', { size: 18 }), h('span', {}, h('strong', {}, 'Un reto al día. '), 'Cada nivel tiene su futbolista, el mismo para todos, pero solo puedes jugar uno: al empezarlo, los demás se cierran hasta mañana.')),
-        h('li', {}, icon('route', { size: 18 }), h('span', {}, h('strong', {}, 'Adivina por su trayectoria. '), 'Los escudos van del primer club (arriba) al último. Tienes 6 intentos y eliges el nombre de la lista.')),
-        h('li', {}, icon('lightbulb', { size: 18 }), h('span', {}, h('strong', {}, 'Pistas. '), 'Cada fallo abre una: posición, nacionalidad, década de nacimiento, selección y partidos, e iniciales.')),
-        h('li', {}, icon('star', { size: 18 }), h('span', {}, h('strong', {}, 'Estrellas. '), `Cuanto antes aciertes, mejor cromo: a la primera 3★ (+${CALIDAD_EXTRA[3]}), en 2-3 intentos 2★ (+${CALIDAD_EXTRA[2]}), en 4-6, 1★.`)),
-        h('li', {}, icon('gem', { size: 18 }), h('span', {}, h('strong', {}, 'El color es el futbolista. '), 'Bronce, plata, oro o leyenda depende de lo bueno que fue, no del nivel: un crack es oro también en Fácil. El nivel da el sello, que suma media, y los sobres.')),
-        h('li', {}, icon('heart', { size: 18 }), h('span', {}, h('strong', {}, 'Si fallas, '), 'te llevas un cromo de consolación (un bronce para tu equipo).'))),
+        h('li', {}, IconoPartido('calendario', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Un reto al día. '), 'Cada nivel tiene su futbolista, el mismo para todos, pero solo puedes jugar uno: al empezarlo, los demás se cierran hasta mañana.')),
+        h('li', {}, IconoPartido('trayectoria', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Adivina por su trayectoria. '), 'Los escudos van del primer club (arriba) al último. Tienes 6 intentos y eliges el nombre de la lista.')),
+        h('li', {}, IconoPartido('pista', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Pistas. '), 'Cada fallo abre una: posición, nacionalidad, década de nacimiento, selección y partidos, e iniciales.')),
+        h('li', {}, Marca('estrella', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Estrellas. '), `Cuanto antes aciertes, mejor cromo: a la primera 3★ (+${CALIDAD_EXTRA[3]}), en 2-3 intentos 2★ (+${CALIDAD_EXTRA[2]}), en 4-6, 1★.`)),
+        h('li', {}, Marca('rareza-oro', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'El color es el futbolista. '), 'Bronce, plata, oro o leyenda depende de lo bueno que fue, no del nivel: un crack es oro también en Fácil. El nivel da el sello, que suma media, y los sobres.')),
+        h('li', {}, Marca('nivel-consuelo', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Si fallas, '), 'te llevas un cromo de consolación (un bronce para tu equipo).'))),
       h('h3', { class: 'como-retos__titulo' }, 'Cada nivel'),
       ...NIVELES.map(FichaNivel),
       h('p', { class: 'texto-suave como-retos__nota' }, 'Cuanto más difícil, más vale el cromo y más sobres: jugar siempre Fácil no es lo que más conviene.')),

@@ -13,6 +13,7 @@ import { NIVELES } from '../api/index.js';
 import { abrirHoja } from '../components/Hoja.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
 import { IconoNivel } from '../components/Sello.js';
+import { IconoPartido } from '../components/IconoPartido.js';
 import { abrirComoFuncionaRetos } from '../components/ComoFuncionaRetos.js';
 
 // El color del cromo es la calidad del futbolista (un Messi siempre es oro); el nivel da el sello y los sobres.
@@ -83,7 +84,7 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
       h('p', { class: 'reto-diario__titulo' }, icon('calendar-check', { size: 18 }), 'Reto diario'),
       h('p', { class: 'reto-diario__texto' }, 'El fútbol está en tu memoria.', h('br'), 'Demuéstralo.'),
       h('p', { class: 'reto-diario__pie' }, elegido ? `Hoy has elegido ${NOMBRE_NIVEL[elegido]} · mañana, otro reto` : 'Elige un nivel al día · 6 intentos'),
-      h('button', { class: 'reto-diario__como', type: 'button', onclick: abrirComoFuncionaRetos }, icon('help-circle', { size: 16 }), '¿Cómo funciona cada reto?')),
+      h('button', { class: 'reto-diario__como', type: 'button', onclick: abrirComoFuncionaRetos }, IconoPartido('ayuda', { clase: 'reto-diario__como-img', perezoso: false }), '¿Cómo funciona cada reto?')),
     h('div', { class: 'niveles' }, NIVELES.map((n) => NivelCard(n, estados?.[n], pulsar, { cerrado: !!elegido && n !== elegido }))),
     Countdown(),
     h('div', { class: 'inicio__modos' },
