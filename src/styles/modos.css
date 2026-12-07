@@ -2235,3 +2235,88 @@ button.liga-cabecera__escudo { cursor: pointer; }
 .pantalla--liga .trofeo.is-mio .trofeo__equipo { color: var(--c-acento); }
 .trofeo__valor { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-bold); font-size: var(--fs-xs); color: #ffd34d; }
 .pantalla--liga .trofeos__nota { margin: var(--sp-3) 0 0; text-align: center; font-size: var(--fs-xs); }
+
+/* ===== Fichajes con el diseño del usuario (7 dic) ===== */
+.pantalla--fichajes .topbar__titulo { font-size: clamp(2rem, 10vw, 2.6rem); font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; letter-spacing: .01em; line-height: 1; padding-bottom: 6px; background: linear-gradient(180deg, #fff 40%, #c9d4e0); -webkit-background-clip: text; background-clip: text; color: transparent; position: relative; }
+.pantalla--fichajes .topbar__titulo::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: 0; height: 5px; border-radius: 50%; background: linear-gradient(90deg, transparent, var(--c-acento) 30%, #4dff8a 70%, transparent); transform: skewX(-20deg); }
+.pantalla--fichajes .fichajes-resumen { display: grid; grid-template-columns: auto repeat(3, 1fr); gap: 0; padding: var(--sp-3) var(--sp-2); border-radius: var(--r-xl, 20px); border: 2px solid #f2c14e; background: radial-gradient(120% 140% at 0% 50%, rgb(242 193 78 / .14), transparent 60%), var(--c-superficie); box-shadow: 0 0 22px rgb(242 193 78 / .22), inset 0 0 18px rgb(242 193 78 / .08); }
+.fichajes-resumen__img { width: 64px; height: 64px; margin-right: var(--sp-1); align-self: center; }
+.fichajes-resumen__dato { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px; padding: 0 4px; border-left: 1px solid rgb(242 193 78 / .35); text-align: center; }
+.fichajes-resumen__dato small { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-bold); font-size: clamp(.62rem, 2.7vw, .8rem); line-height: 1.05; text-transform: uppercase; color: var(--c-texto); }
+.fichajes-resumen__dato strong { display: inline-flex; align-items: center; gap: 3px; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: clamp(1.5rem, 7vw, 2rem); line-height: 1; color: #ffd34d; text-shadow: 0 2px 0 rgb(0 0 0 / .35); }
+.fichajes-resumen__dato strong .icon { color: #ffd34d; }
+.fichajes-tabs { padding: 0; background: none; border: 0; gap: var(--sp-2); }
+.fichajes-tabs .tab { position: relative; min-height: 44px; border-radius: var(--r-md); border: 1px solid var(--c-borde-fuerte); background: linear-gradient(180deg, color-mix(in srgb, var(--c-superficie) 85%, #fff 4%), var(--c-superficie-hundida)); color: var(--c-texto); text-transform: uppercase; font-style: italic; font-weight: var(--fw-black); font-size: clamp(.78rem, 3.5vw, 1rem); white-space: nowrap; }
+.fichajes-tabs .tab.is-activa { border-color: transparent; background: linear-gradient(180deg, #4dff8a, var(--c-acento-2)); color: var(--c-acento-texto); box-shadow: 0 0 18px color-mix(in srgb, var(--c-acento) 45%, transparent); }
+.fichajes-tabs .tab__aviso { position: absolute; top: -8px; right: -6px; min-width: 22px; height: 22px; line-height: 22px; margin: 0; padding: 0 6px; font-size: 12px; font-weight: var(--fw-black); font-style: normal; border: 2px solid #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .4); }
+.mercado-pagina { display: flex; flex-direction: column; gap: var(--sp-4); }
+.te-falta { padding: var(--sp-3); border-radius: var(--r-xl, 20px); border: 2px solid #f2c14e; background: var(--c-superficie); box-shadow: 0 0 22px rgb(242 193 78 / .22); }
+.te-falta__titulo, .en-mercado__titulo { margin: 0 0 var(--sp-3); font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-xl); text-transform: uppercase; color: #ffd34d; line-height: 1; }
+.te-falta__lista { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 0; padding: 0; list-style: none; }
+.te-falta__lista.is-desliza { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--sp-2); }
+.te-falta__lista.is-desliza .te-falta__item { flex: 0 0 31%; scroll-snap-align: start; }
+.te-falta__item { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0 6px; text-align: center; }
+.te-falta__item + .te-falta__item { border-left: 1px solid var(--c-borde); }
+.te-falta__cromo { position: relative; padding: 0 0 10px; border: 0; background: none; }
+.te-falta__cromo .cromo--mini { width: 84px; height: 113px; }
+.te-falta__chip { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); padding: 2px 8px; border-radius: 6px; background: linear-gradient(180deg, #4dff8a, var(--c-acento-2)); color: var(--c-acento-texto); font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: .72rem; text-transform: uppercase; white-space: nowrap; box-shadow: 0 0 10px color-mix(in srgb, var(--c-acento) 50%, transparent); }
+.te-falta__nombre { max-width: 100%; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-sm); text-transform: uppercase; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.te-falta__item .mercado__dueno { justify-content: center; max-width: 100%; text-align: left; }
+.te-falta__item .btn, .te-falta__item .mercado__enviada { width: 100%; margin-top: auto; }
+.mercado__dueno small { display: block; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-bold); font-size: .62rem; text-transform: uppercase; color: var(--c-texto-suave); line-height: 1; }
+.mercado__dueno > span { display: flex; flex-direction: column; min-width: 0; }
+.mercado__equipo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-bold); font-size: var(--fs-xs); text-transform: uppercase; color: var(--c-texto); }
+.mercado__cambiar { background: linear-gradient(180deg, #4dff8a, var(--c-acento-2)); color: var(--c-acento-texto); border: 0; font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; box-shadow: 0 0 12px color-mix(in srgb, var(--c-acento) 40%, transparent); }
+.mercado__cambiar.is-tienes { background: linear-gradient(180deg, #8b96a3, #5d6772); color: #fff; box-shadow: none; }
+.en-mercado { padding: var(--sp-3); border-radius: var(--r-xl, 20px); border: 1px solid color-mix(in srgb, #4aa3ff 45%, var(--c-borde)); background: var(--c-superficie); box-shadow: 0 0 18px rgb(74 163 255 / .12); }
+.en-mercado__titulo { margin-bottom: var(--sp-1); }
+.en-mercado__nota { margin: 0 0 var(--sp-2); font-size: var(--fs-xs); color: var(--c-texto-suave); }
+.en-mercado .mercado { gap: 0; }
+.en-mercado .mercado__item { display: grid; grid-template-columns: auto minmax(0, 1.1fr) minmax(0, 1fr) auto; gap: var(--sp-2); padding: var(--sp-2) 0; border: 0; border-radius: 0; background: none; }
+.en-mercado .mercado__item + .mercado__item { border-top: 1px solid var(--c-borde); }
+.mercado__cromo { padding: 0; border: 0; background: none; }
+.en-mercado .mercado__cromo .cromo--mini { width: 48px; height: 64px; }
+.en-mercado .mercado__datos strong { font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-md); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mercado__pos { display: flex; align-items: center; gap: 6px; }
+.pos-chip { padding: 0 6px; border-radius: 5px; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: .72rem; color: #fff; background: #3b6fd8; }
+.pos-chip.is-del { background: #d9a41a; color: #2a1d00; }
+.pos-chip.is-def { background: #22a85a; }
+.pos-chip.is-por { background: #8e4bd6; }
+.mercado__media { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); color: #ffd34d; line-height: 1; }
+.mercado__tienes { font-size: .68rem; color: var(--c-texto-suave); }
+.en-mercado .mercado__dueno { padding-left: var(--sp-2); border-left: 1px solid var(--c-borde); }
+.en-mercado .mercado__item > .btn { padding: 6px 10px; font-size: var(--fs-sm); }
+.fichajes-ayuda { display: grid; gap: var(--sp-2); margin: 0; padding-left: 1.1em; }
+@media (max-width: 380px) {
+  .en-mercado .mercado__item { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .en-mercado .mercado__dueno { grid-column: 2; grid-row: 2; padding-left: 0; border: 0; }
+  .en-mercado .mercado__item > .btn, .en-mercado .mercado__item > .mercado__enviada { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+}
+.fichajes-resumen__dato strong { white-space: nowrap; }
+.fichajes-resumen__dato strong .icon { width: 18px; height: 18px; }
+.mercado__cambiar { padding: 6px 10px; font-size: .82rem; line-height: 1.05; min-height: 0; }
+.mercado__cambiar.is-grande { padding: 7px 4px; font-size: .74rem; }
+.en-mercado .mercado__item { grid-template-columns: auto minmax(0, 1.25fr) minmax(0, .9fr) auto; }
+.en-mercado .mercado__item > .btn { padding: 6px 10px; font-size: .8rem; }
+.en-mercado .mercado__datos > .mercado__tienes { font-size: .68rem; line-height: 1; }
+.en-mercado .mercado__datos strong { font-size: var(--fs-sm); }
+.mercado__dueno .escudo, .mercado__dueno svg { flex: none; }
+.elegir-equipo ul { display: grid; gap: var(--sp-2); margin: var(--sp-2) 0 0; padding: 0; list-style: none; }
+.elegir-equipo__fila { display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--c-borde); background: var(--c-superficie); color: inherit; text-align: left; font: inherit; }
+.elegir-equipo__fila > span { flex: 1; display: flex; flex-direction: column; }
+.elegir-equipo__fila small { color: var(--c-texto-suave); }
+/* nombres y equipos a dos líneas en vez de cortarlos */
+.te-falta__nombre, .en-mercado .mercado__datos strong, .mercado__equipo { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.te-falta__nombre { min-height: 2.1em; }
+.te-falta__item .mercado__dueno { flex-direction: column; gap: 2px; text-align: center; }
+.te-falta__item .mercado__dueno > span { align-items: center; }
+.mercado__dueno small { white-space: nowrap; }
+.en-mercado .mercado__item { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; }
+.en-mercado .mercado__dueno { flex-direction: column; gap: 2px; text-align: center; }
+.en-mercado .mercado__dueno > span { align-items: center; }
+.en-mercado .mercado__item { grid-template-columns: auto minmax(0, 1fr) minmax(72px, .7fr) auto; }
+@media (max-width: 380px) {
+  .en-mercado .mercado__item { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .en-mercado .mercado__dueno { flex-direction: row; text-align: left; gap: 6px; }
+  .en-mercado .mercado__dueno > span { align-items: flex-start; }
+}

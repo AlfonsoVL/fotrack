@@ -92,24 +92,73 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
     try { await fn(); if (ok) Toast(ok); cargar(); } catch (e) { Toast(e?.message || 'No se ha podido hacer.', { tipo: 'error' }); cargar(); }
   }
 
+  // 7 dic: diseño del usuario (maqueta de ChatGPT): «¡Te falta!» en tarjetas grandes y «En el mercado» en filas.
+  // Un mismo futbolista lo pueden ofrecer varios equipos: una tarjeta por futbolista y, al cambiar, se elige a quién.
+  function agrupar(lista) {
+    const grupos = new Map();
+    for (const m of lista) { const k = m.cromo.jugador; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(m); }
+    return [...grupos.values()];
+  }
+  function elegirEquipo(g) {
+    const libres = g.filter((m) => !m.propuesta);
+    if (libres.length === 1) { proponer(libres[0]); return; }
+    abrirHoja({
+      titulo: `¿A quién se lo pides?`,
+      contenido: ({ cerrar }) => h('div', { class: 'elegir-equipo' },
+        h('p', { class: 'texto-suave' }, `${libres.length} equipos ofrecen a ${g[0].cromo.nombre}.`),
+        h('ul', {}, libres.map((m) => h('li', {}, h('button', { class: 'elegir-equipo__fila', type: 'button', onclick: () => { cerrar(); proponer(m); } },
+          escudoDe(m), h('span', {}, h('strong', {}, m.equipo), h('small', {}, m.liga)), icon('chevron-right', { size: 18 })))))),
+    });
+  }
+  const botonCambio = (g, { grande = false } = {}) => g.every((m) => m.propuesta)
+    ? h('span', { class: 'mercado__enviada' }, icon('clock', { size: 14 }), 'Propuesta enviada')
+    : h('button', { class: ['btn', 'btn--compacto', 'mercado__cambiar', !g[0].teFalta && 'is-tienes', grande && 'is-grande'], type: 'button', onclick: () => elegirEquipo(g), 'aria-label': `Proponer un cambio por ${g[0].cromo.nombre}` },
+      grande ? 'Proponer cambio' : 'Cambiar');
+  const ofrece = (g) => h('span', { class: 'mercado__dueno' }, escudoDe(g[0]),
+    h('span', {}, h('small', {}, g.length > 1 ? 'Lo ofrecen:' : 'Lo ofrece:'), h('span', { class: 'mercado__equipo' }, g.length > 1 ? `${g.length} equipos` : g[0].equipo)));
+
+  function TeFalta(lista) {
+    return h('section', { class: 'te-falta' },
+      h('h3', { class: 'te-falta__titulo' }, '¡Te falta!'),
+      h('ul', { class: ['te-falta__lista', agrupar(lista).length > 3 && 'is-desliza'] }, agrupar(lista).map((g) => { const m = g[0]; return h('li', { class: 'te-falta__item' },
+        h('button', { class: 'te-falta__cromo', type: 'button', onclick: () => abrirCromo(m.cromo.jugador), 'aria-label': `Ver ${m.cromo.nombre}` },
+          Cromo(m.cromo, { tamano: 'mini' }), h('span', { class: 'te-falta__chip' }, 'Te falta')),
+        h('strong', { class: 'te-falta__nombre' }, m.cromo.nombre),
+        ofrece(g),
+        botonCambio(g, { grande: true })); })));
+  }
+
+  function FilaMercado(g) {
+    const m = g[0];
+    return h('li', { class: ['mercado__item', m.teFalta && 'is-falta'] },
+      h('button', { class: 'mercado__cromo', type: 'button', onclick: () => abrirCromo(m.cromo.jugador), 'aria-label': `Ver ${m.cromo.nombre}` }, Cromo(m.cromo, { tamano: 'mini' })),
+      h('div', { class: 'mercado__datos' },
+        h('strong', {}, m.cromo.nombre),
+        h('span', { class: 'mercado__pos' }, h('span', { class: ['pos-chip', `is-${String(m.cromo.pos).toLowerCase()}`] }, m.cromo.pos),
+          h('span', { class: 'mercado__media' }, m.cromo.atributos.media)),
+        m.teFalta ? null : h('span', { class: 'mercado__tienes' }, 'Ya lo tienes')),
+      ofrece(g),
+      botonCambio(g));
+  }
+
   function Mercado() {
     const mios = (d.misRepetidos || []).filter((r) => r.ofrecido).length;
     const nota = mios ? h('p', { class: 'mercado__nota texto-suave' }, `${mios === 1 ? 'Tu cromo en el escaparate no sale aquí' : `Tus ${mios} cromos en el escaparate no salen aquí`}: aquí solo ves lo que ofrecen los demás. Ellos ${mios === 1 ? 'lo ven' : 'los ven'} en su mercado.`) : null;
     if (!d.mercado.length) {
-      return h('section', { class: 'fichajes-vacio' }, icon('layers-cromos', { size: 44 }),
+      return h('section', { class: 'fichajes-vacio' }, Ilustrado(null, 80, { dibujo: 'fichajes', clase: 'vacio__img' }),
         h('p', {}, 'Nadie más de tus ligas ofrece cromos todavía.'),
         mios ? nota : h('p', { class: 'texto-suave' }, 'Pon tus repetidos en el escaparate: así los demás también se animan.'),
         h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { pestana = 'repetidos'; pintar(); } }, 'Ver mis repetidos'));
     }
-    return h('div', {}, nota, h('ul', { class: 'mercado' }, d.mercado.map((m) => h('li', { class: ['mercado__item', m.teFalta && 'is-falta'] },
-      Mini(m.cromo, { falta: m.teFalta }),
-      h('div', { class: 'mercado__datos' },
-        h('strong', {}, m.cromo.nombre),
-        h('span', {}, `${m.cromo.pos} · Media ${m.cromo.atributos.media}`),
-        h('span', { class: 'mercado__dueno' }, escudoDe(m), h('span', {}, m.equipo))),
-      m.propuesta
-        ? h('span', { class: 'mercado__enviada' }, icon('clock', { size: 14 }), 'Propuesta enviada')
-        : h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: () => proponer(m), 'aria-label': `Proponer un cambio por ${m.cromo.nombre}` }, icon('handshake', { size: 16 }), 'Proponer')))));
+    const faltan = d.mercado.filter((m) => m.teFalta);
+    const resto = d.mercado.filter((m) => !m.teFalta);
+    return h('div', { class: 'mercado-pagina' },
+      faltan.length ? TeFalta(faltan) : null,
+      resto.length ? h('section', { class: 'en-mercado' },
+        h('h3', { class: 'en-mercado__titulo' }, 'En el mercado'),
+        h('p', { class: 'en-mercado__nota' }, 'Ya los tienes, pero puedes cambiarlos por una copia mejor o para completar otra página.'),
+        h('ul', { class: 'mercado' }, agrupar(resto).map(FilaMercado))) : null,
+      nota);
   }
 
   function Repetidos() {
@@ -170,6 +219,18 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
       d.enviadas.length ? h('ul', {}, d.enviadas.map((p) => Propuesta(p, false))) : null);
   }
 
+  function abrirAyuda() {
+    abrirHoja({
+      titulo: '¿Cómo funcionan los fichajes?',
+      contenido: () => h('ul', { class: 'fichajes-ayuda' },
+        h('li', {}, h('strong', {}, 'Uno por uno y solo repetidos. '), 'Cambias una copia que te sobra por una que ofrece otro equipo de tus ligas. El jugador sigue en tu álbum.'),
+        h('li', {}, h('strong', {}, `${d.limite.max} fichajes por semana. `), 'Cuentan los aceptados, de lunes a domingo.'),
+        h('li', {}, h('strong', {}, 'Las propuestas caducan a las 48 h. '), 'Puedes tener 5 enviadas a la vez.'),
+        h('li', {}, h('strong', {}, 'Mis repetidos: '), 'pon en el escaparate los que quieras cambiar. Solo los ven los equipos de tus ligas.'),
+        h('li', {}, h('strong', {}, 'En tu equipo, '), 'lo que fichas juega como veterano: no cuenta como cromo de la semana.')),
+    });
+  }
+
   function pintar() {
     const tab = (id, texto, n = 0) => h('button', { class: ['tab', pestana === id && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': pestana === id ? 'true' : 'false',
       onclick: () => { pestana = id; window.history.replaceState(null, '', `#/fichajes/${id}`); pintar(); } },
@@ -180,13 +241,15 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
         h('p', { class: 'texto-suave' }, 'Crea una liga o únete a la de tus amigos para empezar a cambiar cromos.'),
         h('button', { class: 'btn btn--primario', type: 'button', onclick: () => onRuta('ligas') }, 'Ir a mis ligas'))
       : (pestana === 'mercado' ? Mercado() : pestana === 'repetidos' ? Repetidos() : Propuestas());
+    const dato = (titulo, valor) => h('div', { class: 'fichajes-resumen__dato' }, h('small', {}, titulo), h('strong', {}, valor));
     render(contenedor, h('div', { class: 'pantalla pantalla--fichajes' },
-      TopBar({ titulo: 'Fichajes', onVolver }),
+      TopBar({ titulo: 'Fichajes', onVolver, derecha: h('button', { class: 'topbar__info', type: 'button', 'aria-label': '¿Cómo funcionan los fichajes?', title: '¿Cómo funcionan los fichajes?', onclick: abrirAyuda }, h('span', { 'aria-hidden': 'true' }, '?')) }),
       h('section', { class: 'fichajes-resumen' },
-        icon('handshake', { size: 28 }),
-        h('p', {}, h('strong', {}, `${d.limite.usados} de ${d.limite.max}`), ' fichajes esta semana',
-          h('small', {}, 'Uno por uno, solo repetidos. Lo que fichas cuenta como veterano en tu equipo.'))),
-      h('div', { class: 'tabs', role: 'tablist' }, tab('mercado', 'Mercado'), tab('repetidos', 'Repetidos'), tab('propuestas', 'Propuestas', d.pendientes)),
+        Ilustrado(null, 72, { dibujo: 'fichajes', clase: 'fichajes-resumen__img' }),
+        dato('Fichajes esta semana', `${d.limite.usados}/${d.limite.max}`),
+        dato('Propuestas pendientes', String(d.pendientes || 0)),
+        dato('Caducan en', [icon('timer', { size: 22 }), '48 h'])),
+      h('div', { class: 'tabs fichajes-tabs', role: 'tablist' }, tab('mercado', 'Mercado'), tab('repetidos', 'Mis repetidos'), tab('propuestas', 'Propuestas', d.pendientes)),
       cuerpo));
   }
 
