@@ -27,7 +27,7 @@ import { FORMACIONES_11, ROLES_11, JORNADAS, NIVELES_RIVAL, DIA_PARTIDO_NOMBRE, 
 import { EFECTOS } from '../logica/especiales.js';
 import { PlacaEspecial } from '../components/PlacaEspecial.js';
 import { HUECOS, PESO_PREMIO } from '../logica/carreraHabilidades.js';
-import { factorProgreso, costeSubir } from '../logica/carrera.js';
+import { factorProgreso, costeSubir, atributosDe as atributosFutbolista, mediaDe as mediaFutbolista, costeReparto, gastoReparto, repartoAuto, PUNTOS_REPARTO, MAX_REPARTO } from '../logica/carrera.js';
 import { TIPOS as TIPOS_MOMENTO, CICLO_AMARILLAS } from '../logica/carreraMomentos.js';
 import { PAISES, NIVELES_SELECCION, VENTANAS, JORNADAS_EVALUADAS, MIN_PARTIDOS, FACTOR_ENTRENO, EXPERIENCIA_ESPECIALIDAD, DESCUENTO_ESPECIALIDAD, BONO_DIVISION } from '../logica/carreraSeleccion.js';
 
@@ -60,7 +60,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   }
 
   // ── Formulario del futbolista (crear, unirse y editar) ──
-  function CamposFutbolista(f, { ocupadas = null, posicionFija = false, paisFijo = false, escudo }) {
+  function CamposFutbolista(f, { ocupadas = null, posicionFija = false, paisFijo = false, escudo, reparto = true, mejorasBase = {} }) {
     const vistaCara = h('div', { class: 'carrera-form__cara' });
     const pintarCara = () => vistaCara.replaceChildren(retrato({ nombre: f.nombre || 'Tu futbolista', avatar: f.avatar }, escudo, 'lg'));
     pintarCara();
@@ -76,6 +76,41 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
               onclick: () => { f.secundaria = x; pintarSecundaria(); } }, h('span', {}, x ? NOMBRE_POSICION[x] : 'Ninguna')))));
     }
     pintarSecundaria();
+    // Reparto inicial (8 dic): PUNTOS_REPARTO puntos para tus atributos; el atributo estrella de la posición cuesta más
+    const cajaReparto = h('div', { class: 'form__campo carrera-reparto' });
+    if (reparto && !f.reparto) f.reparto = repartoAuto(f.posicion);
+    function pintarReparto() {
+      if (!reparto) return;
+      const r = f.reparto || {};
+      const quedan = PUNTOS_REPARTO - gastoReparto(f.posicion, r);
+      const mejoras = { ...mejorasBase }; for (const [a, n] of Object.entries(r)) mejoras[a] = (mejoras[a] || 0) + n;
+      const at = atributosFutbolista(f.posicion, mejoras);
+      const pesos = PESOS[f.posicion] || {};
+      const lista = ATRIBUTOS.filter((a) => a !== 'porteria' || f.posicion === 'POR');
+      const cuentan = lista.filter((a) => pesos[a]).sort((a, b) => pesos[b] - pesos[a]);
+      const otros = lista.filter((a) => !pesos[a]);
+      const cambiar = (a, d) => { const n = (r[a] || 0) + d; const c = costeReparto(f.posicion, a);
+        if (n < 0 || n > MAX_REPARTO || (d > 0 && c > quedan)) return; f.reparto = { ...r, [a]: n }; if (!n) delete f.reparto[a]; pintarReparto(); };
+      const fila = (a) => { const n = r[a] || 0; const c = costeReparto(f.posicion, a);
+        return h('li', { class: ['carrera-reparto__fila', n && 'is-con'] },
+          h('span', { class: 'carrera-reparto__nombre' }, icon(ICONO_ATRIBUTO[a], { size: 16 }), NOMBRE_ATRIBUTO[a], c > 1 ? h('small', {}, ` ×${c}`) : null),
+          h('button', { type: 'button', class: 'carrera-reparto__btn', 'aria-label': `Quitar a ${NOMBRE_ATRIBUTO[a]}`, disabled: !n, onclick: () => cambiar(a, -1) }, '−'),
+          h('strong', { class: 'carrera-reparto__valor' }, String(at[a]), n ? h('small', {}, ` +${n}`) : null),
+          h('button', { type: 'button', class: 'carrera-reparto__btn', 'aria-label': `Sumar a ${NOMBRE_ATRIBUTO[a]}`, disabled: n >= MAX_REPARTO || c > quedan, onclick: () => cambiar(a, 1) }, '+')); };
+      cajaReparto.replaceChildren(
+        h('span', {}, 'Reparte tus puntos'),
+        h('div', { class: 'carrera-reparto__resumen' },
+          h('span', { class: ['carrera-reparto__quedan', quedan === 0 && 'is-cero'] }, h('strong', {}, String(quedan)), ` de ${PUNTOS_REPARTO} por repartir`),
+          h('span', {}, 'Media ', h('strong', {}, String(mediaFutbolista(f.posicion, at))))),
+        h('small', { class: 'texto-suave' }, `Así tu futbolista no sale igual que los demás. Como mucho +${MAX_REPARTO} en cada atributo; el más importante de tu posición cuesta más (×2 o ×3). Luego se mejora con los puntos de los retos.`),
+        h('div', { class: 'carrera-reparto__atajos' },
+          h('button', { type: 'button', class: 'btn btn--secundario btn--compacto', onclick: () => { f.reparto = repartoAuto(f.posicion); pintarReparto(); } }, 'Equilibrado'),
+          h('button', { type: 'button', class: 'btn btn--secundario btn--compacto', onclick: () => { f.reparto = {}; pintarReparto(); } }, 'Empezar de cero')),
+        h('h5', {}, 'Cuentan en tu media'), h('ul', { class: 'carrera-reparto__lista' }, cuentan.map(fila)),
+        otros.length ? h('h5', {}, 'No cuentan en tu media (sí en momentos clave y en otra posición)') : null,
+        otros.length ? h('ul', { class: 'carrera-reparto__lista' }, otros.map(fila)) : null);
+    }
+    pintarReparto();
     const grupoBotones = (lista, actual, nombre, etiqueta, alElegir, extra = () => null) => h('div', { class: 'opciones carrera-form__opciones', role: 'radiogroup', 'aria-label': etiqueta },
       lista.map((x) => h('button', { type: 'button', class: ['opcion', actual() === x && 'is-activa'], role: 'radio', 'aria-checked': String(actual() === x), disabled: posicionFija && nombre === 'posicion' && actual() !== x,
         onclick: (e) => { alElegir(x); e.currentTarget.parentNode.querySelectorAll('.opcion').forEach((b) => { const on = b === e.currentTarget; b.classList.toggle('is-activa', on); b.setAttribute('aria-checked', String(on)); }); } },
@@ -92,11 +127,12 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('input', { class: 'campo-texto', maxlength: 22, value: f.nombre || '', placeholder: 'Como te llamen en el vestuario', autocomplete: 'off',
           oninput: (e) => { f.nombre = e.target.value; } })),
       h('div', { class: 'form__campo' }, h('span', {}, posicionFija ? 'Posición (se cambia entre temporadas)' : 'Posición'),
-        grupoBotones(POSICIONES, () => f.posicion, 'posicion', 'Posición', (x) => { f.posicion = x; if (!SECUNDARIAS[x].includes(f.secundaria)) f.secundaria = null; pintarSecundaria(); },
+        grupoBotones(POSICIONES, () => f.posicion, 'posicion', 'Posición', (x) => { f.posicion = x; if (!SECUNDARIAS[x].includes(f.secundaria)) f.secundaria = null; pintarSecundaria(); if (reparto) { f.reparto = repartoAuto(x); pintarReparto(); } },
           (x) => (ocupadas ? h('small', { class: 'carrera-form__ocupadas' }, ocupadas[x] ? `${ocupadas[x]} en el club` : 'libre') : null))),
       secundaria,
       h('div', { class: 'form__campo' }, h('span', {}, 'Pie bueno'), grupoBotones(PIES, () => f.pie, 'pie', 'Pie bueno', (x) => { f.pie = x; })),
-      CampoPais(f, { fijo: paisFijo }));
+      CampoPais(f, { fijo: paisFijo }),
+      reparto ? cajaReparto : null);
   }
   // País (7 dic): decide su selección y lo difícil que es ir convocado
   function CampoPais(f, { fijo = false } = {}) {
@@ -189,14 +225,17 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   // ── Editar futbolista ──
   function abrirEditar() {
     const y = d.yo;
-    const f = { nombre: y.nombre, posicion: y.posicion, secundaria: y.secundaria || null, pie: y.pie, avatar: y.avatar, pais: y.pais };
+    const repartoAbierto = d.club.estado === 'inscripcion';
+        const f = { nombre: y.nombre, posicion: y.posicion, secundaria: y.secundaria || null, pie: y.pie, avatar: y.avatar, pais: y.pais, ...(repartoAbierto ? { reparto: { ...(y.reparto || {}) } } : {}) };
+        // Lo mejorado con puntos (sin el reparto) se ve debajo del reparto
+        const mejorasBase = { ...(y.mejoras || {}) }; for (const [a, n] of Object.entries(y.reparto || {})) mejorasBase[a] = Math.max(0, (mejorasBase[a] || 0) - n);
     abrirHoja({
       titulo: 'Tu futbolista',
       clase: 'hoja--carrera',
       contenido: ({ cerrar }) => {
         const aviso = h('p', { class: 'form__aviso', 'aria-live': 'polite' });
         return h('div', { class: 'carrera-form' },
-          CamposFutbolista(f, { escudo: d.club.escudo, posicionFija: d.club.estado === 'jugando', paisFijo: d.club.estado === 'jugando' && y.paisElegido }),
+          CamposFutbolista(f, { escudo: d.club.escudo, posicionFija: d.club.estado === 'jugando', paisFijo: d.club.estado === 'jugando' && y.paisElegido, reparto: repartoAbierto, mejorasBase }),
           f.posicion !== y.posicion ? null : h('p', { class: 'texto-suave' }, 'Si cambias de posición conservas todo lo que has mejorado, pero tu media se calcula con los pesos de la nueva.'),
           aviso,
           h('button', { class: 'btn btn--primario', type: 'button', onclick: async (ev) => {

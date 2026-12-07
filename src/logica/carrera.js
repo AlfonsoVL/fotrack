@@ -58,12 +58,25 @@ export const PESOS = {
 };
 // Atributos de partida: 58 en lo de campo (20 de portería; el portero, 50 y 60 de portería) y lo que pesa en su
 // posición sube por igual hasta dar media 65
+// ── Reparto inicial (8 dic, a petición del usuario: «al crear el jugador, repartir los puntos entre los atributos, así no
+// saldrán todos iguales y cada uno decide qué mejorar») ──
+// La base de cada demarcación baja 3 en todos los atributos (media 62) y al crear el futbolista se reparten PUNTOS_REPARTO
+// puntos: cada uno sube 1 un atributo, como mucho MAX_REPARTO en cada uno. El atributo estrella de la posición cuesta
+// más (`costeReparto`: el peso partido por 0,3, hacia arriba: portería del portero 3, tiro del delantero 2, el resto 1),
+// para que concentrarlo todo no dé mucha más media que repartir. Repartido según los pesos (`repartoAuto`) la media queda
+// en 65, como antes; muy especializado, 66-67; repartido en atributos que no cuentan en su posición, menos (pero sirven en
+// los momentos clave, en la segunda posición y para las habilidades especiales).
+export const REBAJA_REPARTO = 3;
+export const PUNTOS_REPARTO = 20;
+export const MAX_REPARTO = 8;
 export const BASE = Object.fromEntries(DEMARCACIONES.map((d) => {
   const w = PESOS[d];
   const b = Object.fromEntries(ATRIBUTOS.map((a) => [a, d === 'POR' ? (a === 'porteria' ? 60 : 50) : (a === 'porteria' ? 20 : 58)]));
   const media = Object.keys(w).reduce((t, a) => t + w[a] * b[a], 0);
   const suma2 = Object.values(w).reduce((t, x) => t + x * x, 0);
   for (const a of Object.keys(w)) b[a] = Math.round(b[a] + ((65 - media) * w[a]) / suma2); // más a lo que más pesa
+  // Desde el 8 dic cada uno reparte puntos al crear su futbolista: la base baja REBAJA_REPARTO y el reparto lo devuelve
+  for (const a of ATRIBUTOS) b[a] = Math.max(1, b[a] - REBAJA_REPARTO);
   return [d, b];
 }));
 export const MAX_ATRIBUTO = 99;
@@ -145,6 +158,37 @@ export const gastoMejora = (posicion, mejoras, atributo, cuantos = 1) => {
   return costeTramo(v, Math.min(MAX_ATRIBUTO, v + cuantos), recargoAtributo(posicion, atributo));
 };
 
+export const costeReparto = (posicion, atributo) => Math.max(1, Math.ceil((((PESOS[posicionValida(posicion)] || {})[atributo] || 0) / 0.3) - 1e-9));
+/** Lo que cuesta un reparto entero. */
+export const gastoReparto = (posicion, r) => Object.entries(r || {}).reduce((t, [a, n]) => t + n * costeReparto(posicion, a), 0);
+/** Reparto válido ({ atributo: 0-8 }, sin pasar de PUNTOS_REPARTO) o null. La portería solo para porteros. */
+export function repartoValido(posicion, r) {
+  if (!r || typeof r !== 'object') return null;
+  const out = {};
+  for (const a of ATRIBUTOS) {
+    const n = Math.floor(Number(r[a]) || 0);
+    if (n < 0 || n > MAX_REPARTO) return null;
+    if (n && a === 'porteria' && posicionValida(posicion) !== 'POR') return null;
+    if (n) out[a] = n;
+  }
+  return gastoReparto(posicion, out) <= PUNTOS_REPARTO ? out : null;
+}
+/** Reparto por defecto: según los pesos de su demarcación (da media 65, como antes del reparto). */
+export function repartoAuto(posicion) {
+  const w = PESOS[posicionValida(posicion)]; const r = {}; let quedan = PUNTOS_REPARTO;
+  const orden = Object.keys(w).sort((a, b) => w[b] - w[a]);
+  for (let vuelta = 0; quedan > 0 && vuelta < 40; vuelta += 1) {
+    let algo = false;
+    for (const a of orden) {
+      const objetivo = Math.min(MAX_REPARTO, Math.round((w[a] / 0.3) * 4 * (1 + vuelta / 4)));
+      const c = costeReparto(posicion, a);
+      if ((r[a] || 0) < objetivo && c <= quedan) { r[a] = (r[a] || 0) + 1; quedan -= c; algo = true; }
+    }
+    if (!algo) break;
+  }
+  return r;
+}
+
 /** Puntos ganados con los retos: [{ estado, intentos, nivel, fecha }] → total y por día (para el desglose). */
 export function puntosCarrera(partidas) {
   const dias = (partidas || []).map((p) => ({ fecha: p.fecha, nivel: p.nivel, estado: p.estado, intentos: p.intentos, puntos: puntosReto(p) }))
@@ -159,6 +203,7 @@ export function futbolistaVista(f, { yo = false, capitan = false, puntos = null 
     nombre: f.nombre, posicion: posicionValida(f.posicion), secundaria: secundariaValida(f.posicion, f.secundaria), pie: PIES.includes(f.pie) ? f.pie : 'diestro', avatar: f.avatar || null,
     pais: paisValido(f.pais), bandera: paisDe(f.pais).bandera, paisElegido: !!f.pais,
     atributos, media: mediaDe(f.posicion, atributos), soyYo: yo, capitan, unido: f.unido || null, ref: f.ref || null,
+    ...(yo ? { reparto: f.reparto || null, mejoras: mejorasLimpias(f.mejoras) } : {}),
   };
   if (puntos) {
     const gastados = Math.max(0, Number(f.gastados) || 0);
@@ -170,8 +215,9 @@ export function futbolistaVista(f, { yo = false, capitan = false, puntos = null 
 
 const limpio = (t, max) => String(t || '').replace(/[<>{}[\]"\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 /** Datos de un futbolista que se pueden guardar. */
-export function futbolistaLimpio({ nombre, posicion, secundaria, pie, pais } = {}) {
-  return { nombre: limpio(nombre, 22), posicion: posicionValida(posicion), secundaria: secundariaValida(posicion, secundaria), pie: PIES.includes(pie) ? pie : 'diestro', pais: paisValido(pais) };
+export function futbolistaLimpio({ nombre, posicion, secundaria, pie, pais, reparto } = {}) {
+  return { nombre: limpio(nombre, 22), posicion: posicionValida(posicion), secundaria: secundariaValida(posicion, secundaria), pie: PIES.includes(pie) ? pie : 'diestro', pais: paisValido(pais),
+    reparto: repartoValido(posicion, reparto) };
 }
 /** Nombre del club de la carrera. */
 export const nombreClubLimpio = (t) => limpio(t, 28);

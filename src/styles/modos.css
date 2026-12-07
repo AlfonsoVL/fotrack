@@ -2853,3 +2853,26 @@ button.carrera-campo__sitio { cursor: pointer; }
 .carrera-hab-opcion.is-activa { border-color: #f2c14e; background: rgb(242 193 78 / .1); }
 .carrera-hab-opcion:disabled { opacity: .45; cursor: default; }
 .carrera-hab-opcion__nota { color: var(--c-texto-suave); }
+
+/* Modo carrera · reparto inicial de puntos */
+.carrera-reparto { gap: var(--sp-2); }
+.carrera-reparto__resumen { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md, 10px); background: rgb(242 193 78 / .1); border: 1px solid rgb(242 193 78 / .35); }
+.carrera-reparto__resumen strong { font-size: 1.3rem; color: #f2c14e; }
+.carrera-reparto__quedan.is-cero strong { color: #3ecf8e; }
+.carrera-reparto__atajos { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.carrera-reparto h5 { margin: var(--sp-2) 0 0; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--c-texto-suave); }
+.carrera-reparto__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.carrera-reparto__fila { display: grid; grid-template-columns: 1fr 36px 64px 36px; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; }
+.carrera-reparto__fila.is-con { background: rgb(62 207 142 / .08); }
+.carrera-reparto__nombre { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.carrera-reparto__nombre small { color: #f2c14e; font-weight: 700; }
+.carrera-reparto__valor { text-align: center; font-variant-numeric: tabular-nums; }
+.carrera-reparto__valor small { color: #3ecf8e; font-weight: 700; }
+.carrera-reparto__btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgb(255 255 255 / .2); background: rgb(255 255 255 / .06); color: var(--c-texto); font-size: 1.2rem; font-weight: 800; cursor: pointer; }
+.carrera-reparto__btn:disabled { opacity: .3; cursor: default; }
+.carrera-reparto ul.carrera-reparto__lista { grid-template-columns: 1fr; display: grid; width: 100%; }
+.carrera-reparto .carrera-reparto__fila { grid-template-columns: minmax(0, 1fr) 36px 72px 36px; width: 100%; }
+.carrera-reparto .carrera-reparto__valor { white-space: nowrap; }
+.carrera-reparto .carrera-reparto__atajos .btn { width: auto; flex: 1 1 0; }
+.carrera-reparto li.carrera-reparto__fila { display: grid; justify-content: stretch; text-align: left; }
+.carrera-reparto .carrera-reparto__nombre { justify-self: start; }

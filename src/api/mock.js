@@ -12,6 +12,7 @@ import { rarezaJugador, mediaFijada, mediaBase, SELLO_CONSUELO } from '../logica
 import { copias } from '../logica/fichajes.js';
 import { avatarAlAzar } from '../logica/avatarEntrenador.js';
 import { avatarDe, clubPrincipal } from '../logica/avatar.js';
+import { repartoAuto } from '../logica/carrera.js';
 import { ErrorJuego } from './errores.js';
 import { hoyMadrid, normalizar, horaMadrid } from '../lib/format.js';
 import { leer, guardar, borrar } from '../lib/storage.js';
@@ -532,12 +533,13 @@ function ligasDemo() {
 // ── Modo carrera en la demo ──
 const NOMBRES_CARRERA = ['Rubén «el Flaco»', 'Dani Ortiz', 'Javi Pulido', 'Sergio Mena', 'Álex Roig', 'Marcos Gil', 'Iván Soler', 'Pau Ferrer', 'Hugo Vidal', 'Óscar Lara'];
 const POS_CARRERA = [['POR', null], ['DFC', 'MCD'], ['LAT', 'EXT'], ['MC', 'MCO'], ['MCD', 'MC'], ['DC', 'MCO'], ['DFC', 'LAT'], ['EXT', 'DC'], ['MC', 'MCD'], ['LAT', 'DFC']];
+const sumarMejoras = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = (o[k] || 0) + v; return o; };
 function companerosDemo(semilla, n = 6) {
   return Array.from({ length: n }, (_, i) => {
     const [pos, secundaria] = POS_CARRERA[i % POS_CARRERA.length];
     const fuerte = { POR: 'porteria', DFC: 'entrada', LAT: 'velocidad', MCD: 'pase', MC: 'vision', MCO: 'regate', EXT: 'regate', DC: 'tiro' }[pos];
     return { jugador: `cc${i}|${semilla}`, nombre: NOMBRES_CARRERA[i % NOMBRES_CARRERA.length], posicion: pos, secundaria, pais: ['es', 'es', 'ar', 'ad', 'ma', 'es', 'co', 'pe', 'es'][i % 9], pie: i % 4 === 3 ? 'zurdo' : 'diestro',
-      avatar: null, mejoras: { [fuerte]: 2 + Math.floor(azarFijo(`m|${semilla}|${i}`) * 12), fisico: Math.floor(azarFijo(`f|${semilla}|${i}`) * 6) }, gastados: 0, unido: new Date().toISOString() };
+      avatar: null, mejoras: sumarMejoras(repartoAuto(pos), { [fuerte]: 2 + Math.floor(azarFijo(`m|${semilla}|${i}`) * 12), fisico: Math.floor(azarFijo(`f|${semilla}|${i}`) * 6) }), gastados: 0, unido: new Date().toISOString() };
   });
 }
 function carreraDemo() {
@@ -723,12 +725,12 @@ const almacen = {
   crearCarrera: async (jugador, c, f) => {
     const lista = carreraDemo(); const id = `k${Date.now()}`;
     lista.push({ id, ...c, escudoImg: null, capitan: jugador, estado: 'inscripcion', temporada: 0,
-      futbolistas: [{ jugador, ...f, mejoras: {}, gastados: 0, unido: new Date().toISOString() }, ...companerosDemo(id)] });
+      futbolistas: [{ jugador, ...f, mejoras: f.mejoras || {}, gastados: 0, unido: new Date().toISOString() }, ...companerosDemo(id)] });
     guardar('demo.carrera', lista);
   },
   unirseCarrera: async (clubId, jugador, f) => {
     const lista = carreraDemo(); const c = lista.find((x) => String(x.id) === String(clubId));
-    if (!c.futbolistas.some((x) => x.jugador === jugador)) c.futbolistas.push({ jugador, ...f, mejoras: {}, gastados: 0, unido: new Date().toISOString() });
+    if (!c.futbolistas.some((x) => x.jugador === jugador)) c.futbolistas.push({ jugador, ...f, mejoras: f.mejoras || {}, gastados: 0, unido: new Date().toISOString() });
     guardar('demo.carrera', lista);
   },
   guardarFutbolistaCarrera: async (jugador, f) => {

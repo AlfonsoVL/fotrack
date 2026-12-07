@@ -54,7 +54,7 @@ import { habilidadesDe, validarElegidas, fichasDe, TROFEOS_FICHA } from './carre
 import { PAISES, NIVELES_SELECCION, VENTANAS, JORNADAS_EVALUADAS, MIN_PARTIDOS, FACTOR_ENTRENO, EXPERIENCIA_ESPECIALIDAD, paisDe, ventanaDe, proximaVentana,
   puntuacionSeleccion, convocatoria, especialidadDe } from './carreraSeleccion.js';
 import { INTENSIDADES_ENTRENO, TRAMOS_CARGA, cargaDe, riesgoEntreno, resolverEntreno, tramoCarga } from './carreraEntreno.js';
-import { MAX_PLANTILLA, POSICIONES, ATRIBUTOS, MAX_ATRIBUTO, atributosDe as atributosCarrera, gastoMejora, puntosCarrera, futbolistaVista, futbolistaLimpio, nombreClubLimpio, factorProgreso, recargoAtributo } from './carrera.js';
+import { MAX_PLANTILLA, POSICIONES, ATRIBUTOS, MAX_ATRIBUTO, atributosDe as atributosCarrera, gastoMejora, puntosCarrera, futbolistaVista, futbolistaLimpio, nombreClubLimpio, factorProgreso, recargoAtributo, repartoAuto, repartoValido } from './carrera.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
 /** Referencia opaca de un miembro para el navegador (al navegador no llegan los ids de los demás jugadores). */
@@ -2149,7 +2149,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       for (let i = 0; i < 5; i += 1) {
         const codigo = codigoLiga();
         if (!(await almacen.carreraPorCodigo(codigo))) {
-          await almacen.crearCarrera(jugador, { codigo, nombre, colores, patron }, { ...f, avatar });
+          const reparto = f.reparto || repartoAuto(f.posicion); // sin repartir, el reparto según su posición
+          await almacen.crearCarrera(jugador, { codigo, nombre, colores, patron }, { ...f, avatar, reparto, mejoras: reparto });
           return vistaCarrera(jugador);
         }
       }
@@ -2164,7 +2165,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (futbolistas.length >= MAX_PLANTILLA) throw new ErrorServicio(`Ese club ya está completo (${MAX_PLANTILLA} jugadores)`, 'limite', 409);
       const f = futbolistaLimpio(futbolista);
       if (f.nombre.length < 2) throw new ErrorServicio('Ponle un nombre a tu futbolista', 'vacio');
-      await almacen.unirseCarrera(club.id, jugador, { ...f, avatar: avatarEntrenadorLimpio(futbolista.avatar) });
+      const reparto = f.reparto || repartoAuto(f.posicion);
+      await almacen.unirseCarrera(club.id, jugador, { ...f, avatar: avatarEntrenadorLimpio(futbolista.avatar), reparto, mejoras: reparto });
       return vistaCarrera(jugador);
     },
     /** Club por código, para la invitación: solo nombre, escudo y plazas (antes de unirse). */
@@ -2188,7 +2190,20 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       // La posición solo se cambia entre temporadas (decidido con el usuario); lo mejorado se conserva
       if ((f.posicion !== yo.posicion || (f.secundaria || null) !== (yo.secundaria || null)) && cd.club.estado === 'jugando') throw new ErrorServicio('La posición solo se puede cambiar entre temporadas', 'limite', 409);
       const avatar = 'avatar' in datos ? avatarEntrenadorLimpio(datos.avatar) : yo.avatar;
-      await almacen.guardarFutbolistaCarrera(jugador, { ...f, avatar });
+      // El reparto inicial (8 dic) se puede rehacer hasta que arranca la primera liga: se quita el de antes y se pone el nuevo
+      let extra = {};
+      if (cd.club.estado === 'inscripcion' && ('reparto' in datos || f.posicion !== yo.posicion)) {
+        const nuevo = ('reparto' in datos ? repartoValido(f.posicion, datos.reparto) : null)
+          || (f.posicion === yo.posicion && yo.reparto && repartoValido(f.posicion, yo.reparto)) || repartoAuto(f.posicion);
+        if ('reparto' in datos && !repartoValido(f.posicion, datos.reparto)) throw new ErrorServicio('Ese reparto no vale: revisa los puntos', 'vacio');
+        const mejoras = { ...(yo.mejoras || {}) };
+        for (const [a, n] of Object.entries(yo.reparto || {})) mejoras[a] = Math.max(0, (mejoras[a] || 0) - n);
+        for (const [a, n] of Object.entries(nuevo)) mejoras[a] = (mejoras[a] || 0) + n;
+        extra = { reparto: nuevo, mejoras };
+      } else if ('reparto' in datos && JSON.stringify(repartoValido(f.posicion, datos.reparto)) !== JSON.stringify(yo.reparto || null)) {
+        throw new ErrorServicio('El reparto inicial solo se puede cambiar antes de arrancar la primera liga', 'limite', 409);
+      }
+      await almacen.guardarFutbolistaCarrera(jugador, { ...f, avatar, ...extra });
       return vistaCarrera(jugador);
     },
     /** Elegir las habilidades especiales (7 dic): huecos libres cuando quiera; cambiar las elegidas, solo entre temporadas. */
