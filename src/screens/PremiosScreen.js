@@ -62,7 +62,7 @@ export async function PremiosScreen({ contenedor, onVolver }) {
   }
 
   // Icono ilustrado de cada tipo de premio
-  const DIBUJO = { quiniela: 'quiniela', rescate: 'racha', regalo: 'sobre' };
+  const DIBUJO = { quiniela: 'quiniela', rescate: 'racha', regalo: 'regalo', duelo: 'copa', copa: 'copa' };
   const iconoTipo = (tipo, tam) => (DIBUJO[tipo] ? Ilustrado(null, tam, { dibujo: DIBUJO[tipo] }) : Marca('rareza-oro', { clase: 'premio__marca' }));
   const TITULO_CORTO = { duelo: 'Duelo de retos', quiniela: 'Quiniela: marcador exacto', rescate: 'Sobre de rescate', regalo: 'Regalo', copa: 'Campeón de copa' };
   const linea = (p) => [p.liga, p.semana ? `semana del ${new Date(Date.parse(`${p.semana}T12:00:00Z`)).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' })}` : null].filter(Boolean).join(' · ');

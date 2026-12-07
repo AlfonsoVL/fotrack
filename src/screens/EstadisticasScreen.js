@@ -65,7 +65,7 @@ export function EstadisticasScreen({ contenedor, onInicio, onRuta }) {
       TopBar({ titulo: 'Estadísticas', onVolver: onInicio }),
       h('div', { class: 'est-tarjetas' },
         Tarjeta(Ilustrado(null, 48, { dibujo: 'libreta' }), 'Jugadas', String(jugadas)),
-        Tarjeta(Ilustrado(null, 48, { dibujo: 'pista' }), 'Aciertos', `${porcentaje} %`),
+        Tarjeta(Ilustrado(null, 48, { dibujo: 'diana' }), 'Aciertos', `${porcentaje} %`),
         Tarjeta(Ilustrado(null, 48, { dibujo: 'racha' }), 'Racha', String(x ? x.racha : s.racha)),
         Tarjeta(Ilustrado(null, 48, { dibujo: 'trofeo-goleador' }), 'Mejor racha', String(x ? x.mejorRacha : s.mejorRacha))),
       h('div', { class: 'tabs est-tabs', role: 'tablist' }, tab('total', 'Total'), ...api.NIVELES.map((n) => tab(n, NOMBRE_NIVEL[n]))),

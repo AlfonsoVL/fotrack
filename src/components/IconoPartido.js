@@ -14,7 +14,7 @@ export function precargarIconosRotulo() { for (const n of ['silbato', 'red']) { 
 // Iconos ilustrados del 7 dic (hojas «retos», «vacias» y «tacticas» de tools/preparar_iconos_partido.py). `Ilustrado`
 // cambia un icono de Lucide por su dibujo si lo hay (y si no, deja el de Lucide); `IconoTactica`, el de cada táctica.
 const DIBUJO = {
-  flame: '/iconos/racha.webp', ticket: '/iconos/quiniela.webp', trophy: '/sellos/rareza-oro.webp',
+  flame: '/iconos/racha.webp', ticket: '/iconos/quiniela.webp', trophy: '/iconos/copa.webp',
   'calendar-days': '/iconos/calendario.webp', 'calendar-check': '/iconos/calendario.webp', star: '/sellos/estrella.webp',
   package: '/iconos/sobre.webp', recycle: '/iconos/reciclaje.webp', 'book-open': '/iconos/album.webp',
   users: '/iconos/ligas.webp', award: '/sellos/galon.webp', goal: '/sellos/balon.webp', 'circle-check': '/sellos/estrella.webp',
