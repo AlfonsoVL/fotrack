@@ -248,9 +248,9 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
       h('h3', { class: 'trofeos__titulo' }, enJuego ? 'Trofeos de la temporada' : `Trofeos de la temporada ${d.temporada}`,
         enJuego ? h('span', { class: 'trofeos__vivo' }, ' · provisionales') : null),
       h('ul', {},
-        columna(t.goleador, Ilustrado('goal', 56), 'Más goleador', `${t.goleador.valor} ${t.goleador.valor === 1 ? 'gol' : 'goles'}`),
-        columna(t.defensa, Ilustrado('shield', 44), 'Mejor defensa', `${t.defensa.valor} ${t.defensa.valor === 1 ? 'encajado' : 'encajados'}`),
-        columna(t.racha, Ilustrado('flame', 56), 'Mejor racha', t.racha.valor === 1 ? '1 sin perder' : `${t.racha.valor} sin perder`)),
+        columna(t.goleador, Ilustrado(null, 64, { dibujo: 'trofeo-goleador' }), 'Más goleador', `${t.goleador.valor} ${t.goleador.valor === 1 ? 'gol' : 'goles'}`),
+        columna(t.defensa, Ilustrado(null, 64, { dibujo: 'trofeo-defensa' }), 'Mejor defensa', `${t.defensa.valor} ${t.defensa.valor === 1 ? 'encajado' : 'encajados'}`),
+        columna(t.racha, Ilustrado(null, 64, { dibujo: 'trofeo-racha' }), 'Mejor racha', t.racha.valor === 1 ? '1 sin perder' : `${t.racha.valor} sin perder`)),
       // 6 dic: «en juego» se confundía con la jornada en juego; son los de la temporada y no dan sobre
       enJuego ? h('p', { class: 'texto-suave trofeos__nota' }, 'Se entregan al acabar la última jornada y quedan en el palmarés. No dan sobres.') : null);
   }

@@ -15,7 +15,8 @@ NOMBRES = ['silbato', 'red', 'tarjetas', 'marcaje', 'lesion', 'pizarra']
 RETOS = ['calendario', 'trayectoria', 'pista', 'ayuda', 'sobre', 'candado']
 HOJAS = {'retos': RETOS,
          'vacias': ['ligas', 'fichajes', 'libreta', 'album', 'reciclaje', 'quiniela'],
-         'tacticas': ['tac-presion', 'tac-posesion', 'tac-autobus', 'tac-contraataque', 'tac-equilibrada', 'racha']}
+         'tacticas': ['tac-presion', 'tac-posesion', 'tac-autobus', 'tac-contraataque', 'tac-equilibrada', 'racha'],
+         'trofeos': ['trofeo-goleador', 'trofeo-defensa', 'trofeo-racha']}
 
 if __name__ == '__main__':
     if len(sys.argv) not in (2, 3):
@@ -23,4 +24,5 @@ if __name__ == '__main__':
     ps.DESTINO = ps.RAIZ / 'public' / 'iconos'
     ps.LADO = 256  # en el rótulo del directo se pintan a ~96 px css
     ps.DESTINO.mkdir(parents=True, exist_ok=True)
-    ps.hoja(sys.argv[1], HOJAS[sys.argv[2]] if sys.argv[2:] else NOMBRES, 3, 2)
+    nombres = HOJAS[sys.argv[2]] if sys.argv[2:] else NOMBRES
+    ps.hoja(sys.argv[1], nombres, 3, (len(nombres) + 2) // 3)  # trofeos: una sola fila
