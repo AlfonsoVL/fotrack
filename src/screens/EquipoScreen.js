@@ -18,6 +18,7 @@ import { duracionCorta } from '../lib/format.js';
 import { Marca } from '../components/Sello.js';
 import { escudoPropio, SinClub, CabeceraEditable, TarjetaMister, PuntosYHabilidades, EstadioClub } from './MiClubScreen.js';
 import { Escudo } from '../components/Escudo.js';
+import { EscudoEquipo } from '../components/EscudoEquipo.js';
 import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento, PLAN_B_MINUTOS, PLAN_B_CUANDO } from '../logica/manager.js';
 import { liderazgoDe, FORMACIONES, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA } from '../logica/equipo.js';
 import { eficaciaMarcaje } from '../logica/liga.js';
@@ -674,8 +675,10 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
   function SeccionLiga() {
     const rivales = d.semana.jugada ? null : Rivales(); // de 19:00 a 20:00 se ven, sin poder tocar la quiniela
     const vestuario = Vestuario();
+    const calendario = MiCalendario();
     return [
       rivales,
+      calendario,
       vestuario,
       !rivales && !vestuario ? h('section', { class: 'club-vacio' }, Ilustrado('trophy', 80, { clase: 'vacio__img' }),
         h('h2', {}, d.semana.cerrada ? 'Jornada jugada' : 'Sin partido este domingo'),
@@ -892,6 +895,33 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         (r.sancionados || []).length ? h('span', { class: 'rival__sancion' }, h('span', { class: 'tarjeta tarjeta--roja', 'aria-hidden': 'true' }),
           `${r.sancionados.join(' y ')} ${r.sancionados.length === 1 ? 'está sancionado' : 'están sancionados'} en esta liga: si ${r.sancionados.length === 1 ? 'es titular' : 'son titulares'}, juega un suplente.`) : null,
         !r.descansa && r.quiniela ? Quiniela(r) : null))));
+  }
+
+  // ── Tu calendario (7 dic, a petición del usuario): por liga, los 2 últimos resultados y las 4 próximas jornadas ──
+  function MiCalendario() {
+    const ligas = (d.rivales || []).filter((r) => (r.calendario || []).length);
+    if (!ligas.length) return null;
+    const fecha = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' }).replace('.', '');
+    const fila = (c, actual) => h('li', { class: ['mi-cal__fila', c.jugada && 'is-jugada', actual && 'is-actual'] },
+      h('span', { class: 'mi-cal__j' }, `J${c.numero}`),
+      h('span', { class: 'mi-cal__fecha' }, fecha(c.fecha), actual && !c.jugada ? h('small', {}, 'este domingo') : null),
+      c.descansa ? h('span', { class: 'mi-cal__rival is-descansa' }, 'Descansas')
+        : h('span', { class: 'mi-cal__rival' }, c.escudo ? Escudo(c.escudo, { tamano: 'sm' }) : EscudoEquipo(c.rival, { tamano: 'sm' }),
+          h('span', {}, h('small', {}, c.enCasa ? 'En casa vs' : 'Fuera, en'), h('strong', {}, c.rival))),
+      c.jugada && !c.descansa ? h('span', { class: ['mi-cal__res', `is-${c.letra}`] }, `${c.mios}-${c.suyos}`, h('b', {}, c.letra))
+        : h('span', { class: 'mi-cal__pend' }, c.descansa ? '' : 'por jugar'));
+    return h('section', { class: 'mi-cal' },
+      h('h3', { class: 'seccion-titulo' }, 'Tu calendario'),
+      ...ligas.map((r) => {
+        const jugadas = r.calendario.filter((c) => c.jugada);
+        const faltan = r.calendario.filter((c) => !c.jugada);
+        const vista = [...jugadas.slice(-2), ...faltan.slice(0, 4)];
+        return h('div', { class: 'mi-cal__liga' },
+          ligas.length > 1 ? h('p', { class: 'mi-cal__nombre' }, r.liga) : null,
+          h('ol', { class: 'mi-cal__lista' }, vista.map((c) => fila(c, c.numero === r.jornada))),
+          h('a', { class: 'mi-cal__todo', href: `#/liga/${encodeURIComponent(r.ligaId)}/jornadas` },
+            `Toda la temporada (${jugadas.length} de ${r.calendario.length} jugadas)`, icon('chevron-right', { size: 16 })));
+      }));
   }
 
   // ── Árbitro designado (7 dic, a petición del usuario): quién pita y cómo, para decidir táctica, marcaje y amonestados ──

@@ -349,6 +349,35 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   };
 
   /** Rival de esta semana en cada liga (solo con temporada en juego) y la táctica que usó en su último partido. */
+  /**
+   * Tu calendario en una liga (7 dic, a petición del usuario: en Mi equipo › Liga): cada jornada de la temporada con tu
+   * rival, en casa o fuera y, si ya se jugó, el marcador desde tu lado. Las por jugar, con los cruces de
+   * `calendarioTemporada` (los mismos que al jugarlas). La jornada en directo cuenta como por jugar (antispoiler).
+   */
+  function miCalendario(liga, miembros, jornadas, jugador) {
+    const deEsta = jornadas.filter((j) => temporadaDe(j) === (liga.temporada || 1));
+    const nombre = (x) => miembros.find((m) => m.jugador === x)?.equipo || 'Rival';
+    const escudo = (x) => miembros.find((m) => m.jugador === x)?.escudo || null;
+    return calendarioTemporada(liga, miembros, deEsta, jugador).map((c) => {
+      const domingo = domingoDe(c.semana);
+      if (c.jugada) {
+        const j = deEsta.find((x) => x.numero === c.numero);
+        const p = (j?.partidos || []).find((x) => x.local === jugador || x.visitante === jugador);
+        if (!p) return { numero: c.numero, fecha: domingo, jugada: true, descansa: true };
+        const enCasa = p.local === jugador;
+        const rival = enCasa ? p.visitante : p.local;
+        const [mios, suyos] = enCasa ? [p.golesLocal, p.golesVisitante] : [p.golesVisitante, p.golesLocal];
+        return { numero: c.numero, fecha: domingo, jugada: true, enCasa, rival: p.equipos?.[enCasa ? 'visitante' : 'local']?.nombre || nombre(rival),
+          escudo: p.equipos?.[enCasa ? 'visitante' : 'local']?.escudo || escudo(rival), mios, suyos, letra: mios > suyos ? 'G' : mios < suyos ? 'P' : 'E' };
+      }
+      const p = (c.partidos || []).find((x) => x.mio);
+      if (!p) return { numero: c.numero, fecha: domingo, jugada: false, descansa: true };
+      const enCasa = p.mio === 'local';
+      const otro = p.equipos[enCasa ? 'visitante' : 'local'] || {};
+      return { numero: c.numero, fecha: domingo, jugada: false, enCasa, rival: otro.nombre || 'Rival', escudo: otro.escudo || null };
+    });
+  }
+
   async function rivalesDe(jugador, lunes) {
     const out = [];
     const quinielas = await almacen.quinielasDe(jugador);
@@ -363,7 +392,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (presentes.length < 2) continue;
       const { partidos } = emparejar(presentes.map((m) => m.jugador), k);
       const par = partidos.find((p) => p.includes(jugador));
-      if (!par) { out.push({ liga: l.nombre, ligaId: l.id, rival: null, descansa: true, sancionados: [], clima: climaPorId(climaDe(l.id, lunes)) }); continue; }
+      const calendario = miCalendario(l, miembros, jornadas, jugador);
+      if (!par) { out.push({ liga: l.nombre, ligaId: l.id, rival: null, descansa: true, sancionados: [], clima: climaPorId(climaDe(l.id, lunes)), calendario, jornada: k + 1 }); continue; }
       const rival = par[0] === jugador ? par[1] : par[0];
       // Expulsados en la última jornada de esta liga: se pierden la de este domingo
       const ultimaJornada = [...jornadas].filter((j) => j.semana < lunes).sort((x, y) => y.semana.localeCompare(x.semana))[0];
@@ -402,7 +432,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         arbitro = { nombre: designado.nombre, estilo: designado.estilo, pitados, amarillas, rojas };
       }
       out.push({ liga: l.nombre, ligaId: l.id, rival: miembros.find((m) => m.jugador === rival)?.equipo || 'Rival', enCasa, ultimaTactica: ultima, ultimaEstrella: estrella, sancionados,
-        moral: { valor: moral, estado: estadoMoral(moral) }, estadio, estadioNombre, clima: climaPorId(climaDe(l.id, lunes)), arbitro,
+        moral: { valor: moral, estado: estadoMoral(moral) }, estadio, estadioNombre, clima: climaPorId(climaDe(l.id, lunes)), arbitro, calendario, jornada: k + 1,
         quiniela: { pronostico: q ? { signo: q.signo, mios: q.mios, suyos: q.suyos } : null, cerrada } });
     }
     return out;

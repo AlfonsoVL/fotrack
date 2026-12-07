@@ -163,22 +163,27 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
 
   function Repetidos() {
     if (!d.misRepetidos.length) {
-      return h('section', { class: 'fichajes-vacio' }, icon('repeat', { size: 44 }),
+      return h('section', { class: 'fichajes-vacio' }, Ilustrado(null, 80, { dibujo: 'fichajes', clase: 'vacio__img' }),
         h('p', {}, 'Aún no tienes cromos repetidos.'),
         h('p', { class: 'texto-suave' }, 'Cuando te salga uno que ya tenías, podrás ponerlo aquí en el escaparate para cambiarlo.'),
         h('a', { class: 'btn btn--secundario', href: '#/reciclaje' }, icon('recycle', { size: 18 }), 'Reciclar cromos de consolación'));
     }
-    return h('div', { class: 'repetidos-fichaje' },
-      h('p', { class: 'texto-suave' }, 'Los que pongas en el escaparate los ven los equipos de tus ligas. Solo se cambia una copia: el jugador sigue en tu álbum.'),
-      h('a', { class: 'enlace-repetidos', href: '#/reciclaje' }, icon('recycle', { size: 18 }), 'O recíclalos por un cromo nuevo', icon('chevron-right', { size: 18 })),
-      h('ul', { class: 'mercado' }, d.misRepetidos.map((r) => h('li', { class: ['mercado__item', r.ofrecido && 'is-ofrecido'] },
-        Mini(r.cromo),
+    // 7 dic: mismo estilo que el Mercado (caja con título dorado y filas)
+    const enEscaparate = d.misRepetidos.filter((r) => r.ofrecido).length;
+    return h('div', { class: 'mercado-pagina' }, h('section', { class: 'en-mercado fichajes-caja' },
+      h('h3', { class: 'en-mercado__titulo' }, 'Tu escaparate', h('span', { class: 'fichajes-caja__cuenta' }, `${enEscaparate} de ${d.misRepetidos.length}`)),
+      h('p', { class: 'en-mercado__nota' }, 'Los que pongas en el escaparate los ven los equipos de tus ligas. Solo se cambia una copia: el jugador sigue en tu álbum.'),
+      h('ul', { class: 'mercado' }, d.misRepetidos.map((r) => h('li', { class: ['mercado__item', 'is-repetido', r.ofrecido && 'is-ofrecido'] },
+        h('button', { class: 'mercado__cromo', type: 'button', onclick: () => abrirCromo(r.cromo.jugador), 'aria-label': `Ver ${r.cromo.nombre}` }, Cromo(r.cromo, { tamano: 'mini' })),
         h('div', { class: 'mercado__datos' },
           h('strong', {}, r.cromo.nombre),
-          h('span', {}, `Tienes ${r.copias} · se cambiaría la de ${r.cromo.calidad}★`)),
-        h('button', { class: ['btn', 'btn--compacto', r.ofrecido ? 'btn--secundario' : 'btn--primario'], type: 'button', 'aria-pressed': r.ofrecido ? 'true' : 'false',
+          h('span', { class: 'mercado__pos' }, h('span', { class: ['pos-chip', `is-${String(r.cromo.pos).toLowerCase()}`] }, r.cromo.pos),
+            h('span', { class: 'mercado__media' }, r.cromo.atributos.media)),
+          h('span', { class: 'mercado__tienes' }, `Tienes ${r.copias} · se cambia la de ${r.cromo.calidad}★`)),
+        h('button', { class: ['btn', 'btn--compacto', 'mercado__cambiar', r.ofrecido && 'is-ofrecido'], type: 'button', 'aria-pressed': r.ofrecido ? 'true' : 'false',
           onclick: () => accion(() => api.ofrecerCromo(r.futbolista, !r.ofrecido), r.ofrecido ? `${r.cromo.nombre} ya no está en el escaparate.` : `${r.cromo.nombre} está en el escaparate.`) },
-        r.ofrecido ? [icon('check', { size: 16 }), 'En el escaparate'] : 'Ofrecer')))));
+        r.ofrecido ? [icon('check', { size: 14 }), 'Ofrecido'] : 'Ofrecer'))))),
+      h('a', { class: 'enlace-repetidos fichajes-reciclar', href: '#/reciclaje' }, Ilustrado(null, 36, { dibujo: 'reciclaje' }), 'O recíclalos por un cromo nuevo', icon('chevron-right', { size: 18 })));
   }
 
   function Propuesta(p, recibida) {
@@ -197,10 +202,10 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
       pendiente && p.caduca ? h('p', { class: 'propuesta__caduca' }, icon('clock', { size: 14 }), `Caduca en ${horasHasta(p.caduca)}`) : null,
       pendiente && recibida ? h('div', { class: 'propuesta__acciones' },
         h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => accion(() => api.responderFichaje(p.id, false), 'Propuesta rechazada.') }, 'Rechazar'),
-        h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: () => accion(() => api.responderFichaje(p.id, true), `¡Fichaje cerrado! ${p.da.nombre} ya está en tu álbum.`) },
+        h('button', { class: 'btn btn--compacto mercado__cambiar', type: 'button', onclick: () => accion(() => api.responderFichaje(p.id, true), `¡Fichaje cerrado! ${p.da.nombre} ya está en tu álbum.`) },
           icon('handshake', { size: 18 }), 'Aceptar')) : null,
       pendiente && !recibida ? h('div', { class: 'propuesta__acciones' },
-        h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => accion(() => api.cancelarFichaje(p.id), 'Propuesta retirada.') }, 'Retirar propuesta'),
+        h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => accion(() => api.cancelarFichaje(p.id), 'Propuesta retirada.') }, 'Retirar'),
         h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: async () => {
           const res = await compartir(`¡Te propongo un fichaje en FUTRACK! Mi ${p.da.nombre} por tu ${p.pide.nombre}. Míralo aquí: ${enlaceFichajes()}`);
           if (res === 'copiado') Toast('Mensaje copiado: pégalo en vuestro chat.');
@@ -209,14 +214,15 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
 
   function Propuestas() {
     if (!d.recibidas.length && !d.enviadas.length) {
-      return h('section', { class: 'fichajes-vacio' }, icon('handshake', { size: 44 }),
+      return h('section', { class: 'fichajes-vacio' }, Ilustrado(null, 80, { dibujo: 'fichajes', clase: 'vacio__img' }),
         h('p', {}, 'No tienes propuestas.'), h('p', { class: 'texto-suave' }, 'Busca en el mercado un cromo que te falte y propón un cambio.'));
     }
-    return h('div', { class: 'propuestas' },
-      d.recibidas.length ? h('h3', { class: 'seccion-titulo' }, 'Recibidas') : null,
-      d.recibidas.length ? h('ul', {}, d.recibidas.map((p) => Propuesta(p, true))) : null,
-      d.enviadas.length ? h('h3', { class: 'seccion-titulo' }, 'Enviadas') : null,
-      d.enviadas.length ? h('ul', {}, d.enviadas.map((p) => Propuesta(p, false))) : null);
+    // 7 dic: mismo estilo que el Mercado (cajas con título dorado)
+    return h('div', { class: 'propuestas mercado-pagina' },
+      d.recibidas.length ? h('section', { class: 'te-falta fichajes-caja' }, h('h3', { class: 'te-falta__titulo' }, 'Recibidas'),
+        h('ul', {}, d.recibidas.map((p) => Propuesta(p, true)))) : null,
+      d.enviadas.length ? h('section', { class: 'en-mercado fichajes-caja' }, h('h3', { class: 'en-mercado__titulo' }, 'Enviadas'),
+        h('ul', {}, d.enviadas.map((p) => Propuesta(p, false)))) : null);
   }
 
   function abrirAyuda() {

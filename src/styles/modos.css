@@ -2467,3 +2467,46 @@ button.liga-cabecera__escudo { cursor: pointer; }
 .rival__arbitro.is-tarjetero .rival__arbitro-estilo { background: #f2c14e; color: #2a1d00; border-color: transparent; }
 .rival__arbitro.is-permisivo .rival__arbitro-estilo { background: color-mix(in srgb, var(--c-acento) 30%, transparent); border-color: var(--c-acento); }
 .rival__arbitro-hist { color: var(--c-texto-suave); font-style: italic; }
+/* Tu calendario en Mi equipo › Liga (7 dic) */
+.mi-cal { display: flex; flex-direction: column; gap: var(--sp-2); }
+.mi-cal__liga { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--c-borde); background: var(--c-superficie); }
+.mi-cal__nombre { margin: var(--sp-1) 0; font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; font-size: var(--fs-sm); color: var(--c-texto-suave); }
+.mi-cal__lista { margin: 0; padding: 0; list-style: none; }
+.mi-cal__fila { display: grid; grid-template-columns: 34px 78px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); padding: 8px 0; }
+.mi-cal__fila + .mi-cal__fila { border-top: 1px solid var(--c-borde); }
+.mi-cal__fila.is-jugada { opacity: .75; }
+.mi-cal__fila.is-actual { margin: 0 calc(-1 * var(--sp-2)); padding: 8px var(--sp-2); border-radius: var(--r-md); background: color-mix(in srgb, var(--c-acento) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-acento) 50%, transparent); opacity: 1; }
+.mi-cal__j { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); color: #ffd34d; }
+.mi-cal__fecha { font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); color: var(--c-texto-suave); white-space: nowrap; }
+.mi-cal__fila.is-actual .mi-cal__fecha { color: var(--c-acento); }
+.mi-cal__rival { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mi-cal__rival > span { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
+.mi-cal__rival small { font-size: .68rem; color: var(--c-texto-suave); }
+.mi-cal__rival strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-ui); font-size: var(--fs-sm); }
+.mi-cal__rival.is-descansa { color: var(--c-texto-suave); font-style: italic; }
+.mi-cal__res { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-md); }
+.mi-cal__res b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; font-size: .72rem; color: #fff; }
+.mi-cal__res.is-G b { background: var(--c-acento-2); } .mi-cal__res.is-E b { background: #d9a41a; } .mi-cal__res.is-P b { background: var(--c-error, #e5484d); }
+.mi-cal__pend { font-size: var(--fs-xs); color: var(--c-texto-suave); }
+.mi-cal__todo { display: flex; align-items: center; justify-content: flex-end; gap: 2px; margin-top: var(--sp-1); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); color: var(--c-acento); text-decoration: none; }
+.mi-cal__fecha { display: flex; flex-direction: column; line-height: 1.1; } .mi-cal__fecha small { font-size: .66rem; text-transform: uppercase; color: var(--c-acento); }
+/* Fichajes · Mis repetidos y Propuestas con el estilo del Mercado (7 dic) */
+.fichajes-caja__cuenta { margin-left: var(--sp-2); font-size: var(--fs-sm); color: var(--c-texto-suave); font-style: italic; }
+.en-mercado .mercado__item.is-repetido { grid-template-columns: auto minmax(0, 1fr) auto; }
+.en-mercado .mercado__item.is-repetido .mercado__datos strong { font-size: var(--fs-md); }
+.mercado__cambiar.is-ofrecido { background: none; color: #ffd34d; border: 2px solid #f2c14e; box-shadow: 0 0 10px rgb(242 193 78 / .25); }
+.fichajes-reciclar { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--c-borde); background: var(--c-superficie); color: var(--c-texto); text-decoration: none; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; }
+.fichajes-reciclar > :last-child { margin-left: auto; }
+.fichajes-caja ul { display: flex; flex-direction: column; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.fichajes-caja .propuesta { background: var(--c-superficie-hundida); }
+.fichajes-caja .propuesta.is-pendiente { border-color: #f2c14e; }
+.fichajes-caja .propuesta__cabecera strong { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; }
+.fichajes-caja .propuesta__cambio .fichaje-cromo .cromo--mini { width: 72px; height: 97px; }
+.fichajes-caja .propuesta__cambio .fichaje-cromo { width: auto; }
+.fichajes-caja .propuesta__cambio .fichaje-cromo__nombre { font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; }
+.fichajes-caja .propuesta__flecha { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe08a, #e0a72a); color: #2a1d00; box-shadow: 0 0 12px rgb(242 193 78 / .4); }
+.fichajes-caja .propuesta__acciones .btn { font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; }
+.fichajes-caja .propuesta__cambio { align-items: start; }
+.fichajes-caja .propuesta__flecha { align-self: center; }
+.fichajes-caja .propuesta__cambio > div { justify-content: flex-start; padding-top: 8px; }
+.fichajes-reciclar { font-size: var(--fs-sm); }
