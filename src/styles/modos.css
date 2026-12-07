@@ -2459,3 +2459,11 @@ button.liga-cabecera__escudo { cursor: pointer; }
 /* Logo de Futrack en la barra de la liga (7 dic, opción A) */
 .pantalla--liga .topbar { position: relative; }
 .topbar__logo { position: absolute; left: 50%; top: 50%; height: 40px; width: auto; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 2px 8px rgb(0 0 0 / .5)); }
+/* Árbitro designado en «Rival del domingo» (7 dic) */
+.rival__arbitro { display: flex; align-items: flex-start; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--c-texto-suave); }
+.rival__arbitro strong { color: var(--c-texto); }
+.rival__arbitro-img { flex: none; width: 26px; height: 26px; margin-top: 1px; }
+.rival__arbitro-estilo { display: inline-block; padding: 0 6px; border-radius: var(--r-pill); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: .72rem; text-transform: uppercase; background: var(--c-superficie-hundida); color: var(--c-texto); border: 1px solid var(--c-borde); }
+.rival__arbitro.is-tarjetero .rival__arbitro-estilo { background: #f2c14e; color: #2a1d00; border-color: transparent; }
+.rival__arbitro.is-permisivo .rival__arbitro-estilo { background: color-mix(in srgb, var(--c-acento) 30%, transparent); border-color: var(--c-acento); }
+.rival__arbitro-hist { color: var(--c-texto-suave); font-style: italic; }

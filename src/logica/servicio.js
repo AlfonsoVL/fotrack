@@ -387,8 +387,22 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const estadioNombre = delLocal.estadioNombre || `Estadio de ${enCasa ? (miembros.find((m) => m.jugador === jugador)?.equipo || 'tu club') : (miembros.find((m) => m.jugador === rival)?.equipo || 'tu rival')}`;
       // Quiniela del domingo (4 dic): tu pronóstico de este partido; se puede cambiar hasta el cierre
       const q = quinielas.find((x) => String(x.liga) === String(l.id) && x.semana === lunes);
+      // Árbitro designado (7 dic, a petición del usuario): el mismo que saldrá en la previa y en el partido (misma rueda
+      // y mismos cruces). Si entra un equipo antes del domingo, los cruces cambian y puede cambiar. Con lo que ya ha
+      // pitado en esta liga (partidos y tarjetas), que es público en la ficha de cada partido.
+      const designado = arbitrosJornada(l.id, lunes, partidos)[`${par[0]}|${par[1]}`] || null;
+      let arbitro = null;
+      if (designado) {
+        let pitados = 0; let amarillas = 0; let rojas = 0;
+        for (const j of jornadas) for (const p of j.partidos || []) {
+          if (p.condiciones?.arbitro?.nombre !== designado.nombre) continue;
+          pitados += 1;
+          for (const x of p.hechos || []) { if (x.tipo === 'amarilla') amarillas += 1; else if (x.tipo === 'roja') rojas += 1; }
+        }
+        arbitro = { nombre: designado.nombre, estilo: designado.estilo, pitados, amarillas, rojas };
+      }
       out.push({ liga: l.nombre, ligaId: l.id, rival: miembros.find((m) => m.jugador === rival)?.equipo || 'Rival', enCasa, ultimaTactica: ultima, ultimaEstrella: estrella, sancionados,
-        moral: { valor: moral, estado: estadoMoral(moral) }, estadio, estadioNombre, clima: climaPorId(climaDe(l.id, lunes)),
+        moral: { valor: moral, estado: estadoMoral(moral) }, estadio, estadioNombre, clima: climaPorId(climaDe(l.id, lunes)), arbitro,
         quiniela: { pronostico: q ? { signo: q.signo, mios: q.mios, suyos: q.suyos } : null, cerrada } });
     }
     return out;

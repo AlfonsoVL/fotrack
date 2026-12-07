@@ -23,7 +23,7 @@ import { liderazgoDe, FORMACIONES, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA } fr
 import { eficaciaMarcaje } from '../logica/liga.js';
 import { IconoPartido } from '../components/IconoPartido.js';
 import { ComoSeCalculaQuimica } from '../components/ReglasLiga.js';
-import { ALTURAS, RIEGOS, estadioDe, factorCondiciones } from '../logica/condiciones.js';
+import { ALTURAS, RIEGOS, estadioDe, factorCondiciones, estiloArbitro } from '../logica/condiciones.js';
 
 const NOMBRE_POS = { POR: 'Portero', DEF: 'Defensa', MC: 'Centrocampista', DEL: 'Delantero' };
 const TIPO = {
@@ -888,9 +888,22 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
           h('span', {}, h('strong', {}, `Pronóstico: ${r.clima.nombre.toLowerCase()}`),
             r.descansa ? '' : ` · ${r.enCasa ? 'en casa' : 'fuera'}: ${r.estadioNombre || (r.enCasa ? 'tu estadio' : 'su estadio')}, campo ${estadioDe(r.estadio).nombre.toLowerCase()}`,
             h('br'), h('small', {}, r.clima.texto))) : null,
+        !r.descansa && r.arbitro ? Arbitro(r.arbitro) : null,
         (r.sancionados || []).length ? h('span', { class: 'rival__sancion' }, h('span', { class: 'tarjeta tarjeta--roja', 'aria-hidden': 'true' }),
           `${r.sancionados.join(' y ')} ${r.sancionados.length === 1 ? 'está sancionado' : 'están sancionados'} en esta liga: si ${r.sancionados.length === 1 ? 'es titular' : 'son titulares'}, juega un suplente.`) : null,
         !r.descansa && r.quiniela ? Quiniela(r) : null))));
+  }
+
+  // ── Árbitro designado (7 dic, a petición del usuario): quién pita y cómo, para decidir táctica, marcaje y amonestados ──
+  function Arbitro(a) {
+    const e = estiloArbitro(a.estilo);
+    const media = a.pitados ? (a.amarillas / a.pitados).toLocaleString('es-ES', { maximumFractionDigits: 1 }) : null;
+    const historial = a.pitados
+      ? `En esta liga: ${a.pitados} ${a.pitados === 1 ? 'partido' : 'partidos'}, ${media} amarillas por partido${a.rojas ? ` y ${a.rojas} ${a.rojas === 1 ? 'roja' : 'rojas'}` : ''}.`
+      : 'Aún no ha pitado en esta liga.';
+    return h('span', { class: ['rival__arbitro', `is-${e.id}`] }, IconoPartido('tarjetas', { clase: 'rival__arbitro-img' }),
+      h('span', {}, h('strong', {}, `Árbitro: ${a.nombre}`), ' ', h('span', { class: 'rival__arbitro-estilo' }, e.nombre),
+        h('br'), h('small', {}, e.texto), h('br'), h('small', { class: 'rival__arbitro-hist' }, historial)));
   }
 
   // ── Quiniela del domingo (4 dic): tu pronóstico del partido; signo = +1 punto de habilidad, exacto = sobre ──
