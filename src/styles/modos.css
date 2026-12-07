@@ -2763,3 +2763,43 @@ button.carrera-campo__sitio { cursor: pointer; }
 .carrera-quitar { margin-left: auto; }
 .carrera-candidato > span:nth-child(2) { flex: 1; }
 .carrera-temporada { grid-template-columns: repeat(4, 1fr); }
+
+/* Modo carrera · fase 4: categorías, fin de temporada, palmarés y trofeos */
+.carrera-tabla tr.is-asciende td:first-child { box-shadow: inset 3px 0 0 #3ecf8e; }
+.carrera-tabla tr.is-desciende td:first-child { box-shadow: inset 3px 0 0 #e5484d; }
+.carrera-zonas { display: flex; gap: var(--sp-3); flex-wrap: wrap; margin-top: var(--sp-2); font-size: .8rem; color: var(--c-texto-suave); }
+.carrera-zonas span { display: inline-flex; align-items: center; gap: 6px; }
+.carrera-zonas span::before { content: ''; width: 10px; height: 10px; border-radius: 3px; }
+.carrera-zonas .is-asciende::before { background: #3ecf8e; }
+.carrera-zonas .is-desciende::before { background: #e5484d; }
+.carrera-findeliga { display: grid; gap: var(--sp-2); justify-items: center; text-align: center; padding: var(--sp-3); border-radius: var(--r-lg, 14px); background: var(--c-superficie-2, rgb(255 255 255 / .04)); }
+.carrera-findeliga__icono { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: rgb(255 255 255 / .06); }
+.carrera-findeliga.is-campeon .carrera-findeliga__icono, .carrera-findeliga.is-campeon { color: #f2c14e; }
+.carrera-findeliga.is-campeon { border: 2px solid #f2c14e; box-shadow: 0 0 22px rgb(242 193 78 / .25); }
+.carrera-findeliga.is-asciende .carrera-findeliga__icono { color: #3ecf8e; }
+.carrera-findeliga.is-desciende .carrera-findeliga__icono { color: #e5484d; }
+.carrera-findeliga p { margin: 0; font-weight: 600; color: var(--c-texto); }
+.carrera-premios { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); width: 100%; text-align: left; }
+.carrera-premios li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md, 10px); background: rgb(0 0 0 / .18); color: #f2c14e; }
+.carrera-premios li span { display: grid; color: var(--c-texto); min-width: 0; }
+.carrera-premios li small { color: var(--c-texto-suave); font-size: .72rem; text-transform: uppercase; letter-spacing: .03em; }
+.carrera-premios li strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.carrera-premios li b { color: #f2c14e; white-space: nowrap; }
+.carrera-palmares { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.carrera-palmares li { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 0; border-bottom: 1px solid rgb(255 255 255 / .08); flex-wrap: wrap; }
+.carrera-palmares li:last-child { border-bottom: 0; }
+.carrera-palmares__t { font-weight: 800; color: var(--c-texto-suave); width: 2.2em; }
+.carrera-palmares__texto { display: grid; flex: 1; min-width: 0; }
+.carrera-palmares__texto small { color: var(--c-texto-suave); }
+.carrera-palmares__chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; }
+.carrera-palmares__chip.is-campeon { background: rgb(242 193 78 / .18); color: #f2c14e; }
+.carrera-palmares__chip.is-asciende { background: rgb(62 207 142 / .16); color: #3ecf8e; }
+.carrera-palmares__chip.is-desciende { background: rgb(229 72 77 / .16); color: #e5484d; }
+.carrera-trofeos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.carrera-trofeos li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md, 10px); background: rgb(242 193 78 / .1); color: #f2c14e; }
+.carrera-trofeos li span { color: var(--c-texto); font-weight: 600; }
+.carrera-trofeos li small { color: var(--c-texto-suave); font-weight: 700; }
+.carrera-trofeos li.is-ascenso { background: rgb(62 207 142 / .1); color: #3ecf8e; }
+.carrera-palmares li { align-items: flex-start; flex-wrap: nowrap; }
+.carrera-palmares__chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.carrera-findeliga.is-campeon .carrera-findeliga__icono { color: #f2c14e; }

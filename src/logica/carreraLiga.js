@@ -103,7 +103,40 @@ export function nombreUnico(sem, usados) {
 }
 
 // Compañeros automáticos del club (cubren los huecos): mejoran solos a ritmo medio a lo largo de la temporada
-export const mediaAuto = (semana) => Math.min(84, Math.round(64 + 1.2 * semana));
+// ── Divisiones (fase 4, 7 dic, a petición del usuario: «divisiones con ascensos y descensos, rivales más fuertes al subir») ──
+// Cuatro categorías; todos los clubes empiezan en Regional. Suben los 2 primeros y bajan los 2 últimos (de Regional no se
+// baja y de Primera no se sube). Cada categoría por encima de Regional suma REFUERZO_RIVAL a la media de los rivales
+// (también a su tope) y REFUERZO_AUTO a la de los compañeros automáticos: lo que tiene que marcar la diferencia es lo
+// que mejora la gente del club, que conserva sus mejoras de una temporada a otra.
+export const DIVISIONES = { 1: 'Primera', 2: 'Segunda', 3: 'Tercera', 4: 'Regional' };
+export const DIVISION_INICIAL = 4;
+export const ASCIENDEN = 2;
+export const DESCIENDEN = 2;
+export const REFUERZO_RIVAL = 5;
+export const REFUERZO_AUTO = 2;
+const escalones = (division) => DIVISION_INICIAL - (DIVISIONES[division] ? division : DIVISION_INICIAL);
+/** Categoría de la temporada siguiente según el puesto final (de 1 a EQUIPOS_LIGA). */
+export function divisionSiguiente(division, puesto) {
+  const d = DIVISIONES[division] ? division : DIVISION_INICIAL;
+  if (puesto && puesto <= ASCIENDEN && d > 1) return d - 1;
+  if (puesto && puesto > EQUIPOS_LIGA - DESCIENDEN && d < DIVISION_INICIAL) return d + 1;
+  return d;
+}
+/** Movimiento: 'asciende' | 'desciende' | null. */
+export const movimientoDivision = (de, a) => (a < de ? 'asciende' : a > de ? 'desciende' : null);
+/**
+ * Categoría en juego y la de la próxima temporada, sacadas del palmarés (cada temporada guarda su `division` y la
+ * `siguiente`): con la temporada terminada, la en juego es la de la última fila; si no, la siguiente de la última.
+ */
+export function divisionesClub(club) {
+  const pal = club.palmares || []; const u = pal[pal.length - 1];
+  const sig = (x) => x?.siguiente ?? x?.division ?? DIVISION_INICIAL;
+  if (club.estado === 'terminada' && u) return { actual: u.division ?? DIVISION_INICIAL, proxima: sig(u) };
+  const d = u ? sig(u) : DIVISION_INICIAL;
+  return { actual: d, proxima: d };
+}
+
+export const mediaAuto = (semana, division) => Math.min(84 + REFUERZO_AUTO * escalones(division), Math.round(64 + 1.2 * semana + REFUERZO_AUTO * escalones(division)));
 
 const RIVALES = [
   ['Deportivo Bocadillo', '#c8102e', '#f2c200', 'rayas'], ['Real Sociedad Limitada', '#1d4fa3', '#ffffff', 'mitad'], ['Atlético Pachanga', '#d6202a', '#ffffff', 'rayas'],
@@ -119,7 +152,7 @@ const REPARTO_NIVEL = ['fuerte', 'fuerte', 'medio', 'medio', 'medio', 'medio', '
 const FORMACIONES_RIVAL = Object.keys(FORMACIONES_11);
 
 /** Los 9 rivales de una temporada: { id 'r0'…'r8', nombre, colores, patron, nivel, formacion, estilo, plantilla }. */
-export function generarRivales(semilla) {
+export function generarRivales(semilla, division) {
   const orden = [...RIVALES].sort((a, b) => hash(`${semilla}|${a[0]}`) - hash(`${semilla}|${b[0]}`)).slice(0, EQUIPOS_LIGA - 1);
   const niveles = [...REPARTO_NIVEL].sort((a, b) => hash(`${semilla}|nv|${a}${REPARTO_NIVEL.indexOf(a)}`) - hash(`${semilla}|nv|${b}`));
   return orden.map(([nombre, c1, c2, patron], i) => {
@@ -130,10 +163,13 @@ export function generarRivales(semilla) {
     const dems = [...sitios.map((s) => s.d), 'POR', 'DFC', 'MC', 'EXT', 'DC'];
     const usados = new Set();
     const plantilla = dems.map((d, k) => ({ nombre: nombreUnico(`${semilla}|${id}|${k}`, usados), d, extra: (hash(`${semilla}|${id}|x${k}`) % 7) - 3 - (k >= 11 ? 2 : 0) }));
-    return { id, nombre, colores: [c1, c2], patron, nivel: niveles[i] || 'medio', formacion, estilo: TACTICAS[hash(`${semilla}|${id}|t`) % TACTICAS.length].id, plantilla };
+    return { id, nombre, colores: [c1, c2], patron, nivel: niveles[i] || 'medio', ...(division ? { division } : {}), formacion, estilo: TACTICAS[hash(`${semilla}|${id}|t`) % TACTICAS.length].id, plantilla };
   });
 }
-export const mediaRival = (nivel, semana) => { const n = NIVELES_RIVAL[nivel] || NIVELES_RIVAL.medio; return Math.min(n.tope, Math.round(n.base + n.sube * semana)); };
+export const mediaRival = (nivel, semana, division) => {
+  const n = NIVELES_RIVAL[nivel] || NIVELES_RIVAL.medio; const extra = REFUERZO_RIVAL * escalones(division);
+  return Math.min(n.tope + extra, 99, Math.round(n.base + n.sube * semana + extra));
+};
 
 // ── Alineación del club ──
 /** Asignación de máximo valor (método húngaro): matriz filas × columnas (columnas ≥ filas) → columna de cada fila. */
@@ -239,7 +275,7 @@ export function fichaClub(club, humanos, plan, semana, { numero = null, semilla 
   const disponibles = bajas ? humanos.filter((x) => !bajas.has(x.ref)) : humanos;
   const formaDe = numero ? (x) => formaCarrera(semilla, numero, x.ref, x.entrenamiento) : () => 0;
   const al = alinear(disponibles, plan?.formacion, { elegidos: plan?.puestos || [], roles: plan?.roles || [] });
-  const ma = mediaAuto(semana);
+  const ma = mediaAuto(semana, club.division);
   const usados = new Set(humanos.flatMap((x) => [x.nombre, String(x.nombre).split(' ').slice(-1)[0]]));
   const jugadores = al.casillas.map((c, i) => (c.humano ? jugadorHumano(c.humano, c, { forma: formaDe, tocado: tocados?.has(c.humano.ref) })
     : jugadorAuto(nombreUnico(`${club.id}|auto|${i}`, usados), c.d, ma, { rol: c.rol, x: c.x, y: c.y, auto: true })));
@@ -260,7 +296,7 @@ export function fichaClub(club, humanos, plan, semana, { numero = null, semilla 
 }
 /** Ficha de un rival automático para una jornada (su táctica cambia por jornada; a veces la de su estilo). */
 export function fichaRival(r, semana, jornada, semilla) {
-  const m = mediaRival(r.nivel, semana);
+  const m = mediaRival(r.nivel, semana, r.division);
   const sitios = FORMACIONES_11[r.formacion];
   const jugadores = sitios.map((s, i) => jugadorAuto(r.plantilla[i].nombre, s.d, Math.max(40, m + r.plantilla[i].extra), { rol: rolPorDefecto(s.d), x: s.x, y: s.y }));
   const suplentes = r.plantilla.slice(11).map((p) => jugadorAuto(p.nombre, p.d, Math.max(40, m + p.extra)));

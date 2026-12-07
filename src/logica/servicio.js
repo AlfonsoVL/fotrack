@@ -45,10 +45,11 @@ import { espSimulacion, especialesDe, ESPECIALISTAS } from './especialistas.js';
 import { DUELO_DESDE, tablaDuelo, ganadoresDuelo, quinielaLimpia, resultadoQuiniela, SIGNOS } from './duelo.js';
 import { metricasLiga } from './logrosLiga.js';
 import { EQUIPOS_LIGA as EQUIPOS_LIGA_C, JORNADAS as JORNADAS_CARRERA, FORMACIONES_11, ROLES_11, formacion11, rolValido, alinear, fichaClub, fichaRival, generarRivales,
-  primeraFecha, fechasTemporada, instanteMadrid, sumarDias, escudoDe as escudoCarrera, CIERRE_MINUTOS, riesgoFisico } from './carreraLiga.js';
+  primeraFecha, fechasTemporada, instanteMadrid, sumarDias, escudoDe as escudoCarrera, CIERRE_MINUTOS, riesgoFisico,
+  DIVISIONES, ASCIENDEN, DESCIENDEN, DIVISION_INICIAL, divisionesClub, divisionSiguiente, movimientoDivision } from './carreraLiga.js';
 import { TIPOS as TIPOS_MOMENTO, ORDENES, ENERGIAS, ENTRENAMIENTOS, momentosJornada, resolverMomento, escalasMomentos, escalaDe, factorGolesMotor, bajasCarrera,
   amarillasCarrera, estiloValido, opcionValida, minutoDirecto, horaMinuto, CICLO_AMARILLAS, tipoDe } from './carreraMomentos.js';
-import { estadisticasCarrera, lideresCarrera } from './carreraEstadisticas.js';
+import { estadisticasCarrera, lideresCarrera, premiosTemporada, trofeosDe } from './carreraEstadisticas.js';
 import { INTENSIDADES_ENTRENO, TRAMOS_CARGA, cargaDe, riesgoEntreno, resolverEntreno, tramoCarga } from './carreraEntreno.js';
 import { MAX_PLANTILLA, POSICIONES, ATRIBUTOS, MAX_ATRIBUTO, atributosDe as atributosCarrera, gastoMejora, puntosCarrera, futbolistaVista, futbolistaLimpio, nombreClubLimpio } from './carrera.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
@@ -438,6 +439,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
 
   /** Juega las jornadas que ya tocan (se guardan) y cierra la temporada al acabar la última. */
   async function ponerAlDiaCarrera(club, futbolistas) {
+    club = { ...club, division: divisionesClub(club).actual }; // eslint-disable-line no-param-reassign
     if (!club.inicio || !club.rivales) return { club, jornadas: [], enJuego: null };
     const jornadas = await almacen.carreraJornadas(club.id, club.temporada);
     const ahora = reloj().getTime();
@@ -500,8 +502,16 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     if (club.estado === 'jugando' && terminadas.length >= JORNADAS_CARRERA) {
       const tabla = clasificacion(Object.keys(nombresCarrera(club)), terminadas, nombresCarrera(club));
       const mio = tabla.find((x) => x.id === 'club');
+      // Fin de temporada (fase 4): categoría, ascenso o descenso y premios; todo queda en el palmarés
+      const hum = humanosCarrera(club, futbolistas);
+      const nombres = Object.fromEntries(hum.map((x) => [x.ref, x.nombre]));
+      const est = estadisticasCarrera(partidosClubDe(terminadas), hum);
+      const division = club.division || DIVISION_INICIAL;
+      const siguiente = divisionSiguiente(division, mio?.posicion);
       const palmares = [...(club.palmares || []).filter((x) => x.temporada !== club.temporada),
-        { temporada: club.temporada, campeon: tabla[0]?.equipo || null, puesto: mio?.posicion || null, puntos: mio?.pts || 0 }];
+        { temporada: club.temporada, campeon: tabla[0]?.equipo || null, puesto: mio?.posicion || null, puntos: mio?.pts || 0,
+          division, divisionNombre: DIVISIONES[division], siguiente, siguienteNombre: DIVISIONES[siguiente], movimiento: movimientoDivision(division, siguiente),
+          premios: premiosTemporada(terminadas, est.jugadores, nombres, nombresCarrera(club), JORNADAS_CARRERA), miembros: hum.map((x) => x.ref) }];
       club = { ...club, estado: 'terminada', palmares };
       await almacen.actualizarCarreraClub(club.id, { estado: 'terminada', palmares });
     }
@@ -571,6 +581,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         amarillas: Object.fromEntries(todos.map((x) => [x.ref, (amarillas.get(x.ref) || 0) % CICLO_AMARILLAS])) };
   }
   /** Lo que ve el navegador de la liga de la carrera. */
+  const zonaCarrera = (division, puesto) => (divisionSiguiente(division || DIVISION_INICIAL, puesto) < (division || DIVISION_INICIAL) ? 'asciende'
+    : divisionSiguiente(division || DIVISION_INICIAL, puesto) > (division || DIVISION_INICIAL) ? 'desciende' : null);
   function vistaLigaCarrera(club, futbolistas, { jornadas, enJuego }, jugador) {
     if (!club.inicio || !club.rivales) return null;
     const nombres = nombresCarrera(club); const escudos = escudosCarrera(club);
@@ -593,7 +605,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return {
       temporada: club.temporada, inicio: club.inicio, total: JORNADAS_CARRERA, jugadas: jornadas.length,
       equipos: Object.fromEntries(ids.map((id) => [id, { nombre: nombres[id], escudo: escudos[id] }])),
-      clasificacion: tabla, calendario,
+      clasificacion: tabla.map((x) => ({ ...x, zona: zonaCarrera(club.division, x.posicion) })), calendario,
+      division: { numero: club.division || DIVISION_INICIAL, nombre: DIVISIONES[club.division || DIVISION_INICIAL], ascienden: club.division > 1 ? ASCIENDEN : 0,
+        descienden: (club.division || DIVISION_INICIAL) < DIVISION_INICIAL ? DESCIENDEN : 0, proxima: divisionesClub(club).proxima, proximaNombre: DIVISIONES[divisionesClub(club).proxima] },
       proxima: proxima ? { ...proxima, mio: mio(proxima), cerrada } : null,
       enJuego: enJuego ? { numero: enJuego.numero, fecha: enJuego.fecha, termina: instanteMadrid(enJuego.fecha) + DIRECTO_CARRERA_MS } : null,
       ultimo: (() => { const j = jornadas[jornadas.length - 1]; const p = j && mio(calendario[j.numero - 1]); return p ? { numero: j.numero, fecha: j.fecha, ...p } : null; })(),
@@ -618,6 +632,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return {
       club: {
         nombre: club.nombre, codigo: club.codigo, colores: club.colores, patron: club.patron, estado: club.estado, temporada: club.temporada,
+        division: divisionesClub(club).actual, divisionNombre: DIVISIONES[divisionesClub(club).actual], proximaDivision: divisionesClub(club).proxima, proximaDivisionNombre: DIVISIONES[divisionesClub(club).proxima],
         escudo: { siglas: siglasDe(club.nombre), colores: club.colores, patron: club.patron || 'liso', nombre: club.nombre, url: urlImagen(club.escudoImg) },
         soyCapitan: club.capitan === jugador, plazas: futbolistas.length, max: MAX_PLANTILLA,
       },
@@ -643,6 +658,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           jugadores: hum.map((x) => ({ ref: x.ref, nombre: x.nombre, posicion: x.posicion, yo: x.ref === yoRef, ...est.jugadores[x.ref] }))
             .sort((a, b) => b.goles - a.goles || b.asistencias - a.asistencias || (b.nota || 0) - (a.nota || 0)),
           lideres: lideresCarrera(est.jugadores, nombres),
+          trofeos: trofeosDe(club.palmares, yoRef),
           misPartidos: (est.porPartido[yoRef] || []).map((f) => ({ ...f, rival: equipos[f.rival]?.nombre || f.rival, escudo: equipos[f.rival]?.escudo || null })).reverse(),
         };
       })(),
@@ -2095,7 +2111,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (club.estado === 'jugando') throw new ErrorServicio('La temporada ya está en juego', 'limite', 409);
       const temporada = club.estado === 'terminada' ? (club.temporada || 1) + 1 : (club.temporada || 1);
       const inicio = primeraFecha(reloj());
-      const rivales = generarRivales(`${club.id}|${temporada}`);
+      // La categoría sale del palmarés (la siguiente de la última temporada); los rivales, de esa categoría
+      const division = club.estado === 'terminada' ? divisionesClub(club).proxima : divisionesClub(club).actual;
+      const rivales = generarRivales(`${club.id}|${temporada}`, division === DIVISION_INICIAL ? undefined : division);
       await almacen.actualizarCarreraClub(club.id, { estado: 'jugando', temporada, inicio, rivales, plan: club.plan || { formacion: '4-4-2', tactica: 'equilibrada', puestos: [], roles: [] } });
       return vistaCarrera(jugador);
     },

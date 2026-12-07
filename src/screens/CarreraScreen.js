@@ -205,6 +205,8 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('li', {}, h('strong', {}, 'Antes del partido: '), 'tu estilo, tu energía (dosificar, normal o a tope) y tu entrenamiento (suave, normal o forzar). A tope y forzando rindes más, pero haces más faltas y te lesionas con más facilidad. Se cierran una hora antes.'),
         h('li', {}, h('strong', {}, 'El capitán '), 'elige además quién tira penaltis y faltas y el plan B, y en el directo da órdenes en el descanso y en el minuto 75: cambiar de táctica o hacer un cambio.'),
         h('li', {}, h('strong', {}, 'Entrenamiento específico: '), 'cada semana eliges un atributo y una intensidad (ligera, media, alta o máxima). Más intensidad, más mejora y más riesgo: lesionarte (te pierdes el partido de esa semana) o acabar tocado (juegas, rindes 2 menos y sales en el 61\' si hay cambio). Con el cuerpo fresco casi nunca pasa a la primera, pero encadenar semanas fuertes sube mucho el riesgo; una semana ligera lo baja. El físico alto también protege.'),
+        h('li', {}, h('strong', {}, 'Categorías: '), 'todos empezáis en Regional; luego vienen Tercera, Segunda y Primera. Suben los 2 primeros y bajan los 2 últimos. Cada categoría tiene rivales bastante más fuertes: para subir hay que mejorar. Las mejoras de tu futbolista se quedan de una temporada a otra.'),
+        h('li', {}, h('strong', {}, 'Premios: '), 'al acabar cada temporada, pichichi de la liga, mejor jugador del club (mejor nota media) y máximo asistente. Los títulos, ascensos y premios quedan en el palmarés del club y en tus trofeos.'),
         h('li', {}, h('strong', {}, 'Bajas: '), `una roja, una lesión o la ${CICLO_AMARILLAS}.ª amarilla (10.ª, 15.ª…) te dejan fuera del partido siguiente. Solo uno, aunque coincidan dos motivos.`))) });
   }
 
@@ -238,7 +240,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         Escudo(c.escudo, { tamano: 'xl' }),
         h('div', { class: 'carrera-club__datos' },
           h('h2', {}, c.nombre),
-          h('p', {}, `${c.plazas} de ${c.max} jugadores · ${c.estado === 'jugando' ? `Temporada ${c.temporada}` : 'Pretemporada'}`),
+          h('p', {}, `${c.plazas} de ${c.max} jugadores · ${c.estado === 'jugando' ? `Temporada ${c.temporada} · ${c.divisionNombre}` : `Pretemporada · ${c.proximaDivisionNombre || 'Regional'}`}`),
           h('div', { class: 'carrera-club__codigo' }, h('span', {}, 'Código ', h('strong', {}, c.codigo)),
             h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: async () => {
               const r = await compartir(`¡Ficha por ${c.nombre} en el modo carrera de FUTRACK! Cada uno es un futbolista y lo mejoramos con los retos. Código ${c.codigo}: ${enlaceInvitacion(c.codigo)}`);
@@ -258,6 +260,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       TuPartido(),
       Liga(),
       Estadisticas(),
+      Palmares(),
       h('section', { class: 'carrera-caja' },
         h('h3', { class: 'carrera-caja__titulo' }, 'Plantilla', h('span', {}, `${c.plazas}/${c.max}`)),
         ...porLinea.map(([nombre, lista]) => h('div', { class: 'carrera-linea' },
@@ -367,6 +370,48 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           h('td', {}, x.nota != null ? h('strong', {}, String(x.nota).replace('.', ',')) : '—'),
           h('td', {}, h('span', { class: 'carrera-tarjetas' }, x.amarillas ? h('span', {}, h('span', { class: 'tarjeta tarjeta--amarilla' }), String(x.amarillas)) : null,
             x.rojas ? h('span', {}, h('span', { class: 'tarjeta tarjeta--roja' }), String(x.rojas)) : null, !x.amarillas && !x.rojas ? '—' : null)))))));
+  }
+  // ── Fin de temporada, palmarés y trofeos (fase 4, 7 dic) ──
+  const ICONO_TROFEO = { campeon: 'trophy', ascenso: 'trending-up', pichichi: 'target', mejor: 'star', asistente: 'share-2' };
+  function textoTemporada(u) {
+    const div = u.divisionNombre ? ` de ${u.divisionNombre}` : '';
+    const base = u.puesto === 1 ? `¡Campeones${div} con ${u.puntos} puntos!` : `Acabasteis en el puesto ${u.puesto}${div} con ${u.puntos} puntos. Campeón: ${u.campeon}.`;
+    const mov = u.movimiento === 'asciende' ? ` ¡Ascenso a ${u.siguienteNombre}!` : u.movimiento === 'desciende' ? ` Toca bajar a ${u.siguienteNombre}.` : u.siguienteNombre ? ` Seguís en ${u.siguienteNombre}.` : '';
+    return base + mov;
+  }
+  function premiosLista(p) {
+    if (!p) return null;
+    const fila = (ic, titulo, quien, dato) => h('li', {}, icon(ic, { size: 18 }), h('span', {}, h('small', {}, titulo), h('strong', {}, quien)), h('b', {}, dato));
+    return h('ul', { class: 'carrera-premios' },
+      p.pichichi ? fila('target', 'Pichichi de la liga', `${p.pichichi.nombre}${p.pichichi.delClub ? '' : ` (${p.pichichi.equipoNombre})`}`, `${p.pichichi.goles} goles`) : null,
+      p.mejorJugador ? fila('star', 'Mejor jugador del club', p.mejorJugador.nombre, String(p.mejorJugador.nota).replace('.', ',')) : null,
+      p.asistente ? fila('share-2', 'Máximo asistente del club', p.asistente.nombre, `${p.asistente.asistencias} asist.`) : null);
+  }
+  function FinTemporada(u) {
+    return h('div', { class: ['carrera-findeliga', u.movimiento ? `is-${u.movimiento}` : null, u.puesto === 1 ? 'is-campeon' : null] },
+      u.puesto === 1 || u.movimiento ? h('span', { class: 'carrera-findeliga__icono' }, icon(u.puesto === 1 ? 'trophy' : u.movimiento === 'asciende' ? 'trending-up' : 'trending-down', { size: 28 })) : null,
+      h('p', {}, textoTemporada(u)),
+      premiosLista(u.premios));
+  }
+  function Palmares() {
+    const pal = d.liga?.palmares || [];
+    if (!pal.length) return null;
+    return h('section', { class: 'carrera-caja' },
+      h('h3', { class: 'carrera-caja__titulo' }, 'Palmarés', h('span', {}, `${pal.length} ${pal.length === 1 ? 'temporada' : 'temporadas'}`)),
+      h('ul', { class: 'carrera-palmares' }, [...pal].reverse().map((u) => h('li', { class: u.puesto === 1 ? 'is-campeon' : null },
+        h('span', { class: 'carrera-palmares__t' }, `T${u.temporada}`),
+        h('span', { class: 'carrera-palmares__texto' }, h('strong', {}, `${u.puesto}.º${u.divisionNombre ? ` en ${u.divisionNombre}` : ''}`),
+          h('small', {}, [`${u.puntos} pts`, u.premios?.pichichi?.delClub ? `pichichi: ${u.premios.pichichi.nombre}` : null, u.premios?.mejorJugador ? `mejor: ${u.premios.mejorJugador.nombre}` : null].filter(Boolean).join(' · ')),
+          u.puesto === 1 || u.movimiento ? h('span', { class: 'carrera-palmares__chips' },
+            u.puesto === 1 ? h('span', { class: 'carrera-palmares__chip is-campeon' }, icon('trophy', { size: 14 }), 'Campeón') : null,
+            u.movimiento ? h('span', { class: ['carrera-palmares__chip', `is-${u.movimiento}`] }, icon(u.movimiento === 'asciende' ? 'trending-up' : 'trending-down', { size: 14 }), u.movimiento === 'asciende' ? 'Ascenso' : 'Descenso') : null) : null)))));
+  }
+  function TusTrofeos() {
+    const t = d.estadisticas?.trofeos || [];
+    if (!t.length) return null;
+    return h('section', { class: 'carrera-caja' },
+      h('h3', { class: 'carrera-caja__titulo' }, 'Tus trofeos', h('span', {}, String(t.length))),
+      h('ul', { class: 'carrera-trofeos' }, t.map((x) => h('li', { class: `is-${x.tipo}` }, icon(ICONO_TROFEO[x.tipo] || 'award', { size: 20 }), h('span', {}, x.texto), h('small', {}, `T${x.temporada}`)))));
   }
   function TuTemporada() {
     const e = d.estadisticas; if (!e) return null;
@@ -658,7 +703,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     return h('div', { class: 'carrera-liga' },
       c.estado === 'terminada' ? h('section', { class: 'carrera-caja carrera-fin' },
         h('h3', { class: 'carrera-caja__titulo' }, `Temporada ${c.temporada} terminada`),
-        (() => { const u = l.palmares[l.palmares.length - 1]; return u ? h('p', {}, u.puesto === 1 ? `¡Campeones con ${u.puntos} puntos!` : `Acabasteis en el puesto ${u.puesto} con ${u.puntos} puntos. Campeón: ${u.campeon}.`) : null; })(),
+        (() => { const u = l.palmares[l.palmares.length - 1]; return u ? FinTemporada(u) : null; })(),
         TuPosicion(),
         RepartoPosiciones(),
         AlineacionCaja(c.soyCapitan),
@@ -681,12 +726,15 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('small', { class: 'texto-suave' }, 'Toca para ver la ficha del partido')) : null,
       AlineacionCaja(editable),
       h('section', { class: 'carrera-caja' },
-        h('h3', { class: 'carrera-caja__titulo' }, 'Clasificación', h('span', {}, `${l.jugadas} de ${l.total}`)),
+        h('h3', { class: 'carrera-caja__titulo' }, 'Clasificación', h('span', {}, `${l.division?.nombre || 'Regional'} · ${l.jugadas} de ${l.total}`)),
         h('table', { class: 'carrera-tabla' },
           h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Equipo'), h('th', {}, 'PJ'), h('th', {}, 'DG'), h('th', {}, 'PTS'))),
-          h('tbody', {}, tabla.map((x) => h('tr', { class: x.soyYo ? 'is-yo' : null },
+          h('tbody', {}, tabla.map((x) => h('tr', { class: [x.soyYo ? 'is-yo' : null, x.zona ? `is-${x.zona}` : null] },
             h('td', {}, String(x.posicion)), h('td', {}, h('span', { class: 'carrera-tabla__equipo' }, Escudo(x.escudo, { tamano: 'sm' }), h('span', {}, x.equipo))),
-            h('td', {}, String(x.pj)), h('td', {}, x.dg > 0 ? `+${x.dg}` : String(x.dg)), h('td', {}, h('strong', {}, String(x.pts)))))))),
+            h('td', {}, String(x.pj)), h('td', {}, x.dg > 0 ? `+${x.dg}` : String(x.dg)), h('td', {}, h('strong', {}, String(x.pts))))))),
+        l.division && (l.division.ascienden || l.division.descienden) ? h('p', { class: 'carrera-zonas' },
+          l.division.ascienden ? h('span', { class: 'is-asciende' }, `Los ${l.division.ascienden} primeros suben`) : null,
+          l.division.descienden ? h('span', { class: 'is-desciende' }, `Los ${l.division.descienden} últimos bajan`) : null) : null),
       h('section', { class: 'carrera-caja' },
         h('h3', { class: 'carrera-caja__titulo' }, 'Calendario'),
         h('ul', { class: 'carrera-calendario' }, l.calendario.map((j) => {
@@ -742,6 +790,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
               : h('button', { class: ['btn', 'btn--compacto', 'carrera-atributo__mas', puede && 'is-puede'], type: 'button', disabled: !puede, onclick: (e) => mejorar(a, e.currentTarget),
                 'aria-label': `Subir ${NOMBRE_ATRIBUTO[a]} (cuesta ${coste})` }, '+1', h('small', {}, `${coste} pt`)));
         }))),
+      TusTrofeos(),
       TuTemporada(),
       h('section', { class: 'carrera-caja' },
         h('h3', { class: 'carrera-caja__titulo' }, 'Tus puntos'),

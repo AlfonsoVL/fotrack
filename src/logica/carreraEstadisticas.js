@@ -64,3 +64,49 @@ export function lideresCarrera(jugadores, nombres) {
   const corto = (x, k) => (x ? { ref: x.ref, nombre: x.nombre, valor: x[k] } : null);
   return { goles: corto(primero('goles'), 'goles'), asistencias: corto(primero('asistencias'), 'asistencias'), nota: corto(primero('nota', (x) => x.pj >= 3), 'nota'), mvp: corto(primero('mvp'), 'mvp') };
 }
+
+/**
+ * Premios de final de temporada (fase 4, 7 dic, a petición del usuario): pichichi de toda la liga (también los
+ * rivales automáticos), mejor jugador del club (mejor nota media con al menos un tercio de los partidos) y máximo
+ * asistente del club. jornadas = las de la temporada (con todos los partidos); jugadores = estadisticasCarrera().jugadores;
+ * nombres = { ref: nombre } de la gente del club; equipos = { id: nombre }. Con empate gana quien jugó menos (más
+ * eficaz) y luego el orden alfabético, para que sea siempre el mismo.
+ */
+export function premiosTemporada(jornadas, jugadores, nombres, equipos, totalJornadas = 18) {
+  const goles = new Map();
+  for (const j of jornadas) for (const p of j.partidos || []) {
+    if (p.pendiente) continue;
+    for (const g of p.goles || []) {
+      const equipo = p[g.equipo]; const ref = typeof g.id === 'string' && g.id.startsWith('h:') ? g.id.slice(2) : null;
+      const k = ref ? `h:${ref}` : `${equipo}|${g.autor}`;
+      const x = goles.get(k) || { nombre: ref ? (nombres[ref] || g.autor) : g.autor, equipo, ref, goles: 0 };
+      x.goles += 1; goles.set(k, x);
+    }
+  }
+  const pichichi = [...goles.values()].sort((a, b) => b.goles - a.goles || a.nombre.localeCompare(b.nombre))[0] || null;
+  const lista = Object.entries(jugadores).map(([ref, t]) => ({ ref, nombre: nombres[ref] || '—', ...t }));
+  const minimo = Math.max(1, Math.ceil(totalJornadas / 3));
+  const mejor = lista.filter((x) => x.nota != null && x.pj >= minimo).sort((a, b) => b.nota - a.nota || b.pj - a.pj || a.nombre.localeCompare(b.nombre))[0] || null;
+  const asist = lista.filter((x) => x.asistencias > 0).sort((a, b) => b.asistencias - a.asistencias || a.pj - b.pj || a.nombre.localeCompare(b.nombre))[0] || null;
+  return {
+    pichichi: pichichi ? { ...pichichi, equipoNombre: equipos[pichichi.equipo] || '', delClub: pichichi.equipo === 'club' } : null,
+    mejorJugador: mejor ? { ref: mejor.ref, nombre: mejor.nombre, nota: mejor.nota, pj: mejor.pj } : null,
+    asistente: asist ? { ref: asist.ref, nombre: asist.nombre, asistencias: asist.asistencias } : null,
+  };
+}
+
+/** Trofeos de un jugador (por su ref) en el palmarés del club: [{ temporada, tipo, texto }]. */
+export function trofeosDe(palmares, ref) {
+  const out = [];
+  for (const t of palmares || []) {
+    const div = t.divisionNombre || '';
+    const estuvo = !t.miembros || t.miembros.includes(ref);
+    if (estuvo && t.puesto === 1) out.push({ temporada: t.temporada, tipo: 'campeon', texto: `Campeón de ${div || 'liga'}` });
+    if (estuvo && t.movimiento === 'asciende') out.push({ temporada: t.temporada, tipo: 'ascenso', texto: `Ascenso a ${t.siguienteNombre || 'la categoría de arriba'}` });
+    const p = t.premios || {};
+    if (p.pichichi?.ref === ref) out.push({ temporada: t.temporada, tipo: 'pichichi', texto: `Pichichi (${p.pichichi.goles} goles)` });
+    if (p.mejorJugador?.ref === ref) out.push({ temporada: t.temporada, tipo: 'mejor', texto: `Mejor jugador del club (${String(p.mejorJugador.nota).replace('.', ',')})` });
+    if (p.asistente?.ref === ref) out.push({ temporada: t.temporada, tipo: 'asistente', texto: `Máximo asistente (${p.asistente.asistencias})` });
+  }
+  return out;
+}
