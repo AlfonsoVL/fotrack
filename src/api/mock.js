@@ -440,7 +440,7 @@ export async function buscarFuente(q) {
 }
 
 export function reiniciarDemo() {
-  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas', 'demo.favorita', 'demo.jugadoresSemana', 'demo.quinielas', 'demo.premios', 'demo.reciclajes'].forEach(borrar);
+  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas', 'demo.favorita', 'demo.jugadoresSemana', 'demo.quinielas', 'demo.premios', 'demo.reciclajes', 'demo.carrera'].forEach(borrar);
 }
 
 // ── Álbum, equipo de la semana y ligas (lógica común en src/logica/servicio.js) ──
@@ -529,6 +529,26 @@ function ligasDemo() {
     total: l.miembros.length % 2 ? 2 * l.miembros.length : 2 * (l.miembros.length - 1), palmares: [],
   }));
 }
+// ── Modo carrera en la demo ──
+const NOMBRES_CARRERA = ['Rubén «el Flaco»', 'Dani Ortiz', 'Javi Pulido', 'Sergio Mena', 'Álex Roig', 'Marcos Gil', 'Iván Soler', 'Pau Ferrer', 'Hugo Vidal', 'Óscar Lara'];
+const POS_CARRERA = ['POR', 'DEF', 'DEF', 'MC', 'MC', 'DEL', 'DEF', 'MC', 'DEL', 'DEF'];
+function companerosDemo(semilla, n = 6) {
+  return Array.from({ length: n }, (_, i) => {
+    const pos = POS_CARRERA[i % POS_CARRERA.length];
+    const fuerte = { POR: 'porteria', DEF: 'defensa', MC: 'creacion', DEL: 'ataque' }[pos];
+    return { jugador: `cc${i}|${semilla}`, nombre: NOMBRES_CARRERA[i % NOMBRES_CARRERA.length], posicion: pos, pie: i % 4 === 3 ? 'zurdo' : 'diestro',
+      avatar: null, mejoras: { [fuerte]: 2 + Math.floor(azarFijo(`m|${semilla}|${i}`) * 12), fisico: Math.floor(azarFijo(`f|${semilla}|${i}`) * 6) }, gastados: 0, unido: new Date().toISOString() };
+  });
+}
+function carreraDemo() {
+  const lista = leer('demo.carrera', null);
+  if (lista) return lista;
+  const ejemplo = [{ id: 'kdemo', codigo: 'CARRER', nombre: 'Atlético Villalobos', colores: ['#1d4fa3', '#ffffff'], patron: 'rayas', escudoImg: null,
+    capitan: 'cc0|kdemo', estado: 'inscripcion', temporada: 0, futbolistas: companerosDemo('kdemo', 9) }];
+  guardar('demo.carrera', ejemplo);
+  return ejemplo;
+}
+
 const almacen = {
   catalogo: async () => CATALOGO_DEMO,
   cromos: async (jugador) => (jugador === YO ? leer('demo.cromos', []) : cromosRivalConCambios(jugador)),
@@ -695,6 +715,32 @@ const almacen = {
     fila.sobreAbierto = true; guardar('demo.jugadoresSemana', lista);
     return elegido;
   },
+  // Modo carrera (7 dic): clubes en `demo.carrera`. Al crear uno entran 6 compañeros inventados; además hay un club
+  // de ejemplo con el código CARRER para probar «Unirme con código».
+  carreraClub: async (id) => { const c = carreraDemo().find((x) => String(x.id) === String(id)); return c ? { club: c, futbolistas: c.futbolistas } : null; },
+  carreraDe: async (jugador) => { const c = carreraDemo().find((x) => x.futbolistas.some((f) => f.jugador === jugador)); return c ? { club: c, futbolistas: c.futbolistas } : null; },
+  carreraPorCodigo: async (codigo) => carreraDemo().find((x) => x.codigo === codigo) || null,
+  crearCarrera: async (jugador, c, f) => {
+    const lista = carreraDemo(); const id = `k${Date.now()}`;
+    lista.push({ id, ...c, escudoImg: null, capitan: jugador, estado: 'inscripcion', temporada: 0,
+      futbolistas: [{ jugador, ...f, mejoras: {}, gastados: 0, unido: new Date().toISOString() }, ...companerosDemo(id)] });
+    guardar('demo.carrera', lista);
+  },
+  unirseCarrera: async (clubId, jugador, f) => {
+    const lista = carreraDemo(); const c = lista.find((x) => String(x.id) === String(clubId));
+    if (!c.futbolistas.some((x) => x.jugador === jugador)) c.futbolistas.push({ jugador, ...f, mejoras: {}, gastados: 0, unido: new Date().toISOString() });
+    guardar('demo.carrera', lista);
+  },
+  guardarFutbolistaCarrera: async (jugador, f) => {
+    const lista = carreraDemo();
+    for (const c of lista) for (const x of c.futbolistas) if (x.jugador === jugador) Object.assign(x, f);
+    guardar('demo.carrera', lista);
+  },
+  mejorarCarrera: async (jugador, mejoras, antes, despues) => {
+    const lista = carreraDemo(); let ok = false;
+    for (const c of lista) for (const x of c.futbolistas) if (x.jugador === jugador && (x.gastados || 0) === antes) { x.mejoras = mejoras; x.gastados = despues; ok = true; }
+    guardar('demo.carrera', lista); return ok;
+  },
   // Duelo de retos y quiniela (los rivales de la demo «juegan» los retos por semilla: 80 % de aciertos)
   retosDeJugadores: async (jugadores, desde, hasta) => {
     const out = [];
@@ -790,6 +836,12 @@ export const guardarEntrenador = conEspera(servicio.guardarEntrenador);
 export const mejorarHabilidad = conEspera(servicio.mejorarHabilidad);
 export const empezarTemporada = conEspera(servicio.empezarTemporada);
 export const quitarEquipo = conEspera(servicio.quitarEquipo);
+export const carrera = conEspera(servicio.carrera);
+export const crearCarrera = conEspera(servicio.crearCarrera);
+export const unirseCarrera = conEspera(servicio.unirseCarrera);
+export const carreraInvitacion = conEspera(servicio.carreraInvitacion);
+export const guardarFutbolistaCarrera = conEspera(servicio.guardarFutbolistaCarrera);
+export const mejorarCarrera = conEspera(servicio.mejorarCarrera);
 export const fichajes = conEspera(servicio.fichajes);
 export const avisos = conEspera(servicio.avisos);
 export const directo = conEspera(servicio.directo);

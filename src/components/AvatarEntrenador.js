@@ -69,15 +69,20 @@ export function RetratoMister(avatar, { escudo = null, nombre = '', tamano = 'md
 const PESTANAS = [['cara', 'Cara', 'smile'], ['pelo', 'Pelo', 'scissors'], ['barba', 'Barba', 'user'], ['ropa', 'Ropa', 'shirt']];
 
 /** Editor del avatar. dc = entrenador (api.entrenador()); onGuardado(entrenador actualizado). */
-export function abrirEditorAvatar(dc, onGuardado) {
-  const inicial = avatarEntrenadorLimpio(dc.avatar) || avatarPorDefecto(`${dc.nombre}|${dc.club}`, dc.colores);
+/**
+ * Editor del avatar. Desde el 7 dic sirve también para el futbolista de la carrera: `opciones` = { titulo, textoBoton,
+ * aviso (Toast al guardar), guardar(a) (por defecto, el míster), ropas (prendas que se ofrecen), inicial }.
+ */
+export function abrirEditorAvatar(dc, onGuardado, opciones = {}) {
+  const ROPAS = opciones.ropas || ROPA_ENTRENADOR;
+  const inicial = avatarEntrenadorLimpio(dc.avatar) || opciones.inicial || avatarPorDefecto(`${dc.nombre}|${dc.club}`, dc.colores);
   let a = { ...inicial, colores: [...inicial.colores] };
   let pestana = 'cara';
   const escudo = escudoDeEntrenador(dc);
   const inicialesPorDefecto = inicialesDe(dc.nombre);
 
   abrirHoja({
-    titulo: dc.avatar ? 'Tu míster' : 'Crea a tu míster',
+    titulo: opciones.titulo || (dc.avatar ? 'Tu míster' : 'Crea a tu míster'),
     clase: 'hoja--mister',
     contenido: ({ cerrar, dialogo }) => {
       const vista = h('div', { class: 'editor-mister__vista' });
@@ -127,7 +132,7 @@ export function abrirEditorAvatar(dc, onGuardado) {
           ];
         }
         return [
-          grupo('Prenda', fila('minis', ROPA_ENTRENADOR.map((r) => mini({ ropa: r }, { foco: 'ropa', activa: a.ropa === r, etiqueta: NOMBRE_ROPA[r] })))),
+          grupo('Prenda', fila('minis', ROPAS.map((r) => mini({ ropa: r }, { foco: 'ropa', activa: a.ropa === r, etiqueta: NOMBRE_ROPA[r] })))),
           dc.colores?.length ? h('button', { class: 'btn btn--secundario btn--compacto editor-mister__club', type: 'button',
             onclick: () => cambiar({ colores: [dc.colores[0], dc.colores[1], dc.colores[1]] }) }, icon('shield', { size: 16 }), 'Con los colores de mi club') : null,
           ...(ZONAS_ROPA[a.ropa] || ZONAS_ROPA.defecto).map((t, i) => colores(i, t)),
@@ -155,15 +160,15 @@ export function abrirEditorAvatar(dc, onGuardado) {
       return h('div', { class: 'editor-mister' },
         h('div', { class: 'editor-mister__cabeza' },
           vista,
-          h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => cambiar(avatarAlAzar()) }, icon('dice', { size: 16 }), 'Sorpréndeme')),
+          h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => { const z = avatarAlAzar(); cambiar(ROPAS.includes(z.ropa) ? z : { ...z, ropa: ROPAS[Math.floor(Math.random() * ROPAS.length)] }); } }, icon('dice', { size: 16 }), 'Sorpréndeme')),
         tabs,
         panel,
         aviso,
         h('div', { class: 'elegir__acciones' },
           h('button', { class: 'btn btn--primario', type: 'button', onclick: async (ev) => {
             const b = ev.currentTarget; b.disabled = true; aviso.textContent = '';
-            try { const r = await api.guardarAvatar(a); cerrar(); Toast('¡Así es tu míster!'); onGuardado?.(r); } catch (e) { aviso.textContent = e?.message || 'No se ha podido guardar.'; b.disabled = false; }
-          } }, icon('check', { size: 18 }), 'Guardar mi míster')));
+            try { const r = await (opciones.guardar ? opciones.guardar(a) : api.guardarAvatar(a)); cerrar(); Toast(opciones.aviso || '¡Así es tu míster!'); onGuardado?.(r, a); } catch (e) { aviso.textContent = e?.message || 'No se ha podido guardar.'; b.disabled = false; }
+          } }, icon('check', { size: 18 }), opciones.textoBoton || 'Guardar mi míster')));
     },
   });
 }

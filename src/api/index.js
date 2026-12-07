@@ -84,6 +84,13 @@ export const unirseLiga = (codigo, equipo) => a().unirseLiga({ codigo, equipo })
 export const liga = (id) => a().liga({ id });
 export const empezarTemporada = (id) => a().empezarTemporada({ id });
 export const quitarEquipo = (id, ref) => a().quitarEquipo({ id, ref });
+// Modo carrera (7 dic, rama `carrera`)
+export const carrera = () => a().carrera();
+export const crearCarrera = (club, futbolista) => a().crearCarrera({ club, futbolista });
+export const unirseCarrera = (codigo, futbolista) => a().unirseCarrera({ codigo, futbolista });
+export const carreraInvitacion = (codigo) => a().carreraInvitacion({ codigo });
+export const guardarFutbolistaCarrera = (datos) => a().guardarFutbolistaCarrera(datos);
+export const mejorarCarrera = (atributo, cuantos = 1) => a().mejorarCarrera({ atributo, cuantos });
 export const fichajes = () => a().fichajes();
 export const avisos = () => a().avisos();
 export const traspasoCrear = () => a().traspasoCrear();

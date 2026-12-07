@@ -17,6 +17,7 @@ import { LogrosScreen } from './screens/LogrosScreen.js';
 import { NovedadesScreen } from './screens/NovedadesScreen.js';
 import { JugadorSemanaScreen } from './screens/JugadorSemanaScreen.js';
 import { PremiosScreen } from './screens/PremiosScreen.js';
+import { CarreraScreen } from './screens/CarreraScreen.js';
 import { FichajesScreen } from './screens/FichajesScreen.js';
 import { ReciclajeScreen } from './screens/ReciclajeScreen.js';
 import { DirectoScreen } from './screens/DirectoScreen.js';
@@ -108,6 +109,12 @@ async function enrutar() {
   } else if (ruta === 'reciclaje') {
     document.title = 'Reciclaje · Futrack';
     ReciclajeScreen({ contenedor, onVolver: () => (window.history.length > 1 ? window.history.back() : ir('album/repetidos')) });
+  } else if (ruta === 'carrera' || ruta.startsWith('carrera/')) {
+    // Modo carrera (7 dic, rama `carrera`): #/carrera, #/carrera/futbolista, #/carrera/unirse/<CODIGO>
+    document.title = 'Modo carrera · Futrack';
+    const [, sub, codigo] = ruta.split('/');
+    CarreraScreen({ contenedor, vista: sub === 'futbolista' ? 'futbolista' : 'club', codigo: sub === 'unirse' ? decodeURIComponent(codigo || '') : null,
+      onVolver: () => (sub === 'futbolista' ? ir('carrera') : ir('ligas')), onRuta: ir });
   } else if (ruta === 'ligas') {
     document.title = 'Mis ligas · Futrack';
     LigasScreen({ contenedor, onInicio: inicio, onRuta: ir });

@@ -15,6 +15,8 @@ const SERVICIO = {
   quitar_equipo: 'quitarEquipo', directo: 'directo', charla: 'charla', guardar_favorita: 'guardarFavorita', recuperar_favorita: 'recuperarFavorita', guardar_estadio: 'guardarEstadio', jugador_semana: 'jugadorSemana', abrir_sobre_semana: 'abrirSobreSemana', guardar_quiniela: 'guardarQuiniela', premios: 'premios', abrir_premio: 'abrirPremio',
   fichajes: 'fichajes', avisos: 'avisos', ofrecer_cromo: 'ofrecerCromo', proponer_fichaje: 'proponerFichaje',
   responder_fichaje: 'responderFichaje', cancelar_fichaje: 'cancelarFichaje', reciclaje: 'reciclaje', reciclar: 'reciclar', escudo_club: 'escudoClub', escudo_liga: 'escudoLiga', guardar_avatar: 'guardarAvatar',
+  carrera: 'carrera', carrera_crear: 'crearCarrera', carrera_unirse: 'unirseCarrera', carrera_invitacion: 'carreraInvitacion',
+  carrera_futbolista: 'guardarFutbolistaCarrera', carrera_mejorar: 'mejorarCarrera',
 };
 
 // Sin 0/O/1/I/L para que se pueda dictar y teclear sin confusiones

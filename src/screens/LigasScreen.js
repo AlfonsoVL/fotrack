@@ -119,6 +119,11 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
                 : h('span', { class: 'liga-card__puesto' }, icon('trophy', { size: 16, className: 'icono-oro' }), l.posicion ? `${l.posicion}.º` : '—', h('span', {}, `${l.puntos} pts`))),
           icon('chevron-right', { size: 22 }))))) : h('section', { class: 'ligas-vacio' },
         Ilustrado('users', 88, { clase: 'vacio__img' }), h('p', {}, 'Todavía no estás en ninguna liga. Crea una y comparte el código con tus amigos, o únete a la suya.')),
+      // Modo carrera (7 dic, rama `carrera`): cada uno es un futbolista de un club de amigos
+      h('a', { class: 'tarjeta-fichajes tarjeta-carrera', href: '#/carrera' },
+        h('span', { class: 'tarjeta-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado(null, 40, { dibujo: 'trayectoria' })),
+        h('span', {}, h('strong', {}, 'Modo carrera', h('span', { class: 'chip-nuevo' }, 'Nuevo')), h('small', {}, 'Sé un futbolista del club de tus amigos y mejóralo con los retos')),
+        icon('chevron-right', { size: 22 })),
       ligas.length ? h('a', { class: 'tarjeta-fichajes', href: '#/fichajes' },
         h('span', { class: 'tarjeta-fichajes__icono', 'aria-hidden': 'true' }, icon('handshake', { size: 26 })),
         h('span', {}, h('strong', {}, 'Mercado de fichajes'), h('small', {}, avisos?.fichajes ? `${avisos.fichajes} ${avisos.fichajes === 1 ? 'propuesta' : 'propuestas'} esperando respuesta` : 'Cambia tus repetidos con los equipos de tus ligas')),

@@ -44,6 +44,7 @@ import { planCopa, sortear, crucesRonda, ganadorDe, fichaInvitado, desempatar, e
 import { espSimulacion, especialesDe, ESPECIALISTAS } from './especialistas.js';
 import { DUELO_DESDE, tablaDuelo, ganadoresDuelo, quinielaLimpia, resultadoQuiniela, SIGNOS } from './duelo.js';
 import { metricasLiga } from './logrosLiga.js';
+import { MAX_PLANTILLA, POSICIONES, ATRIBUTOS, MAX_ATRIBUTO, atributosDe as atributosCarrera, gastoMejora, puntosCarrera, futbolistaVista, futbolistaLimpio, nombreClubLimpio } from './carrera.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
 /** Referencia opaca de un miembro para el navegador (al navegador no llegan los ids de los demás jugadores). */
@@ -349,6 +350,28 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   };
 
   /** Rival de esta semana en cada liga (solo con temporada en juego) y la táctica que usó en su último partido. */
+  async function vistaCarrera(jugador) {
+    const cd = await almacen.carreraDe(jugador);
+    if (!cd) return { club: null };
+    const { club, futbolistas } = cd;
+    const yo = futbolistas.find((f) => f.jugador === jugador);
+    const hoy = diaMadrid(reloj().toISOString());
+    const desde = diaMadrid(yo.unido || reloj().toISOString());
+    const puntos = puntosCarrera(await almacen.retosDeJugadores([jugador], desde, hoy));
+    const orden = (f) => POSICIONES.indexOf(f.posicion);
+    const vista = (f) => futbolistaVista({ ...f, ref: refMiembro(`c${club.id}`, f.jugador) }, { yo: f.jugador === jugador, capitan: f.jugador === club.capitan });
+    return {
+      club: {
+        nombre: club.nombre, codigo: club.codigo, colores: club.colores, patron: club.patron, estado: club.estado, temporada: club.temporada,
+        escudo: { siglas: siglasDe(club.nombre), colores: club.colores, patron: club.patron || 'liso', nombre: club.nombre, url: urlImagen(club.escudoImg) },
+        soyCapitan: club.capitan === jugador, plazas: futbolistas.length, max: MAX_PLANTILLA,
+      },
+      yo: futbolistaVista(yo, { yo: true, capitan: club.capitan === jugador, puntos }),
+      plantilla: futbolistas.map(vista).sort((a, b) => orden(a) - orden(b) || b.media - a.media || String(a.nombre).localeCompare(String(b.nombre))),
+      desde,
+    };
+  }
+
   /**
    * Tu calendario en una liga (7 dic, a petición del usuario: en Mi equipo › Liga): cada jornada de la temporada con tu
    * rival, en casa o fuera y, si ya se jugó, el marcador desde tu lado. Las por jugar, con los cruces de
@@ -1709,6 +1732,81 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       await jugadoresSemanaAlDia(jugador, previas); // deja guardado el jugador de la semana (para el aviso del inicio)
       return out;
     },
+    // ── Modo carrera (7 dic, rama `carrera`; lógica pura en carrera.js) ──
+    // Cada participante es un futbolista de un club de amigos (hasta 16). Gana puntos con los retos desde que entra
+    // (como el duelo) y los gasta en mejorar sus atributos. Un club por persona; manda el creador (capitán).
+    async carrera(jugador) { return vistaCarrera(jugador); },
+    async crearCarrera(jugador, { club = {}, futbolista = {} } = {}) {
+      if (await almacen.carreraDe(jugador)) throw new ErrorServicio('Ya juegas en un club de la carrera', 'limite', 409);
+      const nombre = nombreClubLimpio(club.nombre);
+      if (nombre.length < 3) throw new ErrorServicio('Ponle un nombre al club (mínimo 3 letras)', 'vacio');
+      const { colores, patron } = perfilLimpio({ nombre: 'x', club: nombre, colores: club.colores, patron: club.patron });
+      const f = futbolistaLimpio(futbolista);
+      if (f.nombre.length < 2) throw new ErrorServicio('Ponle un nombre a tu futbolista', 'vacio');
+      const avatar = avatarEntrenadorLimpio(futbolista.avatar);
+      for (let i = 0; i < 5; i += 1) {
+        const codigo = codigoLiga();
+        if (!(await almacen.carreraPorCodigo(codigo))) {
+          await almacen.crearCarrera(jugador, { codigo, nombre, colores, patron }, { ...f, avatar });
+          return vistaCarrera(jugador);
+        }
+      }
+      throw new ErrorServicio('No se ha podido crear el club, inténtalo otra vez');
+    },
+    async unirseCarrera(jugador, { codigo, futbolista = {} } = {}) {
+      if (await almacen.carreraDe(jugador)) throw new ErrorServicio('Ya juegas en un club de la carrera', 'limite', 409);
+      const c = String(codigo || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+      const club = await almacen.carreraPorCodigo(c);
+      if (!club) throw new ErrorServicio('No hay ningún club con ese código', 'sin_reto', 404);
+      const { futbolistas } = await almacen.carreraClub(club.id);
+      if (futbolistas.length >= MAX_PLANTILLA) throw new ErrorServicio(`Ese club ya está completo (${MAX_PLANTILLA} jugadores)`, 'limite', 409);
+      const f = futbolistaLimpio(futbolista);
+      if (f.nombre.length < 2) throw new ErrorServicio('Ponle un nombre a tu futbolista', 'vacio');
+      await almacen.unirseCarrera(club.id, jugador, { ...f, avatar: avatarEntrenadorLimpio(futbolista.avatar) });
+      return vistaCarrera(jugador);
+    },
+    /** Club por código, para la invitación: solo nombre, escudo y plazas (antes de unirse). */
+    async carreraInvitacion(jugador, { codigo }) {
+      const c = String(codigo || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+      const club = await almacen.carreraPorCodigo(c);
+      if (!club) throw new ErrorServicio('No hay ningún club con ese código', 'sin_reto', 404);
+      const { futbolistas } = await almacen.carreraClub(club.id);
+      const ocupadas = Object.fromEntries(POSICIONES.map((p) => [p, futbolistas.filter((f) => f.posicion === p).length]));
+      return { nombre: club.nombre, codigo: club.codigo, plazas: futbolistas.length, max: MAX_PLANTILLA, ocupadas,
+        escudo: { siglas: siglasDe(club.nombre), colores: club.colores, patron: club.patron || 'liso', nombre: club.nombre, url: urlImagen(club.escudoImg) } };
+    },
+    async guardarFutbolistaCarrera(jugador, datos = {}) {
+      const cd = await almacen.carreraDe(jugador);
+      if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
+      const yo = cd.futbolistas.find((x) => x.jugador === jugador);
+      const f = futbolistaLimpio({ nombre: datos.nombre ?? yo.nombre, posicion: datos.posicion ?? yo.posicion, pie: datos.pie ?? yo.pie });
+      if (f.nombre.length < 2) throw new ErrorServicio('Ponle un nombre a tu futbolista', 'vacio');
+      // La posición solo se cambia entre temporadas (decidido con el usuario); lo mejorado se conserva
+      if (f.posicion !== yo.posicion && cd.club.estado === 'jugando') throw new ErrorServicio('La posición solo se puede cambiar entre temporadas', 'limite', 409);
+      const avatar = 'avatar' in datos ? avatarEntrenadorLimpio(datos.avatar) : yo.avatar;
+      await almacen.guardarFutbolistaCarrera(jugador, { ...f, avatar });
+      return vistaCarrera(jugador);
+    },
+    async mejorarCarrera(jugador, { atributo, cuantos = 1 } = {}) {
+      if (!ATRIBUTOS.includes(atributo)) throw new ErrorServicio('Atributo no válido', 'vacio');
+      const n = Math.min(10, Math.max(1, Math.floor(Number(cuantos) || 1)));
+      const cd = await almacen.carreraDe(jugador);
+      if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
+      const yo = cd.futbolistas.find((x) => x.jugador === jugador);
+      const actual = atributosCarrera(yo.posicion, yo.mejoras)[atributo];
+      if (actual >= MAX_ATRIBUTO) throw new ErrorServicio('Ese atributo ya está al máximo', 'limite', 409);
+      const sube = Math.min(n, MAX_ATRIBUTO - actual);
+      const coste = gastoMejora(yo.posicion, yo.mejoras, atributo, sube);
+      const hoy = diaMadrid(reloj().toISOString());
+      const ganados = puntosCarrera(await almacen.retosDeJugadores([jugador], diaMadrid(yo.unido || reloj().toISOString()), hoy)).total;
+      const gastados = Number(yo.gastados) || 0;
+      if (ganados - gastados < coste) throw new ErrorServicio(`Te faltan ${coste - (ganados - gastados)} puntos`, 'limite', 409);
+      const mejoras = { ...(yo.mejoras || {}), [atributo]: ((yo.mejoras || {})[atributo] || 0) + sube };
+      const ok = await almacen.mejorarCarrera(jugador, mejoras, gastados, gastados + coste);
+      if (!ok) throw new ErrorServicio('Se ha cruzado con otro cambio: inténtalo otra vez', 'servidor', 409);
+      return vistaCarrera(jugador);
+    },
+
     async crearLiga(jugador, { nombre, equipo }) {
       const n = limpio(nombre, 30); const e = (await clubDe(jugador)) || limpio(equipo);
       if (n.length < 3) throw new ErrorServicio('Ponle un nombre a la liga (mínimo 3 letras)', 'vacio');
