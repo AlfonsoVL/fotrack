@@ -8,6 +8,7 @@ export const CATEGORIAS = [
   { id: 'rachas', nombre: 'Rachas', icono: 'flame' },
   { id: 'album', nombre: 'Álbum de cromos', icono: 'layers-cromos' },
   { id: 'club', nombre: 'Mi club y ligas', icono: 'shirt' },
+  { id: 'carrera', nombre: 'Modo carrera', icono: 'user' },
   { id: 'secretas', nombre: 'Secretas', icono: 'sparkle' },
 ];
 
@@ -65,6 +66,19 @@ export const LOGROS = [
   L('club', 'oro', 'porteria_10', 'Muro de hormigón', 'Deja tu portería a cero en 10 partidos de liga.', 'porterias_cero', 10, 'shield'),
   L('club', 'oro', 'manita', 'La manita', 'Gana un partido de liga por 5 goles o más.', 'manitas', 1, 'zap'),
 
+  // Modo carrera (7 dic): métricas de `metricasDeCarrera` en servicio.js, pasadas como extra a la vitrina
+  L('carrera', 'bronce', 'carrera_debut', 'Debut en el barro', 'Juega tu primer partido de liga en el modo carrera.', 'carrera_partidos', 1, 'shirt'),
+  L('carrera', 'bronce', 'carrera_gol', 'Mi primer gol', 'Marca tu primer gol de liga en el modo carrera.', 'carrera_goles', 1, 'goal'),
+  L('carrera', 'plata', 'carrera_momentos_10', 'Sangre fría', 'Gana 10 momentos clave.', 'carrera_momentos', 10, 'target'),
+  L('carrera', 'plata', 'carrera_partidos_50', 'Fijo para el míster', 'Juega 50 partidos de liga en el modo carrera.', 'carrera_partidos', 50, 'calendar-check'),
+  L('carrera', 'plata', 'carrera_especial', 'Tocado por los dioses', 'Desbloquea una habilidad especial de tu futbolista.', 'carrera_especiales', 1, 'sparkle'),
+  L('carrera', 'plata', 'carrera_internacional', 'La llamada del seleccionador', 'Juega con tu selección.', 'carrera_internacional', 1, 'flag'),
+  L('carrera', 'plata', 'carrera_ascenso', 'Subidón', 'Sube de categoría con tu club.', 'carrera_ascensos', 1, 'trending-up'),
+  L('carrera', 'oro', 'carrera_goles_25', 'Killer de vestuario', 'Marca 25 goles de liga en el modo carrera.', 'carrera_goles', 25, 'boot'),
+  L('carrera', 'oro', 'carrera_pichichi', 'Pichichi de barrio', 'Sé el máximo goleador de la liga en una temporada.', 'carrera_pichichi', 1, 'target'),
+  L('carrera', 'oro', 'carrera_mejor', 'El mejor del vestuario', 'Sé el mejor jugador de tu club en una temporada.', 'carrera_mejor', 1, 'star'),
+  L('carrera', 'oro', 'carrera_campeon', '¡Alirón!', 'Gana la liga con tu club.', 'carrera_titulos', 1, 'trophy'),
+  L('carrera', 'leyenda', 'carrera_primera', 'De Regional a Primera', 'Llega a Primera con tu club.', 'carrera_primera', 1, 'crown'),
   L('secretas', 'plata', 'madrugada', 'Partido de madrugada', 'Acierta un reto entre las 0:00 y las 6:00.', 'de_madrugada', 1, 'moon', true),
   L('secretas', 'plata', 'fiestas', 'Turrón y fútbol', 'Acierta el reto de Nochebuena, Navidad, Nochevieja, Año Nuevo o Reyes.', 'de_fiesta', 1, 'star', true),
   L('secretas', 'oro', 'rarezas', 'Del bronce a la leyenda', 'Ten un cromo de cada rareza: bronce, plata, oro y leyenda.', 'rarezas_distintas', 4, 'medal', true),

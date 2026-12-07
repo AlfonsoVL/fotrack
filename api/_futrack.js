@@ -114,7 +114,7 @@ const almacen = {
     const [club] = await db().query(`select id, codigo, nombre, colores, patron, escudo_img as "escudoImg", capitan::text as capitan, estado, temporada, to_char(inicio, 'YYYY-MM-DD') as inicio, plan, rivales, palmares, amistosos
       from futrack.carrera_clubes where id = $1`, [n]);
     if (!club) return null;
-    const futbolistas = await db().query(`select jugador_id::text as jugador, nombre, posicion, secundaria, pais, pie, avatar, mejoras, gastados, estilo, energia, entrenamiento, entreno, ${instante('unido_at')} as unido
+    const futbolistas = await db().query(`select jugador_id::text as jugador, nombre, posicion, secundaria, pais, pie, avatar, mejoras, gastados, estilo, energia, entrenamiento, entreno, especiales, ${instante('unido_at')} as unido
       from futrack.carrera_futbolistas where club_id = $1 order by unido_at`, [n]);
     return { club, futbolistas };
   },
@@ -170,6 +170,9 @@ const almacen = {
   async guardarPreferenciasCarrera(jugador, { estilo, energia, entrenamiento, entreno }) {
     await db().query('update futrack.carrera_futbolistas set estilo = $2, energia = $3, entrenamiento = $4, entreno = $5::jsonb where jugador_id = $1',
       [jugador, estilo, energia, entrenamiento, entreno ? JSON.stringify(entreno) : null]);
+  },
+  async guardarHabilidadesCarrera(jugador, lista) {
+    await db().query('update futrack.carrera_futbolistas set especiales = $2::jsonb where jugador_id = $1', [jugador, JSON.stringify(lista)]);
   },
   async salirCarrera(jugador) {
     await db().query('delete from futrack.carrera_futbolistas where jugador_id = $1', [jugador]);

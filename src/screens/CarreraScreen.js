@@ -25,6 +25,8 @@ import {
 } from '../logica/carrera.js';
 import { FORMACIONES_11, ROLES_11, JORNADAS, NIVELES_RIVAL, DIA_PARTIDO_NOMBRE, ESPECIAL_DE, UMBRAL_ESPECIAL } from '../logica/carreraLiga.js';
 import { EFECTOS } from '../logica/especiales.js';
+import { PlacaEspecial } from '../components/PlacaEspecial.js';
+import { HUECOS, PESO_PREMIO } from '../logica/carreraHabilidades.js';
 import { TIPOS as TIPOS_MOMENTO, CICLO_AMARILLAS } from '../logica/carreraMomentos.js';
 import { PAISES, NIVELES_SELECCION, VENTANAS, JORNADAS_EVALUADAS, MIN_PARTIDOS, FACTOR_ENTRENO, EXPERIENCIA_ESPECIALIDAD, DESCUENTO_ESPECIALIDAD, BONO_DIVISION } from '../logica/carreraSeleccion.js';
 
@@ -209,7 +211,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       h('p', {}, 'Cada uno de vosotros es un futbolista del mismo club. Lo mejoráis con los retos diarios de siempre.'),
       h('ul', {},
         h('li', {}, h('strong', {}, 'Puntos: '), 'cada reto acertado desde que entras en el club suma 7 menos los intentos, más 1 en Normal, 2 en Difícil y 3 en Leyenda. Fallar no suma. Es el mismo reto que juegas cada día: no hay que jugar dos veces.'),
-        h('li', {}, h('strong', {}, 'Mejoras: '), `gastas los puntos en tus 10 atributos (tiro, regate, velocidad, pase, visión, cabeza, entrada, colocación, portería y físico). Subir uno cuesta 1 punto hasta 70, 2 hasta 78, 3 hasta 86, 4 hasta 94 y 5 hasta 99. Desde ${UMBRAL_ESPECIAL}, casi todos te dan una habilidad especial en el partido, y en los momentos clave cada opción usa el suyo (regatear, el regate y la velocidad; el pase filtrado, la visión…).`),
+        h('li', {}, h('strong', {}, 'Mejoras: '), `gastas los puntos en tus 10 atributos (tiro, regate, velocidad, pase, visión, cabeza, entrada, colocación, portería y físico). Subir uno cuesta 1 punto hasta 70, 2 hasta 78, 3 hasta 86, 4 hasta 94 y 5 hasta 99. Desde ${UMBRAL_ESPECIAL} desbloqueas habilidades especiales (hasta 3: la primera con un atributo de ${UMBRAL_ESPECIAL}, las otras con trofeos de temporada), y en los momentos clave cada opción usa el suyo (regatear, el regate y la velocidad; el pase filtrado, la visión…).`),
         h('li', {}, h('strong', {}, 'Tu media '), 'depende de tu posición: al delantero le cuenta sobre todo el tiro, al extremo el regate y la velocidad, al mediapunta la visión, al central la entrada y la colocación, al portero la portería. El físico cuenta a casi todos y te protege de las lesiones.'),
         h('li', {}, h('strong', {}, 'Dos posiciones: '), `eliges una principal y, si quieres, una segunda afín (lateral y extremo, mediapunta y delantero…). En la segunda rindes ${SEGUNDA} menos; fuera de las dos, bastante menos. Así el capitán puede cambiar de formación sin dejar a nadie fuera.`),
         h('li', {}, h('strong', {}, 'El club: '), `hasta ${MAX_PLANTILLA} jugadores. Manda el capitán (quien lo fundó). Solo se puede estar en un club.`),
@@ -389,6 +391,75 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           h('td', {}, h('span', { class: 'carrera-tarjetas' }, x.amarillas ? h('span', {}, h('span', { class: 'tarjeta tarjeta--amarilla' }), String(x.amarillas)) : null,
             x.rojas ? h('span', {}, h('span', { class: 'tarjeta tarjeta--roja' }), String(x.rojas)) : null, !x.amarillas && !x.rojas ? '—' : null)))))));
   }
+  // ── Habilidades especiales desbloqueables (7 dic) ──
+  const placa = (efecto) => PlacaEspecial({ efecto, nombre: EFECTOS[efecto]?.nombre || efecto, efectoNombre: EFECTOS[efecto]?.nombre || efecto, principal: true }, { tamano: 'md' });
+  const NOMBRE_TROFEO_FICHA = { campeon: 'campeón de liga', ascenso: 'ascenso', pichichi: 'pichichi', mejor: 'mejor jugador del club', asistente: 'máximo asistente', seleccion: 'internacional' };
+  function Habilidades() {
+    const hb = d.habilidades; if (!hb) return null;
+    const elegidas = hb.activas.map((x) => x.efecto);
+    const guardar = async (lista, cerrar) => {
+      try { d = await api.habilidadesCarrera(lista); cerrar?.(); pintar(); Toast('Habilidades guardadas.'); } catch (e) { Toast(e?.message || 'No se ha podido guardar.'); }
+    };
+    const huecos = Array.from({ length: HUECOS }, (_, i) => {
+      const act = hb.activas[i];
+      const abierto = i < hb.abiertos;
+      if (act) {
+        return h('li', { class: ['carrera-hueco', 'is-lleno', act.tipo === 'premio' && 'is-premio'] }, placa(act.efecto),
+          h('span', {}, h('strong', {}, EFECTOS[act.efecto]?.nombre || act.efecto),
+            h('small', {}, act.tipo === 'premio' ? `De premio · ${Math.round(act.peso * 100)} %` : `De ${NOMBRE_ATRIBUTO[act.atributo] || act.atributo} (${act.valor}) · ${Math.round(act.peso * 100)} %`),
+            h('small', { class: 'texto-suave' }, EFECTOS[act.efecto]?.texto || '')),
+          hb.cerradas && !hb.auto ? null : h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => elegirHueco(i) }, 'Cambiar'));
+      }
+      if (abierto) return h('li', { class: 'carrera-hueco is-libre' }, h('span', { class: 'carrera-hueco__vacio' }, icon('plus', { size: 22 })),
+        h('span', {}, h('strong', {}, 'Hueco libre'), h('small', {}, 'Elige una habilidad para este hueco.')),
+        h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: () => elegirHueco(i) }, 'Elegir'));
+      const texto = i === 0 && !hb.huecoAtributo && hb.proximoAtributo
+        ? `Llega a ${UMBRAL_ESPECIAL} en un atributo (te faltan ${hb.proximoAtributo.falta} en ${NOMBRE_ATRIBUTO[hb.proximoAtributo.atributo]}).`
+        : 'Gana un trofeo de temporada: campeón, ascenso, pichichi, mejor jugador, máximo asistente o internacional.';
+      return h('li', { class: 'carrera-hueco is-cerrado' }, h('span', { class: 'carrera-hueco__vacio' }, icon('lock', { size: 20 })),
+        h('span', {}, h('strong', {}, 'Hueco cerrado'), h('small', { class: 'texto-suave' }, texto)));
+    });
+    function elegirHueco(i) {
+      const actual = hb.activas[i]?.efecto || null;
+      const otras = elegidas.filter((e) => e !== actual);
+      const premiosUsados = hb.activas.filter((x, k) => k !== i && x.tipo === 'premio').length;
+      const puedePremio = premiosUsados < hb.huecosPremio;
+      let cerrarHoja = null;
+      const opcion = (o) => {
+        const usada = otras.includes(o.efecto);
+        return h('button', { type: 'button', class: ['carrera-hab-opcion', o.efecto === actual && 'is-activa'], disabled: usada || (o.tipo === 'premio' && !puedePremio),
+          onclick: () => { const lista = [...otras]; lista.splice(i, 0, o.efecto); guardar(lista, cerrarHoja); } },
+          placa(o.efecto),
+          h('span', {}, h('strong', {}, EFECTOS[o.efecto]?.nombre || o.efecto),
+            h('small', {}, o.tipo === 'premio' ? `Fuerza ${Math.round(PESO_PREMIO * 100)} %` : `Tu ${NOMBRE_ATRIBUTO[o.atributo]}: ${o.valor} · fuerza ${Math.round(o.peso * 100)} %`),
+            h('small', { class: 'texto-suave' }, EFECTOS[o.efecto]?.texto || '')),
+          usada ? h('small', { class: 'carrera-hab-opcion__nota' }, 'Ya la tienes') : null);
+      };
+      abrirHoja({ titulo: 'Elige una habilidad', clase: 'hoja--carrera', contenido: ({ cerrar }) => {
+        cerrarHoja = cerrar;
+        const cont = h('div', { class: 'carrera-hab-hoja' },
+          hb.cerradas ? h('p', { class: 'form__aviso' }, 'Con la liga en juego solo puedes llenar huecos libres; las elegidas se cambian entre temporadas.') : null,
+          h('h4', {}, 'De tus atributos'),
+          hb.opciones.atributo.length ? h('div', { class: 'carrera-hab-lista' }, hb.opciones.atributo.map(opcion))
+            : h('p', { class: 'texto-suave' }, `Ningún atributo llega aún a ${UMBRAL_ESPECIAL}.`),
+          h('h4', {}, 'De premio'),
+          !puedePremio ? h('p', { class: 'texto-suave' }, hb.huecosPremio ? 'Ya usas todas tus fichas de premio.' : 'Se desbloquean con trofeos de temporada.') : null,
+          h('div', { class: 'carrera-hab-lista' }, hb.opciones.premio.map(opcion)));
+        return cont;
+      } });
+    }
+    return h('section', { class: 'carrera-caja carrera-habilidades' },
+      h('h3', { class: 'carrera-caja__titulo' }, 'Habilidades especiales', h('span', {}, `${hb.activas.length} de ${HUECOS}`)),
+      h('ul', { class: 'carrera-huecos' }, huecos),
+      hb.auto && hb.activas.length ? h('p', { class: 'texto-suave' }, 'Puesta sola con tu mejor atributo. Puedes cambiarla cuando quieras hasta que la elijas.') : null,
+      hb.fichas ? h('p', { class: 'texto-suave' }, `Fichas de premio: ${hb.fichas} (abren ${hb.huecosPremio} ${hb.huecosPremio === 1 ? 'hueco' : 'huecos'}).`) : null,
+      h('details', { class: 'carrera-seleccion__reglas' }, h('summary', {}, '¿Cómo funcionan?'),
+        h('ul', {},
+          h('li', {}, `Tienes hasta ${HUECOS} huecos. El primero se abre al llegar a ${UMBRAL_ESPECIAL} en un atributo: eliges la habilidad de uno de tus atributos de ${UMBRAL_ESPECIAL} o más. Cuanto más alto el atributo, más fuerte (al máximo desde 96).`),
+          h('li', {}, `Los otros dos se ganan con trofeos de temporada (${Object.values(NOMBRE_TROFEO_FICHA).join(', ')}): cada trofeo es una ficha. En ellos puedes poner otra de atributo o una de premio (liderazgo, gol decisivo, penaltis, faltas…), que no depende de ningún atributo y tiene fuerza ${Math.round(PESO_PREMIO * 100)} %.`),
+          h('li', {}, 'Con la liga en juego solo se llenan huecos libres; cambiar las elegidas, entre temporadas.'))));
+  }
+
   // ── Selección (7 dic) ──
   function TuSeleccion() {
     const sel = d.seleccion; if (!sel) return null;
@@ -838,12 +909,14 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
               h('span', { class: 'carrera-atributo__pista' }, h('span', { class: 'carrera-atributo__barra', style: { '--v': v / 99 } })),
               h('small', { class: 'texto-suave' }, TEXTO_ATRIBUTO[a]),
               ESPECIAL_DE[a] ? h('small', { class: ['carrera-atributo__especial', v >= UMBRAL_ESPECIAL && 'is-activa'] },
-                v >= UMBRAL_ESPECIAL ? `✦ Tienes la habilidad «${EFECTOS[ESPECIAL_DE[a]].nombre}»` : `✦ Desde ${UMBRAL_ESPECIAL}: habilidad «${EFECTOS[ESPECIAL_DE[a]].nombre}»`) : null),
+                d.habilidades?.activas.some((x) => x.atributo === a) ? `✦ Habilidad activa: «${EFECTOS[ESPECIAL_DE[a]].nombre}»`
+                  : v >= UMBRAL_ESPECIAL ? `✦ Puedes elegir la habilidad «${EFECTOS[ESPECIAL_DE[a]].nombre}»` : `✦ Desde ${UMBRAL_ESPECIAL}: se desbloquea «${EFECTOS[ESPECIAL_DE[a]].nombre}»`) : null),
             h('strong', { class: 'carrera-atributo__valor' }, String(v)),
             coste == null ? h('span', { class: 'carrera-atributo__max' }, 'Máx.')
               : h('button', { class: ['btn', 'btn--compacto', 'carrera-atributo__mas', puede && 'is-puede'], type: 'button', disabled: !puede, onclick: (e) => mejorar(a, e.currentTarget),
                 'aria-label': `Subir ${NOMBRE_ATRIBUTO[a]} (cuesta ${coste})` }, '+1', h('small', {}, `${coste} pt`)));
         }))),
+      Habilidades(),
       TuSeleccion(),
       TusTrofeos(),
       TuTemporada(),

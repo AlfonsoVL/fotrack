@@ -50,6 +50,7 @@ import { EQUIPOS_LIGA as EQUIPOS_LIGA_C, JORNADAS as JORNADAS_CARRERA, FORMACION
 import { TIPOS as TIPOS_MOMENTO, ORDENES, ENERGIAS, ENTRENAMIENTOS, momentosJornada, resolverMomento, escalasMomentos, escalaDe, factorGolesMotor, bajasCarrera,
   amarillasCarrera, estiloValido, opcionValida, minutoDirecto, horaMinuto, CICLO_AMARILLAS, tipoDe } from './carreraMomentos.js';
 import { estadisticasCarrera, lideresCarrera, premiosTemporada, trofeosDe } from './carreraEstadisticas.js';
+import { habilidadesDe, validarElegidas, fichasDe, TROFEOS_FICHA } from './carreraHabilidades.js';
 import { PAISES, NIVELES_SELECCION, VENTANAS, JORNADAS_EVALUADAS, MIN_PARTIDOS, FACTOR_ENTRENO, EXPERIENCIA_ESPECIALIDAD, paisDe, ventanaDe, proximaVentana,
   puntuacionSeleccion, convocatoria, especialidadDe } from './carreraSeleccion.js';
 import { INTENSIDADES_ENTRENO, TRAMOS_CARGA, cargaDe, riesgoEntreno, resolverEntreno, tramoCarga } from './carreraEntreno.js';
@@ -363,7 +364,35 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   const MAX_AMISTOSOS_DIA = 3;
   const NIVELES_AMISTOSO = ['flojo', 'medio', 'fuerte'];
   const DIRECTO_CARRERA_MS = DURACION_DIRECTO * 1000; // hasta que acaba el partido no se ve el resultado (fase 3: directo)
-  const humanosCarrera = (club, futbolistas) => futbolistas.map((f) => ({ ...f, ref: refMiembro(`c${club.id}`, f.jugador) }));
+  // Cada humano lleva sus fichas de habilidad (trofeos de temporada) para que el motor sepa qué habilidades tiene activas
+  const humanosCarrera = (club, futbolistas) => futbolistas.map((f) => { const ref = refMiembro(`c${club.id}`, f.jugador);
+    return { ...f, ref, fichas: fichasDe(trofeosDe(club.palmares, ref)) }; });
+  /** Habilidades especiales del futbolista (7 dic): huecos, activas y opciones. */
+  const habilidadesCarrera = (club, f) => { const ref = refMiembro(`c${club.id}`, f.jugador);
+    return habilidadesDe(f.posicion, atributosCarrera(f.posicion, f.mejoras), f.especiales ?? null, fichasDe(trofeosDe(club.palmares, ref))); };
+  /** Métricas de las medallas del modo carrera (7 dic): todas las temporadas del club en el que está. */
+  async function metricasDeCarrera(jugador) {
+    const cd = await almacen.carreraDe(jugador);
+    if (!cd) return {};
+    const al = await ponerAlDiaCarrera(cd.club, cd.futbolistas);
+    const club = al.club; const yo = cd.futbolistas.find((x) => x.jugador === jugador);
+    const ref = refMiembro(`c${club.id}`, jugador);
+    const hum = humanosCarrera(club, cd.futbolistas);
+    const m = { carrera_partidos: 0, carrera_goles: 0, carrera_momentos: 0 };
+    for (let t = 1; t <= (club.temporada || 0); t += 1) {
+      const js = t === club.temporada ? al.jornadas : await almacen.carreraJornadas(club.id, t);
+      const e = estadisticasCarrera(partidosClubDe(js), hum).jugadores[ref];
+      if (e) { m.carrera_partidos += e.pj; m.carrera_goles += e.goles; m.carrera_momentos += e.ganados; }
+    }
+    const tro = trofeosDe(club.palmares, ref);
+    const cuenta = (tipo) => tro.filter((x) => x.tipo === tipo).length;
+    m.carrera_titulos = cuenta('campeon'); m.carrera_ascensos = cuenta('ascenso'); m.carrera_pichichi = cuenta('pichichi'); m.carrera_mejor = cuenta('mejor');
+    m.carrera_internacional = (club.palmares || []).reduce((t, x) => t + (x.internacionales?.[ref] || 0), 0)
+      + (club.estado === 'jugando' ? al.jornadas.filter((j) => j.convocados?.[ref]).length : 0); // la temporada en juego aún no está en el palmarés
+    m.carrera_primera = (club.palmares || []).some((x) => (!x.miembros || x.miembros.includes(ref)) && (x.division === 1 || x.siguiente === 1)) || club.division === 1 ? 1 : 0;
+    m.carrera_especiales = habilidadesCarrera(club, yo).activas.length;
+    return m;
+  }
   const semillaCarrera = (club) => `carrera|${club.id}|${club.temporada}`;
   const diasEntre = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
   const semanaCarrera = (club, fecha) => Math.max(0, Math.floor(diasEntre(club.inicio, fecha) / 7));
@@ -719,6 +748,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         lista: (club.amistosos || []).map((a) => ({ n: a.n, fecha: a.fecha, nivel: a.nivel, rival: a.rival, golesLocal: a.partido.golesLocal, golesVisitante: a.partido.golesVisitante })),
       },
       opciones: { energias: ENERGIAS, entrenamientos: ENTRENAMIENTOS, tipos: TIPOS_MOMENTO },
+      habilidades: { ...habilidadesCarrera(club, yo), trofeosFicha: TROFEOS_FICHA, cerradas: club.estado === 'jugando' && Array.isArray(yo.especiales) },
       seleccion: { ...vistaSeleccion(club, { ...yo, ref: refMiembro(`c${club.id}`, yo.jugador) }, al.jornadas, al.enJuego),
         internacional: (club.palmares || []).reduce((t, x) => t + (x.internacionales?.[refMiembro(`c${club.id}`, yo.jugador)] || 0), 0) },
       estadisticas: (() => {
@@ -1506,7 +1536,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
 
   const acciones = {
     /** Métricas extra de la vitrina que salen de las jornadas de liga (no es una acción del navegador). */
-    async metricasLogros(jugador) { return metricasDeLiga(jugador); },
+    async metricasLogros(jugador) { return { ...(await metricasDeLiga(jugador)), ...(await metricasDeCarrera(jugador).catch(() => ({}))) }; },
     async album(jugador) {
       return portadaAlbum(await almacen.catalogo(), await almacen.cromos(jugador));
     },
@@ -2156,6 +2186,22 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if ((f.posicion !== yo.posicion || (f.secundaria || null) !== (yo.secundaria || null)) && cd.club.estado === 'jugando') throw new ErrorServicio('La posición solo se puede cambiar entre temporadas', 'limite', 409);
       const avatar = 'avatar' in datos ? avatarEntrenadorLimpio(datos.avatar) : yo.avatar;
       await almacen.guardarFutbolistaCarrera(jugador, { ...f, avatar });
+      return vistaCarrera(jugador);
+    },
+    /** Elegir las habilidades especiales (7 dic): huecos libres cuando quiera; cambiar las elegidas, solo entre temporadas. */
+    async habilidadesCarrera(jugador, { especiales } = {}) {
+      const cd = await almacen.carreraDe(jugador);
+      if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
+      const yo = cd.futbolistas.find((x) => x.jugador === jugador);
+      const ref = refMiembro(`c${cd.club.id}`, jugador);
+      const a = atributosCarrera(yo.posicion, yo.mejoras); const fichas = fichasDe(trofeosDe(cd.club.palmares, ref));
+      const v = validarElegidas(yo.posicion, a, especiales, fichas);
+      if (v.error) throw new ErrorServicio(v.error, 'vacio');
+      if (cd.club.estado === 'jugando' && Array.isArray(yo.especiales)) {
+        const antes = habilidadesDe(yo.posicion, a, yo.especiales, fichas).activas.map((x) => x.efecto);
+        if (antes.some((e) => !v.lista.includes(e))) throw new ErrorServicio('Las habilidades elegidas solo se cambian entre temporadas; ahora solo puedes llenar huecos libres', 'limite', 409);
+      }
+      await almacen.guardarHabilidadesCarrera(jugador, v.lista);
       return vistaCarrera(jugador);
     },
     async mejorarCarrera(jugador, { atributo, cuantos = 1 } = {}) {

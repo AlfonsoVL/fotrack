@@ -762,6 +762,11 @@ const almacen = {
     const lista = carreraDemo(); for (const c of lista) for (const f of c.futbolistas) if (f.jugador === jugador) Object.assign(f, prefs);
     guardar('demo.carrera', lista);
   },
+  guardarHabilidadesCarrera: async (jugador, lista) => {
+    const l = carreraDemo();
+    for (const c of l) for (const x of c.futbolistas) if (x.jugador === jugador) x.especiales = lista;
+    guardar('demo.carrera', l);
+  },
   salirCarrera: async (jugador) => {
     const lista = carreraDemo(); for (const c of lista) c.futbolistas = c.futbolistas.filter((f) => f.jugador !== jugador); guardar('demo.carrera', lista);
   },
@@ -884,6 +889,7 @@ export const ordenCarrera = conEspera(servicio.ordenCarrera);
 export const carreraDirecto = conEspera(servicio.carreraDirecto);
 export const amistosoCarrera = conEspera(servicio.amistosoCarrera);
 export const salirCarrera = conEspera(servicio.salirCarrera);
+export const habilidadesCarrera = conEspera(servicio.habilidadesCarrera);
 export const echarCarrera = conEspera(servicio.echarCarrera);
 export const capitanCarrera = conEspera(servicio.capitanCarrera);
 export const escudoCarrera = conEspera(servicio.escudoCarrera);

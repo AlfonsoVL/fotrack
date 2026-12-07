@@ -2,6 +2,7 @@
 // ida y vuelta (18 jornadas), dos partidos por semana (martes y viernes a las 21:00 de Madrid). Funciones puras: el
 // servicio las usa para preparar las fichas que van al mismo simulador de la liga (`simularPartido`).
 
+import { ESPECIAL_DE as ESPECIAL_DE_H, UMBRAL_ESPECIAL as UMBRAL_H, habilidadesDe, espMotor, pesoAtributo } from './carreraHabilidades.js';
 import { DEMARCACIONES, LINEA, NOMBRE_POSICION, atributosDe, mediaEnSitio, encajeSitio } from './carrera.js';
 import { TACTICAS } from './manager.js';
 import { energiaDe, riesgoLesion, formaCarrera } from './carreraMomentos.js';
@@ -240,13 +241,15 @@ export const atributosMotor = (a) => ({
   defensa: pondera(a, { entrada: 0.45, colocacion: 0.4, velocidad: 0.05, cabeza: 0.1 }),
   porteria: a.porteria ?? 20,
 });
-export const ESPECIAL_DE = { tiro: 'remate', regate: 'regate', velocidad: 'velocidad', vision: 'vision', cabeza: 'cabeza', entrada: 'recuperador', colocacion: 'muro', porteria: 'reflejos', fisico: 'resistencia' };
-export const UMBRAL_ESPECIAL = 80;
-export function especialesCarrera(a) {
+// Habilidades especiales: desde el 7 dic se desbloquean (`carreraHabilidades.js`); `especialesCarrera` queda para quien
+// no trae `fichas` (pruebas viejas): todas las de atributo desde 80, como antes
+export { ESPECIAL_DE, UMBRAL_ESPECIAL } from './carreraHabilidades.js';
+export function especialesCarrera(a, x = null) {
+  if (x && 'fichas' in x) return espMotor(habilidadesDe(x.posicion, a, x.especiales ?? null, x.fichas));
   const out = [];
-  for (const [attr, efecto] of Object.entries(ESPECIAL_DE)) {
+  for (const [attr, efecto] of Object.entries(ESPECIAL_DE_H)) {
     const v = a[attr] ?? 0;
-    if (v >= UMBRAL_ESPECIAL) out.push([efecto, Math.min(1, Math.round(((v - UMBRAL_ESPECIAL + 4) / 20) * 100) / 100)]);
+    if (v >= UMBRAL_H) out.push([efecto, pesoAtributo(v)]);
   }
   return out.length ? out : undefined;
 }
@@ -258,7 +261,7 @@ function jugadorHumano(x, c, extra = {}) {
   const motor = atributosMotor(a);
   return { id: `h:${x.ref}`, ref: x.ref, nombre: x.nombre, pos: LINEA[c.d], posNatural: LINEA[x.posicion], etiqueta: c.d, ataque: motor.ataque,
     media: Math.max(30, c.media + forma + energiaDe(energia).media), forma, energia, riesgoLesion: riesgoLesion(energia, x.entrenamiento, forma) * riesgoFisico(a),
-    atributos: atributosMotor(a), carrera: a, esp: especialesCarrera(a), rol: c.rol, x: c.x, y: c.y, humano: true, avatar: x.avatar || null, ...(extra.tocado ? { tocado: true } : {}) };
+    atributos: atributosMotor(a), carrera: a, esp: especialesCarrera(a, x), rol: c.rol, x: c.x, y: c.y, humano: true, avatar: x.avatar || null, ...(extra.tocado ? { tocado: true } : {}) };
 }
 /** Jugador automático (compañero o rival) con media `m` en la demarcación `d`. */
 function jugadorAuto(nombre, d, m, extra = {}) {
@@ -283,7 +286,7 @@ export function fichaClub(club, humanos, plan, semana, { numero = null, semilla 
     const m = mediaEnSitio(x, x.posicion); const a = atributosDe(x.posicion, x.mejoras);
     const forma = formaDe(x) - (tocados?.has(x.ref) ? MEDIA_TOCADO : 0); const energia = x.energia || 'normal';
     return { id: `h:${x.ref}`, ref: x.ref, nombre: x.nombre, pos: LINEA[x.posicion], etiqueta: x.posicion, ataque: atributosMotor(a).ataque, media: Math.max(30, m + forma + energiaDe(energia).media),
-      forma, energia, riesgoLesion: riesgoLesion(energia, x.entrenamiento, forma) * riesgoFisico(a), atributos: atributosMotor(a), carrera: a, esp: especialesCarrera(a), humano: true, ...(tocados?.has(x.ref) ? { tocado: true } : {}) };
+      forma, energia, riesgoLesion: riesgoLesion(energia, x.entrenamiento, forma) * riesgoFisico(a), atributos: atributosMotor(a), carrera: a, esp: especialesCarrera(a, x), humano: true, ...(tocados?.has(x.ref) ? { tocado: true } : {}) };
   });
   // Siempre hay un portero y un jugador de campo automáticos en el banquillo si faltan
   if (!suplentes.some((s) => s.pos === 'POR') && suplentes.length < MAX_SUPLENTES) suplentes.push(jugadorAuto(nombreUnico(`${club.id}|sup|por`, usados), 'POR', ma - 3, { auto: true }));

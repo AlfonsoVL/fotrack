@@ -42,6 +42,7 @@ export const ordenCarrera = no;
 export const carreraDirecto = no;
 export const amistosoCarrera = no;
 export const salirCarrera = no;
+export const habilidadesCarrera = no;
 export const echarCarrera = no;
 export const capitanCarrera = no;
 export const escudoCarrera = no;

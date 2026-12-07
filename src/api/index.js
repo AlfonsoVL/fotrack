@@ -101,6 +101,7 @@ export const carreraDirecto = () => a().carreraDirecto();
 export const amistosoCarrera = (nivel) => a().amistosoCarrera({ nivel });
 export const carreraAmistoso = (n) => a().carreraPartido({ amistoso: n });
 export const salirCarrera = () => a().salirCarrera();
+export const habilidadesCarrera = (especiales) => a().habilidadesCarrera({ especiales });
 export const echarCarrera = (ref) => a().echarCarrera({ ref });
 export const capitanCarrera = (ref) => a().capitanCarrera({ ref });
 export const escudoCarrera = (imagen) => a().escudoCarrera({ imagen });

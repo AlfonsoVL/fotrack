@@ -27,7 +27,8 @@ const SIMBOLO = {
   medal: 'medalla', shield: 'escudo', clipboard: 'pizarra', users: 'jugadores', flag: 'banderin', moon: 'luna',
 };
 // Algunas medallas comparten icono de Lucide pero piden otro dibujo
-const SIMBOLO_DE = { fiestas: 'destello', pagina_1: 'cromos', paginas_5: 'cromos' };
+const SIMBOLO_DE = { fiestas: 'destello', pagina_1: 'cromos', paginas_5: 'cromos',
+  carrera_ascenso: 'rayo', carrera_mejor: 'medalla', carrera_momentos_10: 'cronometro', carrera_partidos_50: 'jugadores' };
 
 function simboloDe(l, conseguida) {
   if (!conseguida && l.secreta) return 'interrogacion';
