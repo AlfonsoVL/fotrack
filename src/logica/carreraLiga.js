@@ -8,7 +8,10 @@ import { energiaDe, riesgoLesion, formaCarrera } from './carreraMomentos.js';
 
 export const EQUIPOS_LIGA = 10;
 export const JORNADAS = 18; // 10 equipos, ida y vuelta
-export const DIAS_PARTIDO = [1, 4]; // martes y viernes (0 = lunes)
+// Un partido por semana (7 dic, a petición del usuario: para que dé tiempo a mejorar al futbolista entre partido y
+// partido): el miércoles a las 21:00 (el domingo es de la liga de cromos). 0 = lunes.
+export const DIAS_PARTIDO = [2];
+export const DIA_PARTIDO_NOMBRE = 'miércoles';
 export const HORA_PARTIDO = 21;
 export const CIERRE_MINUTOS = 60; // la alineación se cierra una hora antes
 export const MAX_SUPLENTES = 5;
@@ -95,7 +98,7 @@ export function nombreUnico(sem, usados) {
 }
 
 // Compañeros automáticos del club (cubren los huecos): mejoran solos a ritmo medio a lo largo de la temporada
-export const mediaAuto = (semana) => Math.min(82, Math.round(64 + 1.8 * semana));
+export const mediaAuto = (semana) => Math.min(84, Math.round(64 + 1.2 * semana));
 
 const RIVALES = [
   ['Deportivo Bocadillo', '#c8102e', '#f2c200', 'rayas'], ['Real Sociedad Limitada', '#1d4fa3', '#ffffff', 'mitad'], ['Atlético Pachanga', '#d6202a', '#ffffff', 'rayas'],
@@ -105,7 +108,8 @@ const RIVALES = [
   ['Calamares FC', '#f07a12', '#ffffff', 'franja'], ['Recreativo Sobremesa', '#111111', '#ffffff', 'mitad'],
 ];
 // Nivel de cada rival: media del once al empezar y cuánto mejora por semana (2 fuertes, 5 medios, 2 flojos)
-export const NIVELES_RIVAL = { fuerte: { base: 70, sube: 2.4 }, medio: { base: 65, sube: 2.0 }, flojo: { base: 60, sube: 1.6 } };
+// Con un partido por semana la temporada dura 18 semanas: suben menos por semana y con tope
+export const NIVELES_RIVAL = { fuerte: { base: 70, sube: 1.5, tope: 94 }, medio: { base: 65, sube: 1.3, tope: 89 }, flojo: { base: 60, sube: 1.1, tope: 84 } };
 const REPARTO_NIVEL = ['fuerte', 'fuerte', 'medio', 'medio', 'medio', 'medio', 'medio', 'flojo', 'flojo'];
 const FORMACIONES_RIVAL = Object.keys(FORMACIONES_11);
 
@@ -124,7 +128,7 @@ export function generarRivales(semilla) {
     return { id, nombre, colores: [c1, c2], patron, nivel: niveles[i] || 'medio', formacion, estilo: TACTICAS[hash(`${semilla}|${id}|t`) % TACTICAS.length].id, plantilla };
   });
 }
-export const mediaRival = (nivel, semana) => { const n = NIVELES_RIVAL[nivel] || NIVELES_RIVAL.medio; return Math.round(n.base + n.sube * semana); };
+export const mediaRival = (nivel, semana) => { const n = NIVELES_RIVAL[nivel] || NIVELES_RIVAL.medio; return Math.min(n.tope, Math.round(n.base + n.sube * semana)); };
 
 // ── Alineación del club ──
 /** Asignación de máximo valor (método húngaro): matriz filas × columnas (columnas ≥ filas) → columna de cada fila. */

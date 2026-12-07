@@ -74,6 +74,7 @@ export const decidirCarrera = (d) => llamar('carrera_decidir', d);
 export const preferenciasCarrera = (d) => llamar('carrera_preferencias', d);
 export const ordenCarrera = (d) => llamar('carrera_orden', d);
 export const carreraDirecto = () => llamar('carrera_directo', {});
+export const amistosoCarrera = (d) => llamar('carrera_amistoso', d);
 export const fichajes = () => llamar('fichajes');
 export const avisos = () => llamar('avisos');
 export const directo = (d) => llamar('directo', d);

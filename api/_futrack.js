@@ -111,7 +111,7 @@ const almacen = {
   async carreraClub(id) {
     const n = Number.parseInt(id, 10);
     if (!Number.isFinite(n)) return null;
-    const [club] = await db().query(`select id, codigo, nombre, colores, patron, escudo_img as "escudoImg", capitan::text as capitan, estado, temporada, to_char(inicio, 'YYYY-MM-DD') as inicio, plan, rivales, palmares
+    const [club] = await db().query(`select id, codigo, nombre, colores, patron, escudo_img as "escudoImg", capitan::text as capitan, estado, temporada, to_char(inicio, 'YYYY-MM-DD') as inicio, plan, rivales, palmares, amistosos
       from futrack.carrera_clubes where id = $1`, [n]);
     if (!club) return null;
     const futbolistas = await db().query(`select jugador_id::text as jugador, nombre, posicion, secundaria, pie, avatar, mejoras, gastados, estilo, energia, entrenamiento, ${instante('unido_at')} as unido
@@ -123,7 +123,7 @@ const almacen = {
     return x ? this.carreraClub(x.club_id) : null;
   },
   async carreraPorCodigo(codigo) {
-    const [c] = await db().query(`select id, codigo, nombre, colores, patron, escudo_img as "escudoImg", capitan::text as capitan, estado, temporada, to_char(inicio, 'YYYY-MM-DD') as inicio, plan, rivales, palmares
+    const [c] = await db().query(`select id, codigo, nombre, colores, patron, escudo_img as "escudoImg", capitan::text as capitan, estado, temporada, to_char(inicio, 'YYYY-MM-DD') as inicio, plan, rivales, palmares, amistosos
       from futrack.carrera_clubes where codigo = $1`, [codigo]);
     return c || null;
   },
@@ -165,8 +165,8 @@ const almacen = {
   },
   /** Cambios del club: estado, temporada, inicio, plan, rivales, palmares (solo las claves que vengan). */
   async actualizarCarreraClub(id, cambios) {
-    const COLS = { estado: 'estado', temporada: 'temporada', inicio: 'inicio', plan: 'plan', rivales: 'rivales', palmares: 'palmares' };
-    const JSONB = new Set(['plan', 'rivales', 'palmares']);
+    const COLS = { estado: 'estado', temporada: 'temporada', inicio: 'inicio', plan: 'plan', rivales: 'rivales', palmares: 'palmares', amistosos: 'amistosos' };
+    const JSONB = new Set(['plan', 'rivales', 'palmares', 'amistosos']);
     const claves = Object.keys(cambios).filter((k) => COLS[k]);
     if (!claves.length) return;
     const sets = claves.map((k, i) => `${COLS[k]} = $${i + 2}${JSONB.has(k) ? '::jsonb' : ''}`).join(', ');

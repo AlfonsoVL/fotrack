@@ -40,6 +40,7 @@ export const decidirCarrera = no;
 export const preferenciasCarrera = no;
 export const ordenCarrera = no;
 export const carreraDirecto = no;
+export const amistosoCarrera = no;
 export const fichajes = no;
 export const avisos = no;
 export const directo = no;

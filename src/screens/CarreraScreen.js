@@ -22,7 +22,7 @@ import {
   POSICIONES, NOMBRE_POSICION, PIES, NOMBRE_PIE, ATRIBUTOS, NOMBRE_ATRIBUTO, ICONO_ATRIBUTO, TEXTO_ATRIBUTO, PESOS, MAX_PLANTILLA,
   ROPA_FUTBOLISTA, avatarFutbolistaPorDefecto, SECUNDARIAS, LINEA, SEGUNDA,
 } from '../logica/carrera.js';
-import { FORMACIONES_11, ROLES_11, JORNADAS, NIVELES_RIVAL } from '../logica/carreraLiga.js';
+import { FORMACIONES_11, ROLES_11, JORNADAS, NIVELES_RIVAL, DIA_PARTIDO_NOMBRE } from '../logica/carreraLiga.js';
 import { TIPOS as TIPOS_MOMENTO, CICLO_AMARILLAS } from '../logica/carreraMomentos.js';
 
 const NOMBRE_PATRON = { liso: 'Liso', rayas: 'Rayas', mitad: 'Mitad', banda: 'Banda', franja: 'Franja' };
@@ -197,7 +197,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('li', {}, h('strong', {}, 'Tu media '), 'depende de tu posición: al delantero le cuenta sobre todo el ataque, al medio la creación, al defensa la defensa y al portero la portería. El físico cuenta a todos.'),
         h('li', {}, h('strong', {}, 'Dos posiciones: '), `eliges una principal y, si quieres, una segunda afín (lateral y extremo, mediapunta y delantero…). En la segunda rindes ${SEGUNDA} menos; fuera de las dos, bastante menos. Así el capitán puede cambiar de formación sin dejar a nadie fuera.`),
         h('li', {}, h('strong', {}, 'El club: '), `hasta ${MAX_PLANTILLA} jugadores. Manda el capitán (quien lo fundó). Solo se puede estar en un club.`),
-        h('li', {}, h('strong', {}, 'La liga: '), `fútbol 11 contra 9 equipos automáticos, a ida y vuelta (${JORNADAS} jornadas), los martes y los viernes a las 21:00. Los rivales mejoran cada semana: los fuertes empiezan con media ${NIVELES_RIVAL.fuerte.base}, los flojos con ${NIVELES_RIVAL.flojo.base}.`),
+        h('li', {}, h('strong', {}, 'La liga: '), `fútbol 11 contra 9 equipos automáticos, a ida y vuelta (${JORNADAS} jornadas), un partido por semana, los ${DIA_PARTIDO_NOMBRE} a las 21:00, para que os dé tiempo a mejorar entre partido y partido. Los rivales mejoran cada semana: los fuertes empiezan con media ${NIVELES_RIVAL.fuerte.base}, los flojos con ${NIVELES_RIVAL.flojo.base}.`),
         h('li', {}, h('strong', {}, 'Alineación: '), 'el capitán elige formación, táctica y quién juega en cada sitio; lo que no toque se rellena solo con el mejor en su posición. Los huecos sin nadie del club los cubre un compañero automático que también mejora con la temporada. Se cierra una hora antes del partido.'),
         h('li', {}, h('strong', {}, 'Momentos clave: '), 'en cada partido tienes 2 jugadas tuyas, una por parte, según tu posición (mano a mano, pase decisivo, uno contra uno en banda, cortar al rival o parar un mano a mano). Las decides antes o en el directo de las 21:00, hasta su minuto; si no, decide tu estilo. Sale mejor cuanto mejor es tu atributo frente al rival.'),
         h('li', {}, h('strong', {}, 'Antes del partido: '), 'tu estilo, tu energía (dosificar, normal o a tope) y tu entrenamiento (suave, normal o forzar). A tope y forzando rindes más, pero haces más faltas y te lesionas con más facilidad. Se cierran una hora antes.'),
@@ -223,7 +223,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         ...[['1', 'Funda o únete', `Un club de hasta ${MAX_PLANTILLA} amigos, con el código como en las ligas.`],
           ['2', 'Crea tu futbolista', 'Nombre, cara, posición y pie bueno. Empiezas con media 65.'],
           ['3', 'Gana puntos con los retos', 'Cada acierto suma puntos para subir tus atributos.'],
-          ['4', 'Compite', 'Una liga de fútbol 11 contra 9 equipos automáticos, martes y viernes.']].map(([n, t, x]) => h('div', { class: 'carrera-paso' },
+          ['4', 'Compite', `Una liga de fútbol 11 contra 9 equipos automáticos, un partido cada ${DIA_PARTIDO_NOMBRE}.`]].map(([n, t, x]) => h('div', { class: 'carrera-paso' },
           h('span', { class: 'carrera-form__num' }, n), h('span', {}, h('strong', {}, t), h('small', {}, x))))));
   }
 
@@ -348,7 +348,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     const dv = vivo.directo;
     if (!dv) {
       return h('div', { class: 'carrera' }, h('section', { class: 'carrera-caja' }, h('h3', { class: 'carrera-caja__titulo' }, 'Sin partido ahora'),
-        h('p', {}, 'Los partidos son los martes y los viernes a las 21:00.'),
+        h('p', {}, `Los partidos son los ${DIA_PARTIDO_NOMBRE} a las 21:00.`),
         vivo.ultimo ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => verPartido(vivo.ultimo) }, 'Ver el último partido') : null,
         h('a', { class: 'btn btn--primario', href: '#/carrera' }, 'Volver al club')));
     }
@@ -377,6 +377,33 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       dec ? h('section', { class: 'carrera-caja' }, h('h3', { class: 'carrera-caja__titulo' }, 'Tus momentos'), ...dec.momentos.map((m) => TarjetaMomento(m, dec))) : null);
   }
 
+  // ── Amistosos de pretemporada (7 dic, a petición del usuario) ──
+  const NOMBRE_NIVEL_RIVAL = { flojo: 'Flojo', medio: 'Medio', fuerte: 'Fuerte' };
+  async function verAmistoso(n) {
+    try { const p = await api.carreraAmistoso(n); abrirPartido(p, { titulo: `Amistoso ${n}` }); }
+    catch (e) { Toast(e?.message || 'No se ha podido abrir el partido.', { tipo: 'error' }); }
+  }
+  function Amistosos() {
+    const am = d.amistosos; if (!am) return null;
+    const quedan = am.max - am.hoy;
+    return h('div', { class: 'carrera-amistosos' },
+      h('p', { class: 'carrera-amistosos__titulo' }, h('strong', {}, 'Amistosos de pretemporada'), h('small', {}, `${am.hoy} de ${am.max} hoy`)),
+      h('small', { class: 'texto-suave' }, 'Para probar la alineación y la táctica. No cuentan para nada: ni tarjetas ni lesiones. Los momentos clave los decide el estilo de cada uno.'),
+      d.club.soyCapitan ? h('div', { class: 'carrera-amistosos__botones' }, am.niveles.map((nv) => h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', disabled: quedan <= 0,
+        onclick: async (ev) => {
+          const b = ev.currentTarget; b.disabled = true;
+          try { d = await api.amistosoCarrera(nv); pintar(); verAmistoso(d.jugado); }
+          catch (e) { Toast(e?.message || 'No se ha podido jugar.', { tipo: 'error' }); b.disabled = false; }
+        } }, icon('play', { size: 14 }), `Rival ${NOMBRE_NIVEL_RIVAL[nv].toLowerCase()}`))) : null,
+      am.lista.length ? h('ul', { class: 'carrera-calendario' }, am.lista.map((a) => {
+        const res = a.golesLocal > a.golesVisitante ? 'V' : a.golesLocal < a.golesVisitante ? 'D' : 'E';
+        return h('li', {}, h('button', { type: 'button', onclick: () => verAmistoso(a.n) },
+          h('span', { class: 'carrera-calendario__n' }, String(a.n)), h('span', { class: 'carrera-calendario__fecha' }, NOMBRE_NIVEL_RIVAL[a.nivel]),
+          h('span', { class: 'carrera-calendario__rival' }, Escudo(a.rival.escudo, { tamano: 'sm' }), h('span', {}, a.rival.nombre)),
+          h('strong', { class: ['carrera-calendario__res', `is-${res}`] }, `${a.golesLocal}-${a.golesVisitante}`)));
+      })) : h('p', { class: 'texto-suave' }, d.club.soyCapitan ? 'Aún no habéis jugado ninguno.' : 'El capitán puede organizar amistosos antes de arrancar la liga.'));
+  }
+
   // ── Antes de arrancar: posiciones (7 dic, a petición del usuario) ──
   function TuPosicion() {
     const y = d.yo;
@@ -396,7 +423,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   }
   function confirmarInicio(temporada) {
     abrirHoja({ titulo: temporada > 1 ? `Arrancar la temporada ${temporada}` : 'Arrancar la liga', contenido: ({ cerrar }) => h('div', { class: 'carrera-form' },
-      h('p', {}, 'Se sortean los 9 rivales y el calendario, y el primer partido será el próximo martes o viernes a las 21:00.'),
+      h('p', {}, `Se sortean los 9 rivales y el calendario, y el primer partido será el próximo ${DIA_PARTIDO_NOMBRE} a las 21:00 (un partido por semana).`),
       h('p', {}, h('strong', {}, 'Las posiciones quedan fijas '), 'hasta que acabe la temporada. Comprobad antes que cada uno tiene la que quiere.'),
       RepartoPosiciones(),
       h('button', { class: 'btn btn--primario', type: 'button', onclick: async (ev) => {
@@ -414,7 +441,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     catch (e) { Toast(e?.message || 'No se ha podido abrir el partido.', { tipo: 'error' }); }
   }
   async function guardarPlan(cambios, aviso = 'Alineación guardada.') {
-    const a = d.liga.alineacion;
+    const a = d.alineacion;
     try {
       d = await api.planCarrera({ formacion: a.formacion, tactica: a.tactica, puestos: a.casillas.map((c) => (c.elegido ? c.humano?.ref : null) || null),
         roles: a.casillas.map((c) => c.rol), ...cambios });
@@ -422,7 +449,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     } catch (e) { Toast(e?.message || 'No se ha podido guardar.', { tipo: 'error' }); }
   }
   function abrirSitio(c) {
-    const a = d.liga.alineacion;
+    const a = d.alineacion;
     const todos = [...a.casillas.filter((x) => x.humano).map((x) => ({ ...x.humano, sitioActual: x })), ...a.banquillo, ...a.noConvocados];
     const encaje = (x) => (x.posicion === c.d ? 'principal' : x.secundaria === c.d ? 'secundaria' : 'fuera');
     const orden = { principal: 0, secundaria: 1, fuera: 2 };
@@ -455,7 +482,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           })))) });
   }
   function abrirPizarra() {
-    const a = d.liga.alineacion;
+    const a = d.alineacion;
     abrirHoja({ titulo: 'Formación y táctica', contenido: ({ cerrar }) => h('div', { class: 'carrera-form' },
       h('div', { class: 'form__campo' }, h('span', {}, 'Formación'),
         h('div', { class: 'opciones carrera-form__opciones' }, Object.keys(FORMACIONES_11).map((f) => h('button', { type: 'button', class: ['opcion', a.formacion === f && 'is-activa'],
@@ -494,21 +521,36 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           : h('div', { class: 'carrera-campo__sitio', style: estilo, role: 'listitem' }, ...contenido);
       }));
   }
+  function AlineacionCaja(editable) {
+    const c = d.club; const a = d.alineacion;
+    return h('section', { class: 'carrera-caja' },
+        h('h3', { class: 'carrera-caja__titulo' }, 'Alineación', h('span', {}, `${a.formacion} · ${tacticaNombre(a.tactica)}`)),
+        Campo11(a, editable),
+        a.fuera ? h('p', { class: 'form__aviso' }, `${a.fuera === 1 ? 'Hay 1 jugador' : `Hay ${a.fuera} jugadores`} fuera de su posición.`) : null,
+        a.banquillo.length ? h('p', { class: 'carrera-banquillo' }, h('strong', {}, 'Banquillo: '), a.banquillo.map((x) => `${x.nombre} (${x.posicion})`).join(' · ')) : null,
+        a.bajas?.length ? h('p', { class: 'carrera-banquillo carrera-bajas' }, h('strong', {}, 'Bajas: '), a.bajas.map((x) => `${x.nombre} (${MOTIVO_BAJA[x.motivo]})`).join(' · ')) : null,
+        editable ? h('div', { class: 'carrera-liga__botones' },
+          h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: abrirPizarra }, icon('clipboard-list', { size: 16 }), 'Formación y táctica'),
+          h('small', { class: 'texto-suave' }, 'Toca un sitio para elegir quién juega y su rol.'))
+          : h('p', { class: 'texto-suave' }, c.soyCapitan ? 'Alineación cerrada hasta que acabe el partido.' : 'La alineación la decide el capitán.'));
+  }
   function Liga() {
     const c = d.club; const l = d.liga;
     if (!l || c.estado === 'inscripcion') {
       return h('section', { class: 'carrera-caja carrera-pretemporada' },
         h('h3', { class: 'carrera-caja__titulo' }, 'Pretemporada'),
-        h('p', {}, `Una liga de fútbol 11 contra 9 equipos automáticos: ${JORNADAS} jornadas, los martes y los viernes a las 21:00. Los sitios sin nadie del club los cubre un compañero automático.`),
+        h('p', {}, `Una liga de fútbol 11 contra 9 equipos automáticos: ${JORNADAS} jornadas, una por semana, los ${DIA_PARTIDO_NOMBRE} a las 21:00. Los sitios sin nadie del club los cubre un compañero automático.`),
         TuPosicion(),
         RepartoPosiciones(),
+        AlineacionCaja(c.soyCapitan),
+        Amistosos(),
         c.soyCapitan ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => confirmarInicio(c.temporada || 1) }, icon('play', { size: 18 }), 'Arrancar la liga')
           : h('p', { class: 'texto-suave' }, 'El capitán arrancará la liga cuando estéis listos.'));
     }
     const mio = (p) => p && (p.local === 'club' ? { casa: true, rival: p.visitante } : { casa: false, rival: p.local });
     const prox = l.proxima; const m = mio(prox?.mio);
     const tabla = l.clasificacion;
-    const a = l.alineacion;
+    const a = d.alineacion;
     const editable = c.soyCapitan && c.estado === 'jugando' && !prox?.cerrada && !l.enJuego;
     return h('div', { class: 'carrera-liga' },
       c.estado === 'terminada' ? h('section', { class: 'carrera-caja carrera-fin' },
@@ -516,6 +558,8 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         (() => { const u = l.palmares[l.palmares.length - 1]; return u ? h('p', {}, u.puesto === 1 ? `¡Campeones con ${u.puntos} puntos!` : `Acabasteis en el puesto ${u.puesto} con ${u.puntos} puntos. Campeón: ${u.campeon}.`) : null; })(),
         TuPosicion(),
         RepartoPosiciones(),
+        AlineacionCaja(c.soyCapitan),
+        Amistosos(),
         c.soyCapitan ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => confirmarInicio(c.temporada + 1) }, icon('play', { size: 18 }), `Arrancar la temporada ${c.temporada + 1}`)
           : h('p', { class: 'texto-suave' }, 'El capitán arrancará la próxima temporada cuando estéis listos.')) : null,
       l.enJuego ? h('a', { class: 'carrera-caja carrera-vivo', href: '#/carrera/directo' }, h('span', { class: 'chip-vivo' }, 'EN DIRECTO'),
@@ -532,16 +576,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('span', { class: 'carrera-ultimo__marcador' }, Escudo(eq(l.ultimo.local).escudo, { tamano: 'sm' }), h('span', {}, eq(l.ultimo.local).nombre),
           h('b', {}, `${l.ultimo.golesLocal}-${l.ultimo.golesVisitante}`), h('span', {}, eq(l.ultimo.visitante).nombre), Escudo(eq(l.ultimo.visitante).escudo, { tamano: 'sm' })),
         h('small', { class: 'texto-suave' }, 'Toca para ver la ficha del partido')) : null,
-      h('section', { class: 'carrera-caja' },
-        h('h3', { class: 'carrera-caja__titulo' }, 'Alineación', h('span', {}, `${a.formacion} · ${tacticaNombre(a.tactica)}`)),
-        Campo11(a, editable),
-        a.fuera ? h('p', { class: 'form__aviso' }, `${a.fuera === 1 ? 'Hay 1 jugador' : `Hay ${a.fuera} jugadores`} fuera de su posición.`) : null,
-        a.banquillo.length ? h('p', { class: 'carrera-banquillo' }, h('strong', {}, 'Banquillo: '), a.banquillo.map((x) => `${x.nombre} (${x.posicion})`).join(' · ')) : null,
-        a.bajas?.length ? h('p', { class: 'carrera-banquillo carrera-bajas' }, h('strong', {}, 'Bajas: '), a.bajas.map((x) => `${x.nombre} (${MOTIVO_BAJA[x.motivo]})`).join(' · ')) : null,
-        editable ? h('div', { class: 'carrera-liga__botones' },
-          h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: abrirPizarra }, icon('clipboard-list', { size: 16 }), 'Formación y táctica'),
-          h('small', { class: 'texto-suave' }, 'Toca un sitio para elegir quién juega y su rol.'))
-          : h('p', { class: 'texto-suave' }, c.soyCapitan ? 'Alineación cerrada hasta que acabe el partido.' : 'La alineación la decide el capitán.')),
+      AlineacionCaja(editable),
       h('section', { class: 'carrera-caja' },
         h('h3', { class: 'carrera-caja__titulo' }, 'Clasificación', h('span', {}, `${l.jugadas} de ${l.total}`)),
         h('table', { class: 'carrera-tabla' },

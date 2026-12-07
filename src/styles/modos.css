@@ -2722,3 +2722,9 @@ button.carrera-campo__sitio { cursor: pointer; }
 .carrera-bajas { color: var(--c-error); }
 .carrera-amarillas { flex-wrap: wrap; }
 .carrera-amarillas small { flex-basis: 100%; }
+.carrera-caja__titulo { gap: var(--sp-2); flex-wrap: wrap; }
+.carrera-amistosos { display: flex; flex-direction: column; gap: 6px; }
+.carrera-amistosos__titulo { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); margin: var(--sp-2) 0 0; }
+.carrera-amistosos__titulo small { color: var(--c-texto-suave); }
+.carrera-amistosos__botones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.carrera-amistosos__botones .btn { padding-inline: 4px; font-size: var(--fs-sm); }

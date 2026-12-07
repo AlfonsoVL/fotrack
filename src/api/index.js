@@ -98,6 +98,8 @@ export const decidirCarrera = (numero, momento, opcion) => a().decidirCarrera({ 
 export const preferenciasCarrera = (p) => a().preferenciasCarrera(p);
 export const ordenCarrera = (o) => a().ordenCarrera(o);
 export const carreraDirecto = () => a().carreraDirecto();
+export const amistosoCarrera = (nivel) => a().amistosoCarrera({ nivel });
+export const carreraAmistoso = (n) => a().carreraPartido({ amistoso: n });
 export const fichajes = () => a().fichajes();
 export const avisos = () => a().avisos();
 export const traspasoCrear = () => a().traspasoCrear();

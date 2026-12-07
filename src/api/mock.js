@@ -871,6 +871,7 @@ export const decidirCarrera = conEspera(servicio.decidirCarrera);
 export const preferenciasCarrera = conEspera(servicio.preferenciasCarrera);
 export const ordenCarrera = conEspera(servicio.ordenCarrera);
 export const carreraDirecto = conEspera(servicio.carreraDirecto);
+export const amistosoCarrera = conEspera(servicio.amistosoCarrera);
 export const fichajes = conEspera(servicio.fichajes);
 export const avisos = conEspera(servicio.avisos);
 export const directo = conEspera(servicio.directo);
