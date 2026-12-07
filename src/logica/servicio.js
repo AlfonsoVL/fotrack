@@ -45,9 +45,10 @@ import { espSimulacion, especialesDe, ESPECIALISTAS } from './especialistas.js';
 import { DUELO_DESDE, tablaDuelo, ganadoresDuelo, quinielaLimpia, resultadoQuiniela, SIGNOS } from './duelo.js';
 import { metricasLiga } from './logrosLiga.js';
 import { EQUIPOS_LIGA as EQUIPOS_LIGA_C, JORNADAS as JORNADAS_CARRERA, FORMACIONES_11, ROLES_11, formacion11, rolValido, alinear, fichaClub, fichaRival, generarRivales,
-  primeraFecha, fechasTemporada, instanteMadrid, sumarDias, escudoDe as escudoCarrera, CIERRE_MINUTOS } from './carreraLiga.js';
+  primeraFecha, fechasTemporada, instanteMadrid, sumarDias, escudoDe as escudoCarrera, CIERRE_MINUTOS, riesgoFisico } from './carreraLiga.js';
 import { TIPOS as TIPOS_MOMENTO, ORDENES, ENERGIAS, ENTRENAMIENTOS, momentosJornada, resolverMomento, escalasMomentos, escalaDe, factorGolesMotor, bajasCarrera,
   amarillasCarrera, estiloValido, opcionValida, minutoDirecto, horaMinuto, CICLO_AMARILLAS, tipoDe } from './carreraMomentos.js';
+import { INTENSIDADES_ENTRENO, TRAMOS_CARGA, cargaDe, riesgoEntreno, resolverEntreno, tramoCarga } from './carreraEntreno.js';
 import { MAX_PLANTILLA, POSICIONES, ATRIBUTOS, MAX_ATRIBUTO, atributosDe as atributosCarrera, gastoMejora, puntosCarrera, futbolistaVista, futbolistaLimpio, nombreClubLimpio } from './carrera.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
@@ -399,6 +400,23 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return { ...p, equipos: { local: vistaFichaC(pend.fichas.local), visitante: vistaFichaC(pend.fichas.visitante) }, momentos: momentos.map((m) => ({ id: m.id, minuto: m.minuto, ref: m.ref })) };
   }
 
+  /** Entrenamientos específicos de la jornada `numero` (los de quien tenga uno elegido): { ref: resultado }. */
+  function entrenosJornada(club, humanos, jornadas, numero, sem) {
+    const out = {};
+    const previas = [...jornadas].filter((j) => j.numero < numero).sort((a, b) => a.numero - b.numero);
+    for (const x of humanos) {
+      const e = x.entreno; if (!e?.atributo || !e?.intensidad) continue;
+      const carga = cargaDe(previas.map((j) => j.entrenos?.[x.ref]?.intensidad || null));
+      const a = atributosCarrera(x.posicion, x.mejoras);
+      const r = resolverEntreno({ semilla: sem, numero, ref: x.ref, atributo: e.atributo, intensidad: e.intensidad, valor: a[e.atributo], carga,
+        riesgoFisico: riesgoFisico(a), forzarEquipo: x.entrenamiento === 'fuerte' });
+      if (r) out[x.ref] = r;
+    }
+    return out;
+  }
+  /** Carga del jugador para la semana de la jornada `numero` (con las intensidades que ya entrenó). */
+  const cargaCarrera = (jornadas, numero, ref) => cargaDe([...jornadas].filter((j) => j.numero < numero).sort((a, b) => a.numero - b.numero).map((j) => j.entrenos?.[ref]?.intensidad || null));
+
   /** Juega las jornadas que ya tocan (se guardan) y cierra la temporada al acabar la última. */
   async function ponerAlDiaCarrera(club, futbolistas) {
     if (!club.inicio || !club.rivales) return { club, jornadas: [], enJuego: null };
@@ -425,7 +443,16 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         const semana = semanaCarrera(club, fechas[k]);
         const { partidos } = emparejar(ids, k);
         const bajas = bajasCarrera(partidosClubDe(jornadas), k + 1);
-        const ficha = (id) => (id === 'club' ? fichaClub(club, humanos, club.plan, semana, { numero: k + 1, semilla: sem, bajas })
+        // Entrenamiento específico de la semana: mejora (para siempre), lesión (no juega hoy) o tocado (sale en el 61')
+        const entrenos = entrenosJornada(club, humanos, jornadas, k + 1, sem);
+        const tocados = new Set();
+        for (const [ref, e] of Object.entries(entrenos)) {
+          if (e.estado === 'lesion' && !bajas.has(ref)) bajas.set(ref, 'entreno');
+          if (e.estado === 'tocado') tocados.add(ref);
+          const x = humanos.find((h) => h.ref === ref);
+          if (x && e.sube) x.mejoras = { ...(x.mejoras || {}), [e.atributo]: ((x.mejoras || {})[e.atributo] || 0) + e.sube };
+        }
+        const ficha = (id) => (id === 'club' ? fichaClub(club, humanos, club.plan, semana, { numero: k + 1, semilla: sem, bajas, tocados })
           : fichaRival(club.rivales.find((r) => r.id === id), semana, k + 1, sem));
         const arbitros = arbitrosJornada(`c${club.id}`, sumarDias(club.inicio, 7 * k), partidos);
         const res = partidos.map(([a, b]) => {
@@ -439,8 +466,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           const p = simularPartido(fa, fb, semilla, condiciones);
           return { ...p, equipos: { local: vistaFichaC(fa), visitante: vistaFichaC(fb) } };
         });
-        const datos = { numero: k + 1, fecha: fechas[k], temporada: club.temporada, partidos: res, bajas: Object.fromEntries(bajas) };
-        await almacen.guardarCarreraJornada(club.id, club.temporada, k + 1, fechas[k], datos);
+        const datos = { numero: k + 1, fecha: fechas[k], temporada: club.temporada, partidos: res, bajas: Object.fromEntries(bajas), entrenos };
+        const nueva = await almacen.guardarCarreraJornada(club.id, club.temporada, k + 1, fechas[k], datos);
+        // La mejora del entrenamiento se guarda una sola vez (la jornada solo se inserta una vez, aunque lean dos a la vez)
+        if (nueva) for (const [ref, e] of Object.entries(entrenos)) if (e.sube) await almacen.sumarMejoraCarrera(humanos.find((h) => h.ref === ref).jugador, e.atributo, e.sube);
         jornadas.push(datos);
         await cerrar(datos);
       }
@@ -480,6 +509,17 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       baja: bajas.get(yo.ref) || null,
       amarillas: (amarillasCarrera(partidosClubDe(al.jornadas)).get(yo.ref) || 0) % CICLO_AMARILLAS, ciclo: CICLO_AMARILLAS,
       estilo: estiloValido(yo.posicion, yo.estilo), energia: yo.energia || 'normal', entrenamiento: yo.entrenamiento || 'normal',
+      entreno: (() => {
+        const todas = [...al.jornadas, ...(al.enJuego ? [al.enJuego] : [])];
+        const carga = cargaCarrera(todas, numero, yo.ref);
+        const a = atributosCarrera(yo.posicion, yo.mejoras);
+        const rf = riesgoFisico(a);
+        const ultima = [...todas].filter((j) => j.entrenos?.[yo.ref]).sort((x, y) => y.numero - x.numero)[0];
+        return { elegido: yo.entreno || null, carga, estado: tramoCarga(carga).nombre,
+          opciones: INTENSIDADES_ENTRENO.map((i) => ({ id: i.id, nombre: i.nombre, ...riesgoEntreno(i.id, carga, { riesgoFisico: rf, forzarEquipo: yo.entrenamiento === 'fuerte' }) })),
+          ultimo: ultima ? { numero: ultima.numero, ...ultima.entrenos[yo.ref] } : null,
+          estaSemana: al.enJuego?.entrenos?.[yo.ref] || null };
+      })(),
       preferenciasCerradas: ahora >= inicio - CIERRE_MINUTOS * 60000 && ahora < inicio + DIRECTO_CARRERA_MS,
       tipo: { id: momentos[0]?.tipo || null, ...(tipoDe(yo.posicion)) },
       momentos: momentos.map((m) => {
@@ -2090,7 +2130,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       return vistaCarrera(jugador);
     },
     /** Estilo de juego, energía del partido y entrenamiento (se cierran una hora antes del partido hasta que acaba). */
-    async preferenciasCarrera(jugador, { estilo, energia, entrenamiento } = {}) {
+    async preferenciasCarrera(jugador, { estilo, energia, entrenamiento, entreno } = {}) {
       const cd = await almacen.carreraDe(jugador);
       if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
       const al = await ponerAlDiaCarrera(cd.club, cd.futbolistas);
@@ -2101,6 +2141,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         estilo: estilo !== undefined ? estiloValido(yo.posicion, estilo) : yo.estilo || null,
         energia: ENERGIAS.some((e) => e.id === energia) ? energia : yo.energia || 'normal',
         entrenamiento: ENTRENAMIENTOS.some((e) => e.id === entrenamiento) ? entrenamiento : yo.entrenamiento || 'normal',
+        entreno: entreno === undefined ? yo.entreno || null
+          : entreno && ATRIBUTOS.includes(entreno.atributo) && INTENSIDADES_ENTRENO.some((i) => i.id === entreno.intensidad) ? { atributo: entreno.atributo, intensidad: entreno.intensidad } : null,
       });
       return vistaCarrera(jugador);
     },

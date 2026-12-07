@@ -2731,3 +2731,18 @@ button.carrera-campo__sitio { cursor: pointer; }
 .carrera-atributo__especial { display: block; margin-top: 2px; font-size: var(--fs-xs); color: var(--c-texto-suave); }
 .carrera-atributo__especial.is-activa { color: #ffd34d; font-weight: 700; }
 .carrera-atributo__texto > strong small { display: block; font-style: normal; text-transform: none; }
+.carrera-entreno { gap: 6px; }
+.carrera-entreno__carga { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm); font-weight: 700; }
+.carrera-entreno__carga.is-verde { color: #2bd46a; }
+.carrera-entreno__carga.is-ambar { color: #ffd34d; }
+.carrera-entreno__carga.is-roja { color: var(--c-error); }
+.carrera-entreno__tabla { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); text-align: center; }
+.carrera-entreno__tabla th { font-family: var(--font-ui); font-size: var(--fs-xs); color: var(--c-texto-suave); padding: 4px; }
+.carrera-entreno__tabla th:first-child, .carrera-entreno__tabla td:first-child { text-align: left; }
+.carrera-entreno__tabla td { padding: 6px 4px; border-top: 1px solid var(--c-borde); }
+.carrera-entreno__tabla tr.is-tocable { cursor: pointer; }
+.carrera-entreno__tabla tr.is-activa td { background: var(--c-acento-suave); }
+.carrera-entreno__resultado { margin: 0; font-weight: 700; }
+.carrera-entreno__resultado.is-ok { color: #2bd46a; }
+.carrera-entreno__resultado.is-tocado { color: #ffd34d; }
+.carrera-entreno__resultado.is-lesion { color: var(--c-error); }

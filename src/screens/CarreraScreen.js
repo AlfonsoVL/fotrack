@@ -203,6 +203,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('li', {}, h('strong', {}, 'Momentos clave: '), 'en cada partido tienes 2 jugadas tuyas, una por parte, según tu posición (mano a mano, pase decisivo, uno contra uno en banda, cortar al rival o parar un mano a mano). Las decides antes o en el directo de las 21:00, hasta su minuto; si no, decide tu estilo. Sale mejor cuanto mejor es tu atributo frente al rival.'),
         h('li', {}, h('strong', {}, 'Antes del partido: '), 'tu estilo, tu energía (dosificar, normal o a tope) y tu entrenamiento (suave, normal o forzar). A tope y forzando rindes más, pero haces más faltas y te lesionas con más facilidad. Se cierran una hora antes.'),
         h('li', {}, h('strong', {}, 'El capitán '), 'elige además quién tira penaltis y faltas y el plan B, y en el directo da órdenes en el descanso y en el minuto 75: cambiar de táctica o hacer un cambio.'),
+        h('li', {}, h('strong', {}, 'Entrenamiento específico: '), 'cada semana eliges un atributo y una intensidad (ligera, media, alta o máxima). Más intensidad, más mejora y más riesgo: lesionarte (te pierdes el partido de esa semana) o acabar tocado (juegas, rindes 2 menos y sales en el 61\' si hay cambio). Con el cuerpo fresco casi nunca pasa a la primera, pero encadenar semanas fuertes sube mucho el riesgo; una semana ligera lo baja. El físico alto también protege.'),
         h('li', {}, h('strong', {}, 'Bajas: '), `una roja, una lesión o la ${CICLO_AMARILLAS}.ª amarilla (10.ª, 15.ª…) te dejan fuera del partido siguiente. Solo uno, aunque coincidan dos motivos.`))) });
   }
 
@@ -267,7 +268,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   }
 
   // ── Fase 3: decisiones del partido ──
-  const MOTIVO_BAJA = { roja: 'sancionado por la roja', lesion: 'lesionado', amarillas: `sancionado por ciclo de ${CICLO_AMARILLAS} amarillas` };
+  const MOTIVO_BAJA = { roja: 'sancionado por la roja', lesion: 'lesionado', amarillas: `sancionado por ciclo de ${CICLO_AMARILLAS} amarillas`, entreno: 'lesionado en el entrenamiento' };
   async function decidir(numero, momento, opcion) {
     try { d = await api.decidirCarrera(numero, momento, opcion); if (vista === 'directo') await cargarDirecto(); else pintar(); Toast('Decisión guardada.'); }
     catch (e) { Toast(e?.message || 'No se ha podido guardar.', { tipo: 'error' }); }
@@ -308,9 +309,36 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         grupo(t.opciones, dec.estilo, (x) => preferir({ estilo: x }, 'Estilo guardado.'), dec.preferenciasCerradas)) : null,
       h('div', { class: 'form__campo' }, h('span', {}, 'Energía del partido'),
         grupo(d.opciones.energias, dec.energia, (x) => preferir({ energia: x }, 'Energía guardada.'), dec.preferenciasCerradas), ayuda(d.opciones.energias, dec.energia)),
-      h('div', { class: 'form__campo' }, h('span', {}, 'Entrenamiento'),
+      h('div', { class: 'form__campo' }, h('span', {}, 'Entrenamiento con el equipo'),
         grupo(d.opciones.entrenamientos, dec.entrenamiento, (x) => preferir({ entrenamiento: x }, 'Entrenamiento guardado.'), dec.preferenciasCerradas), ayuda(d.opciones.entrenamientos, dec.entrenamiento)),
+      Entreno(dec),
       dec.preferenciasCerradas ? h('p', { class: 'texto-suave' }, 'Estilo, energía y entrenamiento quedan fijos desde una hora antes hasta que acaba el partido.') : null);
+  }
+
+  // ── Entrenamiento específico (7 dic, a petición del usuario) ──
+  const pct = (x) => `${(Math.round(x * 1000) / 10).toLocaleString('es-ES')} %`;
+  const masUno = (x) => `+${x.toLocaleString('es-ES')}`;
+  const RESULTADO_ENTRENO = { ok: 'Bien', tocado: 'Acabó tocado', lesion: 'Se lesionó' };
+  function Entreno(dec) {
+    const e = dec.entreno; if (!e) return null;
+    const elegido = e.elegido || { atributo: null, intensidad: null };
+    const cerrado = dec.preferenciasCerradas;
+    const guardar = (cambio) => preferir({ entreno: cambio }, cambio ? 'Entrenamiento específico guardado.' : 'Sin entrenamiento específico.');
+    return h('div', { class: 'form__campo carrera-entreno' },
+      h('span', {}, 'Entrenamiento específico'),
+      h('small', { class: 'texto-suave' }, 'Elige qué trabajar esta semana y con qué intensidad. Cuanto más fuerte, más mejora… y más riesgo de lesionarte (no juegas) o acabar tocado (juegas, pero rindes menos y sales en el 61\'). El riesgo crece si encadenas semanas fuertes.'),
+      h('p', { class: ['carrera-entreno__carga', `is-${e.carga > 4 ? 'roja' : e.carga > 2 ? 'ambar' : 'verde'}`] }, icon('battery-full', { size: 16 }), `Tu estado: ${e.estado.toLowerCase()} (carga ${e.carga})`),
+      h('select', { class: 'selector', disabled: cerrado, onchange: (ev) => guardar(ev.target.value ? { atributo: ev.target.value, intensidad: elegido.intensidad || 'media' } : null) },
+        h('option', { value: '' }, 'Sin entrenamiento específico'),
+        ATRIBUTOS.filter((a) => a !== 'porteria' || d.yo.posicion === 'POR').map((a) => h('option', { value: a, selected: elegido.atributo === a }, `${NOMBRE_ATRIBUTO[a]} (${d.yo.atributos[a]})`))),
+      h('table', { class: 'carrera-entreno__tabla' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'Intensidad'), h('th', {}, 'Mejora'), h('th', {}, 'Lesión'), h('th', {}, 'Tocado'))),
+        h('tbody', {}, e.opciones.map((o) => h('tr', { class: [elegido.intensidad === o.id && elegido.atributo && 'is-activa', !cerrado && elegido.atributo && 'is-tocable'],
+          onclick: () => { if (!cerrado && elegido.atributo) guardar({ atributo: elegido.atributo, intensidad: o.id }); } },
+          h('td', {}, h('strong', {}, o.nombre)), h('td', {}, masUno(o.sube)), h('td', {}, pct(o.lesion)), h('td', {}, pct(o.tocado)))))),
+      h('small', { class: 'texto-suave' }, elegido.atributo ? 'Toca una fila para cambiar la intensidad. Desde 86 se mejora la mitad. Lo que mejoras es para siempre.' : 'Elige primero el atributo.'),
+      e.estaSemana ? h('p', { class: ['carrera-entreno__resultado', `is-${e.estaSemana.estado}`] }, `Esta semana: ${NOMBRE_ATRIBUTO[e.estaSemana.atributo]} ${masUno(e.estaSemana.sube)} · ${RESULTADO_ENTRENO[e.estaSemana.estado]}`)
+        : e.ultimo ? h('p', { class: ['carrera-entreno__resultado', `is-${e.ultimo.estado}`] }, `Jornada ${e.ultimo.numero}: ${NOMBRE_ATRIBUTO[e.ultimo.atributo]} ${masUno(e.ultimo.sube)} · ${RESULTADO_ENTRENO[e.ultimo.estado]}`) : null);
   }
 
   // ── Directo del partido del club ──

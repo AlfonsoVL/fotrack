@@ -611,6 +611,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
         const d = 1 + Math.floor(r() * 3) + ((j.forma || 0) < 0 ? 1 : 0) + (j.amarillas ? 1 : 0) + calor + (ROL_CANSA.has(j.rol) && tramo >= 4 ? 1 : 0)
           + (t.e.cansancio || 0) // entrenamiento intenso esa semana
           + (j.energia === 'tope' ? 1 : j.energia === 'dosificar' && tramo % 2 ? -1 : 0) // modo carrera: energía del partido
+          + (j.tocado ? 2 : 0) // modo carrera: tocado del entrenamiento, se funde
           + (marcando(j, t) && tramo % 2 === 1 ? MARCAJE.desgaste : 0); // el que marca al hombre corre más (46-60 y 76-90)
         if (j.entro && tramo === 3) continue;
         const aguanta = esp(j, 'resistencia'); // resistencia (5 dic): un punto menos por tramo (la secundaria, uno de cada dos)
@@ -639,6 +640,17 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       }
     }
     if (cambioOrden) [fL, fV] = topeMister(factorOcasiones(L.e, V.e, condiciones), factorOcasiones(V.e, L.e, condiciones));
+    // Tocado (modo carrera: entrenamiento específico): no aguanta el partido; en el 61' sale si queda un cambio
+    if (tramo === 4) {
+      for (const t of [L, V]) {
+        for (const j of enJuego(t).filter((x) => x.tocado && !x.entro)) {
+          if (!quedanCambios(t)) break;
+          const s2 = [...t.banquillo].filter((x) => (x.pos === 'POR') === (j.sitio === 'POR'))
+            .sort((a, b) => (LINEA[b.pos] === LINEA[j.sitio]) - (LINEA[a.pos] === LINEA[j.sitio]) || valorEnSitio(b, j.sitio, j.rol, t.e.tactica) - valorEnSitio(a, j.sitio, j.rol, t.e.tactica))[0];
+          if (s2) hacerCambio(t, j, s2, 'tocado', desde, desde + 1);
+        }
+      }
+    }
     // Plan B (6 dic): si se cumple su condición al empezar su tramo, el equipo pasa a la otra táctica (con su encaje)
     // y la pizarra de lo que queda se recalcula. Va antes de los cambios: el míster ya decide con la táctica nueva.
     let cambioPlan = false;

@@ -182,6 +182,8 @@ const ROJA = {
 };
 const SEGUNDA = ['¡Segunda amarilla y a la calle, {A}!', '¡{A} ve la segunda amarilla y deja a los suyos con diez!', '¡Doble amarilla para {A}: expulsado!'];
 const CAMBIO = {
+  tocado: ['{S} venía tocado del entrenamiento y no aguanta más: entra {E}', 'Estaba tocado: {S} deja su sitio a {E}', 'Cambio previsto: {S}, tocado, sale por {E}'],
+  'decisión del capitán': ['Orden del capitán: entra {E} por {S}', 'El capitán mueve ficha: {E} por {S}', 'Cambio del capitán: sale {S}, entra {E}'],
   cansado: ['Entra {E} por {S}, que ya no podía más', 'Cambio: {E} por un {S} fundido', '{S} pide el cambio, agotado: entra {E}', 'Piernas frescas: {E} entra por {S}'],
   'sin chispa': ['Entra {E} por {S}, que no estaba fino', 'El míster quita a un apagado {S}: entra {E}', 'Cambio: {E} por {S}, sin chispa hoy'],
   'amonestado y cansado': ['Entra {E} por {S}, amonestado y sin piernas', 'El míster protege a {S}, con amarilla: entra {E}', 'Fuera {S}, al límite con la amarilla: entra {E}', 'Cambio por precaución: {E} por un {S} amonestado y fundido', '{S}, tocado y con tarjeta, deja su sitio a {E}', 'Antes de quedarse con diez, el míster cambia a {S} por {E}'],

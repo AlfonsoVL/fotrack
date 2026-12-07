@@ -739,8 +739,15 @@ const almacen = {
   carreraJornadas: async (clubId, temporada) => leer('demo.carreraJornadas', []).filter((j) => j.club === String(clubId) && j.temporada === temporada).map((j) => j.datos).sort((a, b) => a.numero - b.numero),
   guardarCarreraJornada: async (clubId, temporada, numero, fecha, datos) => {
     const l = leer('demo.carreraJornadas', []);
-    if (!l.some((j) => j.club === String(clubId) && j.temporada === temporada && j.numero === numero)) l.push({ club: String(clubId), temporada, numero, fecha, datos });
+    if (l.some((j) => j.club === String(clubId) && j.temporada === temporada && j.numero === numero)) return false;
+    l.push({ club: String(clubId), temporada, numero, fecha, datos });
     guardar('demo.carreraJornadas', l);
+    return true;
+  },
+  sumarMejoraCarrera: async (jugador, atributo, n) => {
+    const lista = carreraDemo();
+    for (const c of lista) for (const f of c.futbolistas) if (f.jugador === jugador) f.mejoras = { ...(f.mejoras || {}), [atributo]: ((f.mejoras || {})[atributo] || 0) + n };
+    guardar('demo.carrera', lista);
   },
   actualizarCarreraJornada: async (clubId, temporada, numero, datos) => {
     const l = leer('demo.carreraJornadas', []); const j = l.find((x) => x.club === String(clubId) && x.temporada === temporada && x.numero === numero);

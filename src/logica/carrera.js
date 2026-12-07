@@ -81,13 +81,15 @@ const secundariaValida = (p, s2) => (SECUNDARIAS[posicionValida(p)].includes(s2)
 /** Mejoras guardadas limpias: { atributo: n ≥ 0 } solo con atributos conocidos. */
 export function mejorasLimpias(m) {
   const out = {};
-  for (const a of ATRIBUTOS) { const n = Math.floor(Number(m?.[a]) || 0); if (n > 0) out[a] = n; }
+  // Desde el entrenamiento específico (7 dic) pueden llevar medios puntos: se guardan con dos decimales y el atributo
+  // cuenta la parte entera
+  for (const a of ATRIBUTOS) { const n = Math.round((Number(m?.[a]) || 0) * 100) / 100; if (n > 0) out[a] = n; }
   return out;
 }
 /** Atributos de un futbolista: los de partida de su posición + lo mejorado (como mucho 99). */
 export function atributosDe(posicion, mejoras) {
   const b = BASE[posicionValida(posicion)]; const m = mejorasLimpias(mejoras);
-  return Object.fromEntries(ATRIBUTOS.map((a) => [a, Math.min(MAX_ATRIBUTO, b[a] + (m[a] || 0))]));
+  return Object.fromEntries(ATRIBUTOS.map((a) => [a, Math.min(MAX_ATRIBUTO, Math.floor(b[a] + (m[a] || 0)))]));
 }
 /** Media con los pesos de su demarcación. */
 export function mediaDe(posicion, atributos) {

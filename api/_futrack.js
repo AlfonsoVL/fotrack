@@ -114,7 +114,7 @@ const almacen = {
     const [club] = await db().query(`select id, codigo, nombre, colores, patron, escudo_img as "escudoImg", capitan::text as capitan, estado, temporada, to_char(inicio, 'YYYY-MM-DD') as inicio, plan, rivales, palmares, amistosos
       from futrack.carrera_clubes where id = $1`, [n]);
     if (!club) return null;
-    const futbolistas = await db().query(`select jugador_id::text as jugador, nombre, posicion, secundaria, pie, avatar, mejoras, gastados, estilo, energia, entrenamiento, ${instante('unido_at')} as unido
+    const futbolistas = await db().query(`select jugador_id::text as jugador, nombre, posicion, secundaria, pie, avatar, mejoras, gastados, estilo, energia, entrenamiento, entreno, ${instante('unido_at')} as unido
       from futrack.carrera_futbolistas where club_id = $1 order by unido_at`, [n]);
     return { club, futbolistas };
   },
@@ -146,9 +146,16 @@ const almacen = {
     const filas = await db().query('select datos from futrack.carrera_jornadas where club_id = $1 and temporada = $2 order by numero', [clubId, temporada]);
     return filas.map((f) => f.datos);
   },
+  /** Guarda la jornada si no estaba: true si la ha insertado esta llamada (para aplicar el entrenamiento una sola vez). */
   async guardarCarreraJornada(clubId, temporada, numero, fecha, datos) {
-    await db().query(`insert into futrack.carrera_jornadas (club_id, temporada, numero, fecha, datos) values ($1, $2, $3, $4, $5::jsonb)
-      on conflict do nothing`, [clubId, temporada, numero, fecha, JSON.stringify(datos)]);
+    const x = await db().query(`insert into futrack.carrera_jornadas (club_id, temporada, numero, fecha, datos) values ($1, $2, $3, $4, $5::jsonb)
+      on conflict do nothing returning 1`, [clubId, temporada, numero, fecha, JSON.stringify(datos)]);
+    return x.length > 0;
+  },
+  /** Suma `n` a un atributo (como mucho 99 de valor lo controla el servicio). */
+  async sumarMejoraCarrera(jugador, atributo, n) {
+    await db().query(`update futrack.carrera_futbolistas set mejoras = jsonb_set(mejoras, array[$2::text], to_jsonb(round(coalesce((mejoras->>$2)::numeric, 0) + $3::numeric, 2)))
+      where jugador_id = $1`, [jugador, atributo, n]);
   },
   async actualizarCarreraJornada(clubId, temporada, numero, datos) {
     await db().query('update futrack.carrera_jornadas set datos = $4::jsonb where club_id = $1 and temporada = $2 and numero = $3', [clubId, temporada, numero, JSON.stringify(datos)]);
@@ -160,8 +167,9 @@ const almacen = {
     await db().query(`insert into futrack.carrera_decisiones (club_id, temporada, numero, jugador_id, datos) values ($1, $2, $3, $4, $5::jsonb)
       on conflict (club_id, temporada, numero, jugador_id) do update set datos = excluded.datos, actualizado_at = now()`, [clubId, temporada, numero, jugador, JSON.stringify(datos)]);
   },
-  async guardarPreferenciasCarrera(jugador, { estilo, energia, entrenamiento }) {
-    await db().query('update futrack.carrera_futbolistas set estilo = $2, energia = $3, entrenamiento = $4 where jugador_id = $1', [jugador, estilo, energia, entrenamiento]);
+  async guardarPreferenciasCarrera(jugador, { estilo, energia, entrenamiento, entreno }) {
+    await db().query('update futrack.carrera_futbolistas set estilo = $2, energia = $3, entrenamiento = $4, entreno = $5::jsonb where jugador_id = $1',
+      [jugador, estilo, energia, entrenamiento, entreno ? JSON.stringify(entreno) : null]);
   },
   /** Cambios del club: estado, temporada, inicio, plan, rivales, palmares (solo las claves que vengan). */
   async actualizarCarreraClub(id, cambios) {

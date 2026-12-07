@@ -5,6 +5,7 @@
 import { DEMARCACIONES, LINEA, NOMBRE_POSICION, atributosDe, mediaEnSitio, encajeSitio } from './carrera.js';
 import { TACTICAS } from './manager.js';
 import { energiaDe, riesgoLesion, formaCarrera } from './carreraMomentos.js';
+import { MEDIA_TOCADO } from './carreraEntreno.js';
 
 export const EQUIPOS_LIGA = 10;
 export const JORNADAS = 18; // 10 equipos, ida y vuelta
@@ -195,7 +196,7 @@ export function alinear(humanos, formacion, { elegidos = [], roles = [] } = {}) 
 // de sus atributos, y desde 80 algunos dan la habilidad especial equivalente (la misma que tienen los cracks de los
 // cromos), con más peso cuanto más alto: así mejorar el regate o la cabeza se nota en el partido, no solo en la media.
 // El físico también protege de las lesiones (60 → ×1, 90 → ×0,7, tope ×0,6)
-const riesgoFisico = (a) => Math.max(0.6, Math.min(1.2, 1 - ((a.fisico ?? 60) - 60) / 100));
+export const riesgoFisico = (a) => Math.max(0.6, Math.min(1.2, 1 - ((a.fisico ?? 60) - 60) / 100));
 const pondera = (a, w) => Math.round(Object.entries(w).reduce((t, [k, p]) => t + p * (a[k] ?? 50), 0));
 export const atributosMotor = (a) => ({
   ataque: pondera(a, { tiro: 0.5, regate: 0.2, velocidad: 0.15, cabeza: 0.15 }),
@@ -216,12 +217,12 @@ export function especialesCarrera(a) {
 /** Jugador del motor a partir de un humano en un sitio. */
 function jugadorHumano(x, c, extra = {}) {
   const a = atributosDe(x.posicion, x.mejoras);
-  const forma = extra.forma?.(x) ?? 0;
+  const forma = (extra.forma?.(x) ?? 0) - (extra.tocado ? MEDIA_TOCADO : 0);
   const energia = x.energia || 'normal';
   const motor = atributosMotor(a);
   return { id: `h:${x.ref}`, ref: x.ref, nombre: x.nombre, pos: LINEA[c.d], posNatural: LINEA[x.posicion], etiqueta: c.d, ataque: motor.ataque,
     media: Math.max(30, c.media + forma + energiaDe(energia).media), forma, energia, riesgoLesion: riesgoLesion(energia, x.entrenamiento, forma) * riesgoFisico(a),
-    atributos: atributosMotor(a), carrera: a, esp: especialesCarrera(a), rol: c.rol, x: c.x, y: c.y, humano: true, avatar: x.avatar || null };
+    atributos: atributosMotor(a), carrera: a, esp: especialesCarrera(a), rol: c.rol, x: c.x, y: c.y, humano: true, avatar: x.avatar || null, ...(extra.tocado ? { tocado: true } : {}) };
 }
 /** Jugador automático (compañero o rival) con media `m` en la demarcación `d`. */
 function jugadorAuto(nombre, d, m, extra = {}) {
@@ -233,20 +234,20 @@ function jugadorAuto(nombre, d, m, extra = {}) {
 const puntuacion = (jugadores) => Math.round(jugadores.reduce((t, j) => t + (j.media || 60), 0) / Math.max(1, jugadores.length)) + PLUS_EQUIPO;
 
 /** Ficha del club de amigos para una jornada (`semana` = semanas desde el inicio de la temporada). */
-export function fichaClub(club, humanos, plan, semana, { numero = null, semilla = '', bajas = null } = {}) {
+export function fichaClub(club, humanos, plan, semana, { numero = null, semilla = '', bajas = null, tocados = null } = {}) {
   // Bajas (roja, lesión o ciclo de amarillas del partido anterior): no se pueden alinear
   const disponibles = bajas ? humanos.filter((x) => !bajas.has(x.ref)) : humanos;
   const formaDe = numero ? (x) => formaCarrera(semilla, numero, x.ref, x.entrenamiento) : () => 0;
   const al = alinear(disponibles, plan?.formacion, { elegidos: plan?.puestos || [], roles: plan?.roles || [] });
   const ma = mediaAuto(semana);
   const usados = new Set(humanos.flatMap((x) => [x.nombre, String(x.nombre).split(' ').slice(-1)[0]]));
-  const jugadores = al.casillas.map((c, i) => (c.humano ? jugadorHumano(c.humano, c, { forma: formaDe })
+  const jugadores = al.casillas.map((c, i) => (c.humano ? jugadorHumano(c.humano, c, { forma: formaDe, tocado: tocados?.has(c.humano.ref) })
     : jugadorAuto(nombreUnico(`${club.id}|auto|${i}`, usados), c.d, ma, { rol: c.rol, x: c.x, y: c.y, auto: true })));
   const suplentes = al.banquillo.map((x) => {
     const m = mediaEnSitio(x, x.posicion); const a = atributosDe(x.posicion, x.mejoras);
-    const forma = formaDe(x); const energia = x.energia || 'normal';
+    const forma = formaDe(x) - (tocados?.has(x.ref) ? MEDIA_TOCADO : 0); const energia = x.energia || 'normal';
     return { id: `h:${x.ref}`, ref: x.ref, nombre: x.nombre, pos: LINEA[x.posicion], etiqueta: x.posicion, ataque: atributosMotor(a).ataque, media: Math.max(30, m + forma + energiaDe(energia).media),
-      forma, energia, riesgoLesion: riesgoLesion(energia, x.entrenamiento, forma) * riesgoFisico(a), atributos: atributosMotor(a), carrera: a, esp: especialesCarrera(a), humano: true };
+      forma, energia, riesgoLesion: riesgoLesion(energia, x.entrenamiento, forma) * riesgoFisico(a), atributos: atributosMotor(a), carrera: a, esp: especialesCarrera(a), humano: true, ...(tocados?.has(x.ref) ? { tocado: true } : {}) };
   });
   // Siempre hay un portero y un jugador de campo automáticos en el banquillo si faltan
   if (!suplentes.some((s) => s.pos === 'POR') && suplentes.length < MAX_SUPLENTES) suplentes.push(jugadorAuto(nombreUnico(`${club.id}|sup|por`, usados), 'POR', ma - 3, { auto: true }));
