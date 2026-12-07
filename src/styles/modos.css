@@ -206,7 +206,7 @@ button.cromo:active { transform: scale(0.97); }
 .repetido__cuenta { padding: 2px var(--sp-3); border-radius: var(--r-pill); background: var(--rareza-oro); color: #2a1a00; font-family: var(--font-ui); font-weight: var(--fw-black); }
 
 /* ── Nuevo cromo ── */
-.nuevo-cromo { display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); padding: var(--sp-6) 0; text-align: center; }
+.nuevo-cromo { display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); padding: var(--sp-6) 0; text-align: center; overflow-x: clip; } /* los rayos del cromo salen por los lados: sin scroll lateral */
 .nuevo-cromo__titulo { font-family: var(--font-ui); font-style: italic; font-weight: 900; font-size: 2.6rem; line-height: 1; transform: rotate(-3deg); animation: latido var(--t-lenta) var(--ease) both; }
 .nuevo-cromo__carta { position: relative; animation: aparecer-cromo 900ms var(--ease) both; }
 .nuevo-cromo__rayos { position: absolute; inset: -40px; z-index: -1; border-radius: 50%;
