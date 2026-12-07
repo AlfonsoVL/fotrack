@@ -256,6 +256,36 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
             : h('p', { class: 'texto-suave carrera-linea__vacia' }, 'Nadie todavía: lo cubrirá un jugador automático.')))));
   }
 
+  // ── Antes de arrancar: posiciones (7 dic, a petición del usuario) ──
+  function TuPosicion() {
+    const y = d.yo;
+    return h('div', { class: 'carrera-tupos' },
+      h('span', {}, h('small', {}, 'Tu posición'), h('span', { class: 'carrera-tupos__pos' }, chipPos(y.posicion), NOMBRE_POSICION[y.posicion],
+        y.secundaria ? h('small', {}, ` · también ${NOMBRE_POSICION[y.secundaria].toLowerCase()}`) : null)),
+      h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: abrirEditar }, icon('pencil', { size: 16 }), 'Cambiar'),
+      h('small', { class: 'texto-suave carrera-tupos__nota' }, 'Puedes cambiarla hasta que el capitán arranque la liga. Después, solo entre temporadas.'));
+  }
+  function RepartoPosiciones() {
+    const cuenta = (p) => d.plantilla.filter((f) => f.posicion === p).length;
+    const tambien = (p) => d.plantilla.filter((f) => f.secundaria === p).length;
+    return h('div', { class: 'carrera-reparto' },
+      h('small', { class: 'texto-suave' }, 'Cómo está el club (principal + los que también pueden jugar ahí)'),
+      h('ul', {}, POSICIONES.map((p) => h('li', { class: cuenta(p) ? null : 'is-vacia' }, chipPos(p),
+        h('strong', {}, String(cuenta(p))), tambien(p) ? h('small', {}, `+${tambien(p)}`) : null))));
+  }
+  function confirmarInicio(temporada) {
+    abrirHoja({ titulo: temporada > 1 ? `Arrancar la temporada ${temporada}` : 'Arrancar la liga', contenido: ({ cerrar }) => h('div', { class: 'carrera-form' },
+      h('p', {}, 'Se sortean los 9 rivales y el calendario, y el primer partido será el próximo martes o viernes a las 21:00.'),
+      h('p', {}, h('strong', {}, 'Las posiciones quedan fijas '), 'hasta que acabe la temporada. Comprobad antes que cada uno tiene la que quiere.'),
+      RepartoPosiciones(),
+      h('button', { class: 'btn btn--primario', type: 'button', onclick: async (ev) => {
+        const b = ev.currentTarget; b.disabled = true;
+        try { d = await api.empezarCarrera(); cerrar(); pintar(); Toast(temporada > 1 ? '¡Nueva temporada!' : '¡Arranca la liga!'); }
+        catch (e) { Toast(e?.message || 'No se ha podido empezar.', { tipo: 'error' }); b.disabled = false; }
+      } }, icon('play', { size: 18 }), 'Arrancar'),
+      h('button', { class: 'btn btn--secundario', type: 'button', onclick: cerrar }, 'Todavía no')) });
+  }
+
   // ── Liga (fase 2) ──
   const eq = (id) => d.liga.equipos[id] || { nombre: id, escudo: null };
   async function verPartido(numero) {
@@ -334,10 +364,10 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       return h('section', { class: 'carrera-caja carrera-pretemporada' },
         h('h3', { class: 'carrera-caja__titulo' }, 'Pretemporada'),
         h('p', {}, `Una liga de fútbol 11 contra 9 equipos automáticos: ${JORNADAS} jornadas, los martes y los viernes a las 21:00. Los sitios sin nadie del club los cubre un compañero automático.`),
-        c.soyCapitan ? h('button', { class: 'btn btn--primario', type: 'button', onclick: async (ev) => {
-          const b = ev.currentTarget; b.disabled = true;
-          try { d = await api.empezarCarrera(); pintar(); Toast('¡Arranca la temporada!'); } catch (e) { Toast(e?.message || 'No se ha podido empezar.', { tipo: 'error' }); b.disabled = false; }
-        } }, icon('play', { size: 18 }), 'Empezar la temporada') : h('p', { class: 'texto-suave' }, 'El capitán empezará la temporada cuando estéis listos.'));
+        TuPosicion(),
+        RepartoPosiciones(),
+        c.soyCapitan ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => confirmarInicio(c.temporada || 1) }, icon('play', { size: 18 }), 'Arrancar la liga')
+          : h('p', { class: 'texto-suave' }, 'El capitán arrancará la liga cuando estéis listos.'));
     }
     const mio = (p) => p && (p.local === 'club' ? { casa: true, rival: p.visitante } : { casa: false, rival: p.local });
     const prox = l.proxima; const m = mio(prox?.mio);
@@ -348,10 +378,10 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       c.estado === 'terminada' ? h('section', { class: 'carrera-caja carrera-fin' },
         h('h3', { class: 'carrera-caja__titulo' }, `Temporada ${c.temporada} terminada`),
         (() => { const u = l.palmares[l.palmares.length - 1]; return u ? h('p', {}, u.puesto === 1 ? `¡Campeones con ${u.puntos} puntos!` : `Acabasteis en el puesto ${u.puesto} con ${u.puntos} puntos. Campeón: ${u.campeon}.`) : null; })(),
-        c.soyCapitan ? h('button', { class: 'btn btn--primario', type: 'button', onclick: async (ev) => {
-          const b = ev.currentTarget; b.disabled = true;
-          try { d = await api.empezarCarrera(); pintar(); Toast('¡Nueva temporada!'); } catch (e) { Toast(e?.message || 'No se ha podido empezar.', { tipo: 'error' }); b.disabled = false; }
-        } }, icon('play', { size: 18 }), `Empezar la temporada ${c.temporada + 1}`) : h('p', { class: 'texto-suave' }, 'Antes de la próxima, cada uno puede cambiar su posición.')) : null,
+        TuPosicion(),
+        RepartoPosiciones(),
+        c.soyCapitan ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => confirmarInicio(c.temporada + 1) }, icon('play', { size: 18 }), `Arrancar la temporada ${c.temporada + 1}`)
+          : h('p', { class: 'texto-suave' }, 'El capitán arrancará la próxima temporada cuando estéis listos.')) : null,
       l.enJuego ? h('section', { class: 'carrera-caja carrera-vivo' }, h('span', { class: 'chip-vivo' }, 'EN JUEGO'),
         h('p', {}, `Jornada ${l.enJuego.numero}: el resultado, al acabar el partido (${new Date(l.enJuego.termina).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })}).`)) : null,
       prox && m ? h('section', { class: 'carrera-caja carrera-proximo' },

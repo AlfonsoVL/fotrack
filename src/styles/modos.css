@@ -2685,3 +2685,14 @@ button.carrera-campo__sitio { cursor: pointer; }
 .carrera-rol.is-activa, .carrera-candidato.is-activa { border-color: var(--c-acento); background: var(--c-acento-suave); }
 .carrera-candidato.is-fuera { opacity: .75; }
 .carrera-candidato__auto { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--c-superficie); }
+.carrera-tupos { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: rgb(43 212 106 / .12); }
+.carrera-tupos > span { display: flex; flex-direction: column; gap: 2px; }
+.carrera-tupos > span > small { font-size: var(--fs-xs); color: var(--c-texto-suave); text-transform: uppercase; font-weight: 700; }
+.carrera-tupos__pos { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-family: var(--font-ui); font-weight: var(--fw-black); }
+.carrera-tupos__pos small { font-weight: 400; color: var(--c-texto-suave); }
+.carrera-tupos__nota { grid-column: 1 / -1; }
+.carrera-reparto ul { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; list-style: none; margin: 4px 0 0; padding: 0; }
+.carrera-reparto li { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 5px 2px; border-radius: var(--r-md); background: var(--c-superficie-hundida); }
+.carrera-reparto li strong { font-family: var(--font-ui); font-weight: var(--fw-black); }
+.carrera-reparto li small { color: var(--c-texto-suave); font-size: var(--fs-xs); }
+.carrera-reparto li.is-vacia { opacity: .55; }
