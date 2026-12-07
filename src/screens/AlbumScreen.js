@@ -1,4 +1,5 @@
 // Álbum de cromos (diseños: portada, página de un club, repetidos y estado vacío).
+import { Ilustrado, IconoTactica } from '../components/IconoPartido.js';
 import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
@@ -23,7 +24,7 @@ function Progreso(valor, total, { grande = false } = {}) {
 
 function Vacio(onRuta) {
   return h('section', { class: 'album-vacio' },
-    h('div', { class: 'album-vacio__libro', 'aria-hidden': 'true' }, icon('book-open', { size: 96 })),
+    h('div', { class: 'album-vacio__libro', 'aria-hidden': 'true' }, Ilustrado('book-open', 120, { clase: 'vacio__img' })),
     h('h2', {}, 'Tu álbum está por empezar'),
     h('p', {}, 'Acierta tu primer reto diario y consigue tu primer cromo. ¡Completa las páginas de tus clubs favoritos!'),
     h('button', { class: 'btn btn--primario', type: 'button', onclick: () => onRuta('reto') }, 'Jugar el reto del día'));

@@ -1,6 +1,7 @@
 // Mercado de fichajes (#/fichajes, #/fichajes/<mercado|repetidos|propuestas>): intercambio de cromos repetidos
 // con los equipos de tus ligas. Mercado = lo que ofrecen los demás; Mis repetidos = tu escaparate;
 // Propuestas = recibidas (aceptar o rechazar) y enviadas (cancelar). Lógica en logica/servicio.js y fichajes.js.
+import { Ilustrado, IconoTactica } from '../components/IconoPartido.js';
 import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
@@ -174,7 +175,7 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
       onclick: () => { pestana = id; window.history.replaceState(null, '', `#/fichajes/${id}`); pintar(); } },
       texto, n ? h('span', { class: 'tab__aviso', 'aria-label': `${n} pendientes` }, String(n)) : null);
     const cuerpo = d.sinLiga
-      ? h('section', { class: 'fichajes-vacio' }, icon('users', { size: 44 }),
+      ? h('section', { class: 'fichajes-vacio' }, Ilustrado(null, 80, { dibujo: 'fichajes', clase: 'vacio__img' }),
         h('p', {}, 'Los fichajes son entre los equipos de tus ligas.'),
         h('p', { class: 'texto-suave' }, 'Crea una liga o únete a la de tus amigos para empezar a cambiar cromos.'),
         h('button', { class: 'btn btn--primario', type: 'button', onclick: () => onRuta('ligas') }, 'Ir a mis ligas'))

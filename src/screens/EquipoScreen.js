@@ -1,5 +1,6 @@
 // Equipo de la semana (diseños: Mi equipo, Elegir jugador, Detalle de química, Semana sin cromos,
 // Equipo cerrado). La lógica está en src/logica/equipo.js; aquí solo se pinta y se guarda.
+import { Ilustrado, IconoTactica } from '../components/IconoPartido.js';
 import { PlacaEspecial } from '../components/PlacaEspecial.js';
 import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -676,7 +677,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     return [
       rivales,
       vestuario,
-      !rivales && !vestuario ? h('section', { class: 'club-vacio' }, icon('trophy', { size: 56 }),
+      !rivales && !vestuario ? h('section', { class: 'club-vacio' }, Ilustrado('trophy', 80, { clase: 'vacio__img' }),
         h('h2', {}, d.semana.cerrada ? 'Jornada jugada' : 'Sin partido este domingo'),
         h('p', {}, d.semana.cerrada ? 'Mira cómo ha ido en tus ligas.' : 'Cuando juegues una liga con la temporada en juego, aquí verás tu rival del domingo, la quiniela y el vestuario.')) : null,
       h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => onRuta('ligas') }, icon('trophy', { size: 20 }), 'Clasificación y jornadas'),
@@ -727,7 +728,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         return h('button', {
           type: 'button', role: 'radio', 'aria-checked': String(t.id === actual), class: ['tactica', t.id === actual && 'is-activa', !t.gana && 'tactica--neutral'],
           onclick: () => { if (t.id !== actual) guardar(d.equipo.formacion, alineacion(), { tactica: t.id }); },
-        }, icon(t.icono, { size: 22 }), h('strong', {}, t.nombre), h('span', {}, t.gana ? `Gana a ${tacticaDe(t.gana).nombre}` : 'No gana ni pierde contra nadie'),
+        }, IconoTactica(t, 28), h('strong', {}, t.nombre), h('span', {}, t.gana ? `Gana a ${tacticaDe(t.gana).nombre}` : 'No gana ni pierde contra nadie'),
         e ? h('span', { class: ['tactica__encaje', `is-${nivel(e.valor)}`], 'aria-label': `Encaje con tu once: ${e.valor} %` },
           h('span', { class: 'tactica__barra' }, h('span', { style: { width: `${e.valor}%` } })), h('b', {}, `${e.valor} %`)) : null,
         e?.familiaridad > FAMILIARIDAD.base ? h('span', { class: 'tactica__familiaridad', title: 'Familiaridad: sube cada domingo que la juegas' },
@@ -768,9 +769,9 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         h('span', { class: 'plan-b__paso' }, 'voy'),
         opciones(PLAN_B_CUANDO, plan.cuando, 'cuando', (x) => x.nombre),
         h('span', { class: 'plan-b__paso' }, 'paso a'),
-        opciones(otras, plan.tactica, 'tactica', (t) => [icon(t.icono, { size: 16 }), h('span', {}, t.nombre),
+        opciones(otras, plan.tactica, 'tactica', (t) => [IconoTactica(t, 22), h('span', {}, t.nombre),
           encajes[t.id] ? h('small', {}, `${encajes[t.id].valor} %`) : null])),
-      h('p', { class: 'entreno__resumen' }, icon(tacticaDe(plan.tactica).icono, { size: 16 }),
+      h('p', { class: 'entreno__resumen' }, IconoTactica(tacticaDe(plan.tactica), 22),
         h('span', {}, `Si en el ${plan.minuto}' vas ${plan.cuando}, pasas a `, h('strong', {}, tacticaDe(plan.tactica).nombre),
           enc ? ` · encaje ${enc.valor} %` : '', '. ',
           enc && enc.valor < 40 ? 'Con tan poco encaje puede salirte mal: entrénala para que suba. ' : '',
@@ -858,12 +859,12 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       h('div', { class: 'entreno__tacticas', role: 'radiogroup', 'aria-label': 'Táctica que entrenas' }, d.tacticas.map((t) => h('button', {
         type: 'button', role: 'radio', 'aria-checked': String(t.id === ent.tactica), class: ['entreno__tactica', t.id === ent.tactica && 'is-activa'],
         onclick: () => { if (t.id !== ent.tactica) elegir({ tactica: t.id }); },
-      }, icon(t.icono, { size: 18 }), h('span', {}, t.nombre)))),
+      }, IconoTactica(t, 24), h('span', {}, t.nombre)))),
       h('div', { class: 'entreno__intensidades', role: 'radiogroup', 'aria-label': 'Intensidad' }, INTENSIDADES.map((x) => h('button', {
         type: 'button', role: 'radio', 'aria-checked': String(x.id === ent.intensidad), class: ['entreno__intensidad', `is-${x.id}`, x.id === ent.intensidad && 'is-activa'],
         onclick: () => { if (x.id !== ent.intensidad) elegir({ intensidad: x.id }); },
       }, h('strong', {}, x.nombre), h('small', {}, `+${x.familiaridad} familiaridad`)))),
-      h('p', { class: 'entreno__resumen' }, icon(tacticaDe(ent.tactica).icono, { size: 16 }),
+      h('p', { class: 'entreno__resumen' }, IconoTactica(tacticaDe(ent.tactica), 22),
         h('span', {}, h('strong', {}, tacticaDe(ent.tactica).nombre), `: familiaridad ${antes} → ${despues} este domingo`,
           coste.length ? ` · ${coste.join(' · ')}` : ' · sin coste', '.')),
       d.equipo.entrenamientoElegido ? null : h('p', { class: 'texto-suave entreno__nota' }, 'Si no eliges, se entrena en normal la táctica que tengas puesta.'));
@@ -880,7 +881,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         r.descansa ? h('strong', {}, 'Esta jornada descansas')
           : [h('strong', {}, `${r.enCasa ? 'En casa' : 'Fuera'} contra ${r.rival}`),
             h('span', { class: 'rival__pista' }, r.ultimaTactica
-              ? [icon(tacticaDe(r.ultimaTactica).icono, { size: 16 }), ` La última jornada jugó con ${tacticaDe(r.ultimaTactica).nombre}. ¿La repetirá?`]
+              ? [IconoTactica(tacticaDe(r.ultimaTactica), 22), ` La última jornada jugó con ${tacticaDe(r.ultimaTactica).nombre}. ¿La repetirá?`]
               : 'Aún no sabemos cómo juega: es su primera jornada.'),
             r.ultimaEstrella ? h('span', { class: 'rival__pista' }, icon('crosshair', { size: 16 }), ` Su mejor jugador fue ${r.ultimaEstrella.nombre} (${r.ultimaEstrella.media}). ¿Volverá a jugar?`) : null],
         r.clima ? h('span', { class: 'rival__condiciones', title: r.clima.texto }, icon(r.clima.icono, { size: 16 }),

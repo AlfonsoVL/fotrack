@@ -2163,3 +2163,6 @@ body.sin-scroll { overflow: hidden; }
 .como-retos__nota { margin: 0; font-size: var(--fs-sm); }
 .pistas__bombilla-img { width: 26px; height: 26px; object-fit: contain; vertical-align: -6px; margin-right: 4px; }
 .premio-leyenda__img { width: 20px; height: 20px; object-fit: contain; vertical-align: -4px; margin-right: 4px; }
+/* Iconos ilustrados (7 dic) */
+.icono-ilustrado { object-fit: contain; flex: none; display: inline-block; vertical-align: middle; }
+.vacio__img { display: block; margin: 0 auto var(--sp-2); filter: drop-shadow(0 6px 14px rgb(0 0 0 / .35)); }

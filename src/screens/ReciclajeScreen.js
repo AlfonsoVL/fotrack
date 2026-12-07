@@ -1,5 +1,6 @@
 // Reciclaje de cromos (5 dic, `#/reciclaje`): eliges 1, 2 o 3 sobrantes (copias repetidas y cromos de consolación) y
 // sale un cromo nuevo con la apertura del sobre de siempre. Reglas en logica/reciclaje.js; acciones `reciclaje` y `reciclar`.
+import { Ilustrado, IconoTactica } from '../components/IconoPartido.js';
 import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
@@ -81,7 +82,7 @@ export function ReciclajeScreen({ contenedor, onVolver }) {
   function pintar() {
     const tabla = h('ul', { class: 'reciclaje__tabla' }, [1, 2, 3].map((n) => h('li', {}, h('strong', {}, `${n}×1`), h('span', {}, d.premios[n]))));
     const cuerpo = !d.reciclables.length
-      ? h('section', { class: 'fichajes-vacio' }, icon('recycle', { size: 44 }),
+      ? h('section', { class: 'fichajes-vacio' }, Ilustrado('recycle', 80, { clase: 'vacio__img' }),
         h('p', {}, 'Ahora no tienes nada que reciclar.'),
         h('p', { class: 'texto-suave' }, 'Aquí salen tus cromos repetidos (te quedas siempre el mejor) y los de consolación por fallar un reto.'))
       : h('div', { class: 'candidatos', role: 'group', 'aria-label': 'Cromos que puedes reciclar' }, d.reciclables.map(Fila));

@@ -1,5 +1,6 @@
 // Premios (4 dic, `#/premios`): sobres ganados en el duelo de retos de tus ligas y por acertar el marcador exacto de
 // la quiniela del domingo y, desde el 4 dic, el sobre de rescate (2 jornadas seguidas último). Se abren con la misma apertura de siempre.
+import { Ilustrado, IconoTactica } from '../components/IconoPartido.js';
 import { h, render } from '../lib/dom.js';
 import * as api from '../api/index.js';
 import { icon } from '../lib/icons.js';
@@ -56,7 +57,7 @@ export async function PremiosScreen({ contenedor, onVolver }) {
   }
 
   const Fila = (p, pendiente) => h('li', { class: ['premio', pendiente && 'is-pendiente'] },
-    h('span', { class: 'premio__icono', 'aria-hidden': 'true' }, icon(ICONO[p.tipo] || 'package', { size: 20 })),
+    h('span', { class: 'premio__icono', 'aria-hidden': 'true' }, Ilustrado(ICONO[p.tipo] || 'package', 28)),
     h('span', { class: 'premio__texto' }, h('strong', {}, titulo(p)), h('small', {}, detalle(p))),
     pendiente ? h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: (e) => abrir(p, e.currentTarget) }, icon('package', { size: 16 }), 'Abrir')
       : h('span', { class: 'premio__hecho' }, icon('check', { size: 16 }), 'Abierto'));
@@ -73,7 +74,7 @@ export async function PremiosScreen({ contenedor, onVolver }) {
           ['swords', 'Duelo de retos', 'en cada liga, el que más puntos suma con el reto diario de lunes a domingo se lleva un sobre.'],
           ['ticket', 'Quiniela', 'si aciertas el marcador exacto de tu partido del domingo, un sobre (y el signo ya da +1 punto de habilidad).'],
           ['flame', 'Sobre de rescate', 'si tu equipo cierra 2 jornadas seguidas último de su liga, un sobre y el vestuario se conjura (+5 de moral).'],
-        ].map(([ic, t, texto]) => h('p', {}, icon(ic, { size: 16 }), h('span', {}, h('strong', {}, t), `: ${texto}`))),
-        h('p', { class: 'texto-suave' }, icon('star', { size: 16 }), h('span', {}, 'El sobre del jugador de la semana se abre en su pantalla, desde el inicio o «Mi equipo».'))),
+        ].map(([ic, t, texto]) => h('p', {}, Ilustrado(ic, 20), h('span', {}, h('strong', {}, t), `: ${texto}`))),
+        h('p', { class: 'texto-suave' }, Ilustrado('award', 20), h('span', {}, 'El sobre del jugador de la semana se abre en su pantalla, desde el inicio o «Mi equipo».'))),
       d.abiertos.length ? h('section', {}, h('h2', { class: 'seccion-titulo' }, 'Ya abiertos'), h('ul', { class: 'premios__lista' }, d.abiertos.map((p) => Fila(p, false)))) : null)));
 }

@@ -1,6 +1,7 @@
 // Partidos de la liga: la fila de resultado de la jornada y la ficha del partido (hoja inferior) con el
 // marcador, las estadísticas, lo que pasó minuto a minuto, la crónica, el MVP y las dos alineaciones.
 // Las jornadas anteriores al 2 dic no traen `hechos` ni `estadisticas`: entonces solo se ven los goles.
+import { Ilustrado, IconoTactica } from './IconoPartido.js';
 import { NotasPartido } from './JugadorSemana.js';
 import { h } from '../lib/dom.js';
 import { IconoPartido } from './IconoPartido.js';
@@ -285,8 +286,8 @@ export function abrirPartido(p, { jornada, titulo = null, onRepeticion = null } 
           h('small', {}, 'Final'), textoDesempate(p) ? h('small', { class: 'marcador-final__desempate' }, textoDesempate(p)) : null),
         h('div', { class: 'marcador-final__equipo' }, escudoDe(v, 'lg'), h('strong', {}, nombreDe(p, 'visitante')), goleadores('visitante'))),
       tl || tv ? h('p', { class: 'partido__tacticas' },
-        h('span', {}, icon(tacticaDe(tl).icono, { size: 16 }), tacticaDe(tl).nombre, encajeDe(p, 'local')), h('span', { class: 'texto-suave' }, 'vs'),
-        h('span', {}, icon(tacticaDe(tv).icono, { size: 16 }), tacticaDe(tv).nombre, encajeDe(p, 'visitante'))) : null,
+        h('span', {}, IconoTactica(tacticaDe(tl), 20), tacticaDe(tl).nombre, encajeDe(p, 'local')), h('span', { class: 'texto-suave' }, 'vs'),
+        h('span', {}, IconoTactica(tacticaDe(tv), 20), tacticaDe(tv).nombre, encajeDe(p, 'visitante'))) : null,
       Condiciones(p),
       onRepeticion ? h('button', { class: 'btn btn--secundario btn--repeticion', type: 'button', onclick: onRepeticion }, icon('play', { size: 18 }), 'Ver la repetición (5 min)') : null,
       h('section', { class: 'partido-seccion' }, h('h3', {}, icon('list-ordered', { size: 18 }), 'Lo que pasó'), Cronologia(p)),

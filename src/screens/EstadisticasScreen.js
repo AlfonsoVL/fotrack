@@ -1,4 +1,5 @@
 // Estadísticas: generales y por nivel (racha, aciertos y distribución de intentos).
+import { Ilustrado, IconoTactica } from '../components/IconoPartido.js';
 import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
@@ -8,7 +9,7 @@ import { NOMBRE_NIVEL } from '../lib/format.js';
 import { IconoNivel } from '../components/Sello.js';
 
 function Tarjeta(ico, valor, etiqueta) {
-  return h('div', { class: 'stat' }, icon(ico, { size: 20, className: 'stat__icono' }), h('span', { class: 'stat__valor' }, valor), h('span', { class: 'stat__etiqueta' }, etiqueta));
+  return h('div', { class: 'stat' }, Ilustrado(ico, 24, { clase: 'stat__icono' }), h('span', { class: 'stat__valor' }, valor), h('span', { class: 'stat__etiqueta' }, etiqueta));
 }
 
 function Anillo(nivel, pct) {

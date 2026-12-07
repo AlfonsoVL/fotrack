@@ -2,6 +2,7 @@
 // no es una pantalla: son piezas de las pestañas «Entrenador» y «Estadio» de Mi equipo (EquipoScreen). Los puntos de
 // habilidad se ganan con aciertos, rachas, victorias en liga y quinielas y se quedan fijos al gastarlos; cada nivel cuesta
 // su número. La lógica está en src/logica/manager.js y servicio.js; aquí solo se pinta.
+import { Ilustrado, IconoTactica } from '../components/IconoPartido.js';
 import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
@@ -116,7 +117,7 @@ export function confirmarMejora(dc, hab, actualizar) {
 /** Sin club todavía: invitación a crearlo (`que` = lo que se desbloquea en esa pestaña). */
 export function SinClub(dc, actualizar, que = 'Ponle nombre a tu club, diseña su escudo y elige cómo juegas cada semana. Ganas puntos de habilidad acertando retos, con las rachas y ganando partidos de liga.') {
   return h('section', { class: 'club-vacio' },
-    icon('shield', { size: 56 }),
+    Ilustrado(null, 88, { dibujo: 'libreta', clase: 'vacio__img' }),
     h('h2', {}, 'Tú eres el entrenador'),
     h('p', {}, que),
     h('button', { class: 'btn btn--primario', type: 'button', onclick: () => abrirFormClub(dc, (r) => actualizar(r)) }, 'Crear mi club'));
@@ -160,7 +161,7 @@ export function PuntosYHabilidades(dc, actualizar, contenedor) {
         h('span', {}, icon('target', { size: 16 }), ` Aciertos: ${aciertosHechos} de 7 para el próximo punto`),
         h('span', { class: 'barra-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '7', 'aria-valuenow': String(aciertosHechos) }, h('span', { style: { width: `${(aciertosHechos / 7) * 100}%` } }))),
       h('div', { class: 'puntos-hab__racha' },
-        h('span', {}, icon('flame', { size: 16 }), ` Racha: ${p.racha} ${p.racha === 1 ? 'día' : 'días'} · +1 cada 7`),
+        h('span', {}, Ilustrado('flame', 16), ` Racha: ${p.racha} ${p.racha === 1 ? 'día' : 'días'} · +1 cada 7`),
         h('span', { class: 'barra-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '7', 'aria-valuenow': String(hecho) }, h('span', { style: { width: `${(hecho / 7) * 100}%` } }))),
       h('ul', { class: 'puntos-hab__desglose' },
         fila('target', 'Cada 7 aciertos', de.aciertos),
