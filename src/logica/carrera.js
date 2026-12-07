@@ -6,6 +6,7 @@
 import { puntosReto } from './duelo.js';
 import { avatarPorDefecto } from './avatarEntrenador.js';
 
+import { paisValido, paisDe } from './carreraSeleccion.js';
 export const MAX_PLANTILLA = 16; // 11 titulares + 5 suplentes humanos (decidido con el usuario)
 // Demarcaciones (7 dic, decidido con el usuario: con solo 4 posiciones el reparto del club decidía la formación).
 // Cada futbolista tiene una principal (rinde al 100 %) y una secundaria afín (−2 de media); fuera de las dos, la
@@ -133,6 +134,7 @@ export function futbolistaVista(f, { yo = false, capitan = false, puntos = null 
   const atributos = atributosDe(f.posicion, f.mejoras);
   const v = {
     nombre: f.nombre, posicion: posicionValida(f.posicion), secundaria: secundariaValida(f.posicion, f.secundaria), pie: PIES.includes(f.pie) ? f.pie : 'diestro', avatar: f.avatar || null,
+    pais: paisValido(f.pais), bandera: paisDe(f.pais).bandera, paisElegido: !!f.pais,
     atributos, media: mediaDe(f.posicion, atributos), soyYo: yo, capitan, unido: f.unido || null, ref: f.ref || null,
   };
   if (puntos) {
@@ -145,8 +147,8 @@ export function futbolistaVista(f, { yo = false, capitan = false, puntos = null 
 
 const limpio = (t, max) => String(t || '').replace(/[<>{}[\]"\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 /** Datos de un futbolista que se pueden guardar. */
-export function futbolistaLimpio({ nombre, posicion, secundaria, pie } = {}) {
-  return { nombre: limpio(nombre, 22), posicion: posicionValida(posicion), secundaria: secundariaValida(posicion, secundaria), pie: PIES.includes(pie) ? pie : 'diestro' };
+export function futbolistaLimpio({ nombre, posicion, secundaria, pie, pais } = {}) {
+  return { nombre: limpio(nombre, 22), posicion: posicionValida(posicion), secundaria: secundariaValida(posicion, secundaria), pie: PIES.includes(pie) ? pie : 'diestro', pais: paisValido(pais) };
 }
 /** Nombre del club de la carrera. */
 export const nombreClubLimpio = (t) => limpio(t, 28);

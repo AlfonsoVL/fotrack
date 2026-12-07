@@ -3,6 +3,9 @@
 // asistencias, tarjetas, lesiones, MVP y momentos ganados o perdidos. Función pura.
 
 import { notasPartido } from './notas.js';
+import { paisDe } from './carreraSeleccion.js';
+
+const nombrePais = (id) => paisDe(id).nombre;
 import { DEFENSIVOS } from './carreraMomentos.js';
 
 export const NOTA_MOMENTO = { ganado: 0.5, perdido: -0.5, asistencia: 0.7 };
@@ -106,6 +109,7 @@ export function trofeosDe(palmares, ref) {
     const p = t.premios || {};
     if (p.pichichi?.ref === ref) out.push({ temporada: t.temporada, tipo: 'pichichi', texto: `Pichichi (${p.pichichi.goles} goles)` });
     if (p.mejorJugador?.ref === ref) out.push({ temporada: t.temporada, tipo: 'mejor', texto: `Mejor jugador del club (${String(p.mejorJugador.nota).replace('.', ',')})` });
+    if (t.internacionales?.[ref]) out.push({ temporada: t.temporada, tipo: 'seleccion', texto: `Internacional${t.paises?.[ref] ? ` con ${nombrePais(t.paises[ref])}` : ''} (${t.internacionales[ref]} ${t.internacionales[ref] === 1 ? 'partido' : 'partidos'})` });
     if (p.asistente?.ref === ref) out.push({ temporada: t.temporada, tipo: 'asistente', texto: `Máximo asistente (${p.asistente.asistencias})` });
   }
   return out;

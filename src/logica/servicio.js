@@ -50,6 +50,8 @@ import { EQUIPOS_LIGA as EQUIPOS_LIGA_C, JORNADAS as JORNADAS_CARRERA, FORMACION
 import { TIPOS as TIPOS_MOMENTO, ORDENES, ENERGIAS, ENTRENAMIENTOS, momentosJornada, resolverMomento, escalasMomentos, escalaDe, factorGolesMotor, bajasCarrera,
   amarillasCarrera, estiloValido, opcionValida, minutoDirecto, horaMinuto, CICLO_AMARILLAS, tipoDe } from './carreraMomentos.js';
 import { estadisticasCarrera, lideresCarrera, premiosTemporada, trofeosDe } from './carreraEstadisticas.js';
+import { PAISES, NIVELES_SELECCION, VENTANAS, JORNADAS_EVALUADAS, MIN_PARTIDOS, FACTOR_ENTRENO, EXPERIENCIA_ESPECIALIDAD, paisDe, ventanaDe, proximaVentana,
+  puntuacionSeleccion, convocatoria, especialidadDe } from './carreraSeleccion.js';
 import { INTENSIDADES_ENTRENO, TRAMOS_CARGA, cargaDe, riesgoEntreno, resolverEntreno, tramoCarga } from './carreraEntreno.js';
 import { MAX_PLANTILLA, POSICIONES, ATRIBUTOS, MAX_ATRIBUTO, atributosDe as atributosCarrera, gastoMejora, puntosCarrera, futbolistaVista, futbolistaLimpio, nombreClubLimpio } from './carrera.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
@@ -419,6 +421,55 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   /** Carga del jugador para la semana de la jornada `numero` (con las intensidades que ya entrenó). */
   const cargaCarrera = (jornadas, numero, ref) => cargaDe([...jornadas].filter((j) => j.numero < numero).sort((a, b) => a.numero - b.numero).map((j) => j.entrenos?.[ref]?.intensidad || null));
 
+  /**
+   * Convocados para la jornada `numero` si cae en un parón de selecciones: en la primera jornada del parón se decide con
+   * las 5 jornadas anteriores (y las mejoras de ese momento); en las siguientes se copia de la jornada anterior guardada.
+   * `excluir` = lesionados. Devuelve { ref: {...} } (vacío fuera de los parones).
+   */
+  function convocadosCarrera(club, humanos, jornadas, numero, excluir = new Set()) {
+    const v = ventanaDe(numero);
+    if (!v) return {};
+    if (!v.primera) {
+      const previa = jornadas.find((j) => j.numero === numero - 1);
+      if (previa?.convocados) return Object.fromEntries(Object.entries(previa.convocados).filter(([r]) => !excluir.has(r)));
+    }
+    const evaluadas = partidosClubDe(jornadas).filter((p) => p.jornada >= v.desde - JORNADAS_EVALUADAS && p.jornada < v.desde);
+    const est = estadisticasCarrera(evaluadas, humanos);
+    return convocatoria(humanos, est.jugadores, club.division, excluir);
+  }
+  /** Bajas previstas para la jornada `numero` (aún sin crear): las del partido anterior y los convocados con lo jugado hasta hoy. */
+  function bajasPrevistas(club, humanos, jornadas, numero) {
+    const bajas = bajasCarrera(partidosClubDe(jornadas), numero);
+    const lesionados = new Set([...bajas].filter(([, m]) => m === 'lesion').map(([r]) => r));
+    for (const ref of Object.keys(convocadosCarrera(club, humanos, jornadas, numero, lesionados))) bajas.set(ref, 'seleccion');
+    return bajas;
+  }
+  /** Lo que el jugador ve de su selección: país, nivel, próximo parón y su puntuación con las jornadas ya jugadas. */
+  function vistaSeleccion(club, yo, jornadas, enJuego) {
+    const pais = paisDe(yo.pais); const nivel = NIVELES_SELECCION[pais.nivel];
+    const jugadas = partidosClubDe(jornadas).length;
+    const todas = [...jornadas, ...(enJuego ? [enJuego] : [])];
+    const siguiente = club.estado === 'jugando' ? (enJuego?.numero || jugadas + 1) : 1;
+    const v = proximaVentana(siguiente);
+    let previsto = null;
+    if (v) {
+      const hasta = Math.min(v.desde, siguiente);
+      const evaluadas = partidosClubDe(jornadas).filter((p) => p.jornada >= v.desde - JORNADAS_EVALUADAS && p.jornada < hasta);
+      const t = estadisticasCarrera(evaluadas, [yo]).jugadores[yo.ref] || {};
+      previsto = { ...puntuacionSeleccion({ posicion: yo.posicion, mejoras: yo.mejoras, nota: t.nota, pj: t.pj, division: club.division }),
+        desde: v.desde - JORNADAS_EVALUADAS, hasta: v.desde - 1, jugadasEvaluadas: Math.max(0, Math.min(jugadas, v.desde - 1) - (v.desde - JORNADAS_EVALUADAS) + 1),
+        enCurso: siguiente >= v.desde };
+    }
+    const convocadoAhora = todas.find((j) => j.numero === siguiente)?.convocados?.[yo.ref] || null;
+    const historial = todas.filter((j) => j.convocados?.[yo.ref]).map((j) => ({ numero: j.numero, ...j.convocados[yo.ref] }));
+    return {
+      pais: pais.id, nombre: pais.nombre, bandera: pais.bandera, nivel: pais.nivel, nivelNombre: nivel.nombre, umbral: nivel.umbral,
+      ventana: v ? { nombre: v.nombre, desde: v.desde, partidos: v.partidos, jornadas: Array.from({ length: v.partidos }, (_, i) => v.desde + i) } : null,
+      previsto, convocadoAhora, historial, minPartidos: MIN_PARTIDOS, evaluadas: JORNADAS_EVALUADAS,
+      premio: { entreno: FACTOR_ENTRENO, especialidad: EXPERIENCIA_ESPECIALIDAD, atributo: especialidadDe(yo.posicion, yo.mejoras) },
+    };
+  }
+
   /** Aviso del modo carrera para el inicio (7 dic): partido de hoy o en juego, momentos y entrenamiento por decidir, baja. */
   async function avisoCarrera(jugador) {
     const cd = await almacen.carreraDe(jugador);
@@ -473,6 +524,21 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           const x = humanos.find((h) => h.ref === ref);
           if (x && e.sube) x.mejoras = { ...(x.mejoras || {}), [e.atributo]: ((x.mejoras || {})[e.atributo] || 0) + e.sube };
         }
+        // Selecciones (7 dic): los convocados se pierden el partido; su entrenamiento de la semana cuenta doble y ganan
+        // experiencia en su especialidad. Un lesionado (del partido anterior o del entrenamiento) no va.
+        const lesionados = new Set([...bajas].filter(([, m]) => m === 'lesion' || m === 'entreno').map(([r]) => r));
+        const convocados = convocadosCarrera(club, humanos, jornadas, k + 1, lesionados);
+        for (const [ref, c] of Object.entries(convocados)) {
+          bajas.set(ref, 'seleccion'); tocados.delete(ref);
+          const x = humanos.find((h) => h.ref === ref);
+          const e = entrenos[ref];
+          if (e?.sube) { const extra = Math.round(e.sube * (FACTOR_ENTRENO - 1) * 100) / 100; e.sube = Math.round(e.sube * FACTOR_ENTRENO * 100) / 100; e.seleccion = true;
+            if (x) x.mejoras = { ...(x.mejoras || {}), [e.atributo]: ((x.mejoras || {})[e.atributo] || 0) + extra }; }
+          if (e?.estado === 'tocado') e.estado = null; // con la selección no juega: el «tocado» no cuenta
+          const atributo = c.especialidad || (x ? especialidadDe(x.posicion, x.mejoras) : null);
+          convocados[ref] = { ...c, sube: { atributo, valor: EXPERIENCIA_ESPECIALIDAD } };
+          if (x && atributo) x.mejoras = { ...(x.mejoras || {}), [atributo]: ((x.mejoras || {})[atributo] || 0) + EXPERIENCIA_ESPECIALIDAD };
+        }
         const ficha = (id) => (id === 'club' ? fichaClub(club, humanos, club.plan, semana, { numero: k + 1, semilla: sem, bajas, tocados })
           : fichaRival(club.rivales.find((r) => r.id === id), semana, k + 1, sem));
         const arbitros = arbitrosJornada(`c${club.id}`, sumarDias(club.inicio, 7 * k), partidos);
@@ -487,10 +553,14 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           const p = simularPartido(fa, fb, semilla, condiciones);
           return { ...p, equipos: { local: vistaFichaC(fa), visitante: vistaFichaC(fb) } };
         });
-        const datos = { numero: k + 1, fecha: fechas[k], temporada: club.temporada, partidos: res, bajas: Object.fromEntries(bajas), entrenos };
+        const datos = { numero: k + 1, fecha: fechas[k], temporada: club.temporada, partidos: res, bajas: Object.fromEntries(bajas), entrenos,
+          ...(Object.keys(convocados).length ? { convocados } : {}) };
         const nueva = await almacen.guardarCarreraJornada(club.id, club.temporada, k + 1, fechas[k], datos);
         // La mejora del entrenamiento se guarda una sola vez (la jornada solo se inserta una vez, aunque lean dos a la vez)
-        if (nueva) for (const [ref, e] of Object.entries(entrenos)) if (e.sube) await almacen.sumarMejoraCarrera(humanos.find((h) => h.ref === ref).jugador, e.atributo, e.sube);
+        if (nueva) {
+          for (const [ref, e] of Object.entries(entrenos)) if (e.sube) await almacen.sumarMejoraCarrera(humanos.find((h) => h.ref === ref).jugador, e.atributo, e.sube);
+          for (const [ref, c] of Object.entries(convocados)) if (c.sube?.atributo) await almacen.sumarMejoraCarrera(humanos.find((h) => h.ref === ref).jugador, c.sube.atributo, c.sube.valor);
+        }
         jornadas.push(datos);
         await cerrar(datos);
       }
@@ -511,7 +581,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const palmares = [...(club.palmares || []).filter((x) => x.temporada !== club.temporada),
         { temporada: club.temporada, campeon: tabla[0]?.equipo || null, puesto: mio?.posicion || null, puntos: mio?.pts || 0,
           division, divisionNombre: DIVISIONES[division], siguiente, siguienteNombre: DIVISIONES[siguiente], movimiento: movimientoDivision(division, siguiente),
-          premios: premiosTemporada(terminadas, est.jugadores, nombres, nombresCarrera(club), JORNADAS_CARRERA), miembros: hum.map((x) => x.ref) }];
+          premios: premiosTemporada(terminadas, est.jugadores, nombres, nombresCarrera(club), JORNADAS_CARRERA), miembros: hum.map((x) => x.ref),
+          internacionales: terminadas.reduce((o, j) => { for (const [r, c] of Object.entries(j.convocados || {})) o[r] = (o[r] || 0) + 1; return o; }, {}),
+          paises: Object.fromEntries(hum.map((x) => [x.ref, x.pais || null])) }];
       club = { ...club, estado: 'terminada', palmares };
       await almacen.actualizarCarreraClub(club.id, { estado: 'terminada', palmares });
     }
@@ -526,7 +598,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     if (!numero) return null;
     const humanos = humanosCarrera(club, futbolistas);
     const yo = humanos.find((x) => x.jugador === jugador);
-    const bajas = al.enJuego ? new Map(Object.entries(al.enJuego.bajas || {})) : bajasCarrera(partidosClubDe(al.jornadas), numero);
+    const bajas = al.enJuego ? new Map(Object.entries(al.enJuego.bajas || {})) : bajasPrevistas(club, humanos, al.jornadas, numero);
     const pend = al.enJuego?.partidos.find((x) => x.pendiente);
     const momentos = (pend ? pend.momentos : momentosJornada(semillaCarrera(club), numero, humanos.filter((x) => !bajas.has(x.ref)))).filter((m) => m.ref === yo.ref);
     const dec = (await almacen.carreraDecisiones(club.id, club.temporada, numero)).find((d) => d.jugador === jugador)?.datos || {};
@@ -564,7 +636,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   /** Alineación del club para la próxima jornada (o la de pretemporada, para los amistosos), sin las bajas. */
   function alineacionCarrera(club, futbolistas, jornadas, numero, jugador) {
     const todos = humanosCarrera(club, futbolistas);
-    const bajas = numero ? bajasCarrera(partidosClubDe(jornadas), numero) : new Map();
+    const bajas = numero ? bajasPrevistas(club, todos, jornadas, numero) : new Map();
     const humanos = todos.filter((x) => !bajas.has(x.ref));
     const amarillas = amarillasCarrera(partidosClubDe(jornadas));
     const plan = club.plan || {};
@@ -647,6 +719,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         lista: (club.amistosos || []).map((a) => ({ n: a.n, fecha: a.fecha, nivel: a.nivel, rival: a.rival, golesLocal: a.partido.golesLocal, golesVisitante: a.partido.golesVisitante })),
       },
       opciones: { energias: ENERGIAS, entrenamientos: ENTRENAMIENTOS, tipos: TIPOS_MOMENTO },
+      seleccion: { ...vistaSeleccion(club, { ...yo, ref: refMiembro(`c${club.id}`, yo.jugador) }, al.jornadas, al.enJuego),
+        internacional: (club.palmares || []).reduce((t, x) => t + (x.internacionales?.[refMiembro(`c${club.id}`, yo.jugador)] || 0), 0) },
       estadisticas: (() => {
         const hum = humanosCarrera(club, futbolistas);
         const nombres = Object.fromEntries(hum.map((x) => [x.ref, x.nombre]));
@@ -2074,7 +2148,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const cd = await almacen.carreraDe(jugador);
       if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
       const yo = cd.futbolistas.find((x) => x.jugador === jugador);
-      const f = futbolistaLimpio({ nombre: datos.nombre ?? yo.nombre, posicion: datos.posicion ?? yo.posicion, secundaria: 'secundaria' in datos ? datos.secundaria : yo.secundaria, pie: datos.pie ?? yo.pie });
+      const f = futbolistaLimpio({ nombre: datos.nombre ?? yo.nombre, posicion: datos.posicion ?? yo.posicion, secundaria: 'secundaria' in datos ? datos.secundaria : yo.secundaria, pie: datos.pie ?? yo.pie, pais: datos.pais ?? yo.pais });
+      // El país, como la posición, solo entre temporadas (si no, se cambiaría a uno más fácil justo antes del parón)
+      if ((yo.pais || null) && f.pais !== yo.pais && cd.club.estado === 'jugando') throw new ErrorServicio('El país solo se puede cambiar entre temporadas', 'limite', 409);
       if (f.nombre.length < 2) throw new ErrorServicio('Ponle un nombre a tu futbolista', 'vacio');
       // La posición solo se cambia entre temporadas (decidido con el usuario); lo mejorado se conserva
       if ((f.posicion !== yo.posicion || (f.secundaria || null) !== (yo.secundaria || null)) && cd.club.estado === 'jugando') throw new ErrorServicio('La posición solo se puede cambiar entre temporadas', 'limite', 409);

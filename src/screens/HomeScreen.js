@@ -43,7 +43,7 @@ function AvisoCarrera(c, onRuta) {
   const pend = [c.momentosPendientes ? (c.momentosPendientes === 1 ? '1 momento clave' : `${c.momentosPendientes} momentos clave`) : null, c.sinEntreno ? 'tu entrenamiento' : null].filter(Boolean);
   if (!c.enJuego && !c.hoy && !pend.length && !c.baja) return null;
   const titulo = c.enJuego ? `¡${c.club} juega en directo!` : c.hoy ? `${c.club}: hoy hay partido a las 21:00` : `${c.club}: te falta decidir`;
-  const texto = c.baja ? 'Esta jornada estás de baja: no juegas'
+  const texto = c.baja === 'seleccion' ? 'Estás convocado con tu selección: esta jornada no juegas con el club' : c.baja ? 'Esta jornada estás de baja: no juegas'
     : pend.length ? `Por decidir: ${pend.join(' y ')}${c.enJuego ? '. ¡Corre, que se acaba el tiempo!' : ''}`
       : c.enJuego ? 'Entra a verlo y decide tus momentos' : 'Ya lo tienes todo decidido';
   return h('button', { class: ['aviso-fichajes', c.enJuego ? 'aviso-directo' : 'aviso-previa', 'aviso-carrera'], type: 'button', onclick: () => onRuta(c.enJuego ? 'carrera/directo' : 'carrera') },

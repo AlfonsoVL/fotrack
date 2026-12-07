@@ -26,6 +26,7 @@ import {
 import { FORMACIONES_11, ROLES_11, JORNADAS, NIVELES_RIVAL, DIA_PARTIDO_NOMBRE, ESPECIAL_DE, UMBRAL_ESPECIAL } from '../logica/carreraLiga.js';
 import { EFECTOS } from '../logica/especiales.js';
 import { TIPOS as TIPOS_MOMENTO, CICLO_AMARILLAS } from '../logica/carreraMomentos.js';
+import { PAISES, NIVELES_SELECCION, VENTANAS, JORNADAS_EVALUADAS, MIN_PARTIDOS, FACTOR_ENTRENO, EXPERIENCIA_ESPECIALIDAD, DESCUENTO_ESPECIALIDAD, BONO_DIVISION } from '../logica/carreraSeleccion.js';
 
 const NOMBRE_PATRON = { liso: 'Liso', rayas: 'Rayas', mitad: 'Mitad', banda: 'Banda', franja: 'Franja' };
 const enlaceInvitacion = (codigo) => `${window.location.origin}/#/carrera/unirse/${codigo}`;
@@ -56,7 +57,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   }
 
   // ── Formulario del futbolista (crear, unirse y editar) ──
-  function CamposFutbolista(f, { ocupadas = null, posicionFija = false, escudo }) {
+  function CamposFutbolista(f, { ocupadas = null, posicionFija = false, paisFijo = false, escudo }) {
     const vistaCara = h('div', { class: 'carrera-form__cara' });
     const pintarCara = () => vistaCara.replaceChildren(retrato({ nombre: f.nombre || 'Tu futbolista', avatar: f.avatar }, escudo, 'lg'));
     pintarCara();
@@ -91,13 +92,26 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         grupoBotones(POSICIONES, () => f.posicion, 'posicion', 'Posición', (x) => { f.posicion = x; if (!SECUNDARIAS[x].includes(f.secundaria)) f.secundaria = null; pintarSecundaria(); },
           (x) => (ocupadas ? h('small', { class: 'carrera-form__ocupadas' }, ocupadas[x] ? `${ocupadas[x]} en el club` : 'libre') : null))),
       secundaria,
-      h('div', { class: 'form__campo' }, h('span', {}, 'Pie bueno'), grupoBotones(PIES, () => f.pie, 'pie', 'Pie bueno', (x) => { f.pie = x; })));
+      h('div', { class: 'form__campo' }, h('span', {}, 'Pie bueno'), grupoBotones(PIES, () => f.pie, 'pie', 'Pie bueno', (x) => { f.pie = x; })),
+      CampoPais(f, { fijo: paisFijo }));
+  }
+  // País (7 dic): decide su selección y lo difícil que es ir convocado
+  function CampoPais(f, { fijo = false } = {}) {
+    const nota = h('small', { class: 'texto-suave carrera-form__pais-nota' });
+    const pintarNota = () => { const p = PAISES.find((x) => x.id === f.pais) || PAISES[0]; const n = NIVELES_SELECCION[p.nivel];
+      nota.textContent = `Ir convocado con ${p.nombre}: ${n.nombre.toLowerCase()} (hace falta ${n.umbral} de puntuación).`; };
+    pintarNota();
+    return h('label', { class: 'form__campo' }, h('span', {}, fijo ? 'País (se cambia entre temporadas)' : 'País', h('small', { class: 'texto-suave' }, ' · tu selección')),
+      h('select', { class: 'campo-texto carrera-form__pais', disabled: fijo, onchange: (e) => { f.pais = e.target.value; pintarNota(); } },
+        Object.entries(NIVELES_SELECCION).map(([nivel, n]) => h('optgroup', { label: `${n.nombre} de ir convocado` },
+          PAISES.filter((x) => x.nivel === nivel).map((x) => h('option', { value: x.id, selected: x.id === (f.pais || 'es') }, `${x.bandera} ${x.nombre}`))))),
+      nota);
   }
 
   // ── Crear club ──
   function abrirCrear() {
     const club = { nombre: '', colores: ['#d6202a', '#ffffff'], patron: 'liso' };
-    const f = { nombre: '', posicion: 'MC', secundaria: 'MCO', pie: 'diestro', avatar: null };
+    const f = { nombre: '', posicion: 'MC', secundaria: 'MCO', pie: 'diestro', avatar: null, pais: 'es' };
     abrirHoja({
       titulo: 'Crea tu club',
       clase: 'hoja--carrera',
@@ -136,7 +150,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
 
   // ── Unirse con código ──
   function abrirUnirse(codigoInicial = '') {
-    const f = { nombre: '', posicion: 'MC', secundaria: 'MCO', pie: 'diestro', avatar: null };
+    const f = { nombre: '', posicion: 'MC', secundaria: 'MCO', pie: 'diestro', avatar: null, pais: 'es' };
     let club = null;
     abrirHoja({
       titulo: 'Únete a un club',
@@ -172,14 +186,14 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   // ── Editar futbolista ──
   function abrirEditar() {
     const y = d.yo;
-    const f = { nombre: y.nombre, posicion: y.posicion, secundaria: y.secundaria || null, pie: y.pie, avatar: y.avatar };
+    const f = { nombre: y.nombre, posicion: y.posicion, secundaria: y.secundaria || null, pie: y.pie, avatar: y.avatar, pais: y.pais };
     abrirHoja({
       titulo: 'Tu futbolista',
       clase: 'hoja--carrera',
       contenido: ({ cerrar }) => {
         const aviso = h('p', { class: 'form__aviso', 'aria-live': 'polite' });
         return h('div', { class: 'carrera-form' },
-          CamposFutbolista(f, { escudo: d.club.escudo, posicionFija: d.club.estado === 'jugando' }),
+          CamposFutbolista(f, { escudo: d.club.escudo, posicionFija: d.club.estado === 'jugando', paisFijo: d.club.estado === 'jugando' && y.paisElegido }),
           f.posicion !== y.posicion ? null : h('p', { class: 'texto-suave' }, 'Si cambias de posición conservas todo lo que has mejorado, pero tu media se calcula con los pesos de la nueva.'),
           aviso,
           h('button', { class: 'btn btn--primario', type: 'button', onclick: async (ev) => {
@@ -206,6 +220,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('li', {}, h('strong', {}, 'El capitán '), 'elige además quién tira penaltis y faltas y el plan B, y en el directo da órdenes en el descanso y en el minuto 75: cambiar de táctica o hacer un cambio.'),
         h('li', {}, h('strong', {}, 'Entrenamiento específico: '), 'cada semana eliges un atributo y una intensidad (ligera, media, alta o máxima). Más intensidad, más mejora y más riesgo: lesionarte (te pierdes el partido de esa semana) o acabar tocado (juegas, rindes 2 menos y sales en el 61\' si hay cambio). Con el cuerpo fresco casi nunca pasa a la primera, pero encadenar semanas fuertes sube mucho el riesgo; una semana ligera lo baja. El físico alto también protege.'),
         h('li', {}, h('strong', {}, 'Categorías: '), 'todos empezáis en Regional; luego vienen Tercera, Segunda y Primera. Suben los 2 primeros y bajan los 2 últimos. Cada categoría tiene rivales bastante más fuertes: para subir hay que mejorar. Las mejoras de tu futbolista se quedan de una temporada a otra.'),
+        h('li', {}, h('strong', {}, 'Selecciones: '), `tu país decide lo difícil que es ir convocado (de Andorra a España). Hay dos parones por temporada (jornada ${VENTANAS[0].desde} y jornadas ${VENTANAS[1].desde}-${VENTANAS[1].desde + 1}): va quien haya destacado en las ${JORNADAS_EVALUADAS} jornadas anteriores por su posición o por su especialidad. El convocado no juega con el club, pero esa semana su entrenamiento cuenta el doble y gana +${EXPERIENCIA_ESPECIALIDAD} en su especialidad por partido.`),
         h('li', {}, h('strong', {}, 'Premios: '), 'al acabar cada temporada, pichichi de la liga, mejor jugador del club (mejor nota media) y máximo asistente. Los títulos, ascensos y premios quedan en el palmarés del club y en tus trofeos.'),
         h('li', {}, h('strong', {}, 'Bajas: '), `una roja, una lesión o la ${CICLO_AMARILLAS}.ª amarilla (10.ª, 15.ª…) te dejan fuera del partido siguiente. Solo uno, aunque coincidan dos motivos.`))) });
   }
@@ -267,14 +282,14 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           h('p', { class: 'carrera-linea__nombre' }, nombre, h('span', {}, String(lista.length))),
           lista.length ? h('ul', {}, lista.map((f) => h('li', { class: ['carrera-jugador', f.soyYo && 'is-yo'] },
             retrato(f, c.escudo, 'sm'),
-            h('span', { class: 'carrera-jugador__nombre' }, f.nombre, f.soyYo ? h('small', {}, ' (tú)') : null, f.capitan ? h('span', { class: 'carrera-capitan' }, 'C') : null),
+            h('span', { class: 'carrera-jugador__nombre' }, f.bandera ? h('span', { class: 'carrera-jugador__bandera', title: 'Su selección' }, f.bandera) : null, f.nombre, f.soyYo ? h('small', {}, ' (tú)') : null, f.capitan ? h('span', { class: 'carrera-capitan' }, 'C') : null),
             h('span', { class: 'carrera-jugador__pos' }, chipPos(f.posicion), f.secundaria ? h('small', {}, f.secundaria) : null),
             h('strong', { class: 'carrera-jugador__media' }, String(f.media)))))
             : h('p', { class: 'texto-suave carrera-linea__vacia' }, 'Nadie todavía: lo cubrirá un jugador automático.')))));
   }
 
   // ── Fase 3: decisiones del partido ──
-  const MOTIVO_BAJA = { roja: 'sancionado por la roja', lesion: 'lesionado', amarillas: `sancionado por ciclo de ${CICLO_AMARILLAS} amarillas`, entreno: 'lesionado en el entrenamiento' };
+  const MOTIVO_BAJA = { roja: 'sancionado por la roja', lesion: 'lesionado', amarillas: `sancionado por ciclo de ${CICLO_AMARILLAS} amarillas`, entreno: 'lesionado en el entrenamiento', seleccion: 'convocado con su selección' };
   async function decidir(numero, momento, opcion) {
     try { d = await api.decidirCarrera(numero, momento, opcion); if (vista === 'directo') await cargarDirecto(); else pintar(); Toast('Decisión guardada.'); }
     catch (e) { Toast(e?.message || 'No se ha podido guardar.', { tipo: 'error' }); }
@@ -304,7 +319,10 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     const ayuda = (lista, actual) => h('small', { class: 'texto-suave' }, (lista.find((o) => o.id === actual) || lista[0]).texto);
     return h('section', { class: 'carrera-caja carrera-tupartido' },
       h('h3', { class: 'carrera-caja__titulo' }, 'Tu partido', h('span', {}, `Jornada ${dec.numero}`)),
-      dec.baja ? h('p', { class: 'form__aviso' }, `No juegas este partido: ${MOTIVO_BAJA[dec.baja]}. Vuelves en el siguiente.`) : null,
+      dec.baja === 'seleccion' ? h('p', { class: 'carrera-convocado' }, h('span', { 'aria-hidden': 'true' }, d.seleccion?.bandera || '🏳️'),
+        h('span', {}, h('strong', {}, `${dec.enJuego ? 'Estás' : 'Si sigue así, estarás'} con ${d.seleccion?.nombre || 'tu selección'}`),
+          h('small', {}, `No juegas este partido. A cambio, tu entrenamiento de esta semana cuenta el doble y ganas +${EXPERIENCIA_ESPECIALIDAD} en tu especialidad.`)))
+        : dec.baja ? h('p', { class: 'form__aviso' }, `No juegas este partido: ${MOTIVO_BAJA[dec.baja]}. Vuelves en el siguiente.`) : null,
       h('p', { class: 'carrera-amarillas' }, h('span', { class: 'tarjeta tarjeta--amarilla' }), `${dec.amarillas} de ${dec.ciclo} amarillas`,
         h('small', { class: 'texto-suave' }, ` · con la ${dec.ciclo}.ª te pierdes un partido`)),
       dec.enJuego ? h('a', { class: 'btn btn--primario carrera-vivo__boton', href: '#/carrera/directo' }, h('span', { class: 'chip-vivo' }, 'EN DIRECTO'), 'Ver el partido y decidir') : null,
@@ -371,8 +389,44 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           h('td', {}, h('span', { class: 'carrera-tarjetas' }, x.amarillas ? h('span', {}, h('span', { class: 'tarjeta tarjeta--amarilla' }), String(x.amarillas)) : null,
             x.rojas ? h('span', {}, h('span', { class: 'tarjeta tarjeta--roja' }), String(x.rojas)) : null, !x.amarillas && !x.rojas ? '—' : null)))))));
   }
+  // ── Selección (7 dic) ──
+  function TuSeleccion() {
+    const sel = d.seleccion; if (!sel) return null;
+    const p = sel.previsto;
+    const NOMBRE_ATR = { tiro: 'tiro', regate: 'regate', velocidad: 'velocidad', pase: 'pase', vision: 'visión', cabeza: 'cabeza', entrada: 'entrada', colocacion: 'colocación', porteria: 'portería', fisico: 'físico' };
+    const llega = p && p.puntuacion >= sel.umbral && p.suficientes;
+    const barra = p ? Math.max(0, Math.min(100, Math.round((p.puntuacion / sel.umbral) * 100))) : 0;
+    const estado = sel.convocadoAhora ? `¡Convocado! Esta semana estás con ${sel.nombre}.`
+      : !sel.ventana ? 'Esta temporada ya no quedan parones de selecciones.'
+        : p?.enCurso ? `El seleccionador ya ha dado la lista del ${sel.ventana.nombre.toLowerCase()}.`
+          : llega ? 'Si sigues así, vas convocado.' : !p?.suficientes ? `Juega al menos ${sel.minPartidos} de las jornadas ${p.desde} a ${p.hasta} para que el seleccionador te tenga en cuenta (llevas ${p.pj}).`
+            : `Te faltan ${Math.ceil((sel.umbral - p.puntuacion) * 10) / 10} puntos para ir convocado.`;
+    return h('section', { class: ['carrera-caja', 'carrera-seleccion', sel.convocadoAhora || llega ? 'is-convocado' : null] },
+      h('h3', { class: 'carrera-caja__titulo' }, 'Tu selección', h('span', {}, sel.nivelNombre)),
+      h('div', { class: 'carrera-seleccion__cabeza' },
+        h('span', { class: 'carrera-seleccion__bandera', 'aria-hidden': 'true' }, sel.bandera),
+        h('span', {}, h('strong', {}, sel.nombre), h('small', {}, sel.internacional ? `Internacional: ${sel.internacional} ${sel.internacional === 1 ? 'partido' : 'partidos'}` : 'Aún sin debutar'))),
+      sel.ventana ? h('p', { class: 'texto-suave' }, `${sel.ventana.nombre}: ${sel.ventana.partidos === 1 ? `jornada ${sel.ventana.desde}` : `jornadas ${sel.ventana.jornadas.join(' y ')}`}. El seleccionador mira las jornadas ${p.desde} a ${p.hasta}${p.jugadasEvaluadas ? ` (llevas ${p.jugadasEvaluadas} jugadas)` : ''}.`) : null,
+      p ? h('div', { class: 'carrera-seleccion__medidor' },
+        h('div', { class: 'carrera-seleccion__cifras' }, h('strong', {}, String(p.puntuacion).replace('.', ',')), h('small', {}, `de ${sel.umbral}`)),
+        h('div', { class: 'barra' }, h('span', { style: `width:${barra}%` })),
+        h('ul', { class: 'carrera-seleccion__desglose' },
+          h('li', { class: p.via === 'posicion' ? 'is-via' : null }, h('span', {}, 'Por tu posición'), h('b', {}, `media ${p.media}`)),
+          h('li', { class: p.via === 'especialidad' ? 'is-via' : null }, h('span', {}, `Por tu especialidad (${NOMBRE_ATR[p.especialidad]})`), h('b', {}, `${p.valorEspecialidad} − ${DESCUENTO_ESPECIALIDAD}`)),
+          h('li', {}, h('span', {}, `Forma (nota media${p.nota != null ? ` ${String(p.nota).replace('.', ',')}` : ''})`), h('b', {}, `${p.forma > 0 ? '+' : ''}${String(p.forma).replace('.', ',')}`)),
+          h('li', {}, h('span', {}, `Categoría (${d.club.divisionNombre || 'Regional'})`), h('b', {}, `+${p.bono}`)))) : null,
+      h('p', { class: ['carrera-seleccion__estado', llega || sel.convocadoAhora ? 'is-ok' : null] }, estado),
+      sel.historial.length ? h('p', { class: 'texto-suave' }, `Esta temporada: convocado en ${sel.historial.length === 1 ? 'la jornada' : 'las jornadas'} ${sel.historial.map((x) => x.numero).join(', ')}.`) : null,
+      h('details', { class: 'carrera-seleccion__reglas' }, h('summary', {}, '¿Cómo funciona?'),
+        h('ul', {},
+          h('li', {}, `Dos parones por temporada: ${VENTANAS.map((v) => `jornada ${v.desde}${v.partidos > 1 ? ` y ${v.desde + 1}` : ''}`).join(' y ')}. Como mucho te pierdes 3 partidos de liga.`),
+          h('li', {}, `El seleccionador mira las ${JORNADAS_EVALUADAS} jornadas anteriores: tienes que haber jugado al menos ${MIN_PARTIDOS}. Cuenta lo mejor de dos vías: tu media en tu posición, o tu mejor atributo de los de tu posición menos ${DESCUENTO_ESPECIALIDAD}. Se suma tu forma (tu nota frente a la normal de tu posición) y la categoría del club (Tercera +${BONO_DIVISION[3]}, Segunda +${BONO_DIVISION[2]}, Primera +${BONO_DIVISION[1]}).`),
+          h('li', {}, `Lo que hace falta según el país: ${Object.values(NIVELES_SELECCION).map((n) => `${n.nombre.toLowerCase()} ${n.umbral}`).join(' · ')}. De un mismo club va como mucho uno por país y posición.`),
+          h('li', {}, `Convocado: no juegas con el club, pero tu entrenamiento específico de esa semana cuenta ×${FACTOR_ENTRENO} y ganas +${EXPERIENCIA_ESPECIALIDAD} en tu especialidad (${NOMBRE_ATR[sel.premio.atributo]}) por partido. Si estás lesionado, no vas.`))));
+  }
+
   // ── Fin de temporada, palmarés y trofeos (fase 4, 7 dic) ──
-  const ICONO_TROFEO = { campeon: 'trophy', ascenso: 'trending-up', pichichi: 'target', mejor: 'star', asistente: 'share-2' };
+  const ICONO_TROFEO = { campeon: 'trophy', ascenso: 'trending-up', pichichi: 'target', mejor: 'star', asistente: 'share-2', seleccion: 'flag' };
   function textoTemporada(u) {
     const div = u.divisionNombre ? ` de ${u.divisionNombre}` : '';
     const base = u.puesto === 1 ? `¡Campeones${div} con ${u.puntos} puntos!` : `Acabasteis en el puesto ${u.puesto}${div} con ${u.puntos} puntos. Campeón: ${u.campeon}.`;
@@ -790,6 +844,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
               : h('button', { class: ['btn', 'btn--compacto', 'carrera-atributo__mas', puede && 'is-puede'], type: 'button', disabled: !puede, onclick: (e) => mejorar(a, e.currentTarget),
                 'aria-label': `Subir ${NOMBRE_ATRIBUTO[a]} (cuesta ${coste})` }, '+1', h('small', {}, `${coste} pt`)));
         }))),
+      TuSeleccion(),
       TusTrofeos(),
       TuTemporada(),
       h('section', { class: 'carrera-caja' },
