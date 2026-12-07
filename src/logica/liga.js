@@ -120,6 +120,9 @@ export function factorOcasiones(e, rival, condiciones = null) {
 // Goles según la diferencia de puntuación (4 dic, revisado con el usuario): λ = 1,35·(ratio^EXPONENTE) (+0,15 en casa),
 // como mucho lambdaMax por partido; con 3 goles de ventaja el que gana marca a ×relaja3 y con 4 o más, a ×relaja4.
 export const GOLES = { exponente: 2.5, lambdaMax: 4.5, relaja3: 0.6, relaja4: 0.35, relaja5: 0.15 };
+// Energía del partido (modo carrera, fase 3): a tope hace más faltas y más fuertes; dosificando, menos (el desgaste
+// está en el bucle de los tramos). Sin energía (liga de cromos), nada.
+export const ENERGIA = { tope: { faltas: 1.4, intensidad: 0.04 }, dosificar: { faltas: 0.8, intensidad: -0.03 } };
 const TRAMOS = [[1, 15], [16, 30], [31, 45], [46, 60], [61, 75], [76, 90]];
 // Reparto de los goles por tramo (6 dic, revisión de las acciones: antes salían planos, un 17 % en cada tramo, también
 // con equipos agotados): más al final, con la misma media total (los pesos suman 6)
@@ -319,6 +322,43 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     hechos.push({ minuto: minutoCambio, equipo: t.lado, tipo: 'cambio', entra: s.nombre, sale: tit.nombre, id: s.id || null, saleId: tit.id || null, motivo,
       ...(linea ? { dibujo: `${tit.sitio}>${s.pos}` } : {}) });
   }
+  // Momentos clave del modo carrera (fase 3): jugadas ya resueltas fuera del motor (decisión del jugador + su azar) que
+  // se añaden al final de su tramo, sin tirar del azar del partido: lo anterior sale igual y cambia lo que viene después.
+  // Si el jugador ya no está en el campo en su minuto (cambiado, expulsado, lesionado) o aún no ha entrado, no cuenta.
+  function momentos(t, rival, tramo) {
+    for (const m of (t.e.momentos || []).filter((x) => x.tramo === tramo)) {
+      const j = t.campo.find((x) => x.nombre === m.nombre);
+      const entro = entrada.get(clave(t.lado, m.nombre));
+      const fueraYa = hechos.some((x) => x.equipo === t.lado && x.minuto <= m.minuto && ((x.tipo === 'cambio' && x.sale === m.nombre) || ((x.tipo === 'roja' || x.tipo === 'lesion') && x.autor === m.nombre)));
+      if (!j || fueraYa || (entro != null && entro >= m.minuto)) continue;
+      // El rival que aparece en la jugada (sin tirar del azar del partido)
+      const rivalJugada = (enJuego(rival).filter((x) => x.sitio === 'DEL' || x.sitio === 'MC')[hash(`${semilla}|${m.minuto}|r`) % Math.max(1, enJuego(rival).filter((x) => x.sitio === 'DEL' || x.sitio === 'MC').length)] || enJuego(rival)[0])?.nombre || 'el rival';
+      const base = { minuto: m.minuto, frase: m.frase.replace('{rival}', rivalJugada), momento: { tipo: m.tipo, opcion: m.opcion, ref: m.ref } };
+      const elegirSin = (lista, sem) => (lista.length ? lista[hash(`${sem}`) % lista.length] : null);
+      if (m.resultado === 'gol') {
+        const autor = m.autorGol ? (enJuego(t).find((x) => x.nombre === m.autorGol) || j) : j;
+        t.goles += 1;
+        goles.push({ ...base, equipo: t.lado, autor: autor.nombre, id: autor.id || null, jugada: 'momento', ...(autor !== j ? { asistencia: j.nombre } : {}) });
+      } else if (m.resultado === 'gol_rival') {
+        const ata = elegirSin(enJuego(rival).filter((x) => x.sitio === 'DEL' || x.sitio === 'MC'), `${semilla}|${m.minuto}|r`) || enJuego(rival)[0];
+        rival.goles += 1;
+        goles.push({ ...base, frase: m.frase.replace('{rival}', ata?.nombre || rivalJugada), equipo: rival.lado, autor: ata?.nombre || 'un rival', id: ata?.id || null, jugada: 'momento' });
+      } else if (m.resultado === 'parada' || m.resultado === 'fuera') {
+        t.fallos += 1; if (m.resultado === 'parada') t.paradas += 1;
+        hechos.push({ ...base, equipo: t.lado, tipo: m.resultado, autor: j.nombre, ...(m.resultado === 'parada' ? { portero: porteroDe(rival) } : {}) });
+      } else if (m.resultado === 'atajada') { // el portero humano para el mano a mano del rival
+        const ata = elegirSin(enJuego(rival).filter((x) => x.sitio === 'DEL'), `${semilla}|${m.minuto}|a`) || enJuego(rival)[0];
+        rival.fallos += 1; rival.paradas += 1;
+        hechos.push({ ...base, frase: m.frase.replace('{rival}', ata?.nombre || 'el delantero'), equipo: rival.lado, tipo: 'parada', autor: ata?.nombre || 'un rival', portero: j.nombre });
+      } else if (m.resultado === 'amarilla') {
+        if (j.amarillas) { hechos.push({ ...base, frase: `${j.nombre} no se atreve a frenarle: ya tiene amarilla`, equipo: t.lado, tipo: 'momento', autor: j.nombre }); continue; }
+        j.amarillas += 1; t.tarjetas += 1; t.faltas += 1;
+        hechos.push({ ...base, equipo: t.lado, tipo: 'amarilla', autor: j.nombre, id: j.id || null, motivo: 'falta táctica' });
+      } else {
+        hechos.push({ ...base, equipo: t.lado, tipo: 'momento', autor: j.nombre });
+      }
+    }
+  }
   /** Mejor pareja (titular, suplente) según `nota` (null = no vale). */
   function pareja(t, nota) {
     let mejor = null;
@@ -418,7 +458,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     for (const j of enJuego(t)) {
       if (casos.some((c) => c.j === j)) continue;
       const extra = tramo >= 3 ? LESION.porDesgaste * Math.max(0, (j.desgaste || 0) - LESION.desdeDesgaste) * (esp(j, 'resistencia') ? 0.5 : 1) : 0;
-      if (r() < (LESION.base + extra) * (j.sitio === 'POR' ? LESION.portero : 1)) casos.push({ j, causa: 'muscular', desde });
+      if (r() < (LESION.base + extra) * (j.sitio === 'POR' ? LESION.portero : 1) * (j.riesgoLesion ?? 1)) casos.push({ j, causa: 'muscular', desde });
     }
     // Primero el minuto de cada una y luego, por orden, quién entra (el banquillo se gasta en orden)
     for (const c of casos) c.minuto = minutoDe([[t.lado, c.j.nombre]], Math.min(hasta, Math.max(desde, c.desde)), hasta, { tras: true });
@@ -440,12 +480,13 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   function falta(t, rival, tramo, desde, hasta) {
     const lista = enJuego(t);
     const autor = elegir(lista, (j) => (PESO_FALTA[j.sitio] || 1) * (ROL_FALTA[j.rol] || 1) * (j.amarillas ? ROJAS.pesoAmonestado : 1) * (1 + j.desgaste / 12) * mult(-0.6, esp(j, 'limpio'))
-      * (marcando(j, t) ? MARCAJE.faltas : 1));
+      * (marcando(j, t) ? MARCAJE.faltas : 1) * (ENERGIA[j.energia]?.faltas ?? 1));
     if (!autor) return;
     t.faltas += 1;
     const cansado = autor.desgaste >= 5 ? 0.06 : 0;
     const intensidad = r() * 0.9 + (DUREZA[autor.sitio] || 0) + (tactica(t.e.tactica).id === 'presion' ? 0.05 : 0)
-      + cansado + (tramo === 5 ? 0.05 : 0) - (autor.amarillas ? ROJAS.frenoAmonestado : 0) - 0.15 * esp(autor, 'limpio') + (marcando(autor, t) ? MARCAJE.intensidad : 0);
+      + cansado + (tramo === 5 ? 0.05 : 0) - (autor.amarillas ? ROJAS.frenoAmonestado : 0) - 0.15 * esp(autor, 'limpio') + (marcando(autor, t) ? MARCAJE.intensidad : 0)
+      + (ENERGIA[autor.energia]?.intensidad ?? 0);
     const marca = marcando(autor, t) ? t.marcaje.objetivo.nombre : null;
     const cargado = Math.min(COMPENSA.tope, Math.max(0, t.tarjetas + rival.tarjetas - COMPENSA.desde + 1) * COMPENSA.porTarjeta);
     if (intensidad < UMBRAL_TARJETA + arb.umbral + cargado) return;
@@ -569,6 +610,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       for (const j of enJuego(t)) {
         const d = 1 + Math.floor(r() * 3) + ((j.forma || 0) < 0 ? 1 : 0) + (j.amarillas ? 1 : 0) + calor + (ROL_CANSA.has(j.rol) && tramo >= 4 ? 1 : 0)
           + (t.e.cansancio || 0) // entrenamiento intenso esa semana
+          + (j.energia === 'tope' ? 1 : j.energia === 'dosificar' && tramo % 2 ? -1 : 0) // modo carrera: energía del partido
           + (marcando(j, t) && tramo % 2 === 1 ? MARCAJE.desgaste : 0); // el que marca al hombre corre más (46-60 y 76-90)
         if (j.entro && tramo === 3) continue;
         const aguanta = esp(j, 'resistencia'); // resistencia (5 dic): un punto menos por tramo (la secundaria, uno de cada dos)
@@ -576,12 +618,34 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
         j.desgaste += dd; j.valor -= dd;
       }
     }
+    // Órdenes del capitán en directo (modo carrera, fase 3): en el descanso (46') y en el 76', táctica y/o un cambio.
+    // Van al empezar el tramo: lo jugado antes no cambia (mismas tiradas), y ese tramo el míster automático no cambia.
+    let cambioOrden = false;
+    for (const t of [L, V]) {
+      const o = t.e.ordenes?.[tramo];
+      if (!o) continue;
+      t.ordenDada = tramo;
+      if (o.tactica && o.tactica !== t.e.tactica) {
+        const de = t.e.tactica;
+        t.e = { ...t.e, tactica: o.tactica, encaje: o.encaje ?? t.e.encaje };
+        t.planB = { minuto: desde, de, a: o.tactica, cuando: 'capitan' };
+        hechos.push({ minuto: desde, equipo: t.lado, tipo: 'tactica', de, a: o.tactica, nombre: tactica(o.tactica).nombre, cuando: 'capitan' });
+        cambioOrden = true;
+      }
+      if (o.cambio && quedanCambios(t)) {
+        const tit = enJuego(t).find((j) => j.nombre === o.cambio.sale);
+        const s2 = t.banquillo.find((j) => j.nombre === o.cambio.entra);
+        if (tit && s2 && (tit.sitio === 'POR') === (s2.pos === 'POR')) hacerCambio(t, tit, s2, 'decisión del capitán', desde, desde + 1);
+      }
+    }
+    if (cambioOrden) [fL, fV] = topeMister(factorOcasiones(L.e, V.e, condiciones), factorOcasiones(V.e, L.e, condiciones));
     // Plan B (6 dic): si se cumple su condición al empezar su tramo, el equipo pasa a la otra táctica (con su encaje)
     // y la pizarra de lo que queda se recalcula. Va antes de los cambios: el míster ya decide con la táctica nueva.
     let cambioPlan = false;
     for (const [t, rival] of [[L, V], [V, L]]) {
       const plan = t.e.planB;
-      if (!plan || t.planB || tramo !== (plan.minuto === 76 ? 5 : 4) || !cumplePlanB(plan, t.goles - rival.goles)) continue;
+      if (!plan || (t.planB && t.planB.cuando !== 'capitan') || t.planBHecho || tramo !== (plan.minuto === 76 ? 5 : 4) || !cumplePlanB(plan, t.goles - rival.goles)) continue;
+      t.planBHecho = true;
       const de = t.e.tactica;
       t.e = { ...t.e, tactica: plan.tactica, encaje: plan.encaje ?? t.e.encaje };
       t.planB = { minuto: minutoLibre(desde, desde + 1), de, a: plan.tactica, cuando: plan.cuando };
@@ -589,12 +653,15 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       cambioPlan = true;
     }
     if (cambioPlan) [fL, fV] = topeMister(factorOcasiones(L.e, V.e, condiciones), factorOcasiones(V.e, L.e, condiciones));
-    if (tramo >= 4) { cambiar(L, V, tramo, desde, desde + 8); cambiar(V, L, tramo, desde, desde + 8); }
+    if (tramo >= 4) { if (L.ordenDada !== tramo) cambiar(L, V, tramo, desde, desde + 8); if (V.ordenDada !== tramo) cambiar(V, L, tramo, desde, desde + 8); }
     const ratio = fuerza(L) / fuerza(V);
     const desgasteMedio = (t) => { const js = enJuego(t); return js.reduce((m, j) => m + (j.desgaste || 0), 0) / Math.max(1, js.length); };
     const piernas = (t, rival) => (tramo >= 3 ? Math.min(1 + CANSANCIO_RIVAL.tope, Math.max(1 - CANSANCIO_RIVAL.tope, 1 + CANSANCIO_RIVAL.porPunto * (desgasteMedio(rival) - desgasteMedio(t)))) : 1);
-    const lambdaL = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 * ratio ** GOLES.exponente + 0.15) * fL)) / 6 * especialesTramo(L, V, tramo) * PESO_TRAMO[tramo] * piernas(L, V) * L.propio * V.alRival * aficion(tramo);
-    const lambdaV = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 / ratio ** GOLES.exponente) * fV)) / 6 * especialesTramo(V, L, tramo) * PESO_TRAMO[tramo] * piernas(V, L) * V.propio * L.alRival;
+    // Modo carrera: los momentos clave son ocasiones de verdad, así que el motor genera menos (por equipo)
+    const fg0 = condiciones?.factorGoles ?? 1;
+    const fgL = typeof fg0 === 'object' ? fg0.local ?? 1 : fg0; const fgV = typeof fg0 === 'object' ? fg0.visitante ?? 1 : fg0;
+    const lambdaL = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 * ratio ** GOLES.exponente + 0.15) * fL)) / 6 * especialesTramo(L, V, tramo) * PESO_TRAMO[tramo] * piernas(L, V) * L.propio * V.alRival * aficion(tramo) * fgL;
+    const lambdaV = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 / ratio ** GOLES.exponente) * fV)) / 6 * especialesTramo(V, L, tramo) * PESO_TRAMO[tramo] * piernas(V, L) * V.propio * L.alRival * fgV;
     // Marcaje al hombre: al equipo del marcado le cuesta más generar
     const conMarca = (t) => (marcaActiva(rivalDe(t)) ? conEficacia(MARCAJE.rival, rivalDe(t).marcaje.eficacia) : 1);
     ocasiones(L, V, lambdaL * porteroRival(L) * conMarca(L), desde, hasta, tramo);
@@ -607,6 +674,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       for (let i = 0; i < n; i += 1) falta(t, rival, tramo, desde, hasta);
     }
     lesiones(L, tramo, desde, hasta); lesiones(V, tramo, desde, hasta);
+    momentos(L, V, tramo); momentos(V, L, tramo);
   });
 
   goles.sort((a, b) => a.minuto - b.minuto);

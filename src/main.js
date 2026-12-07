@@ -113,8 +113,8 @@ async function enrutar() {
     // Modo carrera (7 dic, rama `carrera`): #/carrera, #/carrera/futbolista, #/carrera/unirse/<CODIGO>
     document.title = 'Modo carrera · Futrack';
     const [, sub, codigo] = ruta.split('/');
-    CarreraScreen({ contenedor, vista: sub === 'futbolista' ? 'futbolista' : 'club', codigo: sub === 'unirse' ? decodeURIComponent(codigo || '') : null,
-      onVolver: () => (sub === 'futbolista' ? ir('carrera') : ir('ligas')), onRuta: ir });
+    CarreraScreen({ contenedor, vista: sub === 'futbolista' || sub === 'directo' ? sub : 'club', codigo: sub === 'unirse' ? decodeURIComponent(codigo || '') : null,
+      onVolver: () => (sub === 'futbolista' || sub === 'directo' ? ir('carrera') : ir('ligas')), onRuta: ir });
   } else if (ruta === 'ligas') {
     document.title = 'Mis ligas · Futrack';
     LigasScreen({ contenedor, onInicio: inicio, onRuta: ir });

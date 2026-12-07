@@ -69,6 +69,8 @@ const TIPO = {
   lesion: { icono: 'plus', img: 'lesion', texto: (x) => `${x.autor} se retira lesionado${x.sinCambio ? ': su equipo se queda con uno menos' : ''}` },
   marcaje: { icono: 'crosshair', img: 'marcaje', texto: (x) => (x.libre ? `${x.autor} juega libre: el rival no tiene una estrella clara` : `Marcaje al hombre: ${x.autor} sobre ${x.objetivo}`) },
   sancion: { icono: null, tarjeta: 'roja', texto: (x) => `${x.autor}, sancionado por la roja del partido anterior: juega ${x.entra}` },
+  momento: { icono: 'zap', texto: (x) => x.frase || `Momento de ${x.autor}` },
+  orden: { icono: 'clipboard-list', img: 'pizarra', texto: (x) => x.frase || 'Orden del capitán' },
   lesion_copa: { icono: 'plus', img: 'lesion', texto: (x) => `${x.autor} se lesionó en la copa y no juega: entra ${x.entra}` },
 };
 // Goles a balón parado (4 dic): penalti, falta directa y de cabeza tras un córner
@@ -83,7 +85,7 @@ export const eventosDe = (p) => [...(p.goles || []).map((g) => ({ ...g, tipo: 'g
 export function filaHecho(p, x) {
   const t = TIPO[x.tipo] || TIPO.fuera;
   // Frase según cómo fue (6 dic, logica/acciones.js); penaltis, faltas fallidas y sanciones, con la de siempre
-  const frase = textoAccion(x) || t.texto(x);
+  const frase = x.frase || textoAccion(x) || t.texto(x); // los momentos del modo carrera traen su frase
   return h('li', { class: ['hecho', `hecho--${x.tipo}`, `hecho--${x.equipo}`] },
     h('span', { class: ['hecho__minuto', !x.minuto && 'is-previa'] }, x.minuto ? `${x.minuto}'` : 'Previa'),
     h('span', { class: 'hecho__icono', 'aria-hidden': 'true' }, t.img ? IconoPartido(t.img, { clase: 'hecho__img' }) : t.icono ? icon(t.icono, { size: 16 }) : h('span', { class: `tarjeta tarjeta--${t.tarjeta || x.tipo}` })),

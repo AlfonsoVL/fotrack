@@ -2696,3 +2696,29 @@ button.carrera-campo__sitio { cursor: pointer; }
 .carrera-reparto li strong { font-family: var(--font-ui); font-weight: var(--fw-black); }
 .carrera-reparto li small { color: var(--c-texto-suave); font-size: var(--fs-xs); }
 .carrera-reparto li.is-vacia { opacity: .55; }
+
+/* ── Modo carrera, fase 3: momentos clave y directo ── */
+.carrera-amarillas { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--fs-sm); }
+.carrera-momento { display: flex; flex-direction: column; gap: 6px; margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--c-borde); background: var(--c-superficie-hundida); }
+.carrera-momento.is-directo { border-color: #ffd34d; box-shadow: 0 0 18px rgb(255 211 77 / .25); animation: carrera-late 1.2s ease-in-out infinite alternate; }
+@keyframes carrera-late { from { box-shadow: 0 0 8px rgb(255 211 77 / .15); } to { box-shadow: 0 0 22px rgb(255 211 77 / .4); } }
+@media (prefers-reduced-motion: reduce) { .carrera-momento.is-directo { animation: none; } }
+.carrera-momento.is-cerrado { opacity: .75; }
+.carrera-momento__cabeza { display: flex; align-items: center; gap: 6px; margin: 0; font-family: var(--font-ui); }
+.carrera-momento__cabeza strong { font-weight: var(--fw-black); text-transform: uppercase; font-style: italic; }
+.carrera-momento__cabeza small { color: var(--c-texto-suave); }
+.carrera-momento__reloj { margin-left: auto; padding: 1px 8px; border-radius: 999px; background: var(--c-error); color: #fff; font-size: var(--fs-sm); }
+.carrera-momento__texto { margin: 0; font-size: var(--fs-sm); }
+.carrera-momento__opciones { display: flex; flex-direction: column; gap: 6px; }
+.carrera-momento__hecho { margin: 0; font-weight: 700; color: #ffd34d; }
+.carrera-vivo { text-decoration: none; color: var(--c-texto); border-color: var(--c-error); }
+.carrera-vivo__boton { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.carrera-marcador { align-items: center; text-align: center; }
+.carrera-marcador__goles { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 2.6rem; color: #ffd34d; white-space: nowrap; }
+.carrera-marcador__barra { width: 100%; height: 6px; border-radius: 3px; background: var(--c-superficie-hundida); overflow: hidden; }
+.carrera-marcador__barra span { display: block; height: 100%; background: var(--c-error); transition: width .8s linear; }
+.carrera-planb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--fs-sm); }
+.carrera-planb .selector { width: auto; flex: 1 1 120px; }
+.carrera-bajas { color: var(--c-error); }
+.carrera-amarillas { flex-wrap: wrap; }
+.carrera-amarillas small { flex-basis: 100%; }

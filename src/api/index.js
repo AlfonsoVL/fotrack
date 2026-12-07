@@ -94,6 +94,10 @@ export const mejorarCarrera = (atributo, cuantos = 1) => a().mejorarCarrera({ at
 export const empezarCarrera = () => a().empezarCarrera();
 export const planCarrera = (plan) => a().planCarrera(plan);
 export const carreraPartido = (numero, indice = null) => a().carreraPartido({ numero, indice });
+export const decidirCarrera = (numero, momento, opcion) => a().decidirCarrera({ numero, momento, opcion });
+export const preferenciasCarrera = (p) => a().preferenciasCarrera(p);
+export const ordenCarrera = (o) => a().ordenCarrera(o);
+export const carreraDirecto = () => a().carreraDirecto();
 export const fichajes = () => a().fichajes();
 export const avisos = () => a().avisos();
 export const traspasoCrear = () => a().traspasoCrear();

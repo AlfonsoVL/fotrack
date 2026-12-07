@@ -440,7 +440,7 @@ export async function buscarFuente(q) {
 }
 
 export function reiniciarDemo() {
-  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas', 'demo.favorita', 'demo.jugadoresSemana', 'demo.quinielas', 'demo.premios', 'demo.reciclajes', 'demo.carrera', 'demo.carreraJornadas'].forEach(borrar);
+  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas', 'demo.favorita', 'demo.jugadoresSemana', 'demo.quinielas', 'demo.premios', 'demo.reciclajes', 'demo.carrera', 'demo.carreraJornadas', 'demo.carreraDecisiones'].forEach(borrar);
 }
 
 // ── Álbum, equipo de la semana y ligas (lógica común en src/logica/servicio.js) ──
@@ -742,6 +742,19 @@ const almacen = {
     if (!l.some((j) => j.club === String(clubId) && j.temporada === temporada && j.numero === numero)) l.push({ club: String(clubId), temporada, numero, fecha, datos });
     guardar('demo.carreraJornadas', l);
   },
+  actualizarCarreraJornada: async (clubId, temporada, numero, datos) => {
+    const l = leer('demo.carreraJornadas', []); const j = l.find((x) => x.club === String(clubId) && x.temporada === temporada && x.numero === numero);
+    if (j) { j.datos = datos; guardar('demo.carreraJornadas', l); }
+  },
+  carreraDecisiones: async (clubId, temporada, numero) => leer('demo.carreraDecisiones', []).filter((d) => d.club === String(clubId) && d.temporada === temporada && d.numero === numero),
+  guardarCarreraDecision: async (clubId, temporada, numero, jugador, datos) => {
+    const l = leer('demo.carreraDecisiones', []).filter((d) => !(d.club === String(clubId) && d.temporada === temporada && d.numero === numero && d.jugador === jugador));
+    l.push({ club: String(clubId), temporada, numero, jugador, datos }); guardar('demo.carreraDecisiones', l);
+  },
+  guardarPreferenciasCarrera: async (jugador, prefs) => {
+    const lista = carreraDemo(); for (const c of lista) for (const f of c.futbolistas) if (f.jugador === jugador) Object.assign(f, prefs);
+    guardar('demo.carrera', lista);
+  },
   actualizarCarreraClub: async (id, cambios) => {
     const lista = carreraDemo(); const c = lista.find((x) => String(x.id) === String(id)); Object.assign(c, cambios); guardar('demo.carrera', lista);
   },
@@ -854,6 +867,10 @@ export const mejorarCarrera = conEspera(servicio.mejorarCarrera);
 export const empezarCarrera = conEspera(servicio.empezarCarrera);
 export const planCarrera = conEspera(servicio.planCarrera);
 export const carreraPartido = conEspera(servicio.carreraPartido);
+export const decidirCarrera = conEspera(servicio.decidirCarrera);
+export const preferenciasCarrera = conEspera(servicio.preferenciasCarrera);
+export const ordenCarrera = conEspera(servicio.ordenCarrera);
+export const carreraDirecto = conEspera(servicio.carreraDirecto);
 export const fichajes = conEspera(servicio.fichajes);
 export const avisos = conEspera(servicio.avisos);
 export const directo = conEspera(servicio.directo);

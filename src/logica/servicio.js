@@ -46,6 +46,8 @@ import { DUELO_DESDE, tablaDuelo, ganadoresDuelo, quinielaLimpia, resultadoQuini
 import { metricasLiga } from './logrosLiga.js';
 import { JORNADAS as JORNADAS_CARRERA, FORMACIONES_11, ROLES_11, formacion11, rolValido, alinear, fichaClub, fichaRival, generarRivales,
   primeraFecha, fechasTemporada, instanteMadrid, sumarDias, escudoDe as escudoCarrera, CIERRE_MINUTOS } from './carreraLiga.js';
+import { TIPOS as TIPOS_MOMENTO, ORDENES, ENERGIAS, ENTRENAMIENTOS, momentosJornada, resolverMomento, escalasMomentos, escalaDe, factorGolesMotor, bajasCarrera,
+  amarillasCarrera, estiloValido, opcionValida, minutoDirecto, horaMinuto, CICLO_AMARILLAS, tipoDe } from './carreraMomentos.js';
 import { MAX_PLANTILLA, POSICIONES, ATRIBUTOS, MAX_ATRIBUTO, atributosDe as atributosCarrera, gastoMejora, puntosCarrera, futbolistaVista, futbolistaLimpio, nombreClubLimpio } from './carrera.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
@@ -364,11 +366,50 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   const nombresCarrera = (club) => ({ club: club.nombre, ...Object.fromEntries((club.rivales || []).map((r) => [r.id, r.nombre])) });
   const escudosCarrera = (club) => ({ club: escudoCarrera({ ...club, escudoUrl: urlImagen(club.escudoImg) }), ...Object.fromEntries((club.rivales || []).map((r) => [r.id, escudoCarrera(r)])) });
 
+  // Partido del club (fase 3): se guarda «pendiente» a las 21:00 (fichas, condiciones y momentos) y se juega con las
+  // decisiones que haya hasta cada minuto; al acabar el directo se guarda el definitivo.
+  const tramoDe = (m) => (m <= 15 ? 0 : m <= 30 ? 1 : m <= 45 ? 2 : m <= 60 ? 3 : m <= 75 ? 4 : 5);
+  const partidosClubDe = (jornadas) => jornadas.map((j) => { const p = j.partidos.find((x) => (x.local === 'club' || x.visitante === 'club') && !x.pendiente); return p ? { ...p, jornada: j.numero } : null; }).filter(Boolean);
+  function jugarClub(pend, decisiones, futbolistas, club, limite = null) {
+    const lado = pend.local === 'club' ? 'local' : 'visitante';
+    const fichas = { local: structuredClone(pend.fichas.local), visitante: structuredClone(pend.fichas.visitante) };
+    const mia = fichas[lado]; const suya = fichas[lado === 'local' ? 'visitante' : 'local'];
+    const porRef = new Map(humanosCarrera(club, futbolistas).map((x) => [x.ref, x]));
+    const decDe = (ref) => decisiones.find((d) => d.jugador === porRef.get(ref)?.jugador)?.datos || {};
+    const enFicha = (ref) => [...mia.jugadores, ...mia.suplentes].find((j) => j.ref === ref);
+    const momentos = pend.momentos.filter((m) => enFicha(m.ref));
+    const escalas = escalasMomentos(momentos);
+    const mediaRival = Math.max(40, (suya.puntuacion || 80) - 15);
+    mia.momentos = momentos.filter((m) => limite == null || m.minuto <= limite).map((m) => {
+      const j = enFicha(m.ref); const f = porRef.get(m.ref);
+      const opcion = opcionValida(m.tipo, decDe(m.ref).momentos?.[m.id]) || estiloValido(f?.posicion || 'MC', f?.estilo);
+      const companeros = mia.jugadores.filter((x) => x.ref !== m.ref && ['DEL', 'MC'].includes(x.pos)).map((x) => x.nombre);
+      return { ...m, tramo: tramoDe(m.minuto), nombre: j.nombre, opcion,
+        ...resolverMomento(m, opcion, { semilla: pend.semilla, atributos: j.atributos, mediaRival, escala: escalaDe(escalas, m.tipo), nombre: j.nombre, companeros }) };
+    });
+    // Órdenes del capitán (descanso y 75'): solo las que llegaron antes de su minuto
+    const capitan = decisiones.find((d) => d.jugador === club.capitan)?.datos?.ordenes || {};
+    mia.ordenes = {};
+    for (const o of ORDENES) if ((limite == null || limite >= o.minuto) && capitan[o.tramo]) mia.ordenes[o.tramo] = capitan[o.tramo];
+    const p = simularPartido(fichas.local, fichas.visitante, pend.semilla, { ...pend.condiciones, factorGoles: factorGolesMotor(momentos, lado) });
+    return { ...p, equipos: { local: vistaFichaC(pend.fichas.local), visitante: vistaFichaC(pend.fichas.visitante) }, momentos: momentos.map((m) => ({ id: m.id, minuto: m.minuto, ref: m.ref })) };
+  }
+
   /** Juega las jornadas que ya tocan (se guardan) y cierra la temporada al acabar la última. */
   async function ponerAlDiaCarrera(club, futbolistas) {
     if (!club.inicio || !club.rivales) return { club, jornadas: [], enJuego: null };
     const jornadas = await almacen.carreraJornadas(club.id, club.temporada);
     const ahora = reloj().getTime();
+    const finDe = (j) => instanteMadrid(j.fecha) + DIRECTO_CARRERA_MS;
+    // Primero cierra los partidos del club ya acabados (las bajas de la jornada siguiente salen de ellos)
+    async function cerrar(j) {
+      const i = j.partidos.findIndex((x) => x.pendiente);
+      if (i < 0 || finDe(j) > ahora) return;
+      const dec = await almacen.carreraDecisiones(club.id, club.temporada, j.numero);
+      j.partidos[i] = jugarClub(j.partidos[i], dec, futbolistas, club);
+      await almacen.actualizarCarreraJornada(club.id, club.temporada, j.numero, j);
+    }
+    for (const j of jornadas) await cerrar(j);
     if (club.estado === 'jugando') {
       const fechas = fechasTemporada(club.inicio, JORNADAS_CARRERA);
       const ids = ['club', ...club.rivales.map((r) => r.id)];
@@ -379,20 +420,29 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         if (instanteMadrid(fechas[k]) > ahora) break;
         const semana = semanaCarrera(club, fechas[k]);
         const { partidos } = emparejar(ids, k);
-        const ficha = (id) => (id === 'club' ? fichaClub(club, humanos, club.plan, semana) : fichaRival(club.rivales.find((r) => r.id === id), semana, k + 1, sem));
+        const bajas = bajasCarrera(partidosClubDe(jornadas), k + 1);
+        const ficha = (id) => (id === 'club' ? fichaClub(club, humanos, club.plan, semana, { numero: k + 1, semilla: sem, bajas })
+          : fichaRival(club.rivales.find((r) => r.id === id), semana, k + 1, sem));
         const arbitros = arbitrosJornada(`c${club.id}`, sumarDias(club.inicio, 7 * k), partidos);
         const res = partidos.map(([a, b]) => {
           const fa = ficha(a); const fb = ficha(b);
-          const p = simularPartido(fa, fb, `${sem}|${k + 1}|${a}|${b}`, { clima: climaDe(`c${club.id}`, fechas[k]), arbitro: arbitros[`${a}|${b}`] });
+          const condiciones = { clima: climaDe(`c${club.id}`, fechas[k]), arbitro: arbitros[`${a}|${b}`] };
+          const semilla = `${sem}|${k + 1}|${a}|${b}`;
+          if (a === 'club' || b === 'club') {
+            return { pendiente: true, local: a, visitante: b, fichas: { local: fa, visitante: fb }, semilla, condiciones,
+              momentos: momentosJornada(sem, k + 1, humanos.filter((x) => !bajas.has(x.ref))) };
+          }
+          const p = simularPartido(fa, fb, semilla, condiciones);
           return { ...p, equipos: { local: vistaFichaC(fa), visitante: vistaFichaC(fb) } };
         });
-        const datos = { numero: k + 1, fecha: fechas[k], temporada: club.temporada, partidos: res };
+        const datos = { numero: k + 1, fecha: fechas[k], temporada: club.temporada, partidos: res, bajas: Object.fromEntries(bajas) };
         await almacen.guardarCarreraJornada(club.id, club.temporada, k + 1, fechas[k], datos);
         jornadas.push(datos);
+        await cerrar(datos);
       }
     }
     jornadas.sort((a, b) => a.numero - b.numero);
-    const visible = (j) => instanteMadrid(j.fecha) + DIRECTO_CARRERA_MS <= ahora;
+    const visible = (j) => finDe(j) <= ahora && !j.partidos.some((x) => x.pendiente);
     const terminadas = jornadas.filter(visible);
     const enJuego = jornadas.find((j) => !visible(j)) || null;
     if (club.estado === 'jugando' && terminadas.length >= JORNADAS_CARRERA) {
@@ -404,6 +454,38 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       await almacen.actualizarCarreraClub(club.id, { estado: 'terminada', palmares });
     }
     return { club, jornadas: terminadas, enJuego };
+  }
+
+  /** Decisiones del jugador para la próxima jornada (o la que está en juego): sus momentos y lo que tiene elegido. */
+  async function decisionesCarrera(club, futbolistas, al, jugador) {
+    if (!club.inicio || !club.rivales || club.estado !== 'jugando') return null;
+    const fechas = fechasTemporada(club.inicio, JORNADAS_CARRERA);
+    const numero = al.enJuego?.numero || (al.jornadas.length < JORNADAS_CARRERA ? al.jornadas.length + 1 : null);
+    if (!numero) return null;
+    const humanos = humanosCarrera(club, futbolistas);
+    const yo = humanos.find((x) => x.jugador === jugador);
+    const bajas = al.enJuego ? new Map(Object.entries(al.enJuego.bajas || {})) : bajasCarrera(partidosClubDe(al.jornadas), numero);
+    const pend = al.enJuego?.partidos.find((x) => x.pendiente);
+    const momentos = (pend ? pend.momentos : momentosJornada(semillaCarrera(club), numero, humanos.filter((x) => !bajas.has(x.ref)))).filter((m) => m.ref === yo.ref);
+    const dec = (await almacen.carreraDecisiones(club.id, club.temporada, numero)).find((d) => d.jugador === jugador)?.datos || {};
+    const inicio = instanteMadrid(fechas[numero - 1]);
+    const ahora = reloj().getTime();
+    const minuto = minutoDirecto(inicio, ahora, DIRECTO_CARRERA_MS);
+    return {
+      numero, fecha: fechas[numero - 1], inicio, enJuego: !!al.enJuego, minuto,
+      baja: bajas.get(yo.ref) || null,
+      amarillas: (amarillasCarrera(partidosClubDe(al.jornadas)).get(yo.ref) || 0) % CICLO_AMARILLAS, ciclo: CICLO_AMARILLAS,
+      estilo: estiloValido(yo.posicion, yo.estilo), energia: yo.energia || 'normal', entrenamiento: yo.entrenamiento || 'normal',
+      preferenciasCerradas: ahora >= inicio - CIERRE_MINUTOS * 60000 && ahora < inicio + DIRECTO_CARRERA_MS,
+      tipo: { id: momentos[0]?.tipo || null, ...(tipoDe(yo.posicion)) },
+      momentos: momentos.map((m) => {
+        const cerrado = ahora >= horaMinuto(inicio, m.minuto, DIRECTO_CARRERA_MS);
+        return { id: m.id, parte: m.parte, tipo: m.tipo, opcion: opcionValida(m.tipo, dec.momentos?.[m.id]), cerrado,
+          // el minuto exacto solo se enseña en el directo (si no, se sabría cuándo mirar sin estar)
+          minuto: minuto != null ? m.minuto : null };
+      }),
+      ordenes: club.capitan === jugador ? ORDENES.map((o) => ({ ...o, orden: dec.ordenes?.[o.tramo] || null, cerrado: ahora >= horaMinuto(inicio, o.minuto, DIRECTO_CARRERA_MS) })) : null,
+    };
   }
 
   /** Lo que ve el navegador de la liga de la carrera. */
@@ -423,7 +505,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     });
     const proxima = calendario.find((c) => !c.jugada) || null;
     const mio = (c) => c?.partidos.find((p) => p.local === 'club' || p.visitante === 'club') || null;
-    const humanos = humanosCarrera(club, futbolistas);
+    const todos = humanosCarrera(club, futbolistas);
+    const bajas = proxima ? bajasCarrera(partidosClubDe(jornadas), proxima.numero) : new Map();
+    const humanos = todos.filter((x) => !bajas.has(x.ref));
+    const amarillas = amarillasCarrera(partidosClubDe(jornadas));
     const plan = club.plan || {};
     const al = alinear(humanos, plan.formacion, { elegidos: plan.puestos || [], roles: plan.roles || [] });
     const yoRef = refMiembro(`c${club.id}`, jugador);
@@ -441,7 +526,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       ultimo: (() => { const j = jornadas[jornadas.length - 1]; const p = j && mio(calendario[j.numero - 1]); return p ? { numero: j.numero, fecha: j.fecha, ...p } : null; })(),
       alineacion: { formacion: al.formacion, tactica: plan.tactica || 'equilibrada', casillas: al.casillas.map(casilla), fuera: al.fuera,
         banquillo: al.banquillo.map((x) => ({ ref: x.ref, nombre: x.nombre, posicion: x.posicion, secundaria: x.secundaria || null, yo: x.ref === yoRef })),
-        noConvocados: humanos.filter((x) => !al.casillas.some((c) => c.humano?.ref === x.ref) && !al.banquillo.some((b) => b.ref === x.ref)).map((x) => ({ ref: x.ref, nombre: x.nombre, posicion: x.posicion })) },
+        noConvocados: humanos.filter((x) => !al.casillas.some((c) => c.humano?.ref === x.ref) && !al.banquillo.some((b) => b.ref === x.ref)).map((x) => ({ ref: x.ref, nombre: x.nombre, posicion: x.posicion })),
+        bajas: todos.filter((x) => bajas.has(x.ref)).map((x) => ({ ref: x.ref, nombre: x.nombre, posicion: x.posicion, motivo: bajas.get(x.ref) })),
+        lanzador: plan.lanzador || null, planB: plan.planB || null,
+        amarillas: Object.fromEntries(todos.map((x) => [x.ref, (amarillas.get(x.ref) || 0) % CICLO_AMARILLAS])) },
       palmares: club.palmares || [],
     };
   }
@@ -467,6 +555,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       yo: futbolistaVista({ ...yo, ref: refMiembro(`c${club.id}`, yo.jugador) }, { yo: true, capitan: club.capitan === jugador, puntos }),
       plantilla: futbolistas.map(vista).sort((a, b) => orden(a) - orden(b) || b.media - a.media || String(a.nombre).localeCompare(String(b.nombre))),
       liga: vistaLigaCarrera(club, futbolistas, al, jugador),
+      decisiones: await decisionesCarrera(club, futbolistas, al, jugador),
+      opciones: { energias: ENERGIAS, entrenamientos: ENTRENAMIENTOS, tipos: TIPOS_MOMENTO },
       desde,
     };
   }
@@ -1920,7 +2010,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       return vistaCarrera(jugador);
     },
     /** Pizarra del capitán: formación, táctica, quién juega en cada sitio (refs; null = automático) y roles. */
-    async planCarrera(jugador, { formacion, tactica, puestos, roles } = {}) {
+    async planCarrera(jugador, { formacion, tactica, puestos, roles, lanzador, planB } = {}) {
       const cd = await almacen.carreraDe(jugador);
       if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
       const { club, futbolistas } = cd;
@@ -1939,8 +2029,90 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const r0 = Array.isArray(roles) ? roles : (cambiaFormacion ? [] : antes.roles || []);
       const rolesL = sitios.map((st, i) => rolValido(st.d, r0[i]));
       const tac = TACTICAS.some((t) => t.id === tactica) ? tactica : (antes.tactica || 'equilibrada');
-      await almacen.actualizarCarreraClub(club.id, { plan: { formacion: f, tactica: tac, puestos: limpios, roles: rolesL } });
+      const lanz = lanzador === undefined ? (antes.lanzador || null) : (lanzador && refs.has(lanzador) ? lanzador : null);
+      const pb = planB === undefined ? (antes.planB || null) : planBLimpio(planB, tac);
+      await almacen.actualizarCarreraClub(club.id, { plan: { formacion: f, tactica: tac, puestos: limpios, roles: rolesL, lanzador: lanz, planB: pb } });
       return vistaCarrera(jugador);
+    },
+    /** Momento clave: la opción elegida (antes del partido o en el directo, hasta su minuto). */
+    async decidirCarrera(jugador, { numero, momento, opcion } = {}) {
+      const cd = await almacen.carreraDe(jugador);
+      if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
+      const al = await ponerAlDiaCarrera(cd.club, cd.futbolistas);
+      const dec = await decisionesCarrera(al.club, cd.futbolistas, al, jugador);
+      const m = dec?.momentos.find((x) => x.id === momento);
+      if (!dec || dec.numero !== Number(numero) || !m) throw new ErrorServicio('Ese momento ya no está en juego', 'limite', 409);
+      if (m.cerrado) throw new ErrorServicio('Se acabó el tiempo: decidió tu estilo', 'limite', 409);
+      if (!opcionValida(m.tipo, opcion)) throw new ErrorServicio('Opción no válida', 'vacio');
+      const fila = (await almacen.carreraDecisiones(cd.club.id, cd.club.temporada, dec.numero)).find((d) => d.jugador === jugador)?.datos || {};
+      await almacen.guardarCarreraDecision(cd.club.id, cd.club.temporada, dec.numero, jugador, { ...fila, momentos: { ...(fila.momentos || {}), [momento]: opcion } });
+      return vistaCarrera(jugador);
+    },
+    /** Estilo de juego, energía del partido y entrenamiento (se cierran una hora antes del partido hasta que acaba). */
+    async preferenciasCarrera(jugador, { estilo, energia, entrenamiento } = {}) {
+      const cd = await almacen.carreraDe(jugador);
+      if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
+      const al = await ponerAlDiaCarrera(cd.club, cd.futbolistas);
+      const dec = await decisionesCarrera(al.club, cd.futbolistas, al, jugador);
+      if (dec?.preferenciasCerradas) throw new ErrorServicio('Cerrado hasta que acabe el partido', 'limite', 409);
+      const yo = cd.futbolistas.find((x) => x.jugador === jugador);
+      await almacen.guardarPreferenciasCarrera(jugador, {
+        estilo: estilo !== undefined ? estiloValido(yo.posicion, estilo) : yo.estilo || null,
+        energia: ENERGIAS.some((e) => e.id === energia) ? energia : yo.energia || 'normal',
+        entrenamiento: ENTRENAMIENTOS.some((e) => e.id === entrenamiento) ? entrenamiento : yo.entrenamiento || 'normal',
+      });
+      return vistaCarrera(jugador);
+    },
+    /** Orden del capitán para el descanso (tramo 3) o el 75' (tramo 5): táctica y/o un cambio (por nombre). */
+    async ordenCarrera(jugador, { numero, tramo, tactica = null, cambio = null } = {}) {
+      const cd = await almacen.carreraDe(jugador);
+      if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
+      if (cd.club.capitan !== jugador) throw new ErrorServicio('Las órdenes las da el capitán', 'limite', 403);
+      const al = await ponerAlDiaCarrera(cd.club, cd.futbolistas);
+      const dec = await decisionesCarrera(al.club, cd.futbolistas, al, jugador);
+      const o = dec?.ordenes?.find((x) => x.tramo === Number(tramo));
+      if (!dec || dec.numero !== Number(numero) || !o) throw new ErrorServicio('No hay partido para esa orden', 'limite', 409);
+      if (o.cerrado) throw new ErrorServicio('Llegas tarde: ese momento del partido ya pasó', 'limite', 409);
+      const orden = {};
+      if (tactica && TACTICAS.some((t) => t.id === tactica)) orden.tactica = tactica;
+      if (cambio?.sale && cambio?.entra) orden.cambio = { sale: String(cambio.sale).slice(0, 40), entra: String(cambio.entra).slice(0, 40) };
+      const fila = (await almacen.carreraDecisiones(cd.club.id, cd.club.temporada, dec.numero)).find((d) => d.jugador === jugador)?.datos || {};
+      const ordenes = { ...(fila.ordenes || {}) };
+      if (Object.keys(orden).length) ordenes[o.tramo] = orden; else delete ordenes[o.tramo];
+      await almacen.guardarCarreraDecision(cd.club.id, cd.club.temporada, dec.numero, jugador, { ...fila, ordenes });
+      return vistaCarrera(jugador);
+    },
+    /** El partido del club en directo: lo que va pasando hasta el minuto, sin nada de después. */
+    async carreraDirecto(jugador) {
+      const cd = await almacen.carreraDe(jugador);
+      if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
+      const al = await ponerAlDiaCarrera(cd.club, cd.futbolistas);
+      const j = al.enJuego;
+      const pend = j?.partidos.find((x) => x.pendiente);
+      if (!j || !pend) return { directo: null, ultimo: al.jornadas.length ? al.jornadas[al.jornadas.length - 1].numero : null };
+      const inicio = instanteMadrid(j.fecha);
+      const minuto = minutoDirecto(inicio, reloj().getTime(), DIRECTO_CARRERA_MS) ?? 0;
+      const dec = await almacen.carreraDecisiones(cd.club.id, cd.club.temporada, j.numero);
+      const p = jugarClub(pend, dec, cd.futbolistas, al.club, minuto);
+      const lado = pend.local === 'club' ? 'local' : 'visitante';
+      const vista = partidoHasta({ ...p, local: pend.local, visitante: pend.visitante }, 'club', minuto, false);
+      // Quién está en el campo y en el banquillo ahora (para las órdenes del capitán)
+      const hechos = vista.hechos.filter((x) => x.equipo === lado);
+      const fuera = new Set(hechos.filter((x) => ['roja', 'lesion'].includes(x.tipo)).map((x) => x.autor));
+      const salen = new Set(hechos.filter((x) => x.tipo === 'cambio').map((x) => x.sale));
+      const entran = new Set(hechos.filter((x) => x.tipo === 'cambio').map((x) => x.entra));
+      const eq = pend.fichas[lado];
+      const campo = [...eq.jugadores.filter((x) => !salen.has(x.nombre)), ...eq.suplentes.filter((x) => entran.has(x.nombre))].filter((x) => !fuera.has(x.nombre));
+      const banquillo = eq.suplentes.filter((x) => !entran.has(x.nombre));
+      const cambios = hechos.filter((x) => x.tipo === 'cambio').length;
+      return {
+        directo: { numero: j.numero, fecha: j.fecha, inicio, duracion: DIRECTO_CARRERA_MS, minuto, ahora: reloj().getTime(), partido: vista, lado,
+          campo: campo.map((x) => ({ nombre: x.nombre, pos: x.etiqueta || x.pos, humano: !!x.humano })),
+          banquillo: banquillo.map((x) => ({ nombre: x.nombre, pos: x.etiqueta || x.pos, humano: !!x.humano })),
+          cambiosQuedan: Math.max(0, eq.suplentes.length - cambios) },
+        decisiones: await decisionesCarrera(al.club, cd.futbolistas, al, jugador),
+        soyCapitan: cd.club.capitan === jugador,
+      };
     },
     /** Un partido entero de la liga de la carrera (ya terminado) para la ficha. */
     async carreraPartido(jugador, { numero, indice = null } = {}) {

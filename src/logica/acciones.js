@@ -38,6 +38,7 @@ export function describirAcciones({ goles, hechos, eq }, semilla) {
   const equipoTiene = (lado, efecto) => (eq[lado]?.campo || []).some((j) => tieneEsp(j, efecto));
 
   for (const g of goles) {
+    if (g.frase) continue; // momento del modo carrera: trae su frase
     if (g.jugada) { // balón parado: la frase sale de la jugada; si el autor es especialista, se nota
       const j = jugador(g.equipo, g.autor);
       g.como = g.jugada === 'falta' && tieneEsp(j, 'falta') ? 'falta_especialista'
@@ -69,6 +70,7 @@ export function describirAcciones({ goles, hechos, eq }, semilla) {
   }
 
   for (const h of hechos) {
+    if (h.frase) continue; // momento del modo carrera: trae su frase
     if (['parada', 'palo', 'fuera'].includes(h.tipo)) {
       const j = jugador(h.equipo, h.autor) || {};
       const mia = tac(h.equipo, h.minuto);
