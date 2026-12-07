@@ -2363,3 +2363,45 @@ button.liga-cabecera__escudo { cursor: pointer; }
 .pantalla--jsemana .topbar__titulo { font-size: clamp(1.1rem, 6.2vw, 1.8rem); overflow: hidden; text-overflow: ellipsis; }
 .jsemana-galones__titulo { white-space: nowrap; }
 .jsemana-galones__fila { min-width: 0; flex-wrap: wrap; justify-content: flex-end; } .jsemana-galones__fila img { width: clamp(24px, 7vw, 34px); height: auto; } .jsemana-hero { min-width: 0; } .jsemana-hero > * { min-width: 0; }
+
+/* ===== Premios con el diseño del usuario (7 dic) ===== */
+.pantalla--premios .topbar__titulo { font-size: clamp(2rem, 10vw, 2.6rem); font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; line-height: 1; padding-bottom: 6px; position: relative; }
+.pantalla--premios .topbar__titulo::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: 0; height: 5px; border-radius: 50%; background: linear-gradient(90deg, transparent, var(--c-acento) 30%, #4dff8a 70%, transparent); transform: skewX(-20deg); }
+.premios { display: flex; flex-direction: column; gap: var(--sp-4); }
+.premios-hero { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-xl, 20px); border: 2px solid #ffd34d; background: radial-gradient(80% 120% at 20% 50%, rgb(255 211 77 / .35), transparent 70%), var(--c-superficie); box-shadow: 0 0 26px rgb(242 193 78 / .35), inset 0 0 18px rgb(242 193 78 / .1); }
+.premios-hero.is-vacio { opacity: .85; }
+.premios-hero__sobres { display: flex; align-items: center; }
+.premios-hero__sobres img { width: 74px; height: 74px; filter: drop-shadow(0 4px 8px rgb(0 0 0 / .45)); }
+.premios-hero__sobres img + img { margin-left: -38px; }
+.premios-hero__sobres img:nth-child(2) { transform: translateY(-6px) scale(1.12); z-index: 1; }
+.premios-hero__texto { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.premios-hero__texto p { margin: 0; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: clamp(1.3rem, 6vw, 1.8rem); text-transform: uppercase; line-height: 1; }
+.premios-hero__texto strong { font-size: 1.5em; color: #ffd34d; text-shadow: 0 3px 0 #6b4a00; }
+.premios-hero__texto small { color: var(--c-texto-suave); font-size: var(--fs-sm); }
+.premios-hero__btn, .premio2__abrir { font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; }
+.premio2__abrir { background: linear-gradient(180deg, #4dff8a, var(--c-acento-2)); color: var(--c-acento-texto); border: 0; padding: 8px 14px; box-shadow: 0 0 12px color-mix(in srgb, var(--c-acento) 40%, transparent); }
+.premios-caja { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-xl, 20px); border: 2px solid #f2c14e; background: var(--c-superficie); box-shadow: 0 0 20px rgb(242 193 78 / .18); }
+.premios-caja--azul { border: 1px solid color-mix(in srgb, #4aa3ff 50%, var(--c-borde)); box-shadow: 0 0 18px rgb(74 163 255 / .14); }
+.premios-caja__titulo { margin: 0 0 var(--sp-2); font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-xl); text-transform: uppercase; color: #ffd34d; line-height: 1; }
+.premios-lista { margin: 0; padding: 0; list-style: none; }
+.premios-lista > li + li { border-top: 1px solid var(--c-borde); }
+.premio2 { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; }
+.premio2__icono img { width: 52px; height: 52px; object-fit: contain; }
+.premio2__texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0 0 0 var(--sp-3); border: 0; border-left: 1px solid var(--c-borde); background: none; color: inherit; text-align: left; font: inherit; }
+.premio2__texto strong { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-md); text-transform: uppercase; line-height: 1.05; }
+.premio2__texto small { color: var(--c-texto-suave); font-size: var(--fs-xs); }
+.abierto2 { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; }
+.abierto2__cromo { padding: 0; border: 0; background: none; }
+.abierto2__cromo .cromo--mini { width: 44px; height: 59px; }
+.abierto2__icono img { width: 40px; height: 40px; }
+.abierto2__nombre { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-md); text-transform: uppercase; line-height: 1.05; overflow-wrap: anywhere; }
+.abierto2__motivo { display: flex; flex-direction: column; padding-left: var(--sp-3); border-left: 1px solid var(--c-borde); font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-bold); font-size: var(--fs-xs); text-transform: uppercase; color: var(--c-texto-suave); line-height: 1.15; }
+.premios-como { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.premios-como li { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; font-size: var(--fs-sm); }
+.premios-como li + li { border-top: 1px solid var(--c-borde); }
+.premios-como strong { color: #ffd34d; font-family: var(--font-ui); font-style: italic; text-transform: uppercase; }
+.premios-como__icono { display: grid; place-items: center; }
+.premios-como__icono img { width: 34px; height: 34px; object-fit: contain; }
+.premio__marca { width: 44px; height: 44px; }
+.premio2__icono .premio__marca { width: 48px; height: 48px; }
+.premios-hero__btn { white-space: nowrap; padding: 10px 14px; font-size: var(--fs-lg); } .premio2__abrir { white-space: nowrap; }

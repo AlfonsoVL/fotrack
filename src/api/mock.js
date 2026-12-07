@@ -736,7 +736,10 @@ const almacen = {
     if (jugador !== YO || !fila) return null;
     const elegido = sobrePremioDemo();
     if (!elegido) return null;
-    fila.sobreAbierto = true; guardar('demo.premios', lista);
+    fila.sobreAbierto = true; fila.abiertoAt = new Date().toISOString();
+    const nuevo = leer('demo.cromos', []).filter((c) => c.jugador === elegido).slice(-1)[0];
+    if (nuevo) fila.sobreCromo = String(nuevo.id);
+    guardar('demo.premios', lista);
     return elegido;
   },
   charlas: async (ligaId) => leer('demo.charlas', []).filter((c) => c.liga === ligaId),

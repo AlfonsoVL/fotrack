@@ -1435,7 +1435,16 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const vista = (p) => ({ tipo: p.tipo, clave: p.clave, sobreAbierto: !!p.sobreAbierto, liga: p.datos?.liga || null, semana: p.datos?.semana || null,
         puntos: p.datos?.puntos ?? null, marcador: p.datos?.marcador || null, empate: !!p.datos?.empate, numero: p.datos?.numero ?? null,
         motivo: p.datos?.motivo || null, rareza: p.datos?.rareza || null });
-      return { pendientes: lista.filter((p) => !p.sobreAbierto).map(vista), abiertos: lista.filter((p) => p.sobreAbierto).map(vista).reverse().slice(0, 10) };
+      const abiertos = lista.filter((p) => p.sobreAbierto).reverse().slice(0, 10);
+      // 7 dic (diseño del usuario): el cromo que salió en cada sobre ya abierto
+      let deCromo = () => null;
+      if (abiertos.some((p) => p.sobreCromo)) {
+        const [catalogo, cromos] = await Promise.all([almacen.catalogo(), almacen.cromos(jugador)]);
+        const porId = new Map(cromos.map((c) => [String(c.id), c]));
+        deCromo = (p) => { const c = porId.get(String(p.sobreCromo)); return c && catalogo.futbolistas[c.jugador] ? cromoVista(catalogo, c) : null; };
+      }
+      return { pendientes: lista.filter((p) => !p.sobreAbierto).map(vista),
+        abiertos: abiertos.map((p) => ({ ...vista(p), cromo: deCromo(p), abierto: p.abiertoAt || null })) };
     },
     async abrirPremio(jugador, { tipo, clave }) {
       const lista = await premiosAlDia(jugador);

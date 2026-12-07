@@ -226,7 +226,7 @@ const almacen = {
     [ligaId, jugador, semana, q.signo, q.mios, q.suyos]);
   },
   async premios(jugador) {
-    return db().query(`select tipo, clave, datos, sobre_abierto as "sobreAbierto", creado_at as creado from futrack.premios where jugador_id = $1 order by creado_at`, [jugador]);
+    return db().query(`select tipo, clave, datos, sobre_abierto as "sobreAbierto", creado_at as creado, sobre_cromo_id::text as "sobreCromo", sobre_abierto_at as "abiertoAt" from futrack.premios where jugador_id = $1 order by creado_at`, [jugador]);
   },
   async darPremio(jugador, tipo, clave, datos) {
     await db().query(`insert into futrack.premios (jugador_id, tipo, clave, datos) values ($1, $2, $3, $4::jsonb) on conflict do nothing`, [jugador, tipo, clave, JSON.stringify(datos || {})]);
