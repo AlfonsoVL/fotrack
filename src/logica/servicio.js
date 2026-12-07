@@ -385,9 +385,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     mia.momentos = momentos.filter((m) => limite == null || m.minuto <= limite).map((m) => {
       const j = enFicha(m.ref); const f = porRef.get(m.ref);
       const opcion = opcionValida(m.tipo, decDe(m.ref).momentos?.[m.id]) || estiloValido(f?.posicion || 'MC', f?.estilo);
-      const companeros = mia.jugadores.filter((x) => x.ref !== m.ref && ['DEL', 'MC'].includes(x.pos)).map((x) => x.nombre);
+      const comps = mia.jugadores.filter((x) => x.ref !== m.ref && ['DEL', 'MC'].includes(x.pos));
+      const remata = comps.find((x) => x.pos === 'DEL') || comps[0];
       return { ...m, tramo: tramoDe(m.minuto), nombre: j.nombre, opcion,
-        ...resolverMomento(m, opcion, { semilla: pend.semilla, atributos: j.atributos, mediaRival, escala: escalaDe(escalas, m.tipo), nombre: j.nombre, companeros }) };
+        ...resolverMomento(m, opcion, { semilla: pend.semilla, atributos: j.carrera || j.atributos, mediaRival, escala: escalaDe(escalas, m.tipo), nombre: j.nombre,
+          companeros: comps.map((x) => x.nombre), cabezaRemate: remata?.carrera?.cabeza ?? null }) };
     });
     // Órdenes del capitán (descanso y 75'): solo las que llegaron antes de su minuto
     const capitan = decisiones.find((d) => d.jugador === club.capitan)?.datos?.ordenes || {};

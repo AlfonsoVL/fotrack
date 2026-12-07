@@ -191,15 +191,37 @@ export function alinear(humanos, formacion, { elegidos = [], roles = [] } = {}) 
 }
 
 // ── Fichas para el simulador ──
-const atributosMotor = (a) => ({ ataque: a.ataque, creacion: a.creacion, defensa: a.defensa, porteria: a.porteria });
+// Del futbolista de la carrera al motor del partido: los 4 valores que usa (ataque, creación, defensa, portería) salen
+// de sus atributos, y desde 80 algunos dan la habilidad especial equivalente (la misma que tienen los cracks de los
+// cromos), con más peso cuanto más alto: así mejorar el regate o la cabeza se nota en el partido, no solo en la media.
+// El físico también protege de las lesiones (60 → ×1, 90 → ×0,7, tope ×0,6)
+const riesgoFisico = (a) => Math.max(0.6, Math.min(1.2, 1 - ((a.fisico ?? 60) - 60) / 100));
+const pondera = (a, w) => Math.round(Object.entries(w).reduce((t, [k, p]) => t + p * (a[k] ?? 50), 0));
+export const atributosMotor = (a) => ({
+  ataque: pondera(a, { tiro: 0.5, regate: 0.2, velocidad: 0.15, cabeza: 0.15 }),
+  creacion: pondera(a, { pase: 0.45, vision: 0.4, regate: 0.15 }),
+  defensa: pondera(a, { entrada: 0.45, colocacion: 0.4, velocidad: 0.05, cabeza: 0.1 }),
+  porteria: a.porteria ?? 20,
+});
+export const ESPECIAL_DE = { tiro: 'remate', regate: 'regate', velocidad: 'velocidad', vision: 'vision', cabeza: 'cabeza', entrada: 'recuperador', colocacion: 'muro', porteria: 'reflejos', fisico: 'resistencia' };
+export const UMBRAL_ESPECIAL = 80;
+export function especialesCarrera(a) {
+  const out = [];
+  for (const [attr, efecto] of Object.entries(ESPECIAL_DE)) {
+    const v = a[attr] ?? 0;
+    if (v >= UMBRAL_ESPECIAL) out.push([efecto, Math.min(1, Math.round(((v - UMBRAL_ESPECIAL + 4) / 20) * 100) / 100)]);
+  }
+  return out.length ? out : undefined;
+}
 /** Jugador del motor a partir de un humano en un sitio. */
 function jugadorHumano(x, c, extra = {}) {
   const a = atributosDe(x.posicion, x.mejoras);
   const forma = extra.forma?.(x) ?? 0;
   const energia = x.energia || 'normal';
-  return { id: `h:${x.ref}`, ref: x.ref, nombre: x.nombre, pos: LINEA[c.d], posNatural: LINEA[x.posicion], etiqueta: c.d, ataque: a.ataque,
-    media: Math.max(30, c.media + forma + energiaDe(energia).media), forma, energia, riesgoLesion: riesgoLesion(energia, x.entrenamiento, forma),
-    atributos: atributosMotor(a), rol: c.rol, x: c.x, y: c.y, humano: true, avatar: x.avatar || null };
+  const motor = atributosMotor(a);
+  return { id: `h:${x.ref}`, ref: x.ref, nombre: x.nombre, pos: LINEA[c.d], posNatural: LINEA[x.posicion], etiqueta: c.d, ataque: motor.ataque,
+    media: Math.max(30, c.media + forma + energiaDe(energia).media), forma, energia, riesgoLesion: riesgoLesion(energia, x.entrenamiento, forma) * riesgoFisico(a),
+    atributos: atributosMotor(a), carrera: a, esp: especialesCarrera(a), rol: c.rol, x: c.x, y: c.y, humano: true, avatar: x.avatar || null };
 }
 /** Jugador automático (compañero o rival) con media `m` en la demarcación `d`. */
 function jugadorAuto(nombre, d, m, extra = {}) {
@@ -223,8 +245,8 @@ export function fichaClub(club, humanos, plan, semana, { numero = null, semilla 
   const suplentes = al.banquillo.map((x) => {
     const m = mediaEnSitio(x, x.posicion); const a = atributosDe(x.posicion, x.mejoras);
     const forma = formaDe(x); const energia = x.energia || 'normal';
-    return { id: `h:${x.ref}`, ref: x.ref, nombre: x.nombre, pos: LINEA[x.posicion], etiqueta: x.posicion, ataque: a.ataque, media: Math.max(30, m + forma + energiaDe(energia).media),
-      forma, energia, riesgoLesion: riesgoLesion(energia, x.entrenamiento, forma), atributos: atributosMotor(a), humano: true };
+    return { id: `h:${x.ref}`, ref: x.ref, nombre: x.nombre, pos: LINEA[x.posicion], etiqueta: x.posicion, ataque: atributosMotor(a).ataque, media: Math.max(30, m + forma + energiaDe(energia).media),
+      forma, energia, riesgoLesion: riesgoLesion(energia, x.entrenamiento, forma) * riesgoFisico(a), atributos: atributosMotor(a), carrera: a, esp: especialesCarrera(a), humano: true };
   });
   // Siempre hay un portero y un jugador de campo automáticos en el banquillo si faltan
   if (!suplentes.some((s) => s.pos === 'POR') && suplentes.length < MAX_SUPLENTES) suplentes.push(jugadorAuto(nombreUnico(`${club.id}|sup|por`, usados), 'POR', ma - 3, { auto: true }));

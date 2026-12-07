@@ -30,33 +30,33 @@ export const entrenamientoDe = (id) => ENTRENAMIENTOS.find((e) => e.id === id) |
 // mueve cada una el nivel del jugador frente al rival (d de −1 a 1). Lo que no suma va a `resto`.
 export const TIPOS = {
   remate: {
-    nombre: 'Mano a mano', texto: 'Te quedas solo delante del portero.', atributo: 'ataque', icono: 'goal',
+    nombre: 'Mano a mano', texto: 'Te quedas solo delante del portero.', atributo: 'tiro', icono: 'goal',
     opciones: [
       { id: 'ajustar', nombre: 'Ajustar al palo', texto: 'Seguro: el portero llega a muchas.', p: { gol: [0.3, 0.1], parada: [0.42, 0] }, resto: 'fuera' },
       { id: 'picar', nombre: 'Picarla', texto: 'Con clase: o golazo o se va fuera.', p: { gol: [0.32, 0.12], parada: [0.15, 0] }, resto: 'fuera' },
-      { id: 'regatear', nombre: 'Regatear al portero', texto: 'Arriesgado: si sale, a puerta vacía.', p: { gol: [0.32, 0.14], fuera: [0.1, 0] }, resto: 'nada' },
+      { id: 'regatear', nombre: 'Regatear al portero', texto: 'Arriesgado: si sale, a puerta vacía.', p: { gol: [0.32, 0.14], fuera: [0.1, 0] }, resto: 'nada', atributo: ['regate', 'velocidad'] },
     ],
   },
   pase: {
-    nombre: 'Pase decisivo', texto: 'Recibes entre líneas con espacio.', atributo: 'creacion', icono: 'share-2',
+    nombre: 'Pase decisivo', texto: 'Recibes entre líneas con espacio.', atributo: 'pase', icono: 'share-2',
     opciones: [
-      { id: 'filtrado', nombre: 'Pase filtrado', texto: 'Al hueco: puede dejar solo a un compañero… o regalar la contra.', p: { gol: [0.24, 0.1], gol_rival: [0.07, -0.03] }, resto: 'nada', asistencia: true },
+      { id: 'filtrado', nombre: 'Pase filtrado', texto: 'Al hueco: puede dejar solo a un compañero… o regalar la contra.', p: { gol: [0.24, 0.1], gol_rival: [0.07, -0.03] }, resto: 'nada', asistencia: true, atributo: 'vision' },
       { id: 'asegurar', nombre: 'Asegurar', texto: 'Pase al pie: casi nunca sale mal, casi nunca es gol.', p: { gol: [0.1, 0.05] }, resto: 'nada', asistencia: true },
-      { id: 'lejano', nombre: 'Chutar desde lejos', texto: 'Si la enganchas…', p: { gol: [0.15, 0.08], parada: [0.4, 0] }, resto: 'fuera', atributo: 'ataque' },
+      { id: 'lejano', nombre: 'Chutar desde lejos', texto: 'Si la enganchas…', p: { gol: [0.15, 0.08], parada: [0.4, 0] }, resto: 'fuera', atributo: 'tiro' },
     ],
   },
   banda: {
-    nombre: 'Uno contra uno en banda', texto: 'Te encaras con tu lateral.', atributo: 'ataque', icono: 'move-right',
+    nombre: 'Uno contra uno en banda', texto: 'Te encaras con tu lateral.', atributo: ['regate', 'velocidad'], icono: 'move-right',
     opciones: [
       { id: 'regatear', nombre: 'Regatear y tirar', texto: 'Te la juegas tú.', p: { gol: [0.18, 0.1], fuera: [0.18, 0] }, resto: 'nada' },
-      { id: 'centrar', nombre: 'Centrar', texto: 'Al área, a ver quién remata.', p: { gol: [0.18, 0.08], parada: [0.25, 0] }, resto: 'nada', asistencia: true, atributo: 'creacion' },
-      { id: 'atras', nombre: 'Pase atrás', texto: 'Para el que llega: menos goles, nunca pierdes el balón.', p: { gol: [0.14, 0.05] }, resto: 'nada', asistencia: true, atributo: 'creacion' },
+      { id: 'centrar', nombre: 'Centrar', texto: 'Al área, a ver quién remata.', p: { gol: [0.18, 0.08], parada: [0.25, 0] }, resto: 'nada', asistencia: true, atributo: 'pase', cabeza: true },
+      { id: 'atras', nombre: 'Pase atrás', texto: 'Para el que llega: menos goles, nunca pierdes el balón.', p: { gol: [0.14, 0.05] }, resto: 'nada', asistencia: true, atributo: 'pase' },
     ],
   },
   corte: {
-    nombre: 'El rival se va solo', texto: 'Un delantero rival te encara.', atributo: 'defensa', icono: 'shield',
+    nombre: 'El rival se va solo', texto: 'Un delantero rival te encara.', atributo: 'entrada', icono: 'shield',
     opciones: [
-      { id: 'temporizar', nombre: 'Temporizar', texto: 'Aguantas sin tirarte: te puede ganar, pero sin tarjeta.', p: { nada: [0.76, 0.1] }, resto: 'gol_rival' },
+      { id: 'temporizar', nombre: 'Temporizar', texto: 'Aguantas sin tirarte: te puede ganar, pero sin tarjeta.', p: { nada: [0.76, 0.1] }, resto: 'gol_rival', atributo: 'colocacion' },
       { id: 'entrada', nombre: 'Entrada al balón', texto: 'Si llegas, robo limpio; si no, amarilla o gol.', p: { nada: [0.62, 0.15], amarilla: [0.16, 0] }, resto: 'gol_rival' },
       { id: 'tactica', nombre: 'Falta táctica', texto: 'Cortas seguro… y te llevas la amarilla.', p: { amarilla: [0.9, 0], nada: [0.06, 0] }, resto: 'gol_rival' },
     ],
@@ -152,9 +152,14 @@ const TXT = {
  * Resuelve un momento: el azar es el mismo para las tres opciones (así se pueden comparar); la opción y el nivel del
  * jugador (su atributo frente a la media del rival) mueven las probabilidades. → { resultado, frase, autorGol? }
  */
-export function resolverMomento(m, opcion, { semilla, atributos, mediaRival, escala = 1, nombre, companeros = [] }) {
+export function resolverMomento(m, opcion, { semilla, atributos, mediaRival, escala = 1, nombre, companeros = [], cabezaRemate = null }) {
   const tipo = TIPOS[m.tipo]; const op = tipo.opciones.find((o) => o.id === opcion) || tipo.opciones[0];
-  const attr = atributos?.[op.atributo || tipo.atributo] ?? 65;
+  // El atributo de la opción (o la media de dos: regatear usa regate y velocidad); en el centro cuenta también la
+  // cabeza del que remata (`cabezaRemate`)
+  const clave = op.atributo || tipo.atributo;
+  const lista = Array.isArray(clave) ? clave : [clave];
+  let attr = lista.reduce((t, k) => t + (atributos?.[k] ?? 60), 0) / lista.length;
+  if (op.cabeza && cabezaRemate != null) attr = (attr * 2 + cabezaRemate) / 3;
   const d = Math.max(-1, Math.min(1, (attr - (mediaRival ?? 65)) / 15));
   const x = hash(`${semilla}|${m.id}|azar`) / 4294967296;
   // Lo bueno y lo malo (goles) se escalan; lo que sobra va a lo neutro de esa opción

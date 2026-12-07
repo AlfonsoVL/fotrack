@@ -535,7 +535,7 @@ const POS_CARRERA = [['POR', null], ['DFC', 'MCD'], ['LAT', 'EXT'], ['MC', 'MCO'
 function companerosDemo(semilla, n = 6) {
   return Array.from({ length: n }, (_, i) => {
     const [pos, secundaria] = POS_CARRERA[i % POS_CARRERA.length];
-    const fuerte = { POR: 'porteria', DFC: 'defensa', LAT: 'defensa', MCD: 'defensa', MC: 'creacion', MCO: 'creacion', EXT: 'ataque', DC: 'ataque' }[pos];
+    const fuerte = { POR: 'porteria', DFC: 'entrada', LAT: 'velocidad', MCD: 'pase', MC: 'vision', MCO: 'regate', EXT: 'regate', DC: 'tiro' }[pos];
     return { jugador: `cc${i}|${semilla}`, nombre: NOMBRES_CARRERA[i % NOMBRES_CARRERA.length], posicion: pos, secundaria, pie: i % 4 === 3 ? 'zurdo' : 'diestro',
       avatar: null, mejoras: { [fuerte]: 2 + Math.floor(azarFijo(`m|${semilla}|${i}`) * 12), fisico: Math.floor(azarFijo(`f|${semilla}|${i}`) * 6) }, gastados: 0, unido: new Date().toISOString() };
   });

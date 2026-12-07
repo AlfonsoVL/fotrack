@@ -2728,3 +2728,6 @@ button.carrera-campo__sitio { cursor: pointer; }
 .carrera-amistosos__titulo small { color: var(--c-texto-suave); }
 .carrera-amistosos__botones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .carrera-amistosos__botones .btn { padding-inline: 4px; font-size: var(--fs-sm); }
+.carrera-atributo__especial { display: block; margin-top: 2px; font-size: var(--fs-xs); color: var(--c-texto-suave); }
+.carrera-atributo__especial.is-activa { color: #ffd34d; font-weight: 700; }
+.carrera-atributo__texto > strong small { display: block; font-style: normal; text-transform: none; }

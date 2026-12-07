@@ -22,35 +22,47 @@ const ESCALON = { POR: 0, DFC: 1, LAT: 1.5, MCD: 2, MC: 2.5, EXT: 3, MCO: 3.2, D
 export const SEGUNDA = 2; // lo que se pierde en la secundaria
 export const PIES = ['diestro', 'zurdo', 'ambidiestro'];
 export const NOMBRE_PIE = { diestro: 'Diestro', zurdo: 'Zurdo', ambidiestro: 'Ambidiestro' };
-export const ATRIBUTOS = ['porteria', 'defensa', 'creacion', 'ataque', 'fisico'];
-export const NOMBRE_ATRIBUTO = { porteria: 'Portería', defensa: 'Defensa', creacion: 'Creación', ataque: 'Ataque', fisico: 'Físico' };
-export const ICONO_ATRIBUTO = { porteria: 'hand', defensa: 'shield', creacion: 'share-2', ataque: 'target', fisico: 'zap' };
+// Atributos (7 dic, a petición del usuario: «más atributos según la posición»; antes eran 5 genéricos). Cada demarcación
+// los pesa a su manera en la media (`PESOS`); el motor del partido recibe ataque, creación, defensa y portería
+// calculados con ellos (`atributosMotor` en carreraLiga.js) y, desde 80, algunos dan una habilidad especial
+// (`ESPECIAL_DE`). En los momentos clave cada opción usa el suyo (`TIPOS` en carreraMomentos.js).
+export const ATRIBUTOS = ['tiro', 'regate', 'velocidad', 'pase', 'vision', 'cabeza', 'entrada', 'colocacion', 'porteria', 'fisico'];
+export const NOMBRE_ATRIBUTO = { tiro: 'Tiro', regate: 'Regate', velocidad: 'Velocidad', pase: 'Pase', vision: 'Visión de juego', cabeza: 'Juego de cabeza',
+  entrada: 'Entrada', colocacion: 'Colocación', porteria: 'Portería', fisico: 'Físico' };
+export const ICONO_ATRIBUTO = { tiro: 'target', regate: 'footprints', velocidad: 'wind', pase: 'share-2', vision: 'eye', cabeza: 'circle-dot',
+  entrada: 'boot', colocacion: 'shield', porteria: 'hand', fisico: 'zap' };
 export const TEXTO_ATRIBUTO = {
-  porteria: 'Paradas, salidas y penaltis.',
-  defensa: 'Robar, anticiparse y no dejar pasar.',
-  creacion: 'Pases, visión y llevar el balón.',
-  ataque: 'Remate, desmarque y gol.',
-  fisico: 'Aguanta el partido: se cansa menos al final.',
+  tiro: 'Definir y chutar: mano a mano, de lejos, penaltis y faltas.',
+  regate: 'Irse de su par en el uno contra uno.',
+  velocidad: 'Llegar antes: contraataques y desmarques.',
+  pase: 'Pase seguro, centros y balones atrás.',
+  vision: 'Ver el pase que nadie ve: el pase filtrado.',
+  cabeza: 'Remates de cabeza y balones aéreos en las dos áreas.',
+  entrada: 'Robar el balón sin hacer falta.',
+  colocacion: 'Estar en el sitio: anticiparse y temporizar.',
+  porteria: 'Paradas, salidas y mano a mano.',
+  fisico: 'Aguanta el partido: se cansa menos y se lesiona menos.',
 };
 
 // Cuánto cuenta cada atributo en la media según la demarcación (suman 1)
 export const PESOS = {
-  POR: { porteria: 0.7, defensa: 0.1, creacion: 0.1, ataque: 0, fisico: 0.1 },
-  DFC: { porteria: 0, defensa: 0.6, creacion: 0.1, ataque: 0.1, fisico: 0.2 },
-  LAT: { porteria: 0, defensa: 0.4, creacion: 0.2, ataque: 0.15, fisico: 0.25 },
-  MCD: { porteria: 0, defensa: 0.4, creacion: 0.35, ataque: 0.05, fisico: 0.2 },
-  MC: { porteria: 0, defensa: 0.15, creacion: 0.5, ataque: 0.15, fisico: 0.2 },
-  EXT: { porteria: 0, defensa: 0.05, creacion: 0.3, ataque: 0.4, fisico: 0.25 },
-  MCO: { porteria: 0, defensa: 0, creacion: 0.45, ataque: 0.4, fisico: 0.15 },
-  DC: { porteria: 0, defensa: 0.05, creacion: 0.1, ataque: 0.65, fisico: 0.2 },
+  POR: { porteria: 0.7, colocacion: 0.1, pase: 0.1, fisico: 0.1 },
+  DFC: { entrada: 0.3, colocacion: 0.3, cabeza: 0.15, fisico: 0.15, pase: 0.05, velocidad: 0.05 },
+  LAT: { entrada: 0.2, velocidad: 0.2, colocacion: 0.15, pase: 0.15, fisico: 0.15, regate: 0.05, vision: 0.05, cabeza: 0.05 },
+  MCD: { entrada: 0.25, pase: 0.25, colocacion: 0.2, fisico: 0.15, vision: 0.1, cabeza: 0.05 },
+  MC: { pase: 0.3, vision: 0.25, fisico: 0.15, regate: 0.1, tiro: 0.1, entrada: 0.1 },
+  EXT: { regate: 0.25, velocidad: 0.25, pase: 0.15, tiro: 0.15, fisico: 0.1, vision: 0.1 },
+  MCO: { vision: 0.3, pase: 0.2, regate: 0.2, tiro: 0.2, fisico: 0.1 },
+  DC: { tiro: 0.4, velocidad: 0.15, cabeza: 0.15, regate: 0.1, vision: 0.1, fisico: 0.1 },
 };
-// Atributos de partida: 60 en lo de campo (20 de portería), y el atributo que más pesa sube hasta dar media 65
+// Atributos de partida: 58 en lo de campo (20 de portería; el portero, 50 y 60 de portería) y lo que pesa en su
+// posición sube por igual hasta dar media 65
 export const BASE = Object.fromEntries(DEMARCACIONES.map((d) => {
   const w = PESOS[d];
-  const b = d === 'POR' ? { porteria: 60, defensa: 55, creacion: 55, ataque: 30, fisico: 60 } : { porteria: 20, defensa: 58, creacion: 58, ataque: 58, fisico: 60 };
-  const top = Object.keys(w).sort((x, y) => w[y] - w[x])[0];
+  const b = Object.fromEntries(ATRIBUTOS.map((a) => [a, d === 'POR' ? (a === 'porteria' ? 60 : 50) : (a === 'porteria' ? 20 : 58)]));
   const media = Object.keys(w).reduce((t, a) => t + w[a] * b[a], 0);
-  b[top] = Math.round(b[top] + (65 - media) / w[top]);
+  const suma2 = Object.values(w).reduce((t, x) => t + x * x, 0);
+  for (const a of Object.keys(w)) b[a] = Math.round(b[a] + ((65 - media) * w[a]) / suma2); // más a lo que más pesa
   return [d, b];
 }));
 export const MAX_ATRIBUTO = 99;

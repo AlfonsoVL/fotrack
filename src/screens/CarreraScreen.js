@@ -22,7 +22,8 @@ import {
   POSICIONES, NOMBRE_POSICION, PIES, NOMBRE_PIE, ATRIBUTOS, NOMBRE_ATRIBUTO, ICONO_ATRIBUTO, TEXTO_ATRIBUTO, PESOS, MAX_PLANTILLA,
   ROPA_FUTBOLISTA, avatarFutbolistaPorDefecto, SECUNDARIAS, LINEA, SEGUNDA,
 } from '../logica/carrera.js';
-import { FORMACIONES_11, ROLES_11, JORNADAS, NIVELES_RIVAL, DIA_PARTIDO_NOMBRE } from '../logica/carreraLiga.js';
+import { FORMACIONES_11, ROLES_11, JORNADAS, NIVELES_RIVAL, DIA_PARTIDO_NOMBRE, ESPECIAL_DE, UMBRAL_ESPECIAL } from '../logica/carreraLiga.js';
+import { EFECTOS } from '../logica/especiales.js';
 import { TIPOS as TIPOS_MOMENTO, CICLO_AMARILLAS } from '../logica/carreraMomentos.js';
 
 const NOMBRE_PATRON = { liso: 'Liso', rayas: 'Rayas', mitad: 'Mitad', banda: 'Banda', franja: 'Franja' };
@@ -193,8 +194,8 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       h('p', {}, 'Cada uno de vosotros es un futbolista del mismo club. Lo mejoráis con los retos diarios de siempre.'),
       h('ul', {},
         h('li', {}, h('strong', {}, 'Puntos: '), 'cada reto acertado desde que entras en el club suma 7 menos los intentos, más 1 en Normal, 2 en Difícil y 3 en Leyenda. Fallar no suma. Es el mismo reto que juegas cada día: no hay que jugar dos veces.'),
-        h('li', {}, h('strong', {}, 'Mejoras: '), 'gastas los puntos en tus atributos. Subir uno cuesta 1 punto hasta 70, 2 hasta 78, 3 hasta 86, 4 hasta 94 y 5 hasta 99.'),
-        h('li', {}, h('strong', {}, 'Tu media '), 'depende de tu posición: al delantero le cuenta sobre todo el ataque, al medio la creación, al defensa la defensa y al portero la portería. El físico cuenta a todos.'),
+        h('li', {}, h('strong', {}, 'Mejoras: '), `gastas los puntos en tus 10 atributos (tiro, regate, velocidad, pase, visión, cabeza, entrada, colocación, portería y físico). Subir uno cuesta 1 punto hasta 70, 2 hasta 78, 3 hasta 86, 4 hasta 94 y 5 hasta 99. Desde ${UMBRAL_ESPECIAL}, casi todos te dan una habilidad especial en el partido, y en los momentos clave cada opción usa el suyo (regatear, el regate y la velocidad; el pase filtrado, la visión…).`),
+        h('li', {}, h('strong', {}, 'Tu media '), 'depende de tu posición: al delantero le cuenta sobre todo el tiro, al extremo el regate y la velocidad, al mediapunta la visión, al central la entrada y la colocación, al portero la portería. El físico cuenta a casi todos y te protege de las lesiones.'),
         h('li', {}, h('strong', {}, 'Dos posiciones: '), `eliges una principal y, si quieres, una segunda afín (lateral y extremo, mediapunta y delantero…). En la segunda rindes ${SEGUNDA} menos; fuera de las dos, bastante menos. Así el capitán puede cambiar de formación sin dejar a nadie fuera.`),
         h('li', {}, h('strong', {}, 'El club: '), `hasta ${MAX_PLANTILLA} jugadores. Manda el capitán (quien lo fundó). Solo se puede estar en un club.`),
         h('li', {}, h('strong', {}, 'La liga: '), `fútbol 11 contra 9 equipos automáticos, a ida y vuelta (${JORNADAS} jornadas), un partido por semana, los ${DIA_PARTIDO_NOMBRE} a las 21:00, para que os dé tiempo a mejorar entre partido y partido. Los rivales mejoran cada semana: los fuertes empiezan con media ${NIVELES_RIVAL.fuerte.base}, los flojos con ${NIVELES_RIVAL.flojo.base}.`),
@@ -626,12 +627,14 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('ul', { class: 'carrera-atributos' }, orden.map((a) => {
           const v = y.atributos[a]; const coste = y.siguiente[a];
           const puede = coste != null && y.puntos.disponibles >= coste;
-          return h('li', { class: ['carrera-atributo', (pesos[a] || 0) >= 0.4 && 'is-principal'] },
+          return h('li', { class: ['carrera-atributo', (pesos[a] || 0) >= 0.2 && 'is-principal'] },
             h('span', { class: 'carrera-atributo__icono' }, icon(ICONO_ATRIBUTO[a], { size: 20 })),
             h('span', { class: 'carrera-atributo__texto' },
               h('strong', {}, NOMBRE_ATRIBUTO[a], h('small', {}, pesos[a] ? ` · ${Math.round(pesos[a] * 100)} % de tu media` : ' · no cuenta en tu media')),
               h('span', { class: 'carrera-atributo__pista' }, h('span', { class: 'carrera-atributo__barra', style: { '--v': v / 99 } })),
-              h('small', { class: 'texto-suave' }, TEXTO_ATRIBUTO[a])),
+              h('small', { class: 'texto-suave' }, TEXTO_ATRIBUTO[a]),
+              ESPECIAL_DE[a] ? h('small', { class: ['carrera-atributo__especial', v >= UMBRAL_ESPECIAL && 'is-activa'] },
+                v >= UMBRAL_ESPECIAL ? `✦ Tienes la habilidad «${EFECTOS[ESPECIAL_DE[a]].nombre}»` : `✦ Desde ${UMBRAL_ESPECIAL}: habilidad «${EFECTOS[ESPECIAL_DE[a]].nombre}»`) : null),
             h('strong', { class: 'carrera-atributo__valor' }, String(v)),
             coste == null ? h('span', { class: 'carrera-atributo__max' }, 'Máx.')
               : h('button', { class: ['btn', 'btn--compacto', 'carrera-atributo__mas', puede && 'is-puede'], type: 'button', disabled: !puede, onclick: (e) => mejorar(a, e.currentTarget),
