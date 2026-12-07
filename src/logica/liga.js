@@ -333,7 +333,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       if (!j || fueraYa || (entro != null && entro >= m.minuto)) continue;
       // El rival que aparece en la jugada (sin tirar del azar del partido)
       const rivalJugada = (enJuego(rival).filter((x) => x.sitio === 'DEL' || x.sitio === 'MC')[hash(`${semilla}|${m.minuto}|r`) % Math.max(1, enJuego(rival).filter((x) => x.sitio === 'DEL' || x.sitio === 'MC').length)] || enJuego(rival)[0])?.nombre || 'el rival';
-      const base = { minuto: m.minuto, frase: m.frase.replace('{rival}', rivalJugada), momento: { tipo: m.tipo, opcion: m.opcion, ref: m.ref } };
+      const base = { minuto: m.minuto, frase: m.frase.replace('{rival}', rivalJugada), momento: { tipo: m.tipo, opcion: m.opcion, ref: m.ref, resultado: m.resultado } };
       const elegirSin = (lista, sem) => (lista.length ? lista[hash(`${sem}`) % lista.length] : null);
       if (m.resultado === 'gol') {
         const autor = m.autorGol ? (enJuego(t).find((x) => x.nombre === m.autorGol) || j) : j;

@@ -37,6 +37,21 @@ function confirmarNivel(nivel, onSi) {
   });
 }
 
+/** Modo carrera (7 dic): el partido de hoy o en juego, y lo que falta por decidir (momentos, entrenamiento). */
+function AvisoCarrera(c, onRuta) {
+  if (!c || c.estado !== 'jugando' || !c.numero) return null;
+  const pend = [c.momentosPendientes ? (c.momentosPendientes === 1 ? '1 momento clave' : `${c.momentosPendientes} momentos clave`) : null, c.sinEntreno ? 'tu entrenamiento' : null].filter(Boolean);
+  if (!c.enJuego && !c.hoy && !pend.length && !c.baja) return null;
+  const titulo = c.enJuego ? `¡${c.club} juega en directo!` : c.hoy ? `${c.club}: hoy hay partido a las 21:00` : `${c.club}: te falta decidir`;
+  const texto = c.baja ? 'Esta jornada estás de baja: no juegas'
+    : pend.length ? `Por decidir: ${pend.join(' y ')}${c.enJuego ? '. ¡Corre, que se acaba el tiempo!' : ''}`
+      : c.enJuego ? 'Entra a verlo y decide tus momentos' : 'Ya lo tienes todo decidido';
+  return h('button', { class: ['aviso-fichajes', c.enJuego ? 'aviso-directo' : 'aviso-previa', 'aviso-carrera'], type: 'button', onclick: () => onRuta(c.enJuego ? 'carrera/directo' : 'carrera') },
+    h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, c.enJuego ? h('span', { class: 'directo__punto' }) : icon('shirt', { size: 22 })),
+    h('span', {}, h('strong', {}, titulo), h('small', {}, texto)),
+    icon('chevron-right', { size: 20 }));
+}
+
 export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onReiniciarDemo }) {
   const elegido = NIVELES.find((n) => estados?.[n]) || null;
   const pulsar = (n) => (elegido ? onNivel(n) : confirmarNivel(n, () => onNivel(n)));
@@ -64,6 +79,7 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
           ? (c.mio ? `${c.ronda}: ${c.local === c.rival ? `en casa de ${c.rival}` : `recibes a ${c.rival}`}, el miércoles a las 20:00` : 'Ya está hecho el cuadro: mira los cruces')
           : c.mio ? `${c.ronda} contra ${c.rival}${c.estado === 'previa' ? '. Mira la previa: empieza a las 20:00' : ''}` : `${c.ronda}${c.estado === 'previa' ? ': empieza a las 20:00' : ': se está jugando ahora'}`)),
       icon('chevron-right', { size: 20 }))),
+    AvisoCarrera(avisos?.carrera, onRuta),
     sinVer.length ? h('button', { class: 'aviso-fichajes aviso-novedades', type: 'button', onclick: () => onRuta('novedades') },
       h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('newspaper', { size: 22 })),
       h('span', {}, h('strong', {}, sinVer.length === 1 ? `Novedad: ${sinVer[0].titulo}` : `${sinVer.length} novedades en Futrack`),

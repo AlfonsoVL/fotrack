@@ -171,9 +171,15 @@ const almacen = {
     await db().query('update futrack.carrera_futbolistas set estilo = $2, energia = $3, entrenamiento = $4, entreno = $5::jsonb where jugador_id = $1',
       [jugador, estilo, energia, entrenamiento, entreno ? JSON.stringify(entreno) : null]);
   },
+  async salirCarrera(jugador) {
+    await db().query('delete from futrack.carrera_futbolistas where jugador_id = $1', [jugador]);
+  },
+  async borrarCarreraClub(id) {
+    await db().query('delete from futrack.carrera_clubes where id = $1', [id]);
+  },
   /** Cambios del club: estado, temporada, inicio, plan, rivales, palmares (solo las claves que vengan). */
   async actualizarCarreraClub(id, cambios) {
-    const COLS = { estado: 'estado', temporada: 'temporada', inicio: 'inicio', plan: 'plan', rivales: 'rivales', palmares: 'palmares', amistosos: 'amistosos' };
+    const COLS = { estado: 'estado', temporada: 'temporada', inicio: 'inicio', plan: 'plan', rivales: 'rivales', palmares: 'palmares', amistosos: 'amistosos', capitan: 'capitan', escudoImg: 'escudo_img' };
     const JSONB = new Set(['plan', 'rivales', 'palmares', 'amistosos']);
     const claves = Object.keys(cambios).filter((k) => COLS[k]);
     if (!claves.length) return;

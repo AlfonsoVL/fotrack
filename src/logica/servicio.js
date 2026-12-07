@@ -48,6 +48,7 @@ import { EQUIPOS_LIGA as EQUIPOS_LIGA_C, JORNADAS as JORNADAS_CARRERA, FORMACION
   primeraFecha, fechasTemporada, instanteMadrid, sumarDias, escudoDe as escudoCarrera, CIERRE_MINUTOS, riesgoFisico } from './carreraLiga.js';
 import { TIPOS as TIPOS_MOMENTO, ORDENES, ENERGIAS, ENTRENAMIENTOS, momentosJornada, resolverMomento, escalasMomentos, escalaDe, factorGolesMotor, bajasCarrera,
   amarillasCarrera, estiloValido, opcionValida, minutoDirecto, horaMinuto, CICLO_AMARILLAS, tipoDe } from './carreraMomentos.js';
+import { estadisticasCarrera, lideresCarrera } from './carreraEstadisticas.js';
 import { INTENSIDADES_ENTRENO, TRAMOS_CARGA, cargaDe, riesgoEntreno, resolverEntreno, tramoCarga } from './carreraEntreno.js';
 import { MAX_PLANTILLA, POSICIONES, ATRIBUTOS, MAX_ATRIBUTO, atributosDe as atributosCarrera, gastoMejora, puntosCarrera, futbolistaVista, futbolistaLimpio, nombreClubLimpio } from './carrera.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
@@ -417,6 +418,24 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   /** Carga del jugador para la semana de la jornada `numero` (con las intensidades que ya entrenó). */
   const cargaCarrera = (jornadas, numero, ref) => cargaDe([...jornadas].filter((j) => j.numero < numero).sort((a, b) => a.numero - b.numero).map((j) => j.entrenos?.[ref]?.intensidad || null));
 
+  /** Aviso del modo carrera para el inicio (7 dic): partido de hoy o en juego, momentos y entrenamiento por decidir, baja. */
+  async function avisoCarrera(jugador) {
+    const cd = await almacen.carreraDe(jugador);
+    if (!cd) return null;
+    const al = await ponerAlDiaCarrera(cd.club, cd.futbolistas);
+    const c = al.club;
+    if (c.estado !== 'jugando') return { club: c.nombre, estado: c.estado, soyCapitan: c.capitan === jugador };
+    const dec = await decisionesCarrera(c, cd.futbolistas, al, jugador);
+    if (!dec) return null;
+    const hoy = diaMadrid(reloj().toISOString());
+    return {
+      club: c.nombre, estado: c.estado, numero: dec.numero, fecha: dec.fecha, hoy: dec.fecha === hoy, enJuego: dec.enJuego, inicio: dec.inicio,
+      momentosPendientes: dec.momentos.filter((m) => !m.opcion && !m.cerrado).length,
+      sinEntreno: !dec.entreno?.elegido && !dec.preferenciasCerradas,
+      baja: dec.baja, soyCapitan: c.capitan === jugador,
+    };
+  }
+
   /** Juega las jornadas que ya tocan (se guardan) y cierra la temporada al acabar la última. */
   async function ponerAlDiaCarrera(club, futbolistas) {
     if (!club.inicio || !club.rivales) return { club, jornadas: [], enJuego: null };
@@ -613,6 +632,20 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         lista: (club.amistosos || []).map((a) => ({ n: a.n, fecha: a.fecha, nivel: a.nivel, rival: a.rival, golesLocal: a.partido.golesLocal, golesVisitante: a.partido.golesVisitante })),
       },
       opciones: { energias: ENERGIAS, entrenamientos: ENTRENAMIENTOS, tipos: TIPOS_MOMENTO },
+      estadisticas: (() => {
+        const hum = humanosCarrera(club, futbolistas);
+        const nombres = Object.fromEntries(hum.map((x) => [x.ref, x.nombre]));
+        const est = estadisticasCarrera(partidosClubDe(al.jornadas), hum);
+        const equipos = liga?.equipos || {};
+        const yoRef = refMiembro(`c${club.id}`, jugador);
+        return {
+          temporada: club.temporada, jugados: partidosClubDe(al.jornadas).length,
+          jugadores: hum.map((x) => ({ ref: x.ref, nombre: x.nombre, posicion: x.posicion, yo: x.ref === yoRef, ...est.jugadores[x.ref] }))
+            .sort((a, b) => b.goles - a.goles || b.asistencias - a.asistencias || (b.nota || 0) - (a.nota || 0)),
+          lideres: lideresCarrera(est.jugadores, nombres),
+          misPartidos: (est.porPartido[yoRef] || []).map((f) => ({ ...f, rival: equipos[f.rival]?.nombre || f.rival, escudo: equipos[f.rival]?.escudo || null })).reverse(),
+        };
+      })(),
       desde,
     };
   }
@@ -1726,7 +1759,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const entrenador = { creado: ent.creado, ganados: ent.puntos.ganados, disponibles: ent.puntos.disponibles, proximo: ent.puntos.proximo };
       // Sobres de premio (duelo de retos y quiniela exacta) sin abrir
       const premios = (await premiosAlDia(jugador)).filter((p) => !p.sobreAbierto).length;
-      return { fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, previa, inicioJornada: enPrevia ? directoDe(s.lunes, reloj()).inicio : null, copa, jugadorSemana, entrenador, premios };
+      const carrera = await avisoCarrera(jugador).catch(() => null);
+      return { carrera, fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, previa, inicioJornada: enPrevia ? directoDe(s.lunes, reloj()).inicio : null, copa, jugadorSemana, entrenador, premios };
     },
 
     /** Quiniela del domingo de una liga: { id, signo: G|E|P, mios?, suyos? }; hasta el cierre del domingo. */
@@ -2090,6 +2124,49 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       await almacen.actualizarCarreraClub(club.id, { amistosos });
       return { ...(await vistaCarrera(jugador)), jugado: n };
     },
+    // ── Gestión del club (7 dic, a petición del usuario) ──
+    /** Salir del club. El capitán solo puede salir si es el último (el club se borra) o tras pasar la capitanía. */
+    async salirCarrera(jugador) {
+      const cd = await almacen.carreraDe(jugador);
+      if (!cd) throw new ErrorServicio('No juegas en ningún club de la carrera', 'sin_reto', 404);
+      const { club, futbolistas } = cd;
+      if (club.capitan === jugador) {
+        if (futbolistas.length > 1) throw new ErrorServicio('Antes de irte, pasa la capitanía a otro jugador', 'limite', 409);
+        await almacen.borrarCarreraClub(club.id);
+      } else await almacen.salirCarrera(jugador);
+      return vistaCarrera(jugador);
+    },
+    /** El capitán echa a un jugador del club (por su ref). */
+    async echarCarrera(jugador, { ref } = {}) {
+      const cd = await almacen.carreraDe(jugador);
+      if (!cd) throw new ErrorServicio('No juegas en ningún club de la carrera', 'sin_reto', 404);
+      if (cd.club.capitan !== jugador) throw new ErrorServicio('Solo el capitán puede quitar a alguien del club', 'limite', 403);
+      const x = humanosCarrera(cd.club, cd.futbolistas).find((h) => h.ref === ref);
+      if (!x) throw new ErrorServicio('Ese jugador ya no está en el club', 'sin_reto', 404);
+      if (x.jugador === jugador) throw new ErrorServicio('No puedes quitarte a ti mismo: usa «Salir del club»', 'limite', 409);
+      await almacen.salirCarrera(x.jugador);
+      return vistaCarrera(jugador);
+    },
+    /** El capitán pasa la capitanía a otro jugador del club. */
+    async capitanCarrera(jugador, { ref } = {}) {
+      const cd = await almacen.carreraDe(jugador);
+      if (!cd) throw new ErrorServicio('No juegas en ningún club de la carrera', 'sin_reto', 404);
+      if (cd.club.capitan !== jugador) throw new ErrorServicio('Solo el capitán puede pasar la capitanía', 'limite', 403);
+      const x = humanosCarrera(cd.club, cd.futbolistas).find((h) => h.ref === ref);
+      if (!x || x.jugador === jugador) throw new ErrorServicio('Elige a otro jugador del club', 'vacio');
+      await almacen.actualizarCarreraClub(cd.club.id, { capitan: x.jugador });
+      return vistaCarrera(jugador);
+    },
+    /** Escudo del club (imagen subida, como el de la liga de cromos); solo el capitán. null = quitarlo. */
+    async escudoCarrera(jugador, { imagen } = {}) {
+      const cd = await almacen.carreraDe(jugador);
+      if (!cd) throw new ErrorServicio('No juegas en ningún club de la carrera', 'sin_reto', 404);
+      if (cd.club.capitan !== jugador) throw new ErrorServicio('Solo el capitán puede cambiar el escudo', 'limite', 403);
+      const clave = imagen == null ? null : await guardarImagenValida(jugador, imagen);
+      await almacen.actualizarCarreraClub(cd.club.id, { escudoImg: clave });
+      return vistaCarrera(jugador);
+    },
+
     /** Pizarra del capitán: formación, táctica, quién juega en cada sitio (refs; null = automático) y roles. */
     async planCarrera(jugador, { formacion, tactica, puestos, roles, lanzador, planB } = {}) {
       const cd = await almacen.carreraDe(jugador);

@@ -188,6 +188,10 @@ const INCIDENCIA = {
   // Plan B (6 dic): {E} pasó a {T} en el {MIN}'
   planBien: ['En el {MIN}\', {E} sacó el plan B ({T}) y le salió bien.', 'El plan B de {E} funcionó: {T} desde el {MIN}\'.', 'Desde el {MIN}\', con {T}, el partido giró a favor de {E}.'],
   planMal: ['El plan B de {E} ({T}, desde el {MIN}\') le salió caro.', 'El plan B de {E} no funcionó: con {T} desde el {MIN}\', el rival encontró premio.', 'En el {MIN}\', {E} sacó el plan B ({T}), pero el rival lo aprovechó.'],
+  // La orden del capitán en directo (modo carrera): mismo número de frases que el plan B, para no mover las tiradas
+  capitanBien: ['En el {MIN}\', el capitán de {E} apostó por {T} y le salió bien.', 'La orden del capitán de {E} funcionó: {T} desde el {MIN}\'.', 'Desde el {MIN}\', con {T} por orden del capitán, el partido giró a favor de {E}.'],
+  capitanMal: ['La orden del capitán de {E} ({T}, desde el {MIN}\') le salió cara.', 'La orden del capitán de {E} no funcionó: con {T} desde el {MIN}\', el rival encontró premio.', 'En el {MIN}\', el capitán de {E} apostó por {T}, pero el rival lo aprovechó.'],
+  capitanNada: ['El capitán de {E} mandó jugar {T} desde el {MIN}\', sin que cambiara nada.', 'Ni la orden del capitán de {E} ({T}, desde el {MIN}\') movió el marcador.', 'En el {MIN}\', el capitán de {E} pidió {T}; el marcador no se movió.'],
   planNada: ['{E} probó con {T} desde el {MIN}\', sin que cambiara nada.', 'Ni el plan B de {E} ({T}, desde el {MIN}\') movió el marcador.', '{E} sacó el plan B en el {MIN}\' ({T}); el marcador no se movió.'],
   // Cambios del míster por el marcador (6 dic): si salieron bien o mal
   arriesgoBien: ['{E} se fue arriba con {A} en el {MIN}\' y le salió bien.', 'El cambio ofensivo de {E} ({A}, en el {MIN}\') dio resultado.', '{E} lo arriesgó todo con {A} en el {MIN}\' y encontró premio.'],
@@ -353,7 +357,8 @@ export function cronicaPartido(d, semilla) {
   if (plan) {
     const tras = (l) => goles.filter((g) => g.equipo === l && g.minuto > plan.minuto).length;
     const a2 = tras(plan.equipo); const b2 = tras(plan.equipo === 'local' ? 'visitante' : 'local');
-    partes.push(una(INCIDENCIA[a2 > b2 ? 'planBien' : b2 > a2 ? 'planMal' : 'planNada'],
+    const pre = plan.cuando === 'capitan' ? 'capitan' : 'plan';
+    partes.push(una(INCIDENCIA[pre + (a2 > b2 ? 'Bien' : b2 > a2 ? 'Mal' : 'Nada')],
       { E: (plan.equipo === 'local' ? local : visitante).nombre, T: tactica(plan.a).con, MIN: plan.minuto }));
   }
   const tactico = !plan && hechos.find((h) => h.tipo === 'cambio' && h.dibujo);

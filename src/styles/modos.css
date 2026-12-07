@@ -2746,3 +2746,20 @@ button.carrera-campo__sitio { cursor: pointer; }
 .carrera-entreno__resultado.is-ok { color: #2bd46a; }
 .carrera-entreno__resultado.is-tocado { color: #ffd34d; }
 .carrera-entreno__resultado.is-lesion { color: var(--c-error); }
+.carrera-club__codigo { flex-wrap: wrap; }
+.carrera-lideres { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.carrera-lider { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border-radius: var(--r-md); background: var(--c-superficie-hundida); min-width: 0; }
+.carrera-lider small { font-size: var(--fs-xs); color: var(--c-texto-suave); text-transform: uppercase; font-weight: 700; }
+.carrera-lider strong { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; overflow-wrap: anywhere; line-height: 1.1; }
+.carrera-lider b { color: #ffd34d; font-family: var(--font-ui); }
+.carrera-tabla--est td:nth-child(n+2), .carrera-tabla--est th:nth-child(n+2) { text-align: center; }
+.carrera-tabla--est td:nth-child(5) strong { color: #ffd34d; }
+.carrera-tarjetas { display: inline-flex; gap: 4px; align-items: center; }
+.carrera-tarjetas > span { display: inline-flex; gap: 2px; align-items: center; }
+.carrera-temporada { margin: 0; }
+.carrera-mispartidos li > * { grid-template-columns: 22px 1fr auto auto; }
+.carrera-mispartidos__detalle { display: block; color: var(--c-texto-suave); font-size: var(--fs-xs); }
+.carrera-mispartidos__nota { font-family: var(--font-ui); font-weight: var(--fw-black); color: #ffd34d; }
+.carrera-quitar { margin-left: auto; }
+.carrera-candidato > span:nth-child(2) { flex: 1; }
+.carrera-temporada { grid-template-columns: repeat(4, 1fr); }
