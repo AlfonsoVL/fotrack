@@ -2141,3 +2141,20 @@ body.sin-scroll { overflow: hidden; }
 .copa__equipo.is-invitado { border-style: dashed; border-color: #f4d27a88; }
 .copa__equipo { padding: 6px; }
 .aviso-equipo--descanso { background: var(--c-acento-suave); color: var(--c-texto); }
+/* ¿Cómo funciona cada reto? (7 dic) */
+.reto-diario__como { display: inline-flex; align-items: center; gap: 6px; margin-top: var(--sp-2); padding: 6px 12px; border-radius: var(--r-pill); border: 1px solid color-mix(in srgb, var(--c-acento) 45%, transparent); background: color-mix(in srgb, var(--c-acento) 12%, transparent); color: var(--c-texto); font: inherit; font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); cursor: pointer; }
+.como-retos { display: flex; flex-direction: column; gap: var(--sp-3); }
+.como-retos__general { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--sp-2); }
+.como-retos__general li { display: grid; grid-template-columns: 20px 1fr; gap: var(--sp-2); align-items: start; font-size: var(--fs-sm); line-height: 1.45; }
+.como-retos__general svg { color: var(--c-acento); margin-top: 2px; }
+.como-retos__titulo { margin: var(--sp-2) 0 0; font-family: var(--font-ui); font-size: var(--fs-lg); }
+.como-retos__nivel { padding: var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--c-borde); background: var(--c-superficie); border-left: 4px solid var(--nivel, var(--c-acento)); }
+.como-retos__nivel.nivel-facil { --nivel: var(--nivel-facil); } .como-retos__nivel.nivel-normal { --nivel: var(--nivel-normal); }
+.como-retos__nivel.nivel-dificil { --nivel: var(--nivel-dificil); } .como-retos__nivel.nivel-leyenda { --nivel: var(--nivel-leyenda); }
+.como-retos__nivel h4 { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-2); font-family: var(--font-ui); font-size: var(--fs-lg); }
+.como-retos__nivel dl { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.como-retos__nivel dl > div { display: grid; grid-template-columns: 78px 1fr; gap: var(--sp-2); font-size: var(--fs-sm); line-height: 1.4; }
+.como-retos__nivel dt { color: var(--c-texto-suave); font-weight: var(--fw-bold); }
+.como-retos__nivel dd { margin: 0; }
+.como-retos__nivel dd small { display: block; margin-top: 2px; color: var(--c-texto-suave); }
+.como-retos__nota { margin: 0; font-size: var(--fs-sm); }
