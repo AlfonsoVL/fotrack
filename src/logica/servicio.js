@@ -793,7 +793,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const desde = desdeCarrera(yo);
     const puntos = puntosCarrera(await almacen.retosDeJugadores([jugador], desde, hoy));
     const orden = (f) => POSICIONES.indexOf(f.posicion);
-    const vista = (f) => futbolistaVista({ ...f, ref: refMiembro(`c${club.id}`, f.jugador) }, { yo: f.jugador === jugador, capitan: f.jugador === club.capitan });
+    // Habilidades especiales activas de cada compañero (8 dic): solo los efectos, para su ficha
+    const vista = (f) => ({ ...futbolistaVista({ ...f, ref: refMiembro(`c${club.id}`, f.jugador) }, { yo: f.jugador === jugador, capitan: f.jugador === club.capitan }),
+      habilidades: habilidadesCarrera(club, f).activas.map((x) => x.efecto) });
     const liga = vistaLigaCarrera(club, futbolistas, al, jugador);
     return {
       club: {

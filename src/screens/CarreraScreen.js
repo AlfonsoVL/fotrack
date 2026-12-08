@@ -379,6 +379,10 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           const e = p === f.posicion ? 'principal' : p === f.secundaria ? 'secundaria' : 'fuera';
           return h('li', { class: `is-${e}` }, chipPos(p), h('b', {}, String(mediaEnSitio(f, p))));
         }))),
+      h('div', { class: 'form__campo' }, h('span', {}, 'Habilidades especiales'),
+        f.habilidades?.length ? h('ul', { class: 'carrera-ficha-jugador__esp' }, f.habilidades.map((e) => h('li', { title: EFECTOS[e]?.texto || '' }, placa(e),
+          h('span', {}, h('strong', {}, EFECTOS[e]?.nombre || e), h('small', {}, EFECTOS[e]?.texto || '')))))
+          : h('p', { class: 'texto-suave' }, 'Todavía no tiene ninguna.')),
       h('div', { class: 'form__campo' }, h('span', {}, 'Atributos'),
         h('ul', { class: 'carrera-ficha-jugador__atr' }, orden.map((x) => h('li', { class: (pesos[x] || 0) > 0 ? 'is-cuenta' : null },
           iconoAtributo(x, 20), h('span', {}, NOMBRE_ATRIBUTO[x], pesos[x] ? h('small', {}, ` ${Math.round(pesos[x] * 100)} %`) : null),
