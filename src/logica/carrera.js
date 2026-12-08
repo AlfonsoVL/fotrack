@@ -138,7 +138,7 @@ export function mediaDe(posicion, atributos) {
  * (secundaria: su media −2; fuera: la menor entre su media y la de ese sitio, menos 4 por escalón de distancia, mínimo 5; un jugador de campo en la portería o un portero fuera, −25).
  */
 export function mediaEnSitio(f, sitio) {
-  const p = posicionValida(f.posicion); const a = atributosDe(p, f.mejoras);
+  const p = posicionValida(f.posicion); const a = f.atributos || atributosDe(p, f.mejoras); // la vista ya trae los atributos
   if (sitio === p) return mediaDe(p, a);
   const propia = mediaDe(p, a);
   if (sitio === f.secundaria) return Math.max(1, propia - SEGUNDA); // polivalente: rinde casi como en la suya

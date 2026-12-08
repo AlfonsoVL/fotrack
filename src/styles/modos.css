@@ -3428,3 +3428,39 @@ button.carrera-campo__sitio { cursor: pointer; }
 .carrera-campo__fantasma.con-cara { width: 46px; height: 46px; overflow: hidden; border-radius: 50%; border: 3px solid #2EE66B; background: #0b1c2e; }
 .carrera-campo__fantasma.con-cara .retrato { width: 100%; height: 100%; }
 .carrera-campo__fantasma .carrera-campo__dato { display: none; }
+/* Ficha de un compañero (8 dic) */
+.pantalla--carrera .carrera-jugador[role=button] { cursor: pointer; }
+.carrera-ficha-jugador__cabeza { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.carrera-cara.is-grande { width: 84px; height: 84px; border-radius: 50%; border: 3px solid #2EE66B; }
+.carrera-ficha-jugador__cabeza p { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 0 0 2px; }
+.carrera-ficha-jugador__cabeza strong { font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; font-size: 1.15rem; }
+.carrera-ficha-jugador__cabeza .carrera-capitan { background: #F2B632; color: #2a1d00; }
+.carrera-ficha-jugador__media { display: grid; place-items: center; width: 64px; height: 72px; background: linear-gradient(160deg, #ffe08a, #c8901f 50%, #ffd25e); clip-path: polygon(50% 0, 100% 14%, 100% 58%, 50% 100%, 0 58%, 0 14%); position: relative; }
+.carrera-ficha-jugador__media::before { content: ''; position: absolute; inset: 4px; background: linear-gradient(180deg, #1a2433, #0b1420); clip-path: inherit; }
+.carrera-ficha-jugador__media b { position: relative; font-family: var(--font-ui); font-weight: 900; font-size: 1.9rem; color: #F2B632; margin-top: -10px; }
+.carrera-ficha-jugador__media small { position: absolute; bottom: 16px; font-size: .5rem; letter-spacing: .1em; text-transform: uppercase; color: var(--c-texto-suave); }
+.carrera-ficha-jugador__ahora { display: flex; gap: 8px; align-items: center; margin: 0; padding: 8px 12px; border-radius: 12px; background: rgb(46 230 107 / .1); border: 1px solid #2EE66B; color: var(--c-texto); }
+.carrera-ficha-jugador__ahora.is-baja { background: rgb(239 59 74 / .12); border-color: #EF3B4A; }
+.carrera-rinde { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.carrera-rinde li { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 10px; border: 1.5px solid #1C3D5A; background: #0E2236; }
+.carrera-rinde b { font-family: var(--font-ui); font-weight: 900; font-size: 1.15rem; }
+.carrera-rinde li.is-principal { border-color: #2EE66B; } .carrera-rinde li.is-principal b { color: #2EE66B; }
+.carrera-rinde li.is-secundaria { border-color: #F2B632; } .carrera-rinde li.is-secundaria b { color: #F2B632; }
+.carrera-rinde li.is-fuera b { color: #ff8a94; }
+.carrera-ficha-jugador__atr { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.carrera-ficha-jugador__atr li { display: grid; grid-template-columns: 22px minmax(0, 1fr) 80px 28px; gap: 8px; align-items: center; color: #c8d3de; }
+.carrera-ficha-jugador__atr li.is-cuenta { color: #F2B632; }
+.carrera-ficha-jugador__atr li > span:nth-child(2) { color: var(--c-texto); font-family: var(--font-ui); font-weight: 700; text-transform: uppercase; font-size: .9rem; }
+.carrera-ficha-jugador__atr small { color: var(--c-texto-suave); font-weight: 400; }
+.carrera-ficha-jugador__barra { height: 6px; border-radius: 99px; background: rgb(255 255 255 / .1); overflow: hidden; }
+.carrera-ficha-jugador__barra span { display: block; height: 100%; background: #4ea1ff; }
+.carrera-ficha-jugador__atr li.is-cuenta .carrera-ficha-jugador__barra span { background: linear-gradient(90deg, #e0a72a, #ffd34d); }
+.carrera-ficha-jugador__atr b { text-align: right; font-family: var(--font-ui); font-weight: 900; color: var(--c-texto); }
+.carrera-ficha-jugador__est { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.carrera-ficha-jugador__est span { display: grid; justify-items: center; padding: 8px 2px; border-radius: 10px; background: #0E2236; border: 1px solid #1C3D5A; }
+.carrera-ficha-jugador__est b { font-family: var(--font-ui); font-weight: 900; font-size: 1.2rem; }
+.carrera-ficha-jugador__est small { color: var(--c-texto-suave); font-size: .72rem; }
+.carrera-rinde { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.carrera-rinde li { padding: 5px 6px; gap: 2px; min-width: 0; }
+.carrera-rinde .pos-chip { font-size: .7rem; padding: 1px 5px; }
+.carrera-rinde b { font-size: 1.05rem; }

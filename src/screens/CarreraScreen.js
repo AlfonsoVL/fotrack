@@ -22,7 +22,7 @@ import { PLAN_B_CUANDO, PLAN_B_MINUTOS } from '../logica/manager.js';
 import { TACTICAS } from '../logica/manager.js';
 import {
   POSICIONES, NOMBRE_POSICION, PIES, NOMBRE_PIE, ATRIBUTOS, NOMBRE_ATRIBUTO, ICONO_ATRIBUTO, TEXTO_ATRIBUTO, PESOS, MAX_PLANTILLA,
-  ROPA_FUTBOLISTA, avatarFutbolistaPorDefecto, SECUNDARIAS, LINEA, SEGUNDA,
+  ROPA_FUTBOLISTA, avatarFutbolistaPorDefecto, SECUNDARIAS, LINEA, SEGUNDA, mediaEnSitio,
 } from '../logica/carrera.js';
 import { primeraFecha, FORMACIONES_11, ROLES_11, JORNADAS, NIVELES_RIVAL, DIA_PARTIDO_NOMBRE, ESPECIAL_DE, UMBRAL_ESPECIAL, REFUERZO_RIVAL } from '../logica/carreraLiga.js';
 import { EFECTOS } from '../logica/especiales.js';
@@ -345,12 +345,50 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('h3', { class: 'carrera-caja__titulo' }, 'Plantilla', h('span', {}, `${c.plazas}/${c.max}`)),
         ...porLinea.map(([nombre, lista]) => h('div', { class: 'carrera-linea' },
           h('p', { class: 'carrera-linea__nombre' }, nombre, h('span', {}, String(lista.length))),
-          lista.length ? h('ul', {}, lista.map((f) => h('li', { class: ['carrera-jugador', f.soyYo && 'is-yo'] },
+          lista.length ? h('ul', {}, lista.map((f) => h('li', { class: ['carrera-jugador', f.soyYo && 'is-yo'], role: 'button', tabindex: '0', 'aria-label': `Ver la ficha de ${f.nombre}`,
+            onclick: () => abrirJugador(f), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirJugador(f); } } },
             retrato(f, c.escudo, 'sm'),
             h('span', { class: 'carrera-jugador__nombre' }, f.bandera ? h('span', { class: 'carrera-jugador__bandera', title: 'Su selección' }, f.bandera) : null, f.nombre, f.soyYo ? h('small', {}, ' (tú)') : null, f.capitan ? h('span', { class: 'carrera-capitan' }, 'C') : null),
             h('span', { class: 'carrera-jugador__pos' }, chipPos(f.posicion), f.secundaria ? h('small', {}, f.secundaria) : null),
             h('strong', { class: 'carrera-jugador__media' }, String(f.media)))))
             : h('p', { class: 'texto-suave carrera-linea__vacia' }, 'Nadie todavía: lo cubrirá un jugador automático.')))));
+  }
+
+  // Ficha de un compañero (8 dic, a petición del usuario): todo lo útil para alinearlo
+  function abrirJugador(f) {
+    const a = d.alineacion;
+    const casilla = a?.casillas.find((c) => c.humano?.ref === f.ref);
+    const banquillo = a?.banquillo?.some((x) => x.ref === f.ref);
+    const baja = a?.bajas?.find((x) => x.nombre === f.nombre);
+    const est = d.estadisticas?.jugadores?.find((x) => (x.ref && x.ref === f.ref) || x.nombre === f.nombre);
+    const pesos = PESOS[f.posicion] || {};
+    const orden = [...ATRIBUTOS].sort((x, y) => (pesos[y] || 0) - (pesos[x] || 0) || f.atributos[y] - f.atributos[x]);
+    const ahora = baja ? `De baja: ${MOTIVO_BAJA[baja.motivo] || baja.motivo}` : casilla ? `Ahora juega de ${NOMBRE_POSICION[casilla.d].toLowerCase()} (${casilla.encaje === 'principal' ? 'su puesto' : casilla.encaje === 'secundaria' ? 'su secundaria' : 'fuera de su posición'})`
+      : banquillo ? 'Ahora en el banquillo' : 'Ahora no está convocado';
+    abrirHoja({ titulo: f.nombre, clase: 'hoja--carrera', contenido: () => h('div', { class: 'carrera-form carrera-ficha-jugador' },
+      h('div', { class: 'carrera-ficha-jugador__cabeza' },
+        h('span', { class: 'carrera-cara is-grande' }, retrato(f, d.club.escudo, 'lg')),
+        h('div', {},
+          h('p', {}, chipPos(f.posicion), h('strong', {}, NOMBRE_POSICION[f.posicion]), f.capitan ? h('span', { class: 'carrera-capitan' }, 'C') : null),
+          f.secundaria ? h('p', { class: 'texto-suave' }, `También ${NOMBRE_POSICION[f.secundaria].toLowerCase()} (rinde ${SEGUNDA} menos)`) : h('p', { class: 'texto-suave' }, 'Sin segunda posición'),
+          h('p', { class: 'texto-suave' }, `${f.bandera || ''} ${PAISES.find((x) => x.id === f.pais)?.nombre || ''} · ${NOMBRE_PIE[f.pie] || f.pie}`)),
+        h('span', { class: 'carrera-ficha-jugador__media' }, h('b', {}, String(f.media)), h('small', {}, 'media'))),
+      h('p', { class: ['carrera-ficha-jugador__ahora', baja && 'is-baja'] }, icon(baja ? 'triangle-alert' : 'shirt', { size: 18 }), ahora),
+      h('div', { class: 'form__campo' }, h('span', {}, 'Cuánto rinde en cada puesto'),
+        h('ul', { class: 'carrera-rinde' }, POSICIONES.map((p) => {
+          const e = p === f.posicion ? 'principal' : p === f.secundaria ? 'secundaria' : 'fuera';
+          return h('li', { class: `is-${e}` }, chipPos(p), h('b', {}, String(mediaEnSitio(f, p))));
+        }))),
+      h('div', { class: 'form__campo' }, h('span', {}, 'Atributos'),
+        h('ul', { class: 'carrera-ficha-jugador__atr' }, orden.map((x) => h('li', { class: (pesos[x] || 0) > 0 ? 'is-cuenta' : null },
+          iconoAtributo(x, 20), h('span', {}, NOMBRE_ATRIBUTO[x], pesos[x] ? h('small', {}, ` ${Math.round(pesos[x] * 100)} %`) : null),
+          h('span', { class: 'carrera-ficha-jugador__barra' }, h('span', { style: { width: `${Math.min(100, f.atributos[x])}%` } })),
+          h('b', {}, String(f.atributos[x])))))),
+      est ? h('div', { class: 'form__campo' }, h('span', {}, 'Esta temporada'),
+        h('div', { class: 'carrera-ficha-jugador__est' },
+          ...[['PJ', est.pj], ['Goles', est.goles], ['Asist.', est.asistencias], ['Nota', est.nota != null ? String(est.nota).replace('.', ',') : '—'], ['Tarjetas', (est.amarillas || 0) + (est.rojas || 0)]]
+            .map(([t, v]) => h('span', {}, h('b', {}, String(v ?? 0)), h('small', {}, t))))) : null,
+      d.club.soyCapitan && casilla === undefined && !baja ? h('p', { class: 'texto-suave' }, 'Para ponerlo en el once, arrástralo en la pizarra o toca un sitio y elígelo.') : null) });
   }
 
   // ── Fase 3: decisiones del partido ──
