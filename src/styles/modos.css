@@ -3382,3 +3382,21 @@ button.carrera-campo__sitio { cursor: pointer; }
 .hoja--carrera .carrera-gestion__plantilla .carrera-quitar { font-size: .72rem; padding: 4px 6px; }
 .carrera-gestion__plantilla li strong, .hoja--carrera .carrera-candidato strong { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.05; overflow-wrap: anywhere; }
 .carrera-gestion__plantilla li { grid-template-columns: 40px minmax(0, 1fr) 34px auto; gap: 8px; }
+
+/* Amistosos en directo (8 dic) */
+.carrera-marcador__amistoso { padding: 4px 12px; border-radius: 8px; background: #F2B632; color: #2a1d00; font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; font-size: 1.05rem; }
+.carrera-empieza { color: #F2B632; border-color: #F2B632 !important; }
+.carrera-amistoso-vivo { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 10px; align-items: center; margin: 8px 0; padding: 10px 12px; border-radius: 14px; border: 2px solid #EF3B4A; background: rgb(239 59 74 / .12); color: var(--c-texto); text-decoration: none; }
+.carrera-amistoso-vivo strong { display: block; font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; }
+.carrera-amistoso-vivo small { color: var(--c-texto-suave); }
+.carrera-amistoso-vivo .chip-vivo, .carrera-amistoso-vivo .carrera-marcador__amistoso { font-size: .8rem; padding: 3px 8px; }
+.carrera-amistoso-vivo .chip-vivo { background: #EF3B4A; color: #fff; border-radius: 8px; font-family: var(--font-ui); font-weight: var(--fw-black); }
+.pantalla--carrera .carrera-tutorial { border: 2px solid #F2B632; }
+.carrera-tutorial summary { display: flex; align-items: center; gap: 8px; cursor: pointer; color: #F2B632; font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; font-size: 1.15rem; }
+.carrera-tutorial ol { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.carrera-tutorial li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; color: #2EE66B; }
+.carrera-tutorial li strong { display: block; color: var(--c-texto); font-family: var(--font-ui); text-transform: uppercase; }
+.carrera-tutorial li small { color: var(--c-texto-suave); }
+.carrera-amistoso-fin__marcador { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; text-align: center; margin: 8px 0; }
+.carrera-amistoso-fin__marcador strong { font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; }
+.carrera-amistoso-fin__marcador b { font-family: var(--font-ui); font-weight: 900; font-size: 2.6rem; }

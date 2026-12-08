@@ -700,7 +700,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   async function cargarDirecto() {
     try {
       vivo = await api.carreraDirecto();
-      if (vivo.decisiones) d = { ...d, decisiones: vivo.decisiones };
+      if (vivo.decisiones && !vivo.directo?.amistoso) d = { ...d, decisiones: vivo.decisiones };
       pintar();
       if (!vivo.directo) { pararSondeo(); return; }
       if (!sondeo) sondeo = setInterval(() => { if (!document.body.contains(contenedor) || !window.location.hash.startsWith('#/carrera/directo')) { pararSondeo(); return; } cargarDirecto(); }, 3000);
@@ -747,6 +747,14 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     if (!vivo) return LoadingState('Saltando al campo…');
     const dv = vivo.directo;
     if (!dv) {
+      const at = vivo.amistosoTerminado;
+      if (at) {
+        return h('div', { class: 'carrera' }, h('section', { class: 'carrera-caja carrera-amistoso-fin' }, h('h3', { class: 'carrera-caja__titulo' }, `Final del amistoso ${at.n}`),
+          h('p', { class: 'carrera-amistoso-fin__marcador' }, h('strong', {}, d.club.nombre), h('b', {}, `${at.golesLocal} - ${at.golesVisitante}`), h('strong', {}, at.rival.nombre)),
+          h('p', { class: 'texto-suave' }, 'No contaba para nada: era para practicar. El jueves a las 21:00, igual pero de verdad.'),
+          h('button', { class: 'btn btn--primario', type: 'button', onclick: () => verAmistoso(at.n) }, 'Ver la ficha del partido'),
+          h('a', { class: 'btn btn--secundario', href: '#/carrera' }, 'Volver al club')));
+      }
       return h('div', { class: 'carrera' }, h('section', { class: 'carrera-caja' }, h('h3', { class: 'carrera-caja__titulo' }, 'Sin partido ahora'),
         h('p', {}, `Los partidos son los ${DIA_PARTIDO_NOMBRE} a las 21:00.`),
         vivo.ultimo ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => verPartido(vivo.ultimo) }, 'Ver el último partido') : null,
@@ -756,19 +764,23 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     const desfase = Date.now() - dv.ahora;
     const segHasta = (min) => Math.max(0, Math.ceil((dv.inicio + (min / 90) * dv.duracion - (Date.now() - desfase)) / 1000));
     // Momento a la vista: desde 5 minutos de partido antes (unos 17 s) hasta su minuto
-    const proximos = (dec?.momentos || []).filter((m) => !m.cerrado && m.minuto != null && dv.minuto >= m.minuto - 5);
-    const ordenes = (dec?.ordenes || []).filter((o) => !o.cerrado && dv.minuto >= o.minuto - 7);
+    const proximos = dv.antes ? [] : (dec?.momentos || []).filter((m) => !m.cerrado && m.minuto != null && dv.minuto >= m.minuto - 5);
+    const ordenes = dv.antes ? [] : (dec?.ordenes || []).filter((o) => !o.cerrado && dv.minuto >= o.minuto - 7);
+    const faltan = Math.max(0, Math.ceil((dv.inicio - (Date.now() - desfase)) / 1000));
     const eventos = eventosDe(p).reverse();
     return h('div', { class: 'carrera carrera-directo' },
       h('section', { class: 'carrera-marcador' },
         h('div', { class: 'carrera-marcador__chips' },
-          dv.minuto >= 90 ? h('span', { class: 'carrera-marcador__final' }, 'Final') : h('span', { class: 'chip-vivo' }, 'EN DIRECTO'),
-          dv.minuto < 90 ? h('span', { class: 'carrera-marcador__minuto' }, `${dv.minuto}'`) : null),
+          dv.amistoso ? h('span', { class: 'carrera-marcador__amistoso' }, 'Amistoso') : null,
+          dv.antes ? h('span', { class: 'carrera-marcador__minuto carrera-empieza' }, `Empieza en ${reloj(faltan)}`)
+            : dv.minuto >= 90 ? h('span', { class: 'carrera-marcador__final' }, 'Final') : h('span', { class: 'chip-vivo' }, 'EN DIRECTO'),
+          !dv.antes && dv.minuto < 90 ? h('span', { class: 'carrera-marcador__minuto' }, `${dv.minuto}'`) : null),
         h('div', { class: 'carrera-marcador__cruce' },
           h('span', {}, Escudo(p.equipos.local.escudo, { tamano: 'lg' }), h('strong', {}, p.equipos.local.nombre)),
           h('b', { class: 'carrera-marcador__goles' }, `${p.golesLocal} - ${p.golesVisitante}`),
           h('span', {}, Escudo(p.equipos.visitante.escudo, { tamano: 'lg' }), h('strong', {}, p.equipos.visitante.nombre))),
         h('div', { class: 'carrera-marcador__barra' }, h('span', { style: { width: `${(dv.minuto / 90) * 100}%` } }), h('i', { 'aria-hidden': 'true' }))),
+      dv.amistoso ? TutorialDirecto(dv, dec) : null,
       ...proximos.map((m) => TarjetaMomento(m, dec, { enDirecto: true, segundos: segHasta(m.minuto) })),
       ...ordenes.map((o) => h('section', { class: 'carrera-caja carrera-orden is-orden' },
         h('h3', { class: 'carrera-orden__titulo' }, h('span', { class: 'carrera-capitan' }, 'C'), h('span', {}, o.tramo === 3 ? 'Orden del descanso' : `Orden del ${o.minuto}'`), h('b', { class: 'carrera-reloj' }, reloj(segHasta(o.minuto)))),
@@ -777,10 +789,23 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('p', { class: 'texto-suave', hidden: !o.orden }, 'Orden dada: puedes cambiarla hasta su minuto.'),
         h('button', { class: 'btn btn--primario', type: 'button', onclick: () => abrirOrden(o) }, o.orden ? 'Cambiar la orden' : 'Dar la orden'))),
       h('section', { class: 'carrera-caja' }, h('h3', { class: 'carrera-caja__titulo' }, 'Lo que está pasando'),
-        eventos.length ? h('ol', { class: 'cronologia' }, eventos.map((x) => filaHecho(p, x))) : h('p', { class: 'texto-suave' }, 'Empieza el partido…')),
+        eventos.length ? h('ol', { class: 'cronologia' }, eventos.map((x) => filaHecho(p, x))) : h('p', { class: 'texto-suave' }, dv.antes ? 'Aún no ha empezado.' : 'Empieza el partido…')),
       dec ? h('section', { class: 'carrera-caja' }, h('h3', { class: 'carrera-caja__titulo' }, 'Tus momentos'), ...dec.momentos.map((m) => TarjetaMomento(m, dec))) : null);
   }
 
+  // Amistoso en directo como tutorial (8 dic): qué va a pasar y cuándo, según el momento del partido
+  function TutorialDirecto(dv, dec) {
+    const mios = (dec?.momentos || []).filter((m) => m.minuto != null).map((m) => `${m.minuto}'`).join(' y ');
+    const pasos = [
+      ['clock', 'El partido dura 5 minutos', 'Cada minuto de juego son unos 3 segundos. Todos veis lo mismo a la vez.'],
+      ['target', mios ? `Tus momentos clave: ${mios}` : 'Tus momentos clave', 'Unos 17 segundos antes sale «¡Tu momento!» con una cuenta atrás. Elige una opción; si no, decide tu estilo. También puedes decidirlos ya, abajo.'],
+      dec?.ordenes ? ['clipboard-list', 'Eres el capitán', 'Antes del descanso y del minuto 75 sale la orden del capitán: cambia la táctica o haz un cambio.'] : ['users', 'El capitán manda', 'Antes del descanso y del 75\' él puede cambiar la táctica o hacer un cambio.'],
+      ['shield', 'Es de práctica', 'No cuenta para nada: ni puntos, ni tarjetas, ni lesiones. El jueves a las 21:00, igual pero de verdad.'],
+    ];
+    return h('details', { class: 'carrera-caja carrera-tutorial', open: dv.antes || null },
+      h('summary', {}, icon('circle-help', { size: 20 }), 'Así funciona el directo'),
+      h('ol', {}, pasos.map(([ic, t, x]) => h('li', {}, icon(ic, { size: 22 }), h('span', {}, h('strong', {}, t), h('small', {}, x))))));
+  }
   // ── Amistosos de pretemporada (7 dic, a petición del usuario) ──
   const NOMBRE_NIVEL_RIVAL = { flojo: 'Flojo', medio: 'Medio', fuerte: 'Fuerte' };
   async function verAmistoso(n) {
@@ -792,12 +817,20 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     const quedan = am.max - am.hoy;
     return h('div', { class: 'carrera-amistosos' },
       h('p', { class: 'carrera-amistosos__titulo' }, h('strong', {}, 'Amistosos de pretemporada'), h('small', {}, `${am.hoy} de ${am.max} hoy`)),
-      h('small', { class: 'texto-suave' }, 'Para probar la alineación y la táctica. No cuentan para nada: ni tarjetas ni lesiones. Los momentos clave los decide el estilo de cada uno.'),
-      d.club.soyCapitan ? h('div', { class: 'carrera-amistosos__botones' }, am.niveles.map((nv) => h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', disabled: quedan <= 0,
+      h('small', { class: 'texto-suave' }, 'Se juegan en directo igual que la liga: momentos clave con cuenta atrás y órdenes del capitán. Empiezan 2 minutos después de convocarlos, para que os dé tiempo a entrar. No cuentan para nada: ni tarjetas ni lesiones.'),
+      am.vivo ? (() => {
+        const enJuego = am.vivo.ahora >= am.vivo.inicio;
+        const hora = new Date(am.vivo.inicio).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
+        return h('a', { class: 'carrera-amistoso-vivo', href: '#/carrera/directo' },
+          enJuego ? h('span', { class: 'chip-vivo' }, 'EN DIRECTO') : h('span', { class: 'carrera-marcador__amistoso' }, `A las ${hora}`),
+          Escudo(am.vivo.rival.escudo, { tamano: 'sm' }), h('span', {}, h('strong', {}, `Amistoso contra ${am.vivo.rival.nombre}`), h('small', {}, enJuego ? 'Se está jugando: entra ya' : 'Entrad todos y decidid vuestros momentos')),
+          icon('chevron-right', { size: 20 }));
+      })() : null,
+      d.club.soyCapitan && !am.vivo ? h('div', { class: 'carrera-amistosos__botones' }, am.niveles.map((nv) => h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', disabled: quedan <= 0,
         onclick: async (ev) => {
           const b = ev.currentTarget; b.disabled = true;
-          try { d = await api.amistosoCarrera(nv); pintar(); verAmistoso(d.jugado); }
-          catch (e) { Toast(e?.message || 'No se ha podido jugar.', { tipo: 'error' }); b.disabled = false; }
+          try { d = await api.amistosoCarrera(nv); Toast('Amistoso convocado: empieza en 2 minutos. ¡Avisa al resto!'); window.location.hash = '#/carrera/directo'; }
+          catch (e) { Toast(e?.message || 'No se ha podido convocar.', { tipo: 'error' }); b.disabled = false; }
         } }, icon('play', { size: 14 }), `Rival ${NOMBRE_NIVEL_RIVAL[nv].toLowerCase()}`))) : null,
       am.lista.length ? h('ul', { class: 'carrera-calendario' }, am.lista.map((a) => {
         const res = a.golesLocal > a.golesVisitante ? 'V' : a.golesLocal < a.golesVisitante ? 'D' : 'E';

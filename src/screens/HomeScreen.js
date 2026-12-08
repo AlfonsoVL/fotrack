@@ -39,6 +39,15 @@ function confirmarNivel(nivel, onSi) {
 
 /** Modo carrera (7 dic): el partido de hoy o en juego, y lo que falta por decidir (momentos, entrenamiento). */
 function AvisoCarrera(c, onRuta) {
+  if (c?.amistoso) {
+    // Amistoso en directo (8 dic): se avisa a toda la plantilla desde que el capitán lo convoca
+    const hora = new Date(c.amistoso.inicio).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
+    return h('button', { class: ['aviso-fichajes', c.amistoso.enJuego ? 'aviso-directo' : 'aviso-previa', 'aviso-carrera'], type: 'button', onclick: () => onRuta('carrera/directo') },
+      h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, c.amistoso.enJuego ? h('span', { class: 'directo__punto' }) : icon('shirt', { size: 22 })),
+      h('span', {}, h('strong', {}, c.amistoso.enJuego ? `¡${c.club} juega un amistoso en directo!` : `${c.club}: amistoso a las ${hora}`),
+        h('small', {}, `Contra ${c.amistoso.rival}. Entra y decide tus momentos.`)),
+      icon('chevron-right', { size: 20 }));
+  }
   if (!c || c.estado !== 'jugando' || !c.numero) return null;
   const pend = [c.momentosPendientes ? (c.momentosPendientes === 1 ? '1 momento clave' : `${c.momentosPendientes} momentos clave`) : null, c.sinEntreno ? 'tu entrenamiento' : null].filter(Boolean);
   if (!c.enJuego && !c.hoy && !pend.length && !c.baja) return null;

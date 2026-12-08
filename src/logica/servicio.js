@@ -364,6 +364,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   const MAX_AMISTOSOS_DIA = 3;
   const NIVELES_AMISTOSO = ['flojo', 'medio', 'fuerte'];
   const DIRECTO_CARRERA_MS = DURACION_DIRECTO * 1000; // hasta que acaba el partido no se ve el resultado (fase 3: directo)
+  // Amistosos en directo (8 dic, a petición del usuario: «que sean como los partidos de liga, a modo de práctica y tutorial»):
+  // empiezan ESPERA_AMISTOSO_MS después de que el capitán los convoque y se juegan igual que la liga (momentos con cuenta
+  // atrás, órdenes del capitán), con sus decisiones en carrera_decisiones con temporada 0 y número = el del amistoso.
+  const ESPERA_AMISTOSO_MS = 2 * 60000;
+  const amistosoVivo = (club) => { const a = (club.amistosos || [])[0]; return a && a.pend && !a.partido ? a : null; };
   // Cada humano lleva sus fichas de habilidad (trofeos de temporada) para que el motor sepa qué habilidades tiene activas
   const humanosCarrera = (club, futbolistas) => futbolistas.map((f) => { const ref = refMiembro(`c${club.id}`, f.jugador);
     return { ...f, ref, fichas: fichasDe(trofeosDe(club.palmares, ref)) }; });
@@ -511,6 +516,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     if (!cd) return null;
     const al = await ponerAlDiaCarrera(cd.club, cd.futbolistas);
     const c = al.club;
+    const am = amistosoVivo(c);
+    if (am && reloj().getTime() < am.inicio + DIRECTO_CARRERA_MS) return { club: c.nombre, estado: c.estado, soyCapitan: c.capitan === jugador, amistoso: { inicio: am.inicio, rival: am.rival.nombre, enJuego: reloj().getTime() >= am.inicio } };
     if (c.estado !== 'jugando') return { club: c.nombre, estado: c.estado, soyCapitan: c.capitan === jugador };
     const dec = await decisionesCarrera(c, cd.futbolistas, al, jugador);
     if (!dec) return null;
@@ -726,10 +733,59 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     };
   }
 
+  /** Si el amistoso en directo ya acabó, lo juega con las decisiones guardadas y lo deja como cualquier otro. */
+  async function cerrarAmistoso(club, futbolistas) {
+    const a = amistosoVivo(club);
+    if (!a || reloj().getTime() < a.inicio + DIRECTO_CARRERA_MS) return club;
+    const dec = await almacen.carreraDecisiones(club.id, 0, a.n);
+    const partido = jugarClub(a.pend, dec, futbolistas, club);
+    const { pend, ...resto } = a; // eslint-disable-line no-unused-vars
+    const amistosos = [{ ...resto, partido }, ...(club.amistosos || []).slice(1)];
+    await almacen.actualizarCarreraClub(club.id, { amistosos });
+    return { ...club, amistosos };
+  }
+  /** Decisiones del jugador para el amistoso en directo (mismo formato que las de la liga; número negativo). */
+  async function decisionesAmistoso(club, futbolistas, a, jugador) {
+    const humanos = humanosCarrera(club, futbolistas);
+    const yo = humanos.find((x) => x.jugador === jugador);
+    const dec = (await almacen.carreraDecisiones(club.id, 0, a.n)).find((d) => d.jugador === jugador)?.datos || {};
+    const ahora = reloj().getTime();
+    const minuto = minutoDirecto(a.inicio, ahora, DIRECTO_CARRERA_MS);
+    const momentos = yo ? a.pend.momentos.filter((m) => m.ref === yo.ref) : [];
+    return {
+      numero: -a.n, amistoso: a.n, inicio: a.inicio, enJuego: true, minuto, baja: null,
+      estilo: yo ? estiloValido(yo.posicion, yo.estilo) : null, energia: yo?.energia || 'normal', entrenamiento: yo?.entrenamiento || 'normal',
+      preferenciasCerradas: true, tipo: yo ? { id: momentos[0]?.tipo || null, ...(tipoDe(yo.posicion)) } : null,
+      // En el amistoso se enseña el minuto de cada momento desde el principio: es para aprender
+      momentos: momentos.map((m) => ({ id: m.id, parte: m.parte, tipo: m.tipo, opcion: opcionValida(m.tipo, dec.momentos?.[m.id]),
+        cerrado: ahora >= horaMinuto(a.inicio, m.minuto, DIRECTO_CARRERA_MS), minuto: m.minuto })),
+      ordenes: club.capitan === jugador ? ORDENES.map((o) => ({ ...o, orden: dec.ordenes?.[o.tramo] || null, cerrado: ahora >= horaMinuto(a.inicio, o.minuto, DIRECTO_CARRERA_MS) })) : null,
+    };
+  }
+  /** Lo que ve el directo (liga o amistoso) en el minuto `minuto`: partido hasta ahí, campo y banquillo para las órdenes. */
+  function vistaDirectoC(pend, dec, futbolistas, club, inicio, minuto) {
+    const p = jugarClub(pend, dec, futbolistas, club, minuto);
+    const lado = pend.local === 'club' ? 'local' : 'visitante';
+    const vista = partidoHasta({ ...p, local: pend.local, visitante: pend.visitante }, 'club', minuto, false);
+    const hechos = vista.hechos.filter((x) => x.equipo === lado);
+    const fuera = new Set(hechos.filter((x) => ['roja', 'lesion'].includes(x.tipo)).map((x) => x.autor));
+    const salen = new Set(hechos.filter((x) => x.tipo === 'cambio').map((x) => x.sale));
+    const entran = new Set(hechos.filter((x) => x.tipo === 'cambio').map((x) => x.entra));
+    const eq = pend.fichas[lado];
+    const campo = [...eq.jugadores.filter((x) => !salen.has(x.nombre)), ...eq.suplentes.filter((x) => entran.has(x.nombre))].filter((x) => !fuera.has(x.nombre));
+    const banquillo = eq.suplentes.filter((x) => !entran.has(x.nombre));
+    const cambios = hechos.filter((x) => x.tipo === 'cambio').length;
+    return { inicio, duracion: DIRECTO_CARRERA_MS, minuto, ahora: reloj().getTime(), partido: vista, lado,
+      campo: campo.map((x) => ({ nombre: x.nombre, pos: x.etiqueta || x.pos, humano: !!x.humano })),
+      banquillo: banquillo.map((x) => ({ nombre: x.nombre, pos: x.etiqueta || x.pos, humano: !!x.humano })),
+      cambiosQuedan: Math.max(0, eq.suplentes.length - cambios) };
+  }
+
   async function vistaCarrera(jugador) {
     const cd = await almacen.carreraDe(jugador);
     if (!cd) return { club: null };
     const { futbolistas } = cd;
+    cd.club = await cerrarAmistoso(cd.club, futbolistas);
     const al = await ponerAlDiaCarrera(cd.club, futbolistas);
     const club = al.club;
     const yo = futbolistas.find((f) => f.jugador === jugador);
@@ -754,7 +810,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       amistosos: {
         max: MAX_AMISTOSOS_DIA, niveles: NIVELES_AMISTOSO,
         hoy: (club.amistosos || []).filter((a) => diaMadrid(a.fecha) === diaMadrid(reloj().toISOString())).length,
-        lista: (club.amistosos || []).map((a) => ({ n: a.n, fecha: a.fecha, nivel: a.nivel, rival: a.rival, golesLocal: a.partido.golesLocal, golesVisitante: a.partido.golesVisitante })),
+        lista: (club.amistosos || []).filter((a) => a.partido).map((a) => ({ n: a.n, fecha: a.fecha, nivel: a.nivel, rival: a.rival, golesLocal: a.partido.golesLocal, golesVisitante: a.partido.golesVisitante })),
+        vivo: (() => { const a = amistosoVivo(club); return a ? { n: a.n, inicio: a.inicio, fin: a.inicio + DIRECTO_CARRERA_MS, ahora: reloj().getTime(), nivel: a.nivel, rival: a.rival } : null; })(),
       },
       opciones: { energias: ENERGIAS, entrenamientos: ENTRENAMIENTOS, tipos: TIPOS_MOMENTO },
       habilidades: { ...habilidadesCarrera(club, yo), trofeosFicha: TROFEOS_FICHA, cerradas: club.estado === 'jugando' && Array.isArray(yo.especiales) },
@@ -2268,9 +2325,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     async amistosoCarrera(jugador, { nivel = 'medio' } = {}) {
       const cd = await almacen.carreraDe(jugador);
       if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
-      const { club, futbolistas } = cd;
+      const { futbolistas } = cd;
+      const club = await cerrarAmistoso(cd.club, futbolistas);
       if (club.capitan !== jugador) throw new ErrorServicio('Los amistosos los organiza el capitán', 'limite', 403);
       if (club.estado === 'jugando') throw new ErrorServicio('Los amistosos son de pretemporada: con la liga en juego, no', 'limite', 409);
+      if (amistosoVivo(club)) throw new ErrorServicio('Ya hay un amistoso convocado: jugadlo antes de organizar otro', 'limite', 409);
       const hoy = diaMadrid(reloj().toISOString());
       const lista = club.amistosos || [];
       if (lista.filter((a) => diaMadrid(a.fecha) === hoy).length >= MAX_AMISTOSOS_DIA) throw new ErrorServicio(`Como mucho ${MAX_AMISTOSOS_DIA} amistosos al día`, 'limite', 429);
@@ -2283,8 +2342,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const fr = fichaRival(rival, 0, 1, sem);
       const pend = { local: 'club', visitante: 'amistoso', fichas: { local: fc, visitante: fr }, semilla: sem,
         condiciones: { clima: climaDe(`c${club.id}`, hoy) }, momentos: momentosJornada(sem, 1, humanos) };
-      const partido = jugarClub(pend, [], futbolistas, club);
-      const amistosos = [{ n, fecha: reloj().toISOString(), nivel: niv, rival: { nombre: rival.nombre, escudo: escudoCarrera(rival) }, partido }, ...lista].slice(0, 6);
+      // Empieza a los 2 minutos (redondeado al minuto siguiente) para que dé tiempo a entrar a todos
+      const inicio = Math.ceil((reloj().getTime() + ESPERA_AMISTOSO_MS) / 60000) * 60000;
+      const amistosos = [{ n, fecha: reloj().toISOString(), inicio, nivel: niv, rival: { nombre: rival.nombre, escudo: escudoCarrera(rival) }, pend }, ...lista].slice(0, 6);
       await almacen.actualizarCarreraClub(club.id, { amistosos });
       return { ...(await vistaCarrera(jugador)), jugado: n };
     },
@@ -2360,6 +2420,19 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     async decidirCarrera(jugador, { numero, momento, opcion } = {}) {
       const cd = await almacen.carreraDe(jugador);
       if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
+      if (Number(numero) < 0) {
+        const club = await cerrarAmistoso(cd.club, cd.futbolistas);
+        const a = amistosoVivo(club);
+        if (!a || a.n !== -Number(numero)) throw new ErrorServicio('Ese amistoso ya ha terminado', 'limite', 409);
+        const dec = await decisionesAmistoso(club, cd.futbolistas, a, jugador);
+        const m = dec.momentos.find((x) => x.id === momento);
+        if (!m) throw new ErrorServicio('Ese momento no es tuyo', 'limite', 409);
+        if (m.cerrado) throw new ErrorServicio('Se acabó el tiempo: decidió tu estilo', 'limite', 409);
+        if (!opcionValida(m.tipo, opcion)) throw new ErrorServicio('Opción no válida', 'vacio');
+        const fila = (await almacen.carreraDecisiones(club.id, 0, a.n)).find((d) => d.jugador === jugador)?.datos || {};
+        await almacen.guardarCarreraDecision(club.id, 0, a.n, jugador, { ...fila, momentos: { ...(fila.momentos || {}), [momento]: opcion } });
+        return vistaCarrera(jugador);
+      }
       const al = await ponerAlDiaCarrera(cd.club, cd.futbolistas);
       const dec = await decisionesCarrera(al.club, cd.futbolistas, al, jugador);
       const m = dec?.momentos.find((x) => x.id === momento);
@@ -2392,6 +2465,25 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const cd = await almacen.carreraDe(jugador);
       if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
       if (cd.club.capitan !== jugador) throw new ErrorServicio('Las órdenes las da el capitán', 'limite', 403);
+      const ordenDe = () => {
+        const orden = {};
+        if (tactica && TACTICAS.some((t) => t.id === tactica)) orden.tactica = tactica;
+        if (cambio?.sale && cambio?.entra) orden.cambio = { sale: String(cambio.sale).slice(0, 40), entra: String(cambio.entra).slice(0, 40) };
+        return orden;
+      };
+      if (Number(numero) < 0) {
+        const club = await cerrarAmistoso(cd.club, cd.futbolistas);
+        const a = amistosoVivo(club);
+        if (!a || a.n !== -Number(numero)) throw new ErrorServicio('Ese amistoso ya ha terminado', 'limite', 409);
+        const o = (await decisionesAmistoso(club, cd.futbolistas, a, jugador)).ordenes.find((x) => x.tramo === Number(tramo));
+        if (!o) throw new ErrorServicio('No hay partido para esa orden', 'limite', 409);
+        if (o.cerrado) throw new ErrorServicio('Llegas tarde: ese momento del partido ya pasó', 'limite', 409);
+        const fila = (await almacen.carreraDecisiones(club.id, 0, a.n)).find((d) => d.jugador === jugador)?.datos || {};
+        const ordenes = { ...(fila.ordenes || {}) }; const orden = ordenDe();
+        if (Object.keys(orden).length) ordenes[o.tramo] = orden; else delete ordenes[o.tramo];
+        await almacen.guardarCarreraDecision(club.id, 0, a.n, jugador, { ...fila, ordenes });
+        return vistaCarrera(jugador);
+      }
       const al = await ponerAlDiaCarrera(cd.club, cd.futbolistas);
       const dec = await decisionesCarrera(al.club, cd.futbolistas, al, jugador);
       const o = dec?.ordenes?.find((x) => x.tramo === Number(tramo));
@@ -2410,30 +2502,31 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     async carreraDirecto(jugador) {
       const cd = await almacen.carreraDe(jugador);
       if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
+      cd.club = await cerrarAmistoso(cd.club, cd.futbolistas);
       const al = await ponerAlDiaCarrera(cd.club, cd.futbolistas);
       const j = al.enJuego;
       const pend = j?.partidos.find((x) => x.pendiente);
-      if (!j || !pend) return { directo: null, ultimo: al.jornadas.length ? al.jornadas[al.jornadas.length - 1].numero : null };
+      const am = amistosoVivo(al.club);
+      if ((!j || !pend) && am) {
+        const minuto = minutoDirecto(am.inicio, reloj().getTime(), DIRECTO_CARRERA_MS);
+        const dec = await almacen.carreraDecisiones(cd.club.id, 0, am.n);
+        return {
+          directo: { numero: -am.n, amistoso: am.n, antes: minuto == null, ...vistaDirectoC(am.pend, dec, cd.futbolistas, al.club, am.inicio, minuto ?? 0) },
+          decisiones: await decisionesAmistoso(al.club, cd.futbolistas, am, jugador),
+          soyCapitan: cd.club.capitan === jugador,
+        };
+      }
+      if (!j || !pend) {
+        const ua = (al.club.amistosos || [])[0];
+        const reciente = ua?.partido && ua.inicio && reloj().getTime() - (ua.inicio + DIRECTO_CARRERA_MS) < 30 * 60000;
+        return { directo: null, ultimo: al.jornadas.length ? al.jornadas[al.jornadas.length - 1].numero : null,
+          amistosoTerminado: reciente ? { n: ua.n, rival: ua.rival, golesLocal: ua.partido.golesLocal, golesVisitante: ua.partido.golesVisitante } : null };
+      }
       const inicio = instanteMadrid(j.fecha);
       const minuto = minutoDirecto(inicio, reloj().getTime(), DIRECTO_CARRERA_MS) ?? 0;
       const dec = await almacen.carreraDecisiones(cd.club.id, cd.club.temporada, j.numero);
-      const p = jugarClub(pend, dec, cd.futbolistas, al.club, minuto);
-      const lado = pend.local === 'club' ? 'local' : 'visitante';
-      const vista = partidoHasta({ ...p, local: pend.local, visitante: pend.visitante }, 'club', minuto, false);
-      // Quién está en el campo y en el banquillo ahora (para las órdenes del capitán)
-      const hechos = vista.hechos.filter((x) => x.equipo === lado);
-      const fuera = new Set(hechos.filter((x) => ['roja', 'lesion'].includes(x.tipo)).map((x) => x.autor));
-      const salen = new Set(hechos.filter((x) => x.tipo === 'cambio').map((x) => x.sale));
-      const entran = new Set(hechos.filter((x) => x.tipo === 'cambio').map((x) => x.entra));
-      const eq = pend.fichas[lado];
-      const campo = [...eq.jugadores.filter((x) => !salen.has(x.nombre)), ...eq.suplentes.filter((x) => entran.has(x.nombre))].filter((x) => !fuera.has(x.nombre));
-      const banquillo = eq.suplentes.filter((x) => !entran.has(x.nombre));
-      const cambios = hechos.filter((x) => x.tipo === 'cambio').length;
       return {
-        directo: { numero: j.numero, fecha: j.fecha, inicio, duracion: DIRECTO_CARRERA_MS, minuto, ahora: reloj().getTime(), partido: vista, lado,
-          campo: campo.map((x) => ({ nombre: x.nombre, pos: x.etiqueta || x.pos, humano: !!x.humano })),
-          banquillo: banquillo.map((x) => ({ nombre: x.nombre, pos: x.etiqueta || x.pos, humano: !!x.humano })),
-          cambiosQuedan: Math.max(0, eq.suplentes.length - cambios) },
+        directo: { numero: j.numero, fecha: j.fecha, ...vistaDirectoC(pend, dec, cd.futbolistas, al.club, inicio, minuto) },
         decisiones: await decisionesCarrera(al.club, cd.futbolistas, al, jugador),
         soyCapitan: cd.club.capitan === jugador,
       };
@@ -2445,6 +2538,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (amistoso != null) {
         const a = (cd.club.amistosos || []).find((x) => x.n === Number(amistoso));
         if (!a) throw new ErrorServicio('No hay ese amistoso', 'sin_reto', 404);
+        if (!a.partido) throw new ErrorServicio('El amistoso aún se está jugando', 'sin_reto', 409);
         return { ...a.partido, amistoso: a.n, fecha: diaMadrid(a.fecha) };
       }
       const al = await ponerAlDiaCarrera(cd.club, cd.futbolistas);
