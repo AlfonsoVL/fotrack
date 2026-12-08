@@ -3400,3 +3400,9 @@ button.carrera-campo__sitio { cursor: pointer; }
 .carrera-amistoso-fin__marcador { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; text-align: center; margin: 8px 0; }
 .carrera-amistoso-fin__marcador strong { font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; }
 .carrera-amistoso-fin__marcador b { font-family: var(--font-ui); font-weight: 900; font-size: 2.6rem; }
+/* Tarjeta «yo» de Mi club (8 dic): la «C» del capitán va junto al nombre; la posición puede partirse sin apretujar */
+.pantalla--carrera .carrera-yo__pos { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+.pantalla--carrera .carrera-yo__pos small { white-space: nowrap; }
+.pantalla--carrera .carrera-yo__nombre { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pantalla--carrera .carrera-yo__nombre .carrera-capitan { flex: none; width: 24px; height: 24px; display: inline-grid; place-items: center; border-radius: 50%; background: #F2B632; color: #2a1d00; font-style: normal; font-size: .85rem; }
+.pantalla--carrera .carrera-yo__nombre { justify-content: flex-start; }
