@@ -3416,3 +3416,6 @@ button.carrera-campo__sitio { cursor: pointer; }
 .pantalla--carrera .carrera-atributo:not(.is-principal) .carrera-atr-escudo > span { color: #c8d3de; }
 .pantalla--carrera .carrera-atributo .carrera-atr-escudo .icon { width: 20px; height: 20px; }
 .pantalla--carrera .carrera-atr-escudo { margin-right: 10px; }
+.icono-atributo { display: inline-block; flex: none; background: currentColor; -webkit-mask: var(--img) center / contain no-repeat; mask: var(--img) center / contain no-repeat; }
+.pantalla--carrera .carrera-atributo { grid-template-columns: 46px minmax(0, 1fr) 40px auto; gap: 12px; }
+.pantalla--carrera .carrera-atr-escudo { margin-right: 0; width: 46px; height: 51px; }

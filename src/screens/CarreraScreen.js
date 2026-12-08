@@ -35,6 +35,8 @@ import { PAISES, NIVELES_SELECCION, VENTANAS, JORNADAS_EVALUADAS, MIN_PARTIDOS, 
 const NOMBRE_PATRON = { liso: 'Liso', rayas: 'Rayas', mitad: 'Mitad', banda: 'Banda', franja: 'Franja' };
 const enlaceInvitacion = (codigo) => `${window.location.origin}/#/carrera/unirse/${codigo}`;
 const fechaCorta = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' }).replace('.', '');
+// Iconos ilustrados de los atributos (8 dic, hoja del usuario): blancos con transparencia, pintados del color del texto con una máscara
+const iconoAtributo = (a, tam = 22) => h('span', { class: 'icono-atributo', 'aria-hidden': 'true', style: { width: `${tam}px`, height: `${tam}px`, '--img': `url(/iconos/atributos/${a}.webp)` } });
 const chipPos = (p) => h('span', { class: ['pos-chip', `is-${(LINEA[p] || 'MC').toLowerCase()}`] }, p);
 const LINEAS = [['POR', 'Porteros'], ['DEF', 'Defensas'], ['MC', 'Centrocampistas'], ['DEL', 'Delanteros']];
 const fechaPartido = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' }).replace(/\./g, '');
@@ -94,7 +96,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         if (n < 0 || n > MAX_REPARTO || (d > 0 && c > quedan)) return; f.reparto = { ...r, [a]: n }; if (!n) delete f.reparto[a]; pintarReparto(); };
       const fila = (a) => { const n = r[a] || 0; const c = costeReparto(f.posicion, a);
         return h('li', { class: ['carrera-reparto__fila', n && 'is-con'] },
-          h('span', { class: 'carrera-reparto__nombre' }, icon(ICONO_ATRIBUTO[a], { size: 16 }), NOMBRE_ATRIBUTO[a], c > 1 ? h('small', {}, ` ×${c}`) : null),
+          h('span', { class: 'carrera-reparto__nombre' }, iconoAtributo(a, 20), NOMBRE_ATRIBUTO[a], c > 1 ? h('small', {}, ` ×${c}`) : null),
           h('button', { type: 'button', class: 'carrera-reparto__btn', 'aria-label': `Quitar a ${NOMBRE_ATRIBUTO[a]}`, disabled: !n, onclick: () => cambiar(a, -1) }, '−'),
           h('strong', { class: 'carrera-reparto__valor' }, String(at[a]), n ? h('small', {}, ` +${n}`) : null),
           h('button', { type: 'button', class: 'carrera-reparto__btn', 'aria-label': `Sumar a ${NOMBRE_ATRIBUTO[a]}`, disabled: n >= MAX_REPARTO || c > quedan, onclick: () => cambiar(a, 1) }, '+')); };
@@ -1125,7 +1127,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       const puede = coste != null && y.puntos.disponibles >= coste;
       const activa = d.habilidades?.activas.some((x) => x.atributo === a);
       return h('li', { class: ['carrera-atributo', (pesos[a] || 0) >= 0.2 && 'is-principal'], title: TEXTO_ATRIBUTO[a] },
-        h('span', { class: 'carrera-atributo__icono carrera-atr-escudo', 'aria-hidden': 'true' }, h('span', {}, icon(ICONO_ATRIBUTO[a], { size: 22 }))),
+        h('span', { class: 'carrera-atributo__icono carrera-atr-escudo', 'aria-hidden': 'true' }, h('span', {}, iconoAtributo(a, 26))),
         h('span', { class: 'carrera-atributo__texto' },
           h('strong', {}, NOMBRE_ATRIBUTO[a], pesos[a] ? h('small', {}, ` ${Math.round(pesos[a] * 100)} %`) : null),
           h('span', { class: 'carrera-atributo__pista' }, h('span', { class: 'carrera-atributo__barra', style: { '--v': v / 99 } })),
