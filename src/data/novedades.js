@@ -6,6 +6,13 @@
 
 export const NOVEDADES = [
   {
+    fecha: '2026-12-08',
+    cambios: [
+      { id: '2026-12-08-carrera', icono: 'user', titulo: 'Modo carrera: tu futbolista en un club de amigos',
+        texto: 'Nuevo modo en Mis ligas: crea tu futbolista (posición, país y cómo repartes sus puntos) y funda un club con tus amigos o entra con su enlace. El club juega a fútbol 11 una liga contra 9 equipos, un partido cada jueves a las 21:00 en directo: decides tus momentos clave y el capitán da órdenes en el descanso. Los retos diarios que aciertas dan puntos para mejorar a tu futbolista, y entrenas cada semana con cuidado de no lesionarte. Hay ascensos de Regional a Primera, premios de temporada, convocatorias con tu selección, habilidades especiales y medallas propias.' },
+    ],
+  },
+  {
     fecha: '2026-12-06',
     cambios: [
       { id: '2026-12-06-copa', icono: 'trophy', titulo: 'La copa de tu liga',
