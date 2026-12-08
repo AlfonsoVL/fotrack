@@ -3083,3 +3083,56 @@ button.carrera-campo__sitio { cursor: pointer; }
 .carrera-form__pais-fila { grid-template-columns: minmax(0, 1fr) auto; }
 .carrera-tupartido__sub { margin: 0; text-align: center; font-family: var(--font-ui); font-size: 1.05rem; color: var(--c-texto); }
 .carrera-form__posiciones .opcion { font-size: .74rem; letter-spacing: -.01em; }
+
+/* Directo y pizarra con el diseño del usuario (8 dic) */
+.pantalla--carrera .carrera-marcador { display: grid; gap: 10px; padding: 4px 0 8px; border: 0; background: none; text-align: center; }
+.carrera-marcador__chips { display: flex; justify-content: center; gap: 8px; }
+.pantalla--carrera .carrera-marcador .chip-vivo { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 1.15rem; padding: 4px 14px; border-radius: 8px; background: var(--cr); color: #fff; }
+.carrera-marcador__minuto, .carrera-marcador__final { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 1.15rem; padding: 4px 12px; border-radius: 8px; border: 1.5px solid var(--cb); background: rgb(4 18 32 / .7); text-transform: uppercase; }
+.carrera-marcador__cruce { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.carrera-marcador__cruce > span { display: grid; justify-items: center; gap: 4px; }
+.carrera-marcador__cruce strong { font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; font-size: 1.05rem; line-height: 1.05; }
+.pantalla--carrera .carrera-marcador__goles { font-family: var(--font-ui); font-weight: 900; font-size: 4rem; line-height: 1; color: var(--c-texto); }
+.pantalla--carrera .carrera-marcador__barra { position: relative; height: 8px; border-radius: 99px; background: rgb(255 255 255 / .12); overflow: visible; }
+.pantalla--carrera .carrera-marcador__barra > span { display: block; height: 100%; border-radius: 99px; background: var(--cr); }
+.carrera-marcador__barra > i { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 3px; background: #fff; border-radius: 2px; }
+.pantalla--carrera .carrera-momento.is-directo { padding: 12px; border: 2px solid var(--cd); background: linear-gradient(180deg, rgb(242 182 50 / .12), rgb(14 34 54 / .95)); }
+.carrera-momento__cabeza.is-directo { display: flex; align-items: center; gap: 8px; color: var(--cd); }
+.carrera-momento__cabeza.is-directo strong { font-size: 1.45rem; flex: 1; }
+.carrera-reloj { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 2px 10px; border-radius: 8px; border: 1.5px solid var(--cd, #F2B632); color: var(--cd, #F2B632); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.pantalla--carrera .carrera-momento.is-directo .carrera-momento__texto { color: var(--c-texto); font-size: 1rem; }
+.pantalla--carrera .carrera-orden { gap: 8px; }
+.carrera-orden__titulo { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; font-size: 1.3rem; }
+.carrera-orden__titulo .carrera-capitan { background: var(--cd); color: #2a1d00; }
+.carrera-orden__fila { display: flex; gap: 8px; margin: 0; align-items: baseline; }
+.carrera-orden__fila span { color: var(--c-texto-suave); }
+.carrera-orden__fila strong { font-family: var(--font-ui); text-transform: uppercase; }
+.pantalla--carrera .carrera-directo .cronologia { border-radius: 12px; }
+.carrera-formaciones { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.carrera-formacion { padding: 8px 0; border-radius: 10px; border: 1.5px solid var(--cb); background: rgb(4 18 32 / .6); color: var(--c-texto); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 1.05rem; cursor: pointer; }
+.carrera-formacion.is-activa { background: var(--cv); color: var(--cv-osc); border-color: var(--cv); box-shadow: 0 0 12px rgb(46 230 107 / .35); }
+.pantalla--carrera .carrera-campo__ficha.con-cara { width: 52px; height: 52px; padding: 0; overflow: hidden; border-radius: 50%; border: 3px solid var(--cv); background: #0b1c2e; position: relative; }
+.pantalla--carrera .carrera-campo__ficha.con-cara.is-secundaria { border-color: var(--cd); }
+.pantalla--carrera .carrera-campo__ficha.con-cara.is-fuera { border-color: var(--cr); }
+.pantalla--carrera .carrera-campo__ficha.con-cara .retrato { width: 100%; height: 100%; }
+.pantalla--carrera .carrera-campo__ficha .carrera-campo__dato { position: absolute; bottom: 0; left: 0; right: 0; font-size: .55rem; font-weight: 800; background: rgb(0 0 0 / .65); color: #fff; text-align: center; line-height: 1.3; }
+.pantalla--carrera .carrera-campo__ficha.is-auto { position: relative; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; border: 2px dashed #9aa8b6; background: #5d6977; color: #d5dde6; }
+.pantalla--carrera .carrera-campo__nombre { margin-top: 2px; padding: 1px 8px; border-radius: 8px; background: #0b1c2e; border: 1.5px solid var(--cv); font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; font-size: .72rem; }
+.pantalla--carrera .carrera-campo__sitio:has(.is-auto) .carrera-campo__nombre { border-color: #9aa8b6; }
+.pantalla--carrera .carrera-campo__sitio:has(.is-secundaria) .carrera-campo__nombre { border-color: var(--cd); }
+.carrera-pizarra-ajustes { display: grid; gap: 8px; padding: 10px; border-radius: 14px; border: 1px solid var(--cb); background: rgb(4 18 32 / .55); }
+.carrera-pizarra-fila { display: grid; grid-template-columns: 24px auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 0; border: 0; background: none; color: var(--c-texto); font: inherit; text-align: left; cursor: pointer; }
+.carrera-pizarra-fila > span:nth-of-type(1) { font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; font-size: 1.05rem; }
+.carrera-pizarra-fila .selector { grid-column: 3 / span 2; min-width: 0; font-family: var(--font-ui); font-weight: 700; text-transform: uppercase; }
+.carrera-pizarra-fila__valor { min-width: 0; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--cb); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+.carrera-marcador__cruce { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.carrera-marcador__cruce strong { font-size: .95rem; overflow-wrap: break-word; max-width: 100%; }
+.pantalla--carrera .carrera-marcador__goles { font-size: 3.4rem; }
+.carrera-orden__titulo > span:nth-child(2) { flex: 1; }
+.carrera-formacion { white-space: nowrap; font-size: .92rem; padding: 8px 2px; }
+.pantalla--carrera .carrera-campo__ficha.con-cara { width: 46px; height: 46px; }
+.pantalla--carrera .carrera-campo__ficha.is-auto { width: 42px; height: 42px; }
+.pantalla--carrera .carrera-campo__nombre { max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pantalla--carrera .carrera-campo { padding-bottom: 22px; }
+.carrera-pizarra-fila .selector { background: #0b1c2e; color: var(--c-texto); border: 1px solid var(--cb); border-radius: 8px; padding: 6px 10px; }
+.carrera-momento__cabeza.is-directo strong { font-size: 1.2rem; white-space: nowrap; }

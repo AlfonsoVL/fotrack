@@ -343,13 +343,16 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     try { d = await api.preferenciasCarrera(cambios); pintar(); if (aviso) Toast(aviso); }
     catch (e) { Toast(e?.message || 'No se ha podido guardar.', { tipo: 'error' }); }
   }
+  const reloj = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   function TarjetaMomento(m, dec, { enDirecto = false, segundos = null } = {}) {
     const t = TIPOS_MOMENTO[m.tipo];
     const estilo = t.opciones.find((o) => o.id === dec.estilo) || t.opciones[0];
     return h('div', { class: ['carrera-momento', m.cerrado && 'is-cerrado', enDirecto && 'is-directo'] },
-      h('p', { class: 'carrera-momento__cabeza' }, icon(t.icono, { size: 18 }),
-        h('strong', {}, t.nombre), h('small', {}, m.minuto != null ? `minuto ${m.minuto}` : `${m.parte}.ª parte`),
-        segundos != null ? h('b', { class: 'carrera-momento__reloj' }, `${segundos} s`) : null),
+      enDirecto ? h('p', { class: 'carrera-momento__cabeza is-directo' }, icon(t.icono, { size: 20 }),
+        h('strong', {}, `¡Tu momento! · ${m.minuto}'`), segundos != null ? h('b', { class: 'carrera-reloj' }, icon('clock', { size: 16 }), reloj(segundos)) : null)
+        : h('p', { class: 'carrera-momento__cabeza' }, icon(t.icono, { size: 18 }),
+          h('strong', {}, t.nombre), h('small', {}, m.minuto != null ? `minuto ${m.minuto}` : `${m.parte}.ª parte`),
+          segundos != null ? h('b', { class: 'carrera-momento__reloj' }, `${segundos} s`) : null),
       h('p', { class: 'texto-suave carrera-momento__texto' }, t.texto),
       m.cerrado ? h('p', { class: 'carrera-momento__hecho' }, `Decidido: ${(t.opciones.find((o) => o.id === (m.opcion || dec.estilo)) || estilo).nombre}${m.opcion ? '' : ' (tu estilo)'}`)
         : h('div', { class: 'carrera-momento__opciones' }, t.opciones.map((o) => {
@@ -709,18 +712,22 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     const ordenes = (dec?.ordenes || []).filter((o) => !o.cerrado && dv.minuto >= o.minuto - 7);
     const eventos = eventosDe(p).reverse();
     return h('div', { class: 'carrera carrera-directo' },
-      h('section', { class: 'carrera-caja carrera-marcador' },
-        h('span', { class: 'chip-vivo' }, dv.minuto >= 90 ? 'FINAL' : `EN DIRECTO · ${dv.minuto}'`),
-        h('div', { class: 'carrera-proximo__cruce' },
+      h('section', { class: 'carrera-marcador' },
+        h('div', { class: 'carrera-marcador__chips' },
+          dv.minuto >= 90 ? h('span', { class: 'carrera-marcador__final' }, 'Final') : h('span', { class: 'chip-vivo' }, 'EN DIRECTO'),
+          dv.minuto < 90 ? h('span', { class: 'carrera-marcador__minuto' }, `${dv.minuto}'`) : null),
+        h('div', { class: 'carrera-marcador__cruce' },
           h('span', {}, Escudo(p.equipos.local.escudo, { tamano: 'lg' }), h('strong', {}, p.equipos.local.nombre)),
           h('b', { class: 'carrera-marcador__goles' }, `${p.golesLocal} - ${p.golesVisitante}`),
           h('span', {}, Escudo(p.equipos.visitante.escudo, { tamano: 'lg' }), h('strong', {}, p.equipos.visitante.nombre))),
-        h('div', { class: 'carrera-marcador__barra' }, h('span', { style: { width: `${(dv.minuto / 90) * 100}%` } }))),
+        h('div', { class: 'carrera-marcador__barra' }, h('span', { style: { width: `${(dv.minuto / 90) * 100}%` } }), h('i', { 'aria-hidden': 'true' }))),
       ...proximos.map((m) => TarjetaMomento(m, dec, { enDirecto: true, segundos: segHasta(m.minuto) })),
-      ...ordenes.map((o) => h('section', { class: 'carrera-momento is-directo is-orden' },
-        h('p', { class: 'carrera-momento__cabeza' }, icon('clipboard-list', { size: 18 }), h('strong', {}, `Orden del capitán · ${o.nombre}`), h('b', { class: 'carrera-momento__reloj' }, `${segHasta(o.minuto)} s`)),
-        h('p', { class: 'texto-suave' }, o.orden ? `Dada: ${[o.orden.tactica && tacticaNombre(o.orden.tactica), o.orden.cambio && `entra ${o.orden.cambio.entra} por ${o.orden.cambio.sale}`].filter(Boolean).join(' y ')}` : 'Cambia la táctica o haz un cambio.'),
-        h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: () => abrirOrden(o) }, o.orden ? 'Cambiar la orden' : 'Dar una orden'))),
+      ...ordenes.map((o) => h('section', { class: 'carrera-caja carrera-orden is-orden' },
+        h('h3', { class: 'carrera-orden__titulo' }, h('span', { class: 'carrera-capitan' }, 'C'), h('span', {}, o.tramo === 3 ? 'Orden del descanso' : `Orden del ${o.minuto}'`), h('b', { class: 'carrera-reloj' }, reloj(segHasta(o.minuto)))),
+        h('p', { class: 'carrera-orden__fila' }, h('span', {}, 'Táctica:'), h('strong', {}, o.orden?.tactica ? tacticaNombre(o.orden.tactica) : `seguir con ${tacticaNombre(d.alineacion?.tactica)}`)),
+        h('p', { class: 'carrera-orden__fila' }, h('span', {}, 'Cambio:'), h('strong', {}, o.orden?.cambio ? `entra ${o.orden.cambio.entra} por ${o.orden.cambio.sale}` : 'ninguno')),
+        h('p', { class: 'texto-suave', hidden: !o.orden }, 'Orden dada: puedes cambiarla hasta su minuto.'),
+        h('button', { class: 'btn btn--primario', type: 'button', onclick: () => abrirOrden(o) }, o.orden ? 'Cambiar la orden' : 'Dar la orden'))),
       h('section', { class: 'carrera-caja' }, h('h3', { class: 'carrera-caja__titulo' }, 'Lo que está pasando'),
         eventos.length ? h('ol', { class: 'cronologia' }, eventos.map((x) => filaHecho(p, x))) : h('p', { class: 'texto-suave' }, 'Empieza el partido…')),
       dec ? h('section', { class: 'carrera-caja' }, h('h3', { class: 'carrera-caja__titulo' }, 'Tus momentos'), ...dec.momentos.map((m) => TarjetaMomento(m, dec))) : null);
@@ -860,9 +867,13 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     return h('div', { class: 'carrera-campo', role: 'list', 'aria-label': `Alineación ${a.formacion}` },
       a.casillas.map((c) => {
         const x = c.humano;
+        // Diseño del usuario (8 dic): la cara de cada uno en su ficha; los automáticos, silueta gris discontinua
+        const f = x ? d.plantilla.find((y) => y.ref === x.ref || y.nombre === x.nombre) : null;
         const contenido = [
-          h('span', { class: ['carrera-campo__ficha', !x && 'is-auto', x?.yo && 'is-yo', c.encaje && `is-${c.encaje}`] }, h('b', {}, c.d), x ? h('small', {}, String(c.media)) : h('small', {}, 'auto')),
-          h('span', { class: 'carrera-campo__nombre' }, x ? x.nombre.split(' ')[0] : 'Automático'),
+          h('span', { class: ['carrera-campo__ficha', !x && 'is-auto', x?.yo && 'is-yo', c.encaje && `is-${c.encaje}`, f && 'con-cara'] },
+            f ? retrato(f, d.club.escudo, 'sm') : icon('user', { size: 22 }),
+            h('small', { class: 'carrera-campo__dato' }, `${c.d} ${x ? c.media : ''}`.trim())),
+          h('span', { class: 'carrera-campo__nombre' }, x ? x.nombre.split(' ')[0] : 'Auto'),
         ];
         const estilo = { left: `${c.x}%`, top: `${c.y}%` };
         return editable
@@ -873,14 +884,24 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   function AlineacionCaja(editable) {
     const c = d.club; const a = d.alineacion;
     return h('section', { class: 'carrera-caja' },
-        h('h3', { class: 'carrera-caja__titulo' }, 'Alineación', h('span', {}, `${a.formacion} · ${tacticaNombre(a.tactica)}`)),
+        h('h3', { class: 'carrera-caja__titulo' }, editable ? 'Pizarra' : 'Alineación', h('span', {}, `${a.formacion} · ${tacticaNombre(a.tactica)}`)),
+        editable ? h('div', { class: 'carrera-formaciones' }, Object.keys(FORMACIONES_11).map((f) => h('button', { type: 'button', class: ['carrera-formacion', a.formacion === f && 'is-activa'],
+          onclick: () => { if (f !== a.formacion) guardarPlan({ formacion: f, puestos: [], roles: [] }, `Formación ${f}: la alineación se rehace sola.`); } }, f))) : null,
         Campo11(a, editable),
+        editable ? h('div', { class: 'carrera-pizarra-ajustes' },
+          h('label', { class: 'carrera-pizarra-fila' }, icon('clipboard-list', { size: 20 }), h('span', {}, 'Táctica'),
+            h('select', { class: 'selector', onchange: (e) => guardarPlan({ tactica: e.target.value }, `Táctica: ${tacticaNombre(e.target.value)}`) },
+              TACTICAS.map((t) => h('option', { value: t.id, selected: a.tactica === t.id }, t.nombre)))),
+          h('label', { class: 'carrera-pizarra-fila' }, icon('target', { size: 20 }), h('span', {}, 'Penaltis'),
+            h('select', { class: 'selector', onchange: (e) => guardarPlan({ lanzador: e.target.value || null }, 'Lanzador guardado.') },
+              h('option', { value: '' }, 'Automático'),
+              [...a.casillas.filter((c) => c.humano).map((c) => c.humano), ...a.banquillo].map((x) => h('option', { value: x.ref, selected: a.lanzador === x.ref }, x.nombre)))),
+          h('button', { type: 'button', class: 'carrera-pizarra-fila', onclick: abrirPizarra }, icon('shuffle', { size: 20 }), h('span', {}, 'Plan B'),
+            h('span', { class: 'carrera-pizarra-fila__valor' }, a.planB?.tactica ? `Si ${a.planB.cuando} en el ${a.planB.minuto}', ${tacticaNombre(a.planB.tactica).toLowerCase()}` : 'Sin plan B'), icon('chevron-right', { size: 18 }))) : null,
         a.fuera ? h('p', { class: 'form__aviso' }, `${a.fuera === 1 ? 'Hay 1 jugador' : `Hay ${a.fuera} jugadores`} fuera de su posición.`) : null,
         a.banquillo.length ? h('p', { class: 'carrera-banquillo' }, h('strong', {}, 'Banquillo: '), a.banquillo.map((x) => `${x.nombre} (${x.posicion})`).join(' · ')) : null,
         a.bajas?.length ? h('p', { class: 'carrera-banquillo carrera-bajas' }, h('strong', {}, 'Bajas: '), a.bajas.map((x) => `${x.nombre} (${MOTIVO_BAJA[x.motivo]})`).join(' · ')) : null,
-        editable ? h('div', { class: 'carrera-liga__botones' },
-          h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: abrirPizarra }, icon('clipboard-list', { size: 16 }), 'Formación y táctica'),
-          h('small', { class: 'texto-suave' }, 'Toca un sitio para elegir quién juega y su rol.'))
+        editable ? h('small', { class: 'texto-suave' }, 'Toca un sitio para elegir quién juega y su rol. Todo se guarda al momento.')
           : h('p', { class: 'texto-suave' }, c.soyCapitan ? 'Alineación cerrada hasta que acabe el partido.' : 'La alineación la decide el capitán.'));
   }
   // Próximo y último partido con el diseño del usuario (8 dic)
@@ -1030,7 +1051,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     const directo = vista === 'directo' && d.club;
     const partido = vista === 'partido' && d.club;
     render(contenedor, h('div', { class: 'pantalla pantalla--carrera' },
-      Barra(futbolista ? 'Mi futbolista' : directo ? 'Partido en directo' : partido ? 'Tu partido' : 'Mi club'),
+      Barra(futbolista ? 'Mi futbolista' : directo ? 'En directo' : partido ? 'Tu partido' : 'Mi club'),
       !d.club ? SinClub() : futbolista ? MiFutbolista() : directo ? Directo() : partido
         ? h('div', { class: 'carrera' }, TuPartido() || h('p', { class: 'carrera-vacio' }, 'No hay partido a la vista: la liga aún no ha arrancado.')) : MiClub()));
   }
