@@ -3406,3 +3406,13 @@ button.carrera-campo__sitio { cursor: pointer; }
 .pantalla--carrera .carrera-yo__nombre { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .pantalla--carrera .carrera-yo__nombre .carrera-capitan { flex: none; width: 24px; height: 24px; display: inline-grid; place-items: center; border-radius: 50%; background: #F2B632; color: #2a1d00; font-style: normal; font-size: .85rem; }
 .pantalla--carrera .carrera-yo__nombre { justify-content: flex-start; }
+/* Iconos de los atributos en un escudo como el de la media (8 dic, a petición del usuario):
+   dorado si cuenta en la media, plateado si no */
+.pantalla--carrera .carrera-atr-escudo { position: relative; display: grid; place-items: center; width: 42px; height: 47px; flex: none;
+  background: linear-gradient(160deg, #ffe08a, #c8901f 50%, #ffd25e); clip-path: polygon(50% 0, 100% 14%, 100% 58%, 50% 100%, 0 58%, 0 14%); }
+.pantalla--carrera .carrera-atr-escudo > span { position: absolute; inset: 3px; display: grid; place-items: center; padding-bottom: 6px;
+  background: linear-gradient(180deg, #1a2433, #0b1420); clip-path: inherit; color: #F2B632; }
+.pantalla--carrera .carrera-atributo:not(.is-principal) .carrera-atr-escudo { background: linear-gradient(160deg, #eef3f8, #8b9aab 50%, #d5dde6); }
+.pantalla--carrera .carrera-atributo:not(.is-principal) .carrera-atr-escudo > span { color: #c8d3de; }
+.pantalla--carrera .carrera-atributo .carrera-atr-escudo .icon { width: 20px; height: 20px; }
+.pantalla--carrera .carrera-atr-escudo { margin-right: 10px; }

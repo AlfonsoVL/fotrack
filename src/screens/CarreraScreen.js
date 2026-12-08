@@ -1125,7 +1125,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       const puede = coste != null && y.puntos.disponibles >= coste;
       const activa = d.habilidades?.activas.some((x) => x.atributo === a);
       return h('li', { class: ['carrera-atributo', (pesos[a] || 0) >= 0.2 && 'is-principal'], title: TEXTO_ATRIBUTO[a] },
-        h('span', { class: 'carrera-atributo__icono' }, icon(ICONO_ATRIBUTO[a], { size: 22 })),
+        h('span', { class: 'carrera-atributo__icono carrera-atr-escudo', 'aria-hidden': 'true' }, h('span', {}, icon(ICONO_ATRIBUTO[a], { size: 22 }))),
         h('span', { class: 'carrera-atributo__texto' },
           h('strong', {}, NOMBRE_ATRIBUTO[a], pesos[a] ? h('small', {}, ` ${Math.round(pesos[a] * 100)} %`) : null),
           h('span', { class: 'carrera-atributo__pista' }, h('span', { class: 'carrera-atributo__barra', style: { '--v': v / 99 } })),
