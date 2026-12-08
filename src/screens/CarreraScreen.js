@@ -1000,12 +1000,51 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
             f ? retrato(f, d.club.escudo, 'sm') : icon('user', { size: 22 }),
             h('small', { class: 'carrera-campo__dato' }, `${c.d} ${x ? c.media : ''}`.trim())),
           h('span', { class: 'carrera-campo__nombre' }, x ? x.nombre.split(' ')[0] : 'Auto'),
+          // 8 dic, a petición del usuario: sus posiciones (principal y secundaria) bajo el nombre
+          x ? h('span', { class: 'carrera-campo__posiciones' }, x.secundaria ? `${x.posicion} · ${x.secundaria}` : x.posicion) : null,
         ];
         const estilo = { left: `${c.x}%`, top: `${c.y}%` };
         return editable
-          ? h('button', { type: 'button', class: 'carrera-campo__sitio', style: estilo, role: 'listitem', onclick: () => abrirSitio(c), 'aria-label': `${NOMBRE_POSICION[c.d]}: ${x ? x.nombre : 'automático'}` }, ...contenido)
+          ? h('button', { type: 'button', class: ['carrera-campo__sitio', x && 'is-movible'], style: estilo, role: 'listitem', 'data-sitio': String(c.sitio),
+            onclick: (e) => { if (arrastre.hecho) { arrastre.hecho = false; e.preventDefault(); return; } abrirSitio(c); },
+            onpointerdown: x ? (e) => empezarArrastre(e, c) : null,
+            'aria-label': `${NOMBRE_POSICION[c.d]}: ${x ? `${x.nombre} (${x.posicion}${x.secundaria ? ` y ${x.secundaria}` : ''})` : 'automático'}. Toca para cambiar; arrastra para mover.` }, ...contenido)
           : h('div', { class: 'carrera-campo__sitio', style: estilo, role: 'listitem' }, ...contenido);
       }));
+  }
+  // Arrastrar jugadores en la pizarra (8 dic, a petición del usuario): suelta a uno sobre otro sitio y se cambian
+  const arrastre = { hecho: false };
+  function empezarArrastre(e, c) {
+    if (e.button != null && e.button !== 0) return;
+    const boton = e.currentTarget; const campo = boton.closest('.carrera-campo');
+    const x0 = e.clientX; const y0 = e.clientY; let fantasma = null; let destino = null;
+    const mover = (ev) => {
+      if (!fantasma) {
+        if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 8) return;
+        fantasma = boton.querySelector('.carrera-campo__ficha').cloneNode(true);
+        fantasma.classList.add('carrera-campo__fantasma'); document.body.append(fantasma);
+        boton.classList.add('is-arrastrado');
+      }
+      ev.preventDefault();
+      fantasma.style.left = `${ev.clientX}px`; fantasma.style.top = `${ev.clientY}px`;
+      const bajo = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.carrera-campo__sitio');
+      const nuevo = bajo && campo.contains(bajo) && bajo !== boton ? bajo : null;
+      if (nuevo !== destino) { destino?.classList.remove('is-destino'); destino = nuevo; destino?.classList.add('is-destino'); }
+    };
+    const soltar = () => {
+      window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); window.removeEventListener('pointercancel', soltar);
+      if (!fantasma) return;
+      fantasma.remove(); boton.classList.remove('is-arrastrado'); destino?.classList.remove('is-destino');
+      arrastre.hecho = true; setTimeout(() => { arrastre.hecho = false; }, 400);
+      if (!destino) return;
+      const a = d.alineacion; const cd = a.casillas[Number(destino.dataset.sitio)]; const x = c.humano;
+      const ps = a.casillas.map((y) => (y.elegido ? y.humano?.ref : null) || null);
+      ps.forEach((r, i) => { if (r === x.ref || (cd.humano && r === cd.humano.ref)) ps[i] = null; });
+      ps[cd.sitio] = x.ref; ps[c.sitio] = cd.humano ? cd.humano.ref : null;
+      const encaje = x.posicion === cd.d ? 'en su puesto' : x.secundaria === cd.d ? `en su secundaria (−${SEGUNDA})` : 'fuera de su posición: rinde bastante menos';
+      guardarPlan({ puestos: ps }, `${x.nombre} de ${cd.d}, ${encaje}.${cd.humano ? ` ${cd.humano.nombre} pasa a ${c.d}.` : ''}`);
+    };
+    window.addEventListener('pointermove', mover, { passive: false }); window.addEventListener('pointerup', soltar); window.addEventListener('pointercancel', soltar);
   }
   function AlineacionCaja(editable) {
     const c = d.club; const a = d.alineacion;
@@ -1027,7 +1066,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         a.fuera ? h('p', { class: 'form__aviso' }, `${a.fuera === 1 ? 'Hay 1 jugador' : `Hay ${a.fuera} jugadores`} fuera de su posición.`) : null,
         a.banquillo.length ? h('p', { class: 'carrera-banquillo' }, h('strong', {}, 'Banquillo: '), a.banquillo.map((x) => `${x.nombre} (${x.posicion})`).join(' · ')) : null,
         a.bajas?.length ? h('p', { class: 'carrera-banquillo carrera-bajas' }, h('strong', {}, 'Bajas: '), a.bajas.map((x) => `${x.nombre} (${MOTIVO_BAJA[x.motivo]})`).join(' · ')) : null,
-        editable ? h('small', { class: 'texto-suave' }, 'Toca un sitio para elegir quién juega y su rol. Todo se guarda al momento.')
+        editable ? h('small', { class: 'texto-suave' }, 'Arrastra a un jugador a otro sitio para moverlo, o toca un sitio para elegir quién juega y su rol. Todo se guarda al momento.')
           : h('p', { class: 'texto-suave' }, c.soyCapitan ? 'Alineación cerrada hasta que acabe el partido.' : 'La alineación la decide el capitán.'));
   }
   // Próximo y último partido con el diseño del usuario (8 dic)

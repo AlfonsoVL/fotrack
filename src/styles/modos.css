@@ -3419,3 +3419,12 @@ button.carrera-campo__sitio { cursor: pointer; }
 .icono-atributo { display: inline-block; flex: none; background: currentColor; -webkit-mask: var(--img) center / contain no-repeat; mask: var(--img) center / contain no-repeat; }
 .pantalla--carrera .carrera-atributo { grid-template-columns: 46px minmax(0, 1fr) 40px auto; gap: 12px; }
 .pantalla--carrera .carrera-atr-escudo { margin-right: 0; width: 46px; height: 51px; }
+/* Pizarra: posiciones bajo el nombre y arrastrar (8 dic) */
+.pantalla--carrera .carrera-campo__posiciones { margin-top: 1px; padding: 0 5px; border-radius: 6px; background: rgb(0 0 0 / .55); color: #d5dde6; font-family: var(--font-ui); font-weight: 700; font-size: .6rem; letter-spacing: .02em; white-space: nowrap; }
+.pantalla--carrera .carrera-campo__sitio.is-movible { touch-action: none; cursor: grab; }
+.pantalla--carrera .carrera-campo__sitio.is-arrastrado { opacity: .35; }
+.pantalla--carrera .carrera-campo__sitio.is-destino .carrera-campo__ficha { box-shadow: 0 0 0 4px #fff, 0 0 18px #2EE66B; transform: scale(1.12); }
+.carrera-campo__fantasma { position: fixed; z-index: 1000; pointer-events: none; transform: translate(-50%, -50%) scale(1.15); filter: drop-shadow(0 8px 14px rgb(0 0 0 / .6)); }
+.carrera-campo__fantasma.con-cara { width: 46px; height: 46px; overflow: hidden; border-radius: 50%; border: 3px solid #2EE66B; background: #0b1c2e; }
+.carrera-campo__fantasma.con-cara .retrato { width: 100%; height: 100%; }
+.carrera-campo__fantasma .carrera-campo__dato { display: none; }
