@@ -250,7 +250,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     abrirHoja({ titulo: '¿Cómo funciona el modo carrera?', contenido: () => h('div', { class: 'carrera-ayuda' },
       h('p', {}, 'Cada uno de vosotros es un futbolista del mismo club. Lo mejoráis con los retos diarios de siempre.'),
       h('ul', {},
-        h('li', {}, h('strong', {}, 'Puntos: '), 'cada reto acertado desde que entras en el club suma 7 menos los intentos, más 1 en Normal, 2 en Difícil y 3 en Leyenda. Fallar no suma. Es el mismo reto que juegas cada día: no hay que jugar dos veces.'),
+        h('li', {}, h('strong', {}, 'Puntos: '), 'cada reto acertado desde el lunes de la semana en que entras en el club suma 7 menos los intentos, más 1 en Normal, 2 en Difícil y 3 en Leyenda. Fallar no suma. Es el mismo reto que juegas cada día: no hay que jugar dos veces.'),
         h('li', {}, h('strong', {}, 'Mejoras: '), `gastas los puntos en tus 10 atributos (tiro, regate, velocidad, pase, visión, cabeza, entrada, colocación, portería y físico). Subir uno cuesta más cuanto más alto está: ${costeSubir(65)} puntos en 65, ${costeSubir(70)} en 70, ${costeSubir(75)} en 75, ${costeSubir(80)} en 80, ${costeSubir(85)} en 85, ${costeSubir(90)} en 90 y ${costeSubir(95)} en 95. Así se mejora siempre, pero llegar a crack lleva temporadas. Desde ${UMBRAL_ESPECIAL} desbloqueas habilidades especiales (hasta 3: la primera con un atributo de ${UMBRAL_ESPECIAL}, las otras con trofeos de temporada), y en los momentos clave cada opción usa el suyo (regatear, el regate y la velocidad; el pase filtrado, la visión…).`),
         h('li', {}, h('strong', {}, 'Tu media '), 'depende de tu posición: al delantero le cuenta sobre todo el tiro, al extremo el regate y la velocidad, al mediapunta la visión, al central la entrada y la colocación, al portero la portería. El físico cuenta a casi todos y te protege de las lesiones.'),
         h('li', {}, h('strong', {}, 'Dos posiciones: '), `eliges una principal y, si quieres, una segunda afín (lateral y extremo, mediapunta y delantero…). En la segunda rindes ${SEGUNDA} menos; fuera de las dos, bastante menos. Así el capitán puede cambiar de formación sin dejar a nadie fuera.`),
@@ -962,11 +962,11 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       TuTemporada(),
       h('section', { class: 'carrera-caja' },
         h('h3', { class: 'carrera-caja__titulo' }, 'Tus puntos'),
-        h('p', { class: 'texto-suave' }, `Cuentan los retos acertados desde que entraste (${fechaCorta(d.desde)}). Acierto = 7 − intentos + bono del nivel.`),
+        h('p', { class: 'texto-suave' }, `Cuentan los retos acertados desde el lunes de la semana en que entraste (${fechaCorta(d.desde)}). Acierto = 7 − intentos + bono del nivel.`),
         y.puntos.dias.length ? h('ul', { class: 'carrera-retos' }, y.puntos.dias.map((r) => h('li', { class: r.puntos ? null : 'is-fallo' },
           h('span', {}, fechaCorta(r.fecha)), h('span', { class: 'carrera-retos__nivel' }, IconoNivel(r.nivel, { tamano: 18 }), NOMBRE_NIVEL[r.nivel]),
           h('span', {}, r.estado === 'ganado' ? `${r.intentos}/6` : 'Fallado'), h('strong', {}, r.puntos ? `+${r.puntos}` : '0'))))
-          : h('p', { class: 'carrera-vacio' }, 'Aún no has jugado ningún reto desde que entraste. ¡El de hoy ya cuenta!'),
+          : h('p', { class: 'carrera-vacio' }, 'Aún no has acertado ningún reto desde ese lunes. ¡El de hoy ya cuenta!'),
         h('a', { class: 'btn btn--primario', href: '#/' }, 'Jugar el reto de hoy')));
   }
 

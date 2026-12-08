@@ -371,6 +371,12 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   const habilidadesCarrera = (club, f) => { const ref = refMiembro(`c${club.id}`, f.jugador);
     return habilidadesDe(f.posicion, atributosCarrera(f.posicion, f.mejoras), f.especiales ?? null, fichasDe(trofeosDe(club.palmares, ref))); };
   /** Métricas de las medallas del modo carrera (7 dic): todas las temporadas del club en el que está. */
+  /**
+   * Desde cuándo cuentan los retos para los puntos del futbolista (8 dic, a petición del usuario: «en esta semana ya
+   * contaría lo conseguido desde el lunes»): desde el lunes de la semana en que entró en el club, no desde el momento
+   * exacto. Así quien entra un jueves no empieza por detrás de quien entró el lunes.
+   */
+  const desdeCarrera = (yo) => lunesDe(diaMadrid(yo.unido || reloj().toISOString()));
   async function metricasDeCarrera(jugador) {
     const cd = await almacen.carreraDe(jugador);
     if (!cd) return {};
@@ -728,7 +734,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const club = al.club;
     const yo = futbolistas.find((f) => f.jugador === jugador);
     const hoy = diaMadrid(reloj().toISOString());
-    const desde = diaMadrid(yo.unido || reloj().toISOString());
+    const desde = desdeCarrera(yo);
     const puntos = puntosCarrera(await almacen.retosDeJugadores([jugador], desde, hoy));
     const orden = (f) => POSICIONES.indexOf(f.posicion);
     const vista = (f) => futbolistaVista({ ...f, ref: refMiembro(`c${club.id}`, f.jugador) }, { yo: f.jugador === jugador, capitan: f.jugador === club.capitan });
@@ -2233,7 +2239,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const sube = Math.min(n, MAX_ATRIBUTO - actual);
       const coste = gastoMejora(yo.posicion, yo.mejoras, atributo, sube);
       const hoy = diaMadrid(reloj().toISOString());
-      const ganados = puntosCarrera(await almacen.retosDeJugadores([jugador], diaMadrid(yo.unido || reloj().toISOString()), hoy)).total;
+      const ganados = puntosCarrera(await almacen.retosDeJugadores([jugador], desdeCarrera(yo), hoy)).total;
       const gastados = Number(yo.gastados) || 0;
       if (ganados - gastados < coste) throw new ErrorServicio(`Te faltan ${coste - (ganados - gastados)} puntos`, 'limite', 409);
       const mejoras = { ...(yo.mejoras || {}), [atributo]: ((yo.mejoras || {})[atributo] || 0) + sube };
