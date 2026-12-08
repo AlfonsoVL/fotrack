@@ -172,13 +172,18 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
             onclick: (e) => { if (club.colores[1 - i] === c) return; club.colores[i] = c; e.currentTarget.parentNode.querySelectorAll('.muestra').forEach((b) => b.classList.toggle('is-activa', b === e.currentTarget)); pintarEscudo(); pintarFutbolista(); } })));
         // Diseño del usuario (tablero 4): dos pasos plegables; «Siguiente» abre el del futbolista
         let paso = 1;
+        let imagenEscudo = null;
         const pasos = [];
         const abrirPaso = (n) => { paso = n; pasos.forEach((x, k) => x.classList.toggle('is-abierto', k + 1 === n)); boton.replaceChildren(...(n === 1 ? ['Siguiente'] : [icon('check', { size: 18 }), 'Fundar el club'])); };
         const cabeza = (n, t) => h('button', { type: 'button', class: 'carrera-paso__cabeza', onclick: () => abrirPaso(n) }, h('span', { class: 'carrera-form__num' }, String(n)), h('span', {}, t), icon('chevron-down', { size: 20 }));
         const boton = h('button', { class: 'btn btn--primario', type: 'button', onclick: async (ev) => {
           if (paso === 1) { abrirPaso(2); return; }
           const b = ev.currentTarget; b.disabled = true; aviso.textContent = '';
-          try { d = await api.crearCarrera(club, f); cerrar(); pintar(); Toast('¡Club fundado! Comparte el código con tus amigos.'); } catch (e) { aviso.textContent = e?.message || 'No se ha podido crear.'; b.disabled = false; }
+          try {
+            d = await api.crearCarrera(club, f);
+            if (imagenEscudo) { try { d = await api.escudoCarrera(imagenEscudo); } catch (e) { Toast(`Club fundado, pero el escudo no se ha podido guardar: ${e?.message || 'inténtalo desde «Club»'}`, { tipo: 'error' }); } }
+            cerrar(); pintar(); Toast('¡Club fundado! Comparte el código con tus amigos.');
+          } catch (e) { aviso.textContent = e?.message || 'No se ha podido crear.'; b.disabled = false; }
         } }, 'Siguiente');
         const paso1 = h('section', { class: 'carrera-form__paso carrera-paso-plegable is-abierto' }, cabeza(1, 'Tu club'), h('div', { class: 'carrera-paso__cuerpo' },
             h('div', { class: 'carrera-form__club is-vertical' }, escudoVista,
@@ -189,7 +194,10 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
             h('div', { class: 'form__campo' }, h('span', {}, 'Diseño del escudo'), h('div', { class: 'carrera-patrones' }, PATRONES_CLUB.map((p) => h('button', {
               type: 'button', class: ['carrera-patron', club.patron === p && 'is-activa'], 'aria-label': NOMBRE_PATRON[p], title: NOMBRE_PATRON[p],
               onclick: (e) => { club.patron = p; e.currentTarget.parentNode.querySelectorAll('.carrera-patron').forEach((b) => b.classList.toggle('is-activa', b === e.currentTarget)); pintarEscudo(); } },
-              Escudo({ siglas: siglasDe(club.nombre || 'FC'), colores: club.colores, patron: p }, { tamano: 'md' })))))));
+              Escudo({ siglas: siglasDe(club.nombre || 'FC'), colores: club.colores, patron: p }, { tamano: 'md' }))))),
+            // 8 dic, a petición del usuario: también se puede subir una imagen como escudo al fundar el club
+            h('div', { class: 'form__campo carrera-form__subir' }, h('span', {}, 'O sube tu escudo'),
+              SubirEscudo({ actual: null, onCambio: (v) => { imagenEscudo = v || null; } }))));
         const paso2 = h('section', { class: 'carrera-form__paso carrera-paso-plegable' }, cabeza(2, 'Tu futbolista'), h('div', { class: 'carrera-paso__cuerpo' }, futbolista,
           h('p', { class: 'texto-suave' }, `Serás el capitán: decides la táctica y la alineación. Comparte el código para que entren tus amigos (hasta ${MAX_PLANTILLA}).`)));
         pasos.push(paso1, paso2);
