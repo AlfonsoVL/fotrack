@@ -24,7 +24,7 @@ import {
   POSICIONES, NOMBRE_POSICION, PIES, NOMBRE_PIE, ATRIBUTOS, NOMBRE_ATRIBUTO, ICONO_ATRIBUTO, TEXTO_ATRIBUTO, PESOS, MAX_PLANTILLA,
   ROPA_FUTBOLISTA, avatarFutbolistaPorDefecto, SECUNDARIAS, LINEA, SEGUNDA,
 } from '../logica/carrera.js';
-import { FORMACIONES_11, ROLES_11, JORNADAS, NIVELES_RIVAL, DIA_PARTIDO_NOMBRE, ESPECIAL_DE, UMBRAL_ESPECIAL, REFUERZO_RIVAL } from '../logica/carreraLiga.js';
+import { primeraFecha, FORMACIONES_11, ROLES_11, JORNADAS, NIVELES_RIVAL, DIA_PARTIDO_NOMBRE, ESPECIAL_DE, UMBRAL_ESPECIAL, REFUERZO_RIVAL } from '../logica/carreraLiga.js';
 import { EFECTOS } from '../logica/especiales.js';
 import { PlacaEspecial } from '../components/PlacaEspecial.js';
 import { HUECOS, PESO_PREMIO } from '../logica/carreraHabilidades.js';
@@ -170,23 +170,30 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         const muestras = (i) => h('div', { class: 'muestras', role: 'radiogroup', 'aria-label': i ? 'Color secundario' : 'Color principal' },
           COLORES_CLUB.map((c) => h('button', { type: 'button', class: ['muestra', club.colores[i] === c && 'is-activa'], style: { '--c': c }, 'aria-label': c,
             onclick: (e) => { if (club.colores[1 - i] === c) return; club.colores[i] = c; e.currentTarget.parentNode.querySelectorAll('.muestra').forEach((b) => b.classList.toggle('is-activa', b === e.currentTarget)); pintarEscudo(); pintarFutbolista(); } })));
-        return h('div', { class: 'carrera-form' },
-          h('section', { class: 'carrera-form__paso' }, h('h3', {}, h('span', { class: 'carrera-form__num' }, '1'), 'El club'),
-            h('div', { class: 'carrera-form__club' }, escudoVista,
+        // Diseño del usuario (tablero 4): dos pasos plegables; «Siguiente» abre el del futbolista
+        let paso = 1;
+        const pasos = [];
+        const abrirPaso = (n) => { paso = n; pasos.forEach((x, k) => x.classList.toggle('is-abierto', k + 1 === n)); boton.replaceChildren(...(n === 1 ? ['Siguiente'] : [icon('check', { size: 18 }), 'Fundar el club'])); };
+        const cabeza = (n, t) => h('button', { type: 'button', class: 'carrera-paso__cabeza', onclick: () => abrirPaso(n) }, h('span', { class: 'carrera-form__num' }, String(n)), h('span', {}, t), icon('chevron-down', { size: 20 }));
+        const boton = h('button', { class: 'btn btn--primario', type: 'button', onclick: async (ev) => {
+          if (paso === 1) { abrirPaso(2); return; }
+          const b = ev.currentTarget; b.disabled = true; aviso.textContent = '';
+          try { d = await api.crearCarrera(club, f); cerrar(); pintar(); Toast('¡Club fundado! Comparte el código con tus amigos.'); } catch (e) { aviso.textContent = e?.message || 'No se ha podido crear.'; b.disabled = false; }
+        } }, 'Siguiente');
+        const paso1 = h('section', { class: 'carrera-form__paso carrera-paso-plegable is-abierto' }, cabeza(1, 'Tu club'), h('div', { class: 'carrera-paso__cuerpo' },
+            h('div', { class: 'carrera-form__club is-vertical' }, escudoVista,
               h('label', { class: 'form__campo' }, h('span', {}, 'Nombre del club'),
                 h('input', { class: 'campo-texto', maxlength: 28, placeholder: 'Atlético de los Martes', autocomplete: 'off', oninput: (e) => { club.nombre = e.target.value; pintarEscudo(); } }))),
             h('div', { class: 'form__campo' }, h('span', {}, 'Color principal'), muestras(0)),
             h('div', { class: 'form__campo' }, h('span', {}, 'Color secundario'), muestras(1)),
-            h('div', { class: 'form__campo' }, h('span', {}, 'Diseño del escudo'), h('div', { class: 'opciones' }, PATRONES_CLUB.map((p) => h('button', {
-              type: 'button', class: ['opcion', club.patron === p && 'is-activa'],
-              onclick: (e) => { club.patron = p; e.currentTarget.parentNode.querySelectorAll('.opcion').forEach((b) => b.classList.toggle('is-activa', b === e.currentTarget)); pintarEscudo(); } }, NOMBRE_PATRON[p]))))),
-          h('section', { class: 'carrera-form__paso' }, h('h3', {}, h('span', { class: 'carrera-form__num' }, '2'), 'Tu futbolista'), futbolista),
-          h('p', { class: 'texto-suave' }, `Serás el capitán: decides la táctica y la alineación. Comparte el código para que entren tus amigos (hasta ${MAX_PLANTILLA}).`),
-          aviso,
-          h('button', { class: 'btn btn--primario', type: 'button', onclick: async (ev) => {
-            const b = ev.currentTarget; b.disabled = true; aviso.textContent = '';
-            try { d = await api.crearCarrera(club, f); cerrar(); pintar(); Toast('¡Club fundado! Comparte el código con tus amigos.'); } catch (e) { aviso.textContent = e?.message || 'No se ha podido crear.'; b.disabled = false; }
-          } }, icon('check', { size: 18 }), 'Fundar el club'));
+            h('div', { class: 'form__campo' }, h('span', {}, 'Diseño del escudo'), h('div', { class: 'carrera-patrones' }, PATRONES_CLUB.map((p) => h('button', {
+              type: 'button', class: ['carrera-patron', club.patron === p && 'is-activa'], 'aria-label': NOMBRE_PATRON[p], title: NOMBRE_PATRON[p],
+              onclick: (e) => { club.patron = p; e.currentTarget.parentNode.querySelectorAll('.carrera-patron').forEach((b) => b.classList.toggle('is-activa', b === e.currentTarget)); pintarEscudo(); } },
+              Escudo({ siglas: siglasDe(club.nombre || 'FC'), colores: club.colores, patron: p }, { tamano: 'md' })))))));
+        const paso2 = h('section', { class: 'carrera-form__paso carrera-paso-plegable' }, cabeza(2, 'Tu futbolista'), h('div', { class: 'carrera-paso__cuerpo' }, futbolista,
+          h('p', { class: 'texto-suave' }, `Serás el capitán: decides la táctica y la alineación. Comparte el código para que entren tus amigos (hasta ${MAX_PLANTILLA}).`)));
+        pasos.push(paso1, paso2);
+        return h('div', { class: 'carrera-form' }, paso1, paso2, aviso, boton);
       },
     });
   }
@@ -207,20 +214,25 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           try {
             club = await api.carreraInvitacion(input.value);
             resto.replaceChildren(
-              h('div', { class: 'carrera-invitacion' }, Escudo(club.escudo, { tamano: 'lg' }),
-                h('span', {}, h('strong', {}, club.nombre), h('small', {}, `${club.plazas} de ${club.max} jugadores`))),
+              h('div', { class: 'carrera-invitacion' }, Escudo(club.escudo, { tamano: 'xl' }),
+                h('span', {}, h('strong', {}, club.nombre), h('small', {}, `${club.division || 'Regional'} · ${club.plazas} de ${club.max} jugadores`))),
               ...(club.plazas >= club.max ? [h('p', { class: 'form__aviso' }, 'Este club ya está completo.')] : [
                 h('section', { class: 'carrera-form__paso' }, h('h3', {}, 'Tu futbolista'), CamposFutbolista(f, { ocupadas: club.ocupadas, escudo: club.escudo })),
                 h('button', { class: 'btn btn--primario', type: 'button', onclick: async (ev) => {
                   const b = ev.currentTarget; b.disabled = true; aviso.textContent = '';
                   try { d = await api.unirseCarrera(club.codigo, f); cerrar(); pintar(); Toast(`¡Bienvenido a ${club.nombre}!`); } catch (e) { aviso.textContent = e?.message || 'No se ha podido entrar.'; b.disabled = false; }
-                } }, icon('check', { size: 18 }), 'Entrar en el club')]));
+                } }, icon('users', { size: 20 }), 'Unirme')]));
           } catch (e) { club = null; resto.replaceChildren(); aviso.textContent = e?.message || 'No hay ningún club con ese código.'; }
         }
         if (codigoInicial) setTimeout(buscar, 0);
+        // Diseño del usuario (tablero 4): seis casillas grandes encima del campo de texto
+        const casillas = h('span', { class: 'carrera-codigo__casillas', 'aria-hidden': 'true' });
+        const pintarCasillas = () => { const v = input.value.toUpperCase(); casillas.replaceChildren(...Array.from({ length: 6 }, (_, k) => h('span', { class: ['carrera-codigo__casilla', v[k] && 'is-llena', k === v.length && 'is-actual'] }, v[k] || ''))); };
+        input.addEventListener('input', () => { input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); pintarCasillas(); if (input.value.length === 6) buscar(); });
+        pintarCasillas(); setTimeout(() => input.focus(), 50);
         return h('div', { class: 'carrera-form' },
-          h('div', { class: 'carrera-form__codigo' }, h('label', { class: 'form__campo' }, h('span', {}, 'Código del club'), input),
-            h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: buscar }, 'Buscar')),
+          h('p', { class: 'carrera-hoja__lema' }, 'Pide el código a quien fundó el club.'),
+          h('label', { class: 'carrera-codigo' }, h('span', { class: 'sr-only' }, 'Código del club'), input, casillas),
           aviso, resto);
       },
     });
@@ -278,19 +290,16 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
 
   function SinClub() {
     return h('div', { class: 'carrera' },
-      // Diseño del usuario (8 dic): portada con vestuario, tres pasos y dos botones
+      // Diseño del usuario (8 dic, tablero 4): vestuario ilustrado, tres pasos y dos botones
       h('section', { class: 'carrera-hero carrera-portada' },
-        h('div', { class: 'carrera-portada__dibujo', 'aria-hidden': 'true' }, Ilustrado('shirt', 112, { dibujo: 'trayectoria', clase: 'carrera-hero__img' })),
-        h('h2', {}, 'Tu carrera empieza hoy'),
-        h('p', {}, 'Crea tu futbolista, juega con tus amigos y sube de Regional a Primera.'),
+        h('img', { class: 'carrera-portada__img', src: '/iconos/vestuario-carrera.webp', alt: '', width: 458, height: 246 }),
+        h('p', { class: 'carrera-portada__lema' }, 'Crea tu futbolista, juega con tus amigos y sube de Regional a Primera.'),
         h('ol', { class: 'carrera-portada__pasos' },
-          ...[['users', 'Funda o únete a un club', `Hasta ${MAX_PLANTILLA} amigos, con un código.`],
-            ['trending-up', 'Entrena entre semana', 'Cada reto acertado da puntos para tus atributos.'],
-            ['zap', `Juega el ${DIA_PARTIDO_NOMBRE} en directo`, 'A las 21:00, contra 9 equipos automáticos.']].map(([ic, t, x], i) => h('li', {},
-            h('span', { class: 'carrera-portada__num' }, String(i + 1)), icon(ic, { size: 22 }), h('span', {}, h('strong', {}, t), h('small', {}, x))))),
+          ...[['users', 'Funda o únete a un club'], ['trending-up', 'Entrena entre semana'], ['play', `Juega el ${DIA_PARTIDO_NOMBRE} en directo`]].map(([ic, t], i) => h('li', {},
+            icon(ic, { size: 24 }), h('b', {}, String(i + 1)), h('strong', {}, t)))),
         h('div', { class: 'carrera-hero__botones' },
-          h('button', { class: 'btn btn--primario', type: 'button', onclick: abrirCrear }, icon('plus', { size: 18 }), 'Fundar un club'),
-          h('button', { class: 'btn btn--secundario carrera-btn-borde', type: 'button', onclick: () => abrirUnirse() }, icon('log-in', { size: 18 }), 'Unirme con un código')),
+          h('button', { class: 'btn btn--primario', type: 'button', onclick: abrirCrear }, icon('flag', { size: 20 }), 'Fundar un club'),
+          h('button', { class: 'btn btn--secundario carrera-btn-borde', type: 'button', onclick: () => abrirUnirse() }, icon('users', { size: 20 }), 'Unirme con un código')),
         h('button', { class: 'carrera-enlace', type: 'button', onclick: ayuda }, icon('circle-help', { size: 16 }), '¿Cómo funciona?')));
   }
 
@@ -409,17 +418,17 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('button', { class: 'btn btn--secundario', type: 'button', onclick: cerrar2 }, 'Cancelar')) });
       return h('div', { class: 'carrera-form' },
         h('div', { class: 'carrera-gestion__cabeza' }, Escudo(c.escudo, { tamano: 'lg' }), h('span', {}, h('strong', {}, c.nombre), h('small', {}, `${c.plazas} de ${c.max} jugadores`))),
-        h('div', { class: 'carrera-codigo-caja' }, h('small', {}, 'Código del club'), h('b', {}, c.codigo),
+        h('div', { class: 'carrera-codigo-caja' }, h('small', {}, icon('users', { size: 18 }), 'Código del club'), h('b', {}, c.codigo),
           h('div', { class: 'carrera-codigo-caja__botones' },
             h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(c.codigo); Toast('Código copiado.'); } catch { Toast(c.codigo); } } }, icon('copy', { size: 16 }), 'Copiar'),
-            h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: async () => {
+            h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: async () => {
               const r = await compartir(`¡Ficha por ${c.nombre} en el modo carrera de FUTRACK! Código ${c.codigo}: ${enlaceInvitacion(c.codigo)}`);
               if (r === 'copiado') Toast('Invitación copiada: pégala en vuestro chat.');
             } }, icon('share-2', { size: 16 }), 'Compartir'))),
         h('section', { class: 'carrera-form__paso' }, h('h3', {}, `Plantilla · ${c.plazas} de ${c.max}`),
-          h('ul', { class: 'carrera-gestion__plantilla' }, d.plantilla.map((f) => h('li', {}, retrato(f, c.escudo, 'sm'),
-            h('span', {}, h('strong', {}, f.nombre, f.soyYo ? h('small', {}, ' (tú)') : null), h('small', {}, `${NOMBRE_POSICION[f.posicion]} · media ${f.media}`)),
-            f.capitan ? h('span', { class: 'carrera-capitan' }, 'C') : null,
+          h('ul', { class: 'carrera-gestion__plantilla' }, d.plantilla.map((f) => h('li', {}, caraRedonda(f),
+            h('span', {}, h('strong', {}, f.nombre, f.soyYo ? h('small', {}, ' (tú)') : null)), h('em', {}, f.posicion),
+            f.capitan ? h('span', { class: 'carrera-capitan' }, 'C') : !(c.soyCapitan && !f.soyYo) ? h('span', {}) : null,
             c.soyCapitan && !f.soyYo ? h('button', { class: 'btn btn--compacto carrera-quitar', type: 'button', onclick: () => confirmar(`${f.nombre} saldrá del club. Lo que ha mejorado se pierde con él; puede volver a entrar con el código.`, () => api.echarCarrera(f.ref), `${f.nombre} ya no está en el club.`) }, 'Expulsar') : null)))),
         c.soyCapitan ? h('section', { class: 'carrera-form__paso' }, h('h3', {}, 'Escudo del club'),
           SubirEscudo({ actual: c.escudo?.url || null, onCambio: (v) => { escudo = v; } }),
@@ -435,7 +444,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           h('small', { class: 'texto-suave' }, c.soyCapitan && otros.length ? 'Como capitán, antes de salir tienes que pasar la capitanía.'
             : c.soyCapitan ? 'Eres el único: si sales, el club se borra.' : 'Si sales, tu futbolista y lo que has mejorado se pierden.'),
           h('button', { class: 'btn btn--secundario carrera-btn-rojo', type: 'button', disabled: c.soyCapitan && otros.length > 0,
-            onclick: () => confirmar(c.soyCapitan ? 'El club se borrará con su temporada.' : 'Tu futbolista se pierde con todo lo mejorado.', () => api.salirCarrera(), 'Has salido del club.') }, 'Salir del club')),
+            onclick: () => confirmar(c.soyCapitan ? 'El club se borrará con su temporada.' : 'Tu futbolista se pierde con todo lo mejorado.', () => api.salirCarrera(), 'Has salido del club.') }, icon('log-in', { size: 18 }), 'Salir del club')),
         aviso);
     } });
   }
@@ -491,28 +500,40 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       const otras = elegidas.filter((e) => e !== actual);
       const premiosUsados = hb.activas.filter((x, k) => k !== i && x.tipo === 'premio').length;
       const puedePremio = premiosUsados < hb.huecosPremio;
-      let cerrarHoja = null;
-      const opcion = (o) => {
-        const usada = otras.includes(o.efecto);
-        return h('button', { type: 'button', class: ['carrera-hab-opcion', o.efecto === actual && 'is-activa'], disabled: usada || (o.tipo === 'premio' && !puedePremio),
-          onclick: () => { const lista = [...otras]; lista.splice(i, 0, o.efecto); guardar(lista, cerrarHoja); } },
-          placa(o.efecto),
-          h('span', {}, h('strong', {}, EFECTOS[o.efecto]?.nombre || o.efecto),
-            h('small', {}, o.tipo === 'premio' ? `Fuerza ${Math.round(PESO_PREMIO * 100)} %` : `Tu ${NOMBRE_ATRIBUTO[o.atributo]}: ${o.valor} · fuerza ${Math.round(o.peso * 100)} %`),
-            h('small', { class: 'texto-suave' }, EFECTOS[o.efecto]?.texto || '')),
-          usada ? h('small', { class: 'carrera-hab-opcion__nota' }, 'Ya la tienes') : null);
-      };
+      // Diseño del usuario (tablero 6): una lista con placa, nombre y qué hace; se marca una y «Elegir».
+      // Las que aún no se pueden van al final, en gris y con candado y lo que falta.
+      let marcada = actual;
+      const atrs = d.yo?.atributos || {};
+      const posibles = [...hb.opciones.atributo, ...(puedePremio ? hb.opciones.premio : [])];
+      const bloqueadas = [
+        ...Object.entries(ESPECIAL_DE).filter(([atr, ef]) => (atrs[atr] || 0) < UMBRAL_ESPECIAL && !posibles.some((o) => o.efecto === ef) && EFECTOS[ef])
+          .sort((x, y) => (atrs[y[0]] || 0) - (atrs[x[0]] || 0)).slice(0, 3)
+          .map(([atr, ef]) => ({ efecto: ef, motivo: `${NOMBRE_ATRIBUTO[atr]} ${UMBRAL_ESPECIAL} para desbloquear (tienes ${Math.floor(atrs[atr] || 0)})` })),
+        ...(!puedePremio ? hb.opciones.premio.slice(0, 2).map((o) => ({ efecto: o.efecto, motivo: 'Gana un trofeo de temporada' })) : []),
+      ];
       abrirHoja({ titulo: 'Elige una habilidad', clase: 'hoja--carrera', contenido: ({ cerrar }) => {
-        cerrarHoja = cerrar;
-        const cont = h('div', { class: 'carrera-hab-hoja' },
+        const libres = HUECOS - hb.activas.length;
+        const boton = h('button', { class: 'btn btn--primario', type: 'button', disabled: !marcada || marcada === actual, onclick: () => {
+          const lista = [...otras]; lista.splice(i, 0, marcada); guardar(lista, cerrar);
+        } }, icon('check', { size: 20 }), 'Elegir');
+        const tarjeta = (o) => {
+          const usada = otras.includes(o.efecto);
+          return h('button', { type: 'button', class: ['carrera-hab-opcion', o.efecto === marcada && 'is-activa'], disabled: usada,
+            onclick: (e) => { marcada = o.efecto; e.currentTarget.closest('.carrera-hab-hoja').querySelectorAll('.carrera-hab-opcion').forEach((b) => b.classList.toggle('is-activa', b === e.currentTarget)); boton.disabled = marcada === actual; } },
+            placa(o.efecto),
+            h('span', {}, h('strong', {}, EFECTOS[o.efecto]?.nombre || o.efecto),
+              h('small', {}, EFECTOS[o.efecto]?.texto || ''),
+              h('small', { class: 'carrera-hab-opcion__fuerza' }, o.tipo === 'premio' ? `De premio · fuerza ${Math.round(PESO_PREMIO * 100)} %` : `Tu ${NOMBRE_ATRIBUTO[o.atributo]}: ${o.valor} · fuerza ${Math.round(o.peso * 100)} %`)),
+            usada ? h('small', { class: 'carrera-hab-opcion__nota' }, 'Ya la tienes') : h('span', { class: 'carrera-hab-opcion__marca', 'aria-hidden': 'true' }, icon('check', { size: 18 })));
+        };
+        return h('div', { class: 'carrera-hab-hoja' },
+          h('p', { class: 'carrera-hoja__lema' }, actual ? 'Cambia la habilidad de este hueco.' : `Te ${libres === 1 ? 'queda' : 'quedan'} ${libres} de ${HUECOS} huecos.`),
           hb.cerradas ? h('p', { class: 'form__aviso' }, 'Con la liga en juego solo puedes llenar huecos libres; las elegidas se cambian entre temporadas.') : null,
-          h('h4', {}, 'De tus atributos'),
-          hb.opciones.atributo.length ? h('div', { class: 'carrera-hab-lista' }, hb.opciones.atributo.map(opcion))
-            : h('p', { class: 'texto-suave' }, `Ningún atributo llega aún a ${UMBRAL_ESPECIAL}.`),
-          h('h4', {}, 'De premio'),
-          !puedePremio ? h('p', { class: 'texto-suave' }, hb.huecosPremio ? 'Ya usas todas tus fichas de premio.' : 'Se desbloquean con trofeos de temporada.') : null,
-          h('div', { class: 'carrera-hab-lista' }, hb.opciones.premio.map(opcion)));
-        return cont;
+          h('div', { class: 'carrera-hab-lista' }, posibles.map(tarjeta),
+            bloqueadas.map((b) => h('div', { class: 'carrera-hab-opcion is-bloqueada' }, placa(b.efecto),
+              h('span', {}, h('strong', {}, EFECTOS[b.efecto]?.nombre || b.efecto), h('small', {}, b.motivo)), icon('lock', { size: 22 })))),
+          !posibles.length ? h('p', { class: 'texto-suave' }, `Ningún atributo llega aún a ${UMBRAL_ESPECIAL}.`) : null,
+          boton);
       } });
     }
     return h('section', { class: 'carrera-caja carrera-habilidades' },
@@ -573,6 +594,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     return base + mov;
   }
   const delClub = (x) => (x ? d.plantilla.find((f) => (x.ref && f.ref === x.ref) || f.nombre === x.nombre) : null);
+  const caraRedonda = (f) => h('span', { class: 'carrera-cara is-redonda' }, retrato(f, d.club.escudo, 'sm'));
   const caraDe = (x, tam = 'md') => { const f = delClub(x); return f ? h('span', { class: 'carrera-cara' }, retrato(f, d.club.escudo, tam)) : null; };
   function premiosLista(p) {
     if (!p) return null;
@@ -688,7 +710,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   function abrirOrden(o) {
     const dv = vivo.directo; const l = d.liga;
     const orden = { tactica: o.orden?.tactica || '', sale: o.orden?.cambio?.sale || '', entra: o.orden?.cambio?.entra || '' };
-    abrirHoja({ titulo: `Orden · ${o.nombre}`, clase: 'hoja--carrera', contenido: ({ cerrar }) => {
+    abrirHoja({ titulo: o.tramo === 3 ? 'Orden del descanso' : `Orden del ${o.minuto}'`, clase: 'hoja--carrera', contenido: ({ cerrar }) => {
       const sel = (lista, valor, alCambiar, vacio) => h('select', { class: 'selector', onchange: (e) => alCambiar(e.target.value) },
         h('option', { value: '' }, vacio), lista.map(([v, t]) => h('option', { value: v, selected: v === valor }, t)));
       return h('div', { class: 'carrera-form' },
@@ -697,19 +719,28 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           h('div', { class: 'carrera-tacticas-rejilla' }, [{ id: '', nombre: `Seguir con ${tacticaNombre(d.alineacion?.tactica)}` }, ...TACTICAS.filter((t) => t.id !== d.alineacion?.tactica)].map((t) => h('button', {
             type: 'button', class: ['carrera-tactica', orden.tactica === t.id && 'is-activa'],
             onclick: (e) => { orden.tactica = t.id; e.currentTarget.parentNode.querySelectorAll('.carrera-tactica').forEach((b) => b.classList.toggle('is-activa', b === e.currentTarget)); } },
-            t.id ? IconoTactica(t, 34) : icon('check', { size: 26 }), h('strong', {}, t.nombre))))),
+            h('i', { class: 'carrera-tactica__check', 'aria-hidden': 'true' }, icon('check', { size: 16 })),
+            t.id ? IconoTactica(t, 34) : IconoTactica(TACTICAS.find((x) => x.id === d.alineacion?.tactica), 34), h('strong', {}, t.nombre))))),
         dv.cambiosQuedan ? h('div', { class: 'form__campo' }, h('span', {}, `Cambio · quedan ${dv.cambiosQuedan}`),
-          h('div', { class: 'carrera-cambio' },
-            sel(dv.campo.map((x) => [x.nombre, `Sale: ${x.nombre} · ${x.pos}`]), orden.sale, (v) => { orden.sale = v; }, 'Sale: nadie'),
-            icon('refresh-cw', { size: 20 }),
-            sel(dv.banquillo.map((x) => [x.nombre, `Entra: ${x.nombre} · ${x.pos}`]), orden.entra, (v) => { orden.entra = v; }, 'Entra: nadie'))) : h('p', { class: 'texto-suave' }, 'No quedan cambios.'),
+          (() => {
+            // Dos tarjetas con la cara del que sale y del que entra; el desplegable va encima, transparente
+            const tarjeta = (titulo, lista, k) => {
+              const caja = h('span', { class: 'carrera-cambio__tarjeta' });
+              const pintarT = () => { const f = d.plantilla.find((y) => y.nombre === orden[k]); caja.replaceChildren(f ? caraRedonda(f) : h('span', { class: 'carrera-candidato__auto' }, icon('user', { size: 18 })),
+                h('span', {}, h('small', {}, `${titulo}:`), h('strong', {}, orden[k] ? `${orden[k]} · ${lista.find((x) => x.nombre === orden[k])?.pos || ''}` : 'nadie')), icon('chevron-down', { size: 18 })); };
+              pintarT();
+              return h('label', { class: 'carrera-cambio__opcion' }, caja, sel(lista.map((x) => [x.nombre, `${x.nombre} · ${x.pos}`]), orden[k], (v) => { orden[k] = v; pintarT(); }, 'Nadie'));
+            };
+            return h('div', { class: 'carrera-cambio' }, tarjeta('Sale', dv.campo, 'sale'), icon('arrow-right', { size: 20 }), tarjeta('Entra', dv.banquillo, 'entra'));
+          })()) : h('p', { class: 'texto-suave' }, 'No quedan cambios.'),
         h('p', { class: 'texto-suave' }, `Se aplica al empezar el ${o.tramo === 3 ? 'segundo tiempo' : 'minuto 76'}. Si no das orden, el míster automático decide los cambios.`),
         h('button', { class: 'btn btn--primario', type: 'button', onclick: async () => {
           try {
             d = await api.ordenCarrera({ numero: dv.numero, tramo: o.tramo, tactica: orden.tactica || null, cambio: orden.sale && orden.entra ? { sale: orden.sale, entra: orden.entra } : null });
             cerrar(); Toast('Orden dada.'); await cargarDirecto();
           } catch (e) { Toast(e?.message || 'No se ha podido dar la orden.', { tipo: 'error' }); }
-        } }, icon('check', { size: 18 }), 'Dar la orden'));
+        } }, icon('play', { size: 20 }), 'Dar la orden'),
+        h('button', { class: 'carrera-enlace', type: 'button', onclick: cerrar }, 'Sin cambios'));
     } });
   }
   function Directo() {
@@ -795,21 +826,30 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('strong', {}, String(cuenta(p))), tambien(p) ? h('small', {}, `+${tambien(p)}`) : null))));
   }
   function confirmarInicio(temporada) {
-    abrirHoja({ titulo: temporada > 1 ? `Arrancar la temporada ${temporada}` : 'Arrancar la liga', clase: 'hoja--carrera', contenido: ({ cerrar }) => h('div', { class: 'carrera-form' },
-      h('div', { class: 'carrera-arranque' }, Escudo(d.club.escudo, { tamano: 'lg' }),
-        h('span', {}, h('strong', {}, `${d.club.proximaDivisionNombre || 'Regional'} · 10 equipos · ${JORNADAS} jornadas`),
-          h('small', {}, icon('calendar-days', { size: 14 }), `Primer partido: el próximo ${DIA_PARTIDO_NOMBRE} a las 21:00`))),
-      h('div', { class: 'carrera-arranque__plantilla' }, h('small', {}, `Estáis ${d.plantilla.length}`),
-        h('div', { class: 'carrera-caras' }, d.plantilla.slice(0, 11).map((f) => retrato(f, d.club.escudo, 'sm')))),
-      d.plantilla.length < 11 ? h('p', { class: 'carrera-aviso-amarillo' }, icon('triangle-alert', { size: 18 }), `Los ${11 - d.plantilla.length} sitios libres los juegan compañeros automáticos. Quien llegue después entra en su lugar.`) : null,
-      h('p', { class: 'carrera-aviso-amarillo is-suave' }, icon('lock', { size: 18 }), 'Las posiciones quedan fijas hasta que acabe la temporada.'),
-      RepartoPosiciones(),
-      h('button', { class: 'btn btn--primario', type: 'button', onclick: async (ev) => {
+    // Diseño del usuario (tablero 5): categoría con el estadio, primer partido, caras y huecos, aviso y confirmación
+    const fecha = primeraFecha(new Date());
+    const libres = Math.max(0, 11 - d.plantilla.length);
+    abrirHoja({ titulo: temporada > 1 ? `Temporada ${temporada}` : 'Arrancar la liga', clase: 'hoja--carrera', contenido: ({ cerrar }) => {
+      const arrancar = h('button', { class: 'btn btn--primario', type: 'button', disabled: true, onclick: async (ev) => {
         const b = ev.currentTarget; b.disabled = true;
         try { d = await api.empezarCarrera(); cerrar(); pintar(); Toast(temporada > 1 ? '¡Nueva temporada!' : '¡Arranca la liga!'); }
         catch (e) { Toast(e?.message || 'No se ha podido empezar.', { tipo: 'error' }); b.disabled = false; }
-      } }, icon('play', { size: 18 }), 'Arrancar'),
-      h('button', { class: 'btn btn--secundario', type: 'button', onclick: cerrar }, 'Todavía no')) });
+      } }, icon('play', { size: 20 }), 'Arrancar');
+      return h('div', { class: 'carrera-form' },
+        h('div', { class: 'carrera-arranque' },
+          h('p', {}, icon('trophy', { size: 22 }), h('strong', {}, `${d.club.proximaDivisionNombre || 'Regional'} · 10 equipos · ${JORNADAS} jornadas`)),
+          h('img', { src: '/iconos/estadio-carrera.webp', alt: '', width: 426, height: 134 })),
+        h('div', { class: 'carrera-arranque__fila' }, icon('calendar-days', { size: 26 }),
+          h('span', {}, h('strong', {}, 'Primer partido:'), h('small', {}, `${fechaPartido(fecha)} · 21:00`))),
+        h('div', { class: 'carrera-arranque__plantilla' }, h('p', {}, icon('users', { size: 20 }), `Estáis ${d.plantilla.length}`),
+          h('div', { class: 'carrera-caras' }, d.plantilla.map((f) => caraRedonda(f)),
+            Array.from({ length: libres }, () => h('span', { class: 'carrera-caras__libre' }, icon('user', { size: 22 }))))),
+        libres ? h('p', { class: 'carrera-aviso-amarillo' }, icon('triangle-alert', { size: 24 }), `Los ${libres} ${libres === 1 ? 'sitio libre lo juega un compañero automático' : 'sitios libres los juegan compañeros automáticos'}. Quien llegue después entra en su lugar.`) : null,
+        h('details', { class: 'carrera-arranque__reparto' }, h('summary', {}, 'Cómo está el club por posiciones'), RepartoPosiciones()),
+        h('label', { class: 'carrera-casilla' }, h('input', { type: 'checkbox', onchange: (e) => { arrancar.disabled = !e.target.checked; } }), h('span', { 'aria-hidden': 'true' }, icon('check', { size: 18 })),
+          'Después no se puede deshacer: las posiciones quedan fijas hasta que acabe la temporada.'),
+        arrancar);
+    } });
   }
 
   // ── Liga (fase 2) ──
@@ -826,60 +866,84 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       pintar(); if (aviso) Toast(aviso);
     } catch (e) { Toast(e?.message || 'No se ha podido guardar.', { tipo: 'error' }); }
   }
+  const ICONO_ROL = { central: 'shield', lateral: 'trending-up', pivote: 'shield', mixto: 'refresh-cw', llegador: 'target', referencia: 'target', falso9: 'eye', portero: 'shield' };
   function abrirSitio(c) {
+    // Diseño del usuario (tablero 5): minicampo con el sitio, lista con radio, chapa de encaje, rol en botones y «Guardar»
     const a = d.alineacion;
     const todos = [...a.casillas.filter((x) => x.humano).map((x) => ({ ...x.humano, sitioActual: x })), ...a.banquillo, ...a.noConvocados];
     const encaje = (x) => (x.posicion === c.d ? 'principal' : x.secundaria === c.d ? 'secundaria' : 'fuera');
     const orden = { principal: 0, secundaria: 1, fuera: 2 };
-    const lista = todos.sort((x, y) => orden[encaje(x)] - orden[encaje(y)] || String(x.nombre).localeCompare(String(y.nombre)));
+    const lista = todos.sort((x, y) => orden[encaje(x)] - orden[encaje(y)] || (y.media || 0) - (x.media || 0) || String(x.nombre).localeCompare(String(y.nombre)));
     const roles = ROLES_11[c.d] || [];
-    abrirHoja({ titulo: `${NOMBRE_POSICION[c.d]} · sitio ${c.sitio + 1}`, clase: 'hoja--carrera', contenido: ({ cerrar }) => h('div', { class: 'carrera-sitio' },
-      roles.length > 1 ? h('div', { class: 'form__campo' }, h('span', {}, 'Rol en este sitio'),
-        h('div', { class: 'carrera-roles' }, roles.map((r) => h('button', { type: 'button', class: ['carrera-rol', c.rol === r.id && 'is-activa'],
-          onclick: () => { cerrar(); const rs = a.casillas.map((x) => x.rol); rs[c.sitio] = r.id; guardarPlan({ roles: rs }, `Rol: ${r.nombre}`); } },
-          h('strong', {}, r.nombre), h('small', {}, r.texto))))) : null,
-      h('div', { class: 'form__campo' }, h('span', {}, '¿Quién juega aquí?'),
+    let elegido = c.elegido ? c.humano?.ref || null : null;
+    let rol = c.rol;
+    abrirHoja({ titulo: `${NOMBRE_POSICION[c.d]} · sitio ${c.sitio + 1}`, clase: 'hoja--carrera', contenido: ({ cerrar }) => {
+      const marcar = (cont, sel, el) => cont.querySelectorAll(sel).forEach((b) => b.classList.toggle('is-activa', b === el));
+      const fila = (ref, cara, nombre, sub, media, chapa, clase, pos) => h('li', {}, h('button', { type: 'button', class: ['carrera-candidato', elegido === ref && 'is-activa', clase],
+        onclick: (e) => { elegido = ref; marcar(e.currentTarget.closest('ul'), '.carrera-candidato', e.currentTarget); } },
+        h('span', { class: 'carrera-candidato__radio', 'aria-hidden': 'true' }), cara,
+        h('span', {}, h('strong', {}, nombre), sub ? h('small', {}, sub) : null),
+        h('em', {}, pos || ''), h('b', { class: 'carrera-candidato__media' }, media != null ? String(media) : ''), chapa || h('span', {})));
+      return h('div', { class: 'carrera-sitio' },
+        h('div', { class: 'carrera-minicampo', 'aria-hidden': 'true' }, a.casillas.map((x) => h('span', { class: ['carrera-minicampo__punto', x.sitio === c.sitio && 'is-activo'], style: { left: `${100 - x.y}%`, top: `${x.x}%` } }, x.sitio === c.sitio ? String(c.sitio + 1) : ''))),
+        h('h4', { class: 'carrera-sitio__titulo' }, icon('users', { size: 20 }), 'Elige jugador para este puesto'),
         h('ul', { class: 'carrera-candidatos' },
-          h('li', {}, h('button', { type: 'button', class: ['carrera-candidato', !c.elegido && 'is-activa'], onclick: () => {
-            cerrar(); const ps = a.casillas.map((x) => (x.elegido ? x.humano?.ref : null) || null); ps[c.sitio] = null; guardarPlan({ puestos: ps }, 'Ese sitio queda en automático.');
-          } }, h('span', { class: 'carrera-candidato__auto' }, icon('user', { size: 18 })), h('span', {}, h('strong', {}, 'Automático'), h('small', {}, 'El mejor del club para este sitio o, si no hay, un compañero automático')))),
           ...lista.map((x) => {
-            const e = encaje(x);
-            return h('li', {}, h('button', { type: 'button', class: ['carrera-candidato', c.humano?.ref === x.ref && 'is-activa', `is-${e}`], onclick: () => {
-              cerrar();
-              const ps = a.casillas.map((y) => (y.elegido ? y.humano?.ref : null) || null);
-              // Si ya jugaba en otro sitio elegido a mano, ese sitio pasa a automático
-              ps.forEach((r, i) => { if (r === x.ref) ps[i] = null; });
-              ps[c.sitio] = x.ref;
-              guardarPlan({ puestos: ps }, `${x.nombre} jugará de ${NOMBRE_POSICION[c.d].toLowerCase()}.`);
-            } },
-              (() => { const f = d.plantilla.find((y) => y.ref === x.ref); return f ? retrato(f, d.club.escudo, 'sm') : chipPos(x.posicion); })(),
-              h('span', {}, h('strong', {}, x.nombre, x.yo ? h('small', {}, ' (tú)') : null),
-                h('small', {}, `${x.posicion}${x.media != null ? ` ${x.media}` : ''}${x.sitioActual ? ` · ahora de ${x.sitioActual.d}` : ''}`)),
-              h('span', { class: ['carrera-encaje', `is-${e}`] }, e === 'principal' ? 'Su puesto' : e === 'secundaria' ? `Secundaria −${SEGUNDA}` : 'Fuera de sitio')));
-          })))) });
+            const e = encaje(x); const f = d.plantilla.find((y) => y.ref === x.ref);
+            return fila(x.ref, f ? caraRedonda(f) : chipPos(x.posicion), x.nombre, null,
+              e === 'principal' ? x.media : e === 'secundaria' ? x.media - SEGUNDA : null,
+              h('span', { class: ['carrera-encaje', `is-${e}`] }, e === 'principal' ? 'Su puesto' : e === 'secundaria' ? 'Secundaria' : 'Fuera de sitio'), `is-${e}`, x.posicion);
+          }),
+          fila(null, h('span', { class: 'carrera-candidato__auto' }, icon('user', { size: 20 })), 'Automático', 'El mejor para este sitio', null, null, 'is-auto')),
+        roles.length > 1 ? h('div', { class: 'form__campo' }, h('span', {}, 'Rol'),
+          h('div', { class: 'carrera-roles' }, roles.map((r) => h('button', { type: 'button', class: ['carrera-rol', rol === r.id && 'is-activa'], title: r.texto,
+            onclick: (e) => { rol = r.id; marcar(e.currentTarget.parentNode, '.carrera-rol', e.currentTarget); texto.textContent = r.texto; } },
+            icon(ICONO_ROL[r.id] || 'zap', { size: 24 }), h('strong', {}, r.nombre)))),
+          (() => { texto = h('small', { class: 'texto-suave' }, roles.find((r) => r.id === rol)?.texto || ''); return texto; })()) : null,
+        h('button', { class: 'btn btn--primario', type: 'button', onclick: () => {
+          cerrar();
+          const ps = a.casillas.map((y) => (y.elegido ? y.humano?.ref : null) || null);
+          if (elegido) ps.forEach((r, i) => { if (r === elegido) ps[i] = null; });
+          ps[c.sitio] = elegido;
+          const rs = a.casillas.map((x) => x.rol); rs[c.sitio] = rol;
+          guardarPlan({ puestos: ps, roles: rs }, 'Guardado.');
+        } }, icon('check', { size: 20 }), 'Guardar'));
+    } });
+    let texto;
   }
   function abrirPizarra() {
+    // Diseño del usuario (tablero 6): pizarra, la regla en filas, vista previa con el próximo rival, interruptor y «Guardar»
     const a = d.alineacion;
     const pb = { tactica: a.planB?.tactica || TACTICAS.find((t) => t.id !== a.tactica)?.id, cuando: a.planB?.cuando || 'perdiendo', minuto: a.planB?.minuto || 61 };
     let activo = !!a.planB?.tactica;
+    const prox = d.liga?.proxima?.mio; const rivalId = prox ? (prox.local === 'club' ? prox.visitante : prox.local) : null;
+    const rival = rivalId && d.liga?.equipos?.[rivalId] ? d.liga.equipos[rivalId] : { nombre: 'Rival', escudo: { siglas: '?', colores: ['#5d6977', '#d5dde6'], patron: 'liso' } };
     abrirHoja({ titulo: 'Plan B', clase: 'hoja--carrera', contenido: ({ cerrar }) => {
       const interruptor = h('input', { type: 'checkbox', checked: activo, onchange: (e) => { activo = e.target.checked; } });
-      const vista = h('div', { class: 'carrera-planb__vista' });
-      const pintarVista = () => vista.replaceChildren(h('span', { class: 'carrera-planb__marcador' }, `${pb.cuando === 'perdiendo' ? '0 - 1' : pb.cuando === 'ganando' ? '1 - 0' : '0 - 0'} · ${pb.minuto}'`),
-        icon('arrow-right', { size: 20 }), IconoTactica(TACTICAS.find((t) => t.id === pb.tactica), 30), h('strong', {}, tacticaNombre(pb.tactica)));
+      const vista = h('div', { class: 'carrera-planb__previa' });
+      const pintarVista = () => {
+        const marcador = pb.cuando === 'perdiendo' ? '0 - 1' : pb.cuando === 'ganando' ? '1 - 0' : '0 - 0';
+        vista.replaceChildren(
+          h('p', { class: 'carrera-planb__previa-titulo' }, icon('eye', { size: 18 }), 'Vista previa'),
+          h('div', { class: 'carrera-planb__cruce' },
+            h('span', {}, Escudo(d.club.escudo, { tamano: 'lg' }), h('strong', {}, d.club.nombre)),
+            h('span', { class: 'carrera-planb__centro' }, h('b', {}, marcador), h('em', {}, `${pb.minuto}'`)),
+            h('span', {}, Escudo(rival.escudo, { tamano: 'lg' }), h('strong', {}, rival.nombre))),
+          h('p', { class: 'carrera-planb__pasa' }, icon('arrow-right', { size: 22 }), h('span', {}, IconoTactica(TACTICAS.find((t) => t.id === pb.tactica), 26), tacticaNombre(pb.tactica))));
+      };
       pintarVista();
       const sel = (lista, k) => h('select', { class: 'selector', onchange: (e) => { pb[k] = k === 'minuto' ? Number(e.target.value) : e.target.value; activo = true; interruptor.checked = true; pintarVista(); } },
         lista.map(([v, t]) => h('option', { value: v, selected: String(v) === String(pb[k]) }, t)));
       return h('div', { class: 'carrera-form carrera-planb-hoja' },
-        h('p', { class: 'texto-suave' }, 'Si el partido se tuerce, el equipo cambia de táctica solo.'),
-        h('p', { class: 'carrera-planb__frase' },
-          h('span', {}, 'Si vamos'), sel(PLAN_B_CUANDO.map((c) => [c.id, c.nombre.toLowerCase()]), 'cuando'),
-          h('span', {}, 'en el'), sel(PLAN_B_MINUTOS.map((m) => [m, `minuto ${m}`]), 'minuto'),
-          h('span', {}, 'pasamos a'), sel(TACTICAS.filter((t) => t.id !== a.tactica).map((t) => [t.id, t.nombre]), 'tactica')),
+        h('div', { class: 'carrera-planb__icono', 'aria-hidden': 'true' }, Ilustrado('clipboard-list', 84, { dibujo: 'pizarra' })),
+        h('p', { class: 'carrera-hoja__lema' }, 'Si el partido se tuerce, el equipo cambia solo.'),
+        h('div', { class: 'carrera-planb__regla' },
+          h('label', {}, h('span', {}, 'Si vamos'), sel(PLAN_B_CUANDO.map((c) => [c.id, c.nombre.toLowerCase()]), 'cuando')),
+          h('label', {}, h('span', {}, 'en el minuto'), sel(PLAN_B_MINUTOS.map((m) => [m, String(m)]), 'minuto')),
+          h('label', {}, h('span', {}, 'pasamos a'), sel(TACTICAS.filter((t) => t.id !== a.tactica).map((t) => [t.id, t.nombre]), 'tactica'))),
         vista,
-        h('label', { class: 'carrera-interruptor' }, interruptor, h('span', { 'aria-hidden': 'true' }), 'Plan B activado'),
-        h('button', { class: 'btn btn--primario', type: 'button', onclick: () => { cerrar(); guardarPlan({ planB: activo ? pb : null }, activo ? 'Plan B guardado.' : 'Sin plan B.'); } }, 'Guardar'));
+        h('label', { class: 'carrera-interruptor' }, icon('zap', { size: 22 }), h('span', { class: 'carrera-interruptor__texto' }, 'Plan B activado'), interruptor, h('span', { class: 'carrera-interruptor__pista', 'aria-hidden': 'true' })),
+        h('button', { class: 'btn btn--primario', type: 'button', onclick: () => { cerrar(); guardarPlan({ planB: activo ? pb : null }, activo ? 'Plan B guardado.' : 'Sin plan B.'); } }, icon('check', { size: 20 }), 'Guardar'));
     } });
   }
   function Campo11(a, editable) {

@@ -35,8 +35,17 @@ function simboloDe(l, conseguida) {
   return SIMBOLO_DE[l.id] || SIMBOLO[l.icono || 'trophy'] || null;
 }
 
+// Medallas dibujadas enteras (8 dic, tablero del usuario): el modo carrera. public/logros/carrera/<id>.webp
+const COMPLETAS = new Set(['carrera_debut', 'carrera_gol', 'carrera_momentos_10', 'carrera_partidos_50', 'carrera_especial', 'carrera_internacional',
+  'carrera_ascenso', 'carrera_goles_25', 'carrera_pichichi', 'carrera_mejor', 'carrera_campeon', 'carrera_primera']);
+
 function Escudo(l, tamano) {
   const conseguida = !!l.conseguido_at;
+  if (COMPLETAS.has(l.id)) {
+    return h('span', { class: ['medalla__escudo', 'is-ilustrada', 'is-completa', `grado-${l.grado || 'oro'}`], 'aria-hidden': 'true', style: { '--aspecto': 1 } },
+      h('img', { class: 'medalla__marco', src: `/logros/carrera/${l.id}.webp`, alt: '', loading: 'lazy', decoding: 'async' }),
+      !conseguida ? h('span', { class: 'medalla__candado' }, icon('lock', { size: 12 })) : null);
+  }
   const grado = MARCOS_MEDALLA[l.grado] ? l.grado : 'oro';
   const simbolo = simboloDe(l, conseguida);
   const candado = !conseguida ? h('span', { class: 'medalla__candado' }, icon('lock', { size: 12 })) : null;

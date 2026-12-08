@@ -476,3 +476,8 @@ img.escudo { object-fit: contain; }
 .medalla--grande .medalla__escudo.is-ilustrada { width: 150px; height: auto; }
 .logros-siguiente .medalla__escudo.is-ilustrada { width: 58px; height: auto; }
 .medalla.is-conseguida .medalla__boton:active .medalla__escudo.is-ilustrada { transform: scale(0.97); }
+/* Medallas dibujadas enteras (modo carrera, 8 dic): círculo, un poco más pequeñas que los escudos */
+.medalla__escudo.is-completa { width: 84px; }
+.medalla--grande .medalla__escudo.is-completa { width: 140px; }
+.logros-siguiente .medalla__escudo.is-completa { width: 54px; }
+.medalla__escudo.is-completa .medalla__candado { right: 2%; bottom: 4%; }
