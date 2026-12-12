@@ -164,7 +164,8 @@ function seSolapan(a, b) {
   return a.desde <= (b.hasta ?? b.desde) && b.desde <= (a.hasta ?? a.desde);
 }
 /** Lo que suma una pareja de compañeros de verdad que no cuenta como vínculo porque ya están unidos por otros. */
-export const PUNTOS_REFUERZO = 2;
+// 12 dic: de +2 a +1 (con 7 jugadores salían muchas parejas y la química hacía bola de nieve)
+export const PUNTOS_REFUERZO = 1;
 export function vinculo(fa, fb) {
   let mejor = null;
   for (const ta of fa.trayectoria || []) {
@@ -182,9 +183,10 @@ export function vinculo(fa, fb) {
   return mejor;
 }
 
-/** Puntos de liderazgo que daría el capitán de la casilla `indice`: por cada relación suya, la mitad de sus puntos
- * redondeada hacia arriba (fuerte 4 → 2, selección 2 → 1, débil 1 → 1). `relacionesTodas` = vínculos + relaciones. */
-export const PUNTOS_LIDERAZGO = { fuerte: 2, medio: 1, debil: 1 };
+/** Puntos de liderazgo que daría el capitán de la casilla `indice`: por cada relación suya, +1 (hasta
+ * el 12 dic, la misma época en un club daba +2). `relacionesTodas` = vínculos + relaciones. */
+// 12 dic: la misma época, de +2 a +1 (un capitán bien elegido sumaba +10 o más); ahora +1 por cada relación
+export const PUNTOS_LIDERAZGO = { fuerte: 1, medio: 1, debil: 1 };
 export function liderazgoDe(relacionesTodas, indice) {
   return relacionesTodas.filter((v) => v.a === indice || v.b === indice).reduce((s, v) => s + PUNTOS_LIDERAZGO[v.tipo], 0);
 }
@@ -327,7 +329,7 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
     vinculos.push(v);
   }
   // Las demás relaciones no cuentan como vínculo (cerrarían un círculo). Desde el 4 dic, las de compañeros de
-  // verdad (mismo club en los mismos años) suman la mitad, PUNTOS_REFUERZO: «se conocen de sobra» (p. ej. Henry,
+  // verdad (mismo club en los mismos años) suman PUNTOS_REFUERZO (+1): «se conocen de sobra» (p. ej. Henry,
   // Ronaldinho e Iniesta en el Barça: cuentan dos lados del triángulo como vínculo y el tercero +2). Las de
   // selección o de club en otra época que quedan fuera siguen sin sumar (son muchas y dispararían la química).
   const relaciones = posibles.filter((v) => !vinculos.includes(v))
@@ -336,7 +338,7 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
   const penalizacion = casillas.filter((c) => c.fueraDePosicion).length;
   const quimicaBase = vinculos.reduce((s, v) => s + v.puntos, 0) + refuerzo;
   // Liderazgo: el capitán une al vestuario. Suma química por cada compañero con el que tiene relación
-  // (cuenten o no en los vínculos): misma época en un club +2, misma selección +1, mismo club en otra época +1.
+  // (cuenten o no en los vínculos): +1 por cada una (misma época en un club, misma selección o mismo club en otra época).
   const liderazgo = capitan ? liderazgoDe(posibles, capitan.indice) : 0;
   const quimica = Math.round((quimicaBase + liderazgo) * (1 + 0.15 * (hab.quimica || 0))) - penalizacion;
   const media = Math.round(casillas.reduce((s, c) => s + c.media, 0) / casillas.length);

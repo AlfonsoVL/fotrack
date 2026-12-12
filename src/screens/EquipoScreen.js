@@ -171,7 +171,7 @@ function abrirQuimica(e) {
         const sobra = (e.relaciones || []).filter((v) => v.refuerzo);
         return sobra.length ? h('div', { class: 'quimica__otras quimica__sobra' },
           h('h3', { class: 'quimica__titulo' }, `Se conocen de sobra (${sobra.length}) · +${sobra.reduce((s, v) => s + v.refuerzo, 0)}`),
-          h('p', { class: 'texto-suave' }, 'Fueron compañeros de verdad, pero ya están unidos a través de otros vínculos: suman la mitad (+2 cada pareja). Son las líneas verdes finas del campo.'),
+          h('p', { class: 'texto-suave' }, 'Fueron compañeros de verdad, pero ya están unidos a través de otros vínculos: suman +1 cada pareja. Son las líneas verdes finas del campo.'),
           h('ul', {}, sobra.map((v) => h('li', {}, `${v.nombreA} y ${v.nombreB}: ${TIPO[v.tipo].texto(v)} · +${v.refuerzo}`)))) : null;
       })(),
       (() => {
@@ -182,7 +182,7 @@ function abrirQuimica(e) {
           h('ul', {}, resto.map((v) => h('li', {}, `${v.nombreA} y ${v.nombreB}: ${TIPO[v.tipo].texto(v)}`)))) : null;
       })(),
       h('p', { class: 'quimica__capitan' }, e.capitan
-        ? `Liderazgo del capitán (${e.casillas.find((c) => c.capitan)?.cromo?.nombre}): +${e.liderazgo || 0}. Suma +2 por cada compañero de su misma época en un club y +1 por cada uno de su selección o de su club en otra época.`
+        ? `Liderazgo del capitán (${e.casillas.find((c) => c.capitan)?.cromo?.nombre}): +${e.liderazgo || 0}. Suma +1 por cada compañero con el que tenga relación: misma época en un club, misma selección o mismo club en otra época.`
         : 'Sin capitán. Elige uno tocando su posición: suma química por cada compañero con el que tenga relación.'),
       e.casillas.some((c) => c.fueraDePosicion) ? h('p', { class: 'quimica__resta' }, `${e.casillas.filter((c) => c.fueraDePosicion).length} jugador(es) fuera de su posición: −1 cada uno.`) : null,
       h('h3', { class: 'quimica__titulo' }, '¿Cómo se calcula?'),
