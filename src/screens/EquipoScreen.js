@@ -34,8 +34,13 @@ const TIPO = {
 };
 
 function Metricas(e) {
-  const m = (titulo, valor, extra = '') => h('div', { class: ['metrica', extra] }, h('span', { class: 'metrica__titulo' }, titulo), h('span', { class: 'metrica__valor' }, valor));
-  return h('div', { class: 'metricas' }, m('Media', String(e.media)), m('Química', `${e.quimica >= 0 ? '+' : ''}${e.quimica}`, 'metrica--quimica'), m('Puntuación', String(e.puntuacion)));
+  const m = (titulo, valor, extra = '', nota = null) => h('div', { class: ['metrica', extra] }, h('span', { class: 'metrica__titulo' }, titulo), h('span', { class: 'metrica__valor' }, valor),
+    nota ? h('small', { class: 'metrica__nota' }, nota) : null);
+  // La química no se suma tal cual (12 dic): se enseña lo que aporta a la puntuación
+  const aporte = e.aporte ?? e.quimica;
+  return h('div', { class: 'metricas' }, m('Media', String(e.media)),
+    m('Química', `${e.quimica >= 0 ? '+' : ''}${e.quimica}`, 'metrica--quimica', aporte !== e.quimica ? `aporta ${aporte >= 0 ? '+' : ''}${aporte}` : null),
+    m('Puntuación', String(e.puntuacion)));
 }
 
 // Canterano: cromo mini como el de los jugadores, de la rareza «cantera» (verde pizarra, icono de brote), con un
@@ -153,7 +158,8 @@ function abrirQuimica(e) {
   abrirHoja({
     titulo: 'Química del equipo',
     contenido: h('div', { class: 'quimica' },
-      h('div', { class: 'quimica__total' }, icon('flask', { size: 48 }), h('div', {}, h('span', {}, 'Química total'), h('strong', {}, `${e.quimica >= 0 ? '+' : ''}${e.quimica}`))),
+      h('div', { class: 'quimica__total' }, icon('flask', { size: 48 }), h('div', {}, h('span', {}, 'Química total'), h('strong', {}, `${e.quimica >= 0 ? '+' : ''}${e.quimica}`),
+        e.aporte != null ? h('small', { class: 'quimica__aporte' }, `Suma ${e.aporte >= 0 ? '+' : ''}${e.aporte} a la puntuación (media ${e.media} + ${e.aporte} = ${e.puntuacion})`) : null)),
       h('h3', { class: 'quimica__titulo' }, `Vínculos del equipo (${e.vinculos.length})`),
       grupos.length ? h('ul', { class: 'vinculos' }, grupos.map((g) => h('li', { class: ['vinculo', `vinculo--${g.t}`] },
         icon(TIPO[g.t].icono, { size: 28 }),

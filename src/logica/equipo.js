@@ -149,6 +149,17 @@ export function limitarVeteranos(alineacion, veteranos) {
 }
 
 // ── Química ──
+/**
+ * Lo que la química suma a la puntuación (12 dic, a petición del usuario: «que usar cracks se note y sea mejor que
+ * usar jugadores mediocres pero con mejor química»). Antes era 1 a 1 (puntuación = media + química) y la química
+ * (de +13 a +51) pesaba más que la diferencia de media entre equipos (unos 12 puntos). Ahora crece con la raíz: sin
+ * tope, cada punto suma un poco menos que el anterior (1,5 × √química: +9 → +5, +16 → +6, +25 → +8, +36 → +9,
+ * +51 → +11). Se probó con 2 × √ (+51 → +14), pero un once de bronce de 78 con +50 empataba con uno de oro de 92 sin
+ * química; con 1,5 el de oro gana (44 % contra 33 %). Lo negativo (fuera de posición sin vínculos) resta tal cual.
+ */
+export const FACTOR_QUIMICA = 1.5;
+// Nunca más que la química misma (con +1 a +3, que no sume el doble)
+export const aporteQuimica = (q) => (q > 0 ? Math.round(Math.min(q, FACTOR_QUIMICA * Math.sqrt(q))) : Math.round(q || 0));
 function seSolapan(a, b) {
   return a.desde <= (b.hasta ?? b.desde) && b.desde <= (a.hasta ?? a.desde);
 }
@@ -335,7 +346,7 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
   const banquillo = calcularBanquillo(catalogo, cromosSemana, titulares,
     auto ? banquilloAutomatico(catalogo, cromosSemana, titulares, opciones) : opciones.suplentes, opciones);
   return {
-    formacion, roles, casillas, vinculos, relaciones, refuerzo, quimica, liderazgo, media, puntuacion: media + quimica, banquillo, banquilloAuto: auto,
+    formacion, roles, casillas, vinculos, relaciones, refuerzo, quimica, liderazgo, media, aporte: aporteQuimica(quimica), puntuacion: media + aporteQuimica(quimica), banquillo, banquilloAuto: auto,
     canteranos: casillas.filter((c) => !c.cromo).length, capitan: capitan ? capitan.cromo.jugador : null,
     veteranos: nVeteranos, maxVeteranos: maxVeteranosDe(veteranos),
   };

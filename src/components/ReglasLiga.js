@@ -3,7 +3,7 @@
 // (cierre, tamaño del equipo, puntos, tácticas…), cambiarlas también aquí.
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { ROLES } from '../logica/equipo.js';
+import { ROLES, FACTOR_QUIMICA, aporteQuimica } from '../logica/equipo.js';
 import { abrirHoja } from './Hoja.js';
 import { CICLO_TACTICAS as TACTICAS, FAMILIARIDAD, extraFamiliaridad } from '../logica/manager.js';
 import { CIERRE_HORA, HORA_LIMITE } from '../logica/equipo.js';
@@ -48,6 +48,7 @@ export function ComoSeCalculaQuimica() {
         fila([h('strong', {}, 'Coordinación'), ' (habilidad del míster): la química vale un 15 % más por nivel'], '×'))),
     h('ul', { class: 'como-quimica__notas' },
       h('li', {}, 'Cada pareja cuenta solo por su vínculo más fuerte, y cada jugador aporta un vínculo: se cogen los más fuertes sin cerrar círculos. Si dos compañeros de verdad se quedan fuera porque ya están unidos por otros, suman la mitad (+2); las relaciones de selección o de otra época que se quedan fuera no suman.'),
+      h('li', {}, h('strong', {}, 'Lo que suma a la puntuación'), `: la química no se suma tal cual, sino ${String(FACTOR_QUIMICA).replace(".", ",")} × su raíz cuadrada, sin tope: +9 suma +${aporteQuimica(9)}, +25 suma +${aporteQuimica(25)} y +51 suma +${aporteQuimica(51)}. Cada vínculo cuenta, pero un crack pesa más que una red de compañeros flojos.`),
       h('li', {}, 'Da igual en qué sitio de la línea pongas a cada uno: los mismos jugadores dan la misma química.'),
       h('li', {}, 'No cuentan el idioma ni la nacionalidad si no han jugado con la misma selección.')));
 }

@@ -10,6 +10,7 @@
 // - Empate: prórroga (2 × 15') y, si sigue, penaltis (5 y muerte súbita).
 // - Las rojas de copa se cumplen en la copa (siguiente ronda); las lesiones de copa se pierden la jornada de liga
 //   de ese domingo.
+import { aporteQuimica } from './equipo.js';
 
 const DIA = 86400000;
 const sumarDias = (f, n) => new Date(Date.parse(`${f}T12:00:00Z`) + n * DIA).toISOString().slice(0, 10);
@@ -157,7 +158,7 @@ export function fichaInvitado(id, nombre, { media = 68, quimica = 0, sitios, sem
   const suplentes = ['DEF', 'MC', 'DEL'].map((pos, i) => jugadorDe(pos, 10 + i));
   const mediaReal = jugadores.reduce((t, j) => t + j.media, 0) / jugadores.length;
   return {
-    id, nombre, invitado: true, puntuacion: Math.round(mediaReal) + Math.round(quimica), quimica: Math.round(quimica), formacion: '2-3-1',
+    id, nombre, invitado: true, puntuacion: Math.round(mediaReal) + aporteQuimica(quimica), quimica: Math.round(quimica), formacion: '2-3-1',
     tactica: 'equilibrada', habilidades: {}, escudo: escudo || null, lanzador: null, marcaje: null, jugadores, suplentes,
     moral: 50, encaje: 50, sanciones: [],
   };

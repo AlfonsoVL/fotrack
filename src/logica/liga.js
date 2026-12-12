@@ -103,7 +103,7 @@ export function factorOcasiones(e, rival, condiciones = null) {
 
 // ── Partido (3 dic, versión 2) ──
 // Se juega en seis tramos de 15 minutos. En cada tramo:
-//  · la fuerza de cada equipo es su puntuación (media + química) más lo que han cambiado sus jugadores
+//  · la fuerza de cada equipo es su puntuación (media + lo que aporta la química, `aporteQuimica`) más lo que han cambiado sus jugadores
 //    desde el inicio (desgaste y cambios) y menos 12 por cada expulsado;
 //  · se sortean goles (Poisson con la λ de antes repartida en los seis tramos), ocasiones falladas y faltas.
 // Desgaste: desde el descanso cada jugador pierde de 1 a 3 puntos por tramo (uno más si llega en mala forma

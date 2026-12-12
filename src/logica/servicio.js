@@ -24,7 +24,7 @@
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista, coleccion } from './album.js';
 import {
   FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, candidatosBanquillo, semanaActual, limiteDe, HORA_LIMITE, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, MAX_VETERANOS_DESCANSO, calcularEquipo, alinearAutomatico, candidatos, rolesLimpios,
-  lunesDe, semanasEntre, semanaAnterior, directoDe, cierreDe, DURACION_DIRECTO, limiteCopaDe, directoCopaDe,
+  lunesDe, semanasEntre, semanaAnterior, directoDe, cierreDe, DURACION_DIRECTO, limiteCopaDe, directoCopaDe, aporteQuimica,
 } from './equipo.js';
 import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada, lanzadorAuto, valorBalonParado } from './liga.js';
 import { MAX_FICHAJES_SEMANA, MAX_PENDIENTES, CADUCA_HORAS, copias, copiaParaCambiar, caducada, usadosSemana, diaMadrid } from './fichajes.js';
@@ -1041,7 +1041,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     // Un suplente sancionado tampoco puede salir del banquillo
     ficha.suplentes = ficha.suplentes.filter((s) => !sancionados.has(s.id));
     // La fuerza del equipo cambia con el que entra (la media de los siete; la química se deja como estaba)
-    if (hechos.length) ficha.puntuacion = Math.round(ficha.jugadores.reduce((t, j) => t + (j.media || 0), 0) / ficha.jugadores.length) + ficha.quimica;
+    if (hechos.length) ficha.puntuacion = Math.round(ficha.jugadores.reduce((t, j) => t + (j.media || 0), 0) / ficha.jugadores.length) + aporteQuimica(ficha.quimica);
     return hechos;
   }
 
