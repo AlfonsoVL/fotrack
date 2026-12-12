@@ -71,6 +71,10 @@ const TIPO = {
   sancion: { icono: null, tarjeta: 'roja', texto: (x) => `${x.autor}, sancionado por la roja del partido anterior: juega ${x.entra}` },
   momento: { icono: 'zap', texto: (x) => x.frase || `Momento de ${x.autor}` },
   orden: { icono: 'clipboard-list', img: 'pizarra', texto: (x) => x.frase || 'Orden del capitán' },
+  // Córners y faltas narrados (12 dic, partidos de 11): la frase sale de acciones.js (textoAccion)
+  corner: { icono: 'corner-up-right', texto: (x) => `Córner de ${x.autor}` },
+  falta: { icono: 'boot', texto: (x) => `Falta de ${x.autor}${x.sobre ? ` sobre ${x.sobre}` : ''}` },
+  falta_barrera: { icono: 'brick-wall', texto: (x) => `Falta de ${x.autor}: a la barrera` },
   lesion_copa: { icono: 'plus', img: 'lesion', texto: (x) => `${x.autor} se lesionó en la copa y no juega: entra ${x.entra}` },
 };
 // Goles a balón parado (4 dic): penalti, falta directa y de cabeza tras un córner
@@ -79,7 +83,8 @@ const JUGADA_GOL = { penalti: ' de penalti', falta: ' de falta directa', corner:
 const MOTIVO = { 'falta táctica': 'una falta táctica', 'entrada a destiempo': 'una entrada a destiempo', 'entrada dura': 'una entrada dura', 'entrada temeraria': 'una entrada temeraria' };
 
 /** Goles y hechos de un partido en orden (los goles como hechos de tipo «gol»). */
-export const eventosDe = (p) => [...(p.goles || []).map((g) => ({ ...g, tipo: 'gol' })), ...(p.hechos || [])].sort((a, b) => a.minuto - b.minuto);
+// La falta que da pie a una falta directa (`previo`) va antes que su lanzamiento en el mismo minuto
+export const eventosDe = (p) => [...(p.goles || []).map((g) => ({ ...g, tipo: 'gol' })), ...(p.hechos || [])].sort((a, b) => a.minuto - b.minuto || Number(!!b.previo) - Number(!!a.previo));
 
 /** Una línea de «Lo que pasó» (también en el directo). */
 export function filaHecho(p, x) {

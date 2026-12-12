@@ -1621,7 +1621,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         tiros: [gl + de('local', ['parada', 'palo', 'fuera', 'penalti', 'falta_directa']), gv + de('visitante', ['parada', 'palo', 'fuera', 'penalti', 'falta_directa'])],
         aPuerta: [gl + aPuertaDe('local'), gv + aPuertaDe('visitante')],
         ...(e.faltas ? { faltas: e.faltas.map((n) => Math.round((n * minuto) / 90)) } : {}),
-        ...(e.corners ? { corners: e.corners.map((n) => Math.round((n * minuto) / 90)) } : {}),
+        // Con los córners narrados (partidos de 11, desde el 12 dic) se cuentan los que ya han pasado
+        ...(e.corners ? { corners: (p.hechos || []).some((x) => x.tipo === 'corner')
+          ? ['local', 'visitante'].map((l) => de(l, ['corner']) + goles.filter((g) => g.equipo === l && g.jugada === 'corner').length)
+          : e.corners.map((n) => Math.round((n * minuto) / 90)) } : {}),
         tarjetas: [de('local', ['amarilla', 'roja']), de('visitante', ['amarilla', 'roja'])],
       } : null,
     };

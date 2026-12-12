@@ -10,6 +10,7 @@ import { tactica, ventajaTactica, cumplePlanB } from './manager.js';
 import { factorMoral } from './moral.js';
 import { cronicaPartido } from './cronica.js';
 import { describirAcciones } from './acciones.js';
+import { narrarJugadas } from './narracion.js';
 import { factorCondiciones, cansancioClima, lineaCondiciones, condicionesLimpias, estiloArbitro } from './condiciones.js';
 import { nivelEspecial as esp, nivelEspecial as nivelEsp, mult, TOPE_ESPECIALES } from './especiales.js';
 
@@ -723,6 +724,9 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   // Cómo fue cada acción (6 dic, acciones.js): por la táctica, el rol y la habilidad del jugador, el cansancio y el
   // marcador; con su propio azar (no cambia el partido)
   describirAcciones({ goles, hechos, eq: { local: { e: local, campo: L.campo, planB: L.planB }, visitante: { e: visitante, campo: V.campo, planB: V.planB } } }, semilla);
+  // Más jugadas en la narración de los partidos de 11 (12 dic, narracion.js): córners y faltas que ya contaban las
+  // estadísticas; con su propio azar, no cambia el partido
+  narrarJugadas({ goles, hechos, estadisticas, equipos: { local: { jugadores: local.jugadores, campo: L.campo }, visitante: { jugadores: visitante.jugadores, campo: V.campo } } }, semilla);
   // Crónica (5 dic): bolsas de frases por situación en cronica.js, con su propio azar (no cambia el partido)
   const golFalta = goles.find((g) => g.jugada === 'falta');
   const quien = (nombre) => [...L.campo, ...V.campo].find((j) => j.nombre === nombre);

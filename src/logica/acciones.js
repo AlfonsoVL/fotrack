@@ -220,6 +220,22 @@ const MARCAJE = ['Marcaje al hombre: {A} se pega a {O}', '{A} será la sombra de
 // Sin estrella clara en el rival, el marcador juega libre
 const MARCAJE_LIBRE = ['Sin una estrella clara a la que marcar, {A} juega libre', '{A} no tiene a quién perseguir: juega a lo suyo', 'El rival no tiene estrella: {A} se olvida del marcaje'];
 
+// Córners y faltas narrados (12 dic, narracion.js; solo en los partidos de 11). {A} saca o comete, {R} remata,
+// {D} despeja, {P} portero, {B} recibe la falta.
+const CORNER = {
+  despeje: ['Córner de {A}: {D} la despeja de cabeza', 'Saca {A} el córner y {D} se impone por arriba', 'Córner botado por {A}; {D} la manda lejos', 'Centro de {A} desde la esquina: {D} despeja sin contemplaciones', 'Córner de {A} al primer palo, donde aparece {D} para alejarla'],
+  remate_fuera: ['Córner de {A} y cabezazo de {R} que se va por encima', '{R} se eleva en el córner de {A}, pero la manda fuera', 'Saca {A} y {R} remata de cabeza: rozando el palo', 'Córner de {A}: {R} la toca de cabeza y se marcha desviada', '{R} gana el salto en el córner y el balón se pierde por la línea de fondo'],
+  blocaje: ['Córner de {A}: sale {P} y la atrapa por arriba', '{P} bloca sin problemas el córner de {A}', 'Córner al segundo palo de {A}: {P} sale de puños', 'Saca {A} el córner y {P} se hace con el balón entre una nube de piernas'],
+  corto: ['{A} saca en corto el córner, pero la jugada no prospera', 'Córner jugado en corto por {A}: el centro final se queda en nada', '{A} la toca corta desde la esquina y la defensa corta el centro'],
+  rechace: ['Córner de {A}: el rechace le cae a {R}, que no acierta a rematar', 'Barullo en el área tras el córner de {A}; {R} remata mordido y la defensa despeja', 'El córner de {A} acaba en un rechace que {R} empalma fuera'],
+};
+const FALTA = {
+  frontal: ['Falta de {A} sobre {B} en la frontal del área', '{A} derriba a {B} al borde del área: falta peligrosa', '{B} cae en la frontal tras el contacto de {A}', '{A} llega tarde y comete falta sobre {B} cerca del área'],
+  medio: ['Falta de {A} sobre {B} en el centro del campo', '{A} corta el avance de {B} con falta', '{A} se lleva por delante a {B} en la medular', 'El árbitro pita falta de {A} sobre {B}'],
+  banda: ['Falta de {A} sobre {B} junto a la banda', '{A} frena a {B} con falta pegado a la línea', '{B} se va de {A} por la banda y este lo agarra: falta'],
+};
+const BARRERA = ['{A} lanza la falta y el balón da en la barrera', 'Falta directa de {A}: se estrella en la barrera', '{A} la intenta por encima de la barrera, pero un defensor salta y la toca', 'Disparo de {A} desde la frontal que rebota en la barrera'];
+
 const rellenar = (f, v) => f.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const de = (lista, x) => lista[hash(`${x.tipo}|${x.minuto}|${x.autor || x.entra || ''}|${x.equipo}`) % lista.length];
 
@@ -235,6 +251,9 @@ function listaDe(x) {
     case 'guantes': return ['guantes', GUANTES];
     case 'lesion': return x.sinCambio ? ['lesion|sin', LESION.sin] : [`lesion|${x.causa}`, LESION[x.causa] || LESION.muscular];
     case 'marcaje': return x.libre ? ['marcaje|libre', MARCAJE_LIBRE] : ['marcaje', MARCAJE];
+    case 'corner': return [`corner|${x.resultado}`, CORNER[x.resultado] || CORNER.despeje];
+    case 'falta': return [`falta|${x.zona}`, FALTA[x.zona] || FALTA.medio];
+    case 'falta_barrera': return ['falta_barrera', BARRERA];
     default: return [null, null];
   }
 }
@@ -246,6 +265,6 @@ function listaDe(x) {
 export function textoAccion(x) {
   const [, lista] = listaDe(x);
   if (!lista) return null;
-  const vars = { T: x.a ? tactica(x.a).con : '', O: x.marca || x.objetivo, A: x.autor, P: x.portero, M: x.marcador, E: x.entra, S: x.sale, MOT: MOTIVO[x.motivo] || x.motivo || 'una falta' };
+  const vars = { T: x.a ? tactica(x.a).con : '', O: x.marca || x.objetivo, A: x.autor, P: x.portero, M: x.marcador, E: x.entra, S: x.sale, R: x.rematador, D: x.defensor || 'la defensa', B: x.sobre || 'un rival', MOT: MOTIVO[x.motivo] || x.motivo || 'una falta' };
   return rellenar(Number.isInteger(x.v) ? lista[x.v % lista.length] : de(lista, x), vars);
 }
