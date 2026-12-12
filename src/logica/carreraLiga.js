@@ -7,6 +7,7 @@ import { DEMARCACIONES, LINEA, NOMBRE_POSICION, atributosDe, mediaEnSitio, encaj
 import { TACTICAS } from './manager.js';
 import { energiaDe, riesgoLesion, formaCarrera } from './carreraMomentos.js';
 import { MEDIA_TOCADO } from './carreraEntreno.js';
+import { urlImagen } from './imagen.js';
 
 export const EQUIPOS_LIGA = 10;
 export const JORNADAS = 18; // 10 equipos, ida y vuelta
@@ -314,7 +315,8 @@ export function fichaRival(r, semana, jornada, semilla) {
 }
 export const siglas = (nombre) => String(nombre || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z ]/g, '').split(' ')
   .filter((p) => p && !['DE', 'DEL', 'LA', 'EL', 'LOS', 'CD', 'FC'].includes(p)).slice(0, 3).map((p) => p[0]).join('') || 'FC';
-export const escudoDe = (e) => ({ siglas: siglas(e.nombre), colores: e.colores || ['#d6202a', '#ffffff'], patron: e.patron || 'liso', nombre: e.nombre, url: e.escudoUrl || null });
+// 12 dic: con el escudo subido (`escudoImg`) también en las fichas del partido (antes solo se veía en Mi club y la tabla)
+export const escudoDe = (e) => ({ siglas: siglas(e.nombre), colores: e.colores || ['#d6202a', '#ffffff'], patron: e.patron || 'liso', nombre: e.nombre, url: e.escudoUrl || urlImagen(e.escudoImg) });
 
 /** Nombre de una demarcación para la pantalla. */
 export const nombreDemarcacion = (d) => NOMBRE_POSICION[d] || d;
