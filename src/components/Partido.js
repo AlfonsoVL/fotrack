@@ -13,6 +13,9 @@ import { Escudo } from './Escudo.js';
 import { EscudoEquipo } from './EscudoEquipo.js';
 import { tactica as tacticaDe } from '../logica/manager.js';
 import { FORMACIONES, FORMACION_INICIAL, zonasDe, ROLES } from '../logica/equipo.js';
+import { notasPartido } from '../logica/notas.js';
+import { RetratoMister } from './AvatarEntrenador.js';
+import { avatarFutbolistaPorDefecto } from '../logica/carrera.js';
 
 export const escudoDe = (e, tamano) => (e.porDecidir ? h('span', { class: ['escudo-incognita', `escudo-incognita--${tamano}`], 'aria-hidden': 'true' }, icon('help-circle', { size: tamano === 'lg' ? 40 : 20 }))
   : e.escudo ? Escudo(e.escudo, { tamano, etiqueta: `Escudo de ${e.nombre}` }) : EscudoEquipo(e.nombre, { tamano }));
@@ -136,7 +139,7 @@ export function Estadisticas(p) {
 }
 
 /** Alineación de un equipo en un medio campo, con goles, tarjetas y MVP marcados. */
-export function Alineacion(p, lado, { conBanquillo = true } = {}) {
+export function Alineacion(p, lado, { conBanquillo = true, notas = null } = {}) {
   const eq = p.equipos[lado];
   const sitios = FORMACIONES[eq.formacion] || FORMACIONES[FORMACION_INICIAL];
   const deLado = (tipo) => [...(tipo === 'gol' ? p.goles : (p.hechos || []).filter((x) => x.tipo === tipo))].filter((x) => x.equipo === lado);
@@ -157,6 +160,7 @@ export function Alineacion(p, lado, { conBanquillo = true } = {}) {
         const esMvp = mvpAqui && p.mvp.nombre === j.nombre;
         const cantera = j.cantera || j.nombre === 'Canterano';
         return h('div', { class: ['alineado', cantera && 'is-cantera', j.humano && 'is-humano', j.rareza && `rareza-${j.rareza}`], role: 'listitem', style: { left: `${s.x}%`, top: `${s.y}%` } },
+          notas?.[j.nombre] != null ? h('span', { class: ['alineado__nota', notas[j.nombre] >= 7 && 'is-buena', notas[j.nombre] < 6 && 'is-mala'] }, num1(notas[j.nombre])) : null,
           h('span', { class: 'alineado__ficha' }, h('b', {}, j.etiqueta || j.pos || s.pos), j.media ? h('small', {}, String(j.media)) : null,
             esMvp ? h('span', { class: 'alineado__mvp', title: 'MVP' }, icon('star', { size: 10, fill: true })) : null),
           h('span', { class: 'alineado__nombre' }, j.nombre === 'Canterano' ? 'Canterano' : j.nombre.split(' ').slice(-1)[0],
@@ -202,14 +206,14 @@ function Banquillo(eq, { goles, amarillas, rojas, cambios, mvp }) {
  * Alineaciones con pestañas local/visitante. Con `compacta` (ficha del partido: al lado de las estadísticas)
  * devuelve { seccion, banquillo }: el banquillo va aparte, debajo y a lo ancho, y cambia con la pestaña.
  */
-export function Alineaciones(p, { compacta = false } = {}) {
+export function Alineaciones(p, { compacta = false, conNotas = false } = {}) {
   let lado = p.mio || 'local';
   const caja = h('div', {});
   const banca = h('div', { class: 'partido-banquillo' });
   const tab = (l) => h('button', { class: ['tab', lado === l && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': lado === l ? 'true' : 'false', onclick: () => { lado = l; pintar(); } },
     p.equipos[l].nombre);
   const pintar = () => {
-    caja.replaceChildren(h('div', { class: 'tabs tabs--2', role: 'tablist' }, tab('local'), tab('visitante')), Alineacion(p, lado, { conBanquillo: !compacta }));
+    caja.replaceChildren(h('div', { class: 'tabs tabs--2', role: 'tablist' }, tab('local'), tab('visitante')), Alineacion(p, lado, { conBanquillo: !compacta, notas: conNotas ? Object.fromEntries(notasPartido(p, lado).map((n) => [n.nombre, n.nota])) : null }));
     if (compacta) { const b = BanquilloDe(p, lado); banca.replaceChildren(...(b ? [b] : [])); }
   };
   pintar();
@@ -278,7 +282,59 @@ export function textoDesempate(p) {
   return null;
 }
 
-export function abrirPartido(p, { jornada, titulo = null, onRepeticion = null } = {}) {
+const num1 = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+
+/** Estadio y clima en una línea («Campo de la Vía · lluvia»), para el directo del modo carrera. */
+export function estadioYClima(p) {
+  if (!p?.condiciones) return null;
+  const c = climaPorId(p.condiciones.clima);
+  return { icono: c.icono, texto: `${nombreEstadioDe(p.condiciones, p.equipos?.local?.nombre)} · ${c.nombre.toLowerCase()}` };
+}
+
+/**
+ * Ficha del partido de 11 (modo carrera) con el diseño del usuario (12 dic, tablero `9_partidos`): marcador con
+ * el resultado del club, planteamientos, «Lo que pasó» en línea de tiempo (el club a un lado, el rival al otro),
+ * estadísticas enfrentadas, los mejores del club con su nota, la alineación con las notas y la crónica en recorte.
+ */
+function FichaCarrera(p, subtitulo) {
+  const l = p.equipos.local; const v = p.equipos.visitante;
+  const mio = p.local === 'club' ? 'local' : p.visitante === 'club' ? 'visitante' : (p.mio || 'local');
+  const pm = { ...p, mio };
+  const [a, b] = mio === 'local' ? [p.golesLocal, p.golesVisitante] : [p.golesVisitante, p.golesLocal];
+  const res = a > b ? ['Ganado', 'v'] : a < b ? ['Perdido', 'd'] : ['Empate', 'e'];
+  const goleadores = (lado) => h('ul', { class: 'fc-marcador__goleadores' },
+    p.goles.filter((g) => g.equipo === lado).map((g) => h('li', {}, `${g.autor.split(' ').slice(-1)[0]} ${g.minuto}'`)));
+  const plan = (lado) => { const e = p.equipos[lado]; const t = tacticaDe(p.tacticas?.[lado] || e.tactica);
+    return h('span', {}, IconoTactica(t, 22), h('b', {}, `${e.formacion ? `${e.formacion} · ` : ''}${t.nombre}`)); };
+  const notas = notasPartido(pm, mio).slice(0, 3);
+  const mvpNombre = p.mvp?.nombre;
+  const caraDe = (n) => { const j = [...(p.equipos[mio].jugadores || []), ...(p.equipos[mio].suplentes || [])].find((x) => x && x.nombre === n.nombre);
+    return RetratoMister(j?.avatar || avatarFutbolistaPorDefecto(n.nombre, p.equipos[mio].escudo?.colores), { escudo: p.equipos[mio].escudo, nombre: n.nombre, tamano: 'md', etiqueta: `Cara de ${n.nombre}` }); };
+  return h('div', { class: 'ficha-partido ficha-carrera' },
+    subtitulo ? h('p', { class: 'fc-sub' }, subtitulo) : null,
+    h('section', { class: 'fc-marcador' },
+      h('div', { class: 'fc-marcador__equipo' }, escudoDe(l, 'lg'), h('strong', {}, l.nombre), goleadores('local')),
+      h('div', { class: 'fc-marcador__centro' },
+        h('span', { class: 'fc-marcador__goles', 'aria-label': `${p.golesLocal} a ${p.golesVisitante}` }, `${p.golesLocal} - ${p.golesVisitante}`),
+        h('span', { class: ['fc-marcador__res', `is-${res[1]}`] }, res[0])),
+      h('div', { class: 'fc-marcador__equipo' }, escudoDe(v, 'lg'), h('strong', {}, v.nombre), goleadores('visitante'))),
+    h('p', { class: 'fc-planes' }, plan('local'), h('i', { 'aria-hidden': 'true' }), plan('visitante')),
+    Condiciones(p),
+    h('section', { class: 'partido-seccion fc-seccion' }, h('h3', {}, icon('clock', { size: 20 }), 'Lo que pasó'), h('div', { class: 'fc-linea' }, Cronologia(pm))),
+    Estadisticas(p),
+    notas.length ? h('section', { class: 'partido-seccion fc-seccion' }, h('h3', {}, icon('star', { size: 20, fill: true, className: 'icono-oro' }), 'Mejores del partido'),
+      h('ul', { class: 'fc-mejores' }, notas.map((n) => h('li', { class: n.nombre === mvpNombre && 'is-mvp' },
+        h('span', { class: 'fc-mejores__cara' }, caraDe(n)), h('b', { class: 'fc-mejores__nota' }, num1(n.nota)),
+        h('strong', {}, n.nombre.split(' ').slice(-1)[0]), n.nombre === mvpNombre ? h('span', { class: 'fc-mejores__mvp' }, 'MVP') : null)))) : null,
+    h('div', { class: 'fc-alineacion' }, Alineaciones(pm, { conNotas: true })),
+    p.resumen ? h('section', { class: 'fc-cronica' }, h('h3', {}, 'La crónica'), h('p', {}, p.resumen)) : null);
+}
+
+export function abrirPartido(p, { jornada, titulo = null, onRepeticion = null, carrera = false, subtitulo = null } = {}) {
+  if (carrera) {
+    abrirHoja({ titulo: titulo || 'Ficha del partido', clase: 'hoja--partido hoja--carrera hoja--ficha-carrera', contenido: FichaCarrera(p, subtitulo) });
+    return;
+  }
   const l = p.equipos.local; const v = p.equipos.visitante;
   const goleadores = (lado) => h('ul', { class: 'marcador-final__goleadores' },
     p.goles.filter((g) => g.equipo === lado).map((g) => h('li', {}, `${g.autor.split(' ').slice(-1)[0]} ${g.minuto}'`)));

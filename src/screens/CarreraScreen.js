@@ -17,7 +17,7 @@ import { SubirEscudo } from '../components/SubirEscudo.js';
 import { compartir } from '../lib/share.js';
 import { COLORES_CLUB, PATRONES_CLUB, siglasDe } from '../logica/manager.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
-import { abrirPartido, eventosDe, filaHecho } from '../components/Partido.js';
+import { abrirPartido, eventosDe, filaHecho, estadioYClima } from '../components/Partido.js';
 import { PLAN_B_CUANDO, PLAN_B_MINUTOS } from '../logica/manager.js';
 import { TACTICAS } from '../logica/manager.js';
 import {
@@ -826,12 +826,26 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           dv.amistoso ? h('span', { class: 'carrera-marcador__amistoso' }, 'Amistoso') : null,
           dv.antes ? h('span', { class: 'carrera-marcador__minuto carrera-empieza' }, `Empieza en ${reloj(faltan)}`)
             : dv.minuto >= 90 ? h('span', { class: 'carrera-marcador__final' }, 'Final') : h('span', { class: 'chip-vivo' }, 'EN DIRECTO'),
-          !dv.antes && dv.minuto < 90 ? h('span', { class: 'carrera-marcador__minuto' }, `${dv.minuto}'`) : null),
+          !dv.antes && dv.minuto < 90 ? h('span', { class: 'carrera-marcador__minuto' }, `${dv.minuto}'`) : null,
+          // Estadio y clima (12 dic, tablero de partidos del usuario)
+          (() => { const ec = estadioYClima(p); return ec ? h('span', { class: 'carrera-marcador__estadio' }, icon(ec.icono, { size: 16 }), ec.texto) : null; })()),
         h('div', { class: 'carrera-marcador__cruce' },
           h('span', {}, Escudo(p.equipos.local.escudo, { tamano: 'lg' }), h('strong', {}, p.equipos.local.nombre)),
           h('b', { class: 'carrera-marcador__goles' }, `${p.golesLocal} - ${p.golesVisitante}`),
           h('span', {}, Escudo(p.equipos.visitante.escudo, { tamano: 'lg' }), h('strong', {}, p.equipos.visitante.nombre))),
-        h('div', { class: 'carrera-marcador__barra' }, h('span', { style: { width: `${(dv.minuto / 90) * 100}%` } }), h('i', { 'aria-hidden': 'true' }))),
+        (() => { const gs = (lado) => p.goles.filter((g) => g.equipo === lado).map((g) => `${g.autor.split(' ').slice(-1)[0]} ${g.minuto}'`).join(', ');
+          return p.goles.length ? h('div', { class: 'carrera-marcador__goleadores' }, h('span', {}, gs('local') ? [icon('goal', { size: 14 }), gs('local')] : ''), h('span', {}, gs('visitante') ? [icon('goal', { size: 14 }), gs('visitante')] : '')) : null; })(),
+        h('div', { class: 'carrera-marcador__progreso' },
+          h('div', { class: 'carrera-marcador__barra' }, h('span', { style: { width: `${(dv.minuto / 90) * 100}%` } }), h('i', { 'aria-hidden': 'true' }),
+            ...p.goles.map((g) => h('em', { class: 'carrera-marcador__marca', style: { left: `${(g.minuto / 90) * 100}%` }, title: `${g.minuto}'` }))),
+          h('b', {}, `${Math.round((Math.min(90, dv.minuto) / 90) * 100)} %`)),
+        p.goles.length ? h('div', { class: 'carrera-marcador__minutos', 'aria-hidden': 'true' }, p.goles.map((g) => h('small', { style: { left: `${(g.minuto / 90) * 100}%` } }, `${g.minuto}'`))) : null),
+      // Mini estadísticas en vivo (12 dic)
+      p.estadisticas && !dv.antes ? h('section', { class: 'carrera-mini-est' }, [['Posesión', 'posesion', ' %'], ['Tiros', 'tiros', ''], ['Córners', 'corners', '']].filter(([, k]) => p.estadisticas[k]).map(([t, k, suf]) => {
+        const [x, y] = p.estadisticas[k]; const tot = Math.max(1, x + y);
+        return h('div', { class: 'carrera-mini-est__caja' }, h('span', {}, t), h('p', {}, h('b', {}, `${x}${suf}`), h('b', {}, `${y}${suf}`)),
+          h('div', { class: 'carrera-mini-est__barra' }, h('i', { style: { width: `${(x / tot) * 100}%` } }), h('i', { style: { width: `${(y / tot) * 100}%` } })));
+      })) : null,
       dv.amistoso ? TutorialDirecto(dv, dec) : null,
       ...proximos.map((m) => TarjetaMomento(m, dec, { enDirecto: true, segundos: segHasta(m.minuto) })),
       ...ordenes.map((o) => h('section', { class: 'carrera-caja carrera-orden is-orden' },
@@ -840,8 +854,8 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('p', { class: 'carrera-orden__fila' }, h('span', {}, 'Cambio:'), h('strong', {}, o.orden?.cambio ? `entra ${o.orden.cambio.entra} por ${o.orden.cambio.sale}` : 'ninguno')),
         h('p', { class: 'texto-suave', hidden: !o.orden }, 'Orden dada: puedes cambiarla hasta su minuto.'),
         h('button', { class: 'btn btn--primario', type: 'button', onclick: () => abrirOrden(o) }, o.orden ? 'Cambiar la orden' : 'Dar la orden'))),
-      h('section', { class: 'carrera-caja' }, h('h3', { class: 'carrera-caja__titulo' }, 'Lo que está pasando'),
-        eventos.length ? h('ol', { class: 'cronologia' }, eventos.map((x) => filaHecho(p, x))) : h('p', { class: 'texto-suave' }, dv.antes ? 'Aún no ha empezado.' : 'Empieza el partido…')),
+      h('section', { class: 'carrera-caja carrera-pasando' }, h('h3', { class: 'carrera-caja__titulo' }, icon('radio', { size: 20 }), 'Lo que está pasando'),
+        eventos.length ? h('ol', { class: 'cronologia cronologia--directo' }, eventos.map((x) => filaHecho(p, x))) : h('p', { class: 'texto-suave' }, dv.antes ? 'Aún no ha empezado.' : 'Empieza el partido…')),
       dec ? h('section', { class: 'carrera-caja' }, h('h3', { class: 'carrera-caja__titulo' }, 'Tus momentos'), ...dec.momentos.map((m) => TarjetaMomento(m, dec))) : null);
   }
 
@@ -861,7 +875,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   // ── Amistosos de pretemporada (7 dic, a petición del usuario) ──
   const NOMBRE_NIVEL_RIVAL = { flojo: 'Flojo', medio: 'Medio', fuerte: 'Fuerte' };
   async function verAmistoso(n) {
-    try { const p = await api.carreraAmistoso(n); abrirPartido(p, { titulo: `Amistoso ${n}` }); }
+    try { const p = await api.carreraAmistoso(n); abrirPartido(p, { carrera: true, titulo: 'Ficha del partido', subtitulo: `Amistoso ${n}${p.fecha ? ` · ${fechaPartido(p.fecha)}` : ''} · Final` }); }
     catch (e) { Toast(e?.message || 'No se ha podido abrir el partido.', { tipo: 'error' }); }
   }
   function Amistosos() {
@@ -940,7 +954,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   // ── Liga (fase 2) ──
   const eq = (id) => d.liga.equipos[id] || { nombre: id, escudo: null };
   async function verPartido(numero) {
-    try { const p = await api.carreraPartido(numero); abrirPartido(p, { jornada: numero, titulo: `Jornada ${numero} · ${fechaPartido(p.fecha)}` }); }
+    try { const p = await api.carreraPartido(numero); abrirPartido(p, { carrera: true, jornada: numero, titulo: 'Ficha del partido', subtitulo: `Jornada ${numero} · ${fechaPartido(p.fecha)} · Final` }); }
     catch (e) { Toast(e?.message || 'No se ha podido abrir el partido.', { tipo: 'error' }); }
   }
   async function guardarPlan(cambios, aviso = 'Alineación guardada.') {
