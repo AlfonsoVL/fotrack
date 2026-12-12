@@ -1,5 +1,6 @@
 // Detalle de un cromo (diseño «Cromo»): cromo grande, atributos, trayectoria resumida,
 // en qué otras páginas del álbum aparece y cuándo se consiguió.
+import { Ilustrado } from './IconoPartido.js';
 import { PlacaEspecial } from './PlacaEspecial.js';
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -42,7 +43,7 @@ export async function abrirCromo(futbolista) {
         h('p', {}, h('strong', {}, d.galones === 1 ? 'Jugador de la semana' : `Jugador de la semana ×${d.galones}`), h('br'),
           d.galones === 1 ? 'Fue el mejor de tu equipo un domingo.' : `Fue el mejor de tu equipo ${d.galones} domingos.`)) : null,
       h('section', { class: 'cromo-detalle__bloque cromo-detalle__conseguido' },
-        icon('calendar-days', { size: 22 }),
+        Ilustrado('calendar-days', 22),
         h('p', {}, `Conseguido el ${fechaLarga(d.conseguido.fecha)}`, d.conseguido.intentos ? h('br') : null,
           d.conseguido.intentos ? `Acertado en ${d.conseguido.intentos} ${d.conseguido.intentos === 1 ? 'intento' : 'intentos'}` : null,
           d.copias > 1 ? h('br') : null, d.copias > 1 ? `Lo tienes ${d.copias} veces` : null,

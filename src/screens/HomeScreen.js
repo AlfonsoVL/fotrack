@@ -13,7 +13,7 @@ import { NIVELES } from '../api/index.js';
 import { abrirHoja } from '../components/Hoja.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
 import { IconoNivel } from '../components/Sello.js';
-import { IconoPartido } from '../components/IconoPartido.js';
+import { IconoPartido, Ilustrado } from '../components/IconoPartido.js';
 import { abrirComoFuncionaRetos } from '../components/ComoFuncionaRetos.js';
 
 // El color del cromo es la calidad del futbolista (un Messi siempre es oro); el nivel da el sello y los sobres.
@@ -43,7 +43,7 @@ function AvisoCarrera(c, onRuta) {
     // Amistoso en directo (8 dic): se avisa a toda la plantilla desde que el capitán lo convoca
     const hora = new Date(c.amistoso.inicio).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
     return h('button', { class: ['aviso-fichajes', c.amistoso.enJuego ? 'aviso-directo' : 'aviso-previa', 'aviso-carrera'], type: 'button', onclick: () => onRuta('carrera/directo') },
-      h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, c.amistoso.enJuego ? h('span', { class: 'directo__punto' }) : icon('shirt', { size: 22 })),
+      h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, c.amistoso.enJuego ? h('span', { class: 'directo__punto' }) : Ilustrado('shirt', 22)),
       h('span', {}, h('strong', {}, c.amistoso.enJuego ? `¡${c.club} juega un amistoso en directo!` : `${c.club}: amistoso a las ${hora}`),
         h('small', {}, `Contra ${c.amistoso.rival}. Entra y decide tus momentos.`)),
       icon('chevron-right', { size: 20 }));
@@ -56,7 +56,7 @@ function AvisoCarrera(c, onRuta) {
     : pend.length ? `Por decidir: ${pend.join(' y ')}${c.enJuego ? '. ¡Corre, que se acaba el tiempo!' : ''}`
       : c.enJuego ? 'Entra a verlo y decide tus momentos' : 'Ya lo tienes todo decidido';
   return h('button', { class: ['aviso-fichajes', c.enJuego ? 'aviso-directo' : 'aviso-previa', 'aviso-carrera'], type: 'button', onclick: () => onRuta(c.enJuego ? 'carrera/directo' : 'carrera') },
-    h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, c.enJuego ? h('span', { class: 'directo__punto' }) : icon('shirt', { size: 22 })),
+    h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, c.enJuego ? h('span', { class: 'directo__punto' }) : Ilustrado('shirt', 22)),
     h('span', {}, h('strong', {}, titulo), h('small', {}, texto)),
     icon('chevron-right', { size: 20 }));
 }
@@ -75,13 +75,13 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
       h('span', {}, h('strong', {}, `¡${l.nombre} juega en directo!`), h('small', {}, 'La jornada se está jugando ahora: 5 minutos de partido')),
       icon('chevron-right', { size: 20 }))),
     ...(avisos?.previa || []).slice(0, 2).map((l) => h('button', { class: 'aviso-fichajes aviso-previa', type: 'button', onclick: () => onRuta(`directo/${encodeURIComponent(l.id)}`) },
-      h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('newspaper', { size: 22 })),
+      h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado('newspaper', 22)),
       h('span', {}, h('strong', {}, `${l.nombre}: hoy hay partido`), h('small', {}, 'Alineaciones cerradas. Mira la previa: empieza a las 20:00')),
       icon('chevron-right', { size: 20 }))),
     // Copa (6 dic): sorteo de la semana, previa y directo del miércoles
     ...(avisos?.copa || []).slice(0, 2).map((c) => h('button', { class: ['aviso-fichajes', c.estado === 'directo' ? 'aviso-directo' : 'aviso-previa', 'aviso-copa'], type: 'button',
       onclick: () => onRuta(c.estado === 'sorteo' ? `liga/${encodeURIComponent(c.id)}/copa` : `directo/${encodeURIComponent(c.id)}/copa-vivo${c.local && c.mio ? `/${encodeURIComponent(c.local)}` : ''}`) },
-      h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, c.estado === 'directo' ? h('span', { class: 'directo__punto' }) : icon('trophy', { size: 22 })),
+      h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, c.estado === 'directo' ? h('span', { class: 'directo__punto' }) : Ilustrado('trophy', 22)),
       h('span', {},
         h('strong', {}, c.estado === 'sorteo' ? `Sorteo de la Copa de ${c.nombre}` : c.estado === 'directo' ? `¡Copa de ${c.nombre} en directo!` : `Copa de ${c.nombre}: hoy hay partido`),
         h('small', {}, c.estado === 'sorteo'
@@ -90,7 +90,7 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
       icon('chevron-right', { size: 20 }))),
     AvisoCarrera(avisos?.carrera, onRuta),
     sinVer.length ? h('button', { class: 'aviso-fichajes aviso-novedades', type: 'button', onclick: () => onRuta('novedades') },
-      h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('newspaper', { size: 22 })),
+      h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado('newspaper', 22)),
       h('span', {}, h('strong', {}, sinVer.length === 1 ? `Novedad: ${sinVer[0].titulo}` : `${sinVer.length} novedades en Futrack`),
         h('small', {}, sinVer.length === 1 ? 'Toca para ver qué cambia' : `La última: ${sinVer[0].titulo}`)),
       icon('chevron-right', { size: 20 })) : null,
@@ -101,7 +101,7 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
         h('small', {}, 'Del duelo, la quiniela o el rescate: ¡ábrelos!')),
       icon('chevron-right', { size: 20 })) : null,
     avisos?.fichajes ? h('button', { class: 'aviso-fichajes', type: 'button', onclick: () => onRuta('fichajes/propuestas') },
-      h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('handshake', { size: 22 })),
+      h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado('handshake', 22)),
       h('span', {}, h('strong', {}, avisos.fichajes === 1 ? 'Tienes 1 propuesta de fichaje' : `Tienes ${avisos.fichajes} propuestas de fichaje`),
         h('small', {}, 'Acéptala o recházala antes de que caduque')),
       icon('chevron-right', { size: 20 })) : null,
@@ -113,9 +113,9 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
     h('div', { class: 'niveles' }, NIVELES.map((n) => NivelCard(n, estados?.[n], pulsar, { cerrado: !!elegido && n !== elegido }))),
     Countdown(),
     h('div', { class: 'inicio__modos' },
-      h('button', { class: 'modo-btn', type: 'button', onclick: () => onRuta('equipo') }, icon('shirt', { size: 26 }),
+      h('button', { class: 'modo-btn', type: 'button', onclick: () => onRuta('equipo') }, Ilustrado('shirt', 26),
         h('span', {}, h('strong', {}, 'Mi equipo'), h('small', {}, 'Equipo de la semana'))),
-      h('button', { class: 'modo-btn', type: 'button', onclick: () => onRuta('album') }, icon('layers-cromos', { size: 26 }),
+      h('button', { class: 'modo-btn', type: 'button', onclick: () => onRuta('album') }, Ilustrado('layers-cromos', 26),
         h('span', {}, h('strong', {}, 'Álbum de cromos'), h('small', {}, album ? `Mi colección (${album.conseguidos}/${album.total})` : 'Mi colección')))),
     h('div', { class: 'inicio__accesos' },
       h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => onRuta('estadisticas') }, icon('chart-column', { size: 18 }), 'Estadísticas'),

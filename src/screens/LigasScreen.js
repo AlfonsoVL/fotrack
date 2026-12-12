@@ -107,7 +107,7 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
       TopBar({ titulo: 'Mis ligas', onVolver: onInicio, derecha: BotonReglasLiga() }),
       ligas.length ? h('ul', { class: 'ligas' }, ligas.map((l) => h('li', {},
         h('a', { class: 'liga-card', href: l.copa && l.copa.estado !== 'sorteo' ? `#/directo/${l.id}/copa-vivo` : l.copa ? `#/liga/${l.id}/copa` : `#/liga/${l.id}` },
-          l.escudo ? h('img', { class: 'liga-card__icono liga-card__escudo', src: l.escudo, alt: '', loading: 'lazy' }) : h('span', { class: 'liga-card__icono' }, icon('users', { size: 26 })),
+          l.escudo ? h('img', { class: 'liga-card__icono liga-card__escudo', src: l.escudo, alt: '', loading: 'lazy' }) : h('span', { class: 'liga-card__icono' }, Ilustrado('users', 26)),
           h('span', { class: 'liga-card__datos' },
             h('strong', {}, l.nombre),
             h('span', {}, `${l.equipos} ${l.equipos === 1 ? 'equipo' : 'equipos'} · ${l.estado === 'inscripcion' ? 'En inscripción' : l.estado === 'terminada' ? `Temporada ${l.temporada} terminada` : `Temporada ${l.temporada} · jornada ${l.jornada}/${l.total}`}`),
@@ -127,7 +127,7 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
         h('span', {}, h('strong', {}, 'Modo carrera', h('span', { class: 'chip-nuevo' }, 'Nuevo')), h('small', {}, 'Sé un futbolista del club de tus amigos y mejóralo con los retos')),
         icon('chevron-right', { size: 22 })),
       ligas.length ? h('a', { class: 'tarjeta-fichajes', href: '#/fichajes' },
-        h('span', { class: 'tarjeta-fichajes__icono', 'aria-hidden': 'true' }, icon('handshake', { size: 26 })),
+        h('span', { class: 'tarjeta-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado('handshake', 26)),
         h('span', {}, h('strong', {}, 'Mercado de fichajes'), h('small', {}, avisos?.fichajes ? `${avisos.fichajes} ${avisos.fichajes === 1 ? 'propuesta' : 'propuestas'} esperando respuesta` : 'Cambia tus repetidos con los equipos de tus ligas')),
         avisos?.fichajes ? h('span', { class: 'nav__aviso nav__aviso--suelto' }, String(avisos.fichajes)) : null,
         icon('chevron-right', { size: 20 })) : null,
@@ -229,7 +229,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
     if (d.estado === 'terminada') {
       const ult = d.palmares[d.palmares.length - 1];
       return h('section', { class: 'temporada temporada--terminada' },
-        h('p', { class: 'temporada__titulo' }, icon('trophy', { size: 22, className: 'icono-oro' }), `Temporada ${d.temporada} terminada`),
+        h('p', { class: 'temporada__titulo' }, Ilustrado('trophy', 22, { clase: 'icono-oro' }), `Temporada ${d.temporada} terminada`),
         ult?.campeon ? h('p', { class: 'temporada__campeon' }, 'Campeón: ', h('strong', {}, ult.campeon), ` (${ult.puntos} pts)`) : null,
         d.soyCreador ? h('p', { class: 'texto-suave' }, `La siguiente serían ${nombreJornadas(d.totalSiEmpieza)}.`) : h('p', { class: 'texto-suave' }, 'Quien creó la liga empezará la siguiente temporada.'),
         boton(`Empezar temporada ${d.temporada + 1}`));
@@ -407,7 +407,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
   function Jornadas() {
     const lista = listaJornadas();
     if (!lista.length) {
-      return h('section', { class: 'sin-jornadas' }, icon('calendar-days', { size: 40 }),
+      return h('section', { class: 'sin-jornadas' }, Ilustrado('calendar-days', 40),
         h('p', {}, d.estado === 'inscripcion' ? 'La temporada aún no ha empezado. Cuando el creador la empiece verás aquí el calendario con los partidos de cada domingo.' : 'Aún no hay jornadas.'));
     }
     jornadaVista = Math.min(Math.max(0, jornadaVista), lista.length - 1);
@@ -476,7 +476,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
     render(contenedor, h('div', { class: 'pantalla pantalla--liga' },
       TopBar({ titulo: d.nombre, onVolver, derecha: BotonReglasLiga() }),
       h('section', { class: 'directo__pregunta' },
-        icon('radio', { size: 44 }),
+        Ilustrado('radio', 44),
         h('h2', {}, `La jornada ${ultima.numero} ya se ha jugado`),
         h('p', {}, mio ? `${mio.equipos.local.nombre} contra ${mio.equipos.visitante.nombre}. ` : '', 'Puedes verla como si fuera en directo (5 minutos) o ir directamente al resultado.'),
         h('button', { class: 'btn btn--primario', type: 'button', onclick: () => irA(`directo/${encodeURIComponent(d.id)}/${ultima.numero}`) }, icon('play', { size: 18 }), 'Ver la repetición'),
@@ -751,7 +751,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
           ? `La copa se juega en temporadas de ${c.minimo} jornadas o más: con pocos equipos no hay hueco para las eliminatorias.`
           : 'La copa se sortea durante la temporada. Cuando el creador empiece una, aquí verás el cuadro y las fechas.'));
     }
-    const campeon = c.campeon ? h('div', { class: 'copa__campeon' }, icon('trophy', { size: 22 }),
+    const campeon = c.campeon ? h('div', { class: 'copa__campeon' }, Ilustrado('trophy', 22),
       h('div', {}, h('small', {}, 'Campeón'), h('strong', {}, c.campeon.soyYo ? `${c.campeon.nombre} (tú)` : c.campeon.nombre))) : null;
     const info = !c.sorteada
       ? h('p', { class: 'copa__info' }, h('strong', {}, `Sorteo: ${fechaLarga(c.sorteo)}`),
@@ -783,7 +783,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
       Temporada(),
       // El vestuario (moral y charla) está en Mi equipo desde el 4 dic; aquí, solo un aviso si hay charla pendiente
       d.charla && !d.charla.elegida ? h('button', { class: 'aviso-fichajes aviso-charla', type: 'button', onclick: () => { window.location.hash = '#/equipo/liga'; } },
-        h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('megaphone', { size: 22 })),
+        h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado('megaphone', 22)),
         h('span', {}, h('strong', {}, 'Charla pendiente con el vestuario'), h('small', {}, 'Está en Mi equipo › Liga, en «Vestuario»')),
         icon('chevron-right', { size: 20 })) : null,
       h('div', { class: 'tabs tabs--4 liga-tabs', role: 'tablist' }, tab('clasificacion', 'Clasificación'), tab('jornadas', 'Jornadas'), tab('retos', 'Duelo'), tab('copa', 'Copa')),

@@ -1,10 +1,11 @@
 // Estados de carga y error.
+import { Ilustrado } from './IconoPartido.js';
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 
 export function LoadingState(texto = 'Calentando…') {
   return h('div', { class: 'estado estado--carga', role: 'status' },
-    h('span', { class: 'estado__balon', 'aria-hidden': 'true' }, icon('goal', { size: 44 })),
+    h('span', { class: 'estado__balon', 'aria-hidden': 'true' }, Ilustrado('goal', 44)),
     h('p', {}, texto));
 }
 

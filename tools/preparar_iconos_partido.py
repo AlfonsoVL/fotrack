@@ -17,7 +17,9 @@ HOJAS = {'retos': RETOS,
          'vacias': ['ligas', 'fichajes', 'libreta', 'album', 'reciclaje', 'quiniela'],
          'tacticas': ['tac-presion', 'tac-posesion', 'tac-autobus', 'tac-contraataque', 'tac-equilibrada', 'racha'],
          'trofeos': ['trofeo-goleador', 'trofeo-defensa', 'trofeo-racha'],
-         'extras': ['regalo', 'copa', 'diana']}
+         'extras': ['regalo', 'copa', 'diana'],
+         'club': ['quimica', 'cronica', 'camiseta', 'corona', 'megafono', 'directo'],
+         'avisos': ['destello', 'cronometro', 'campana', 'aviso', 'fallo', 'escudo']}
 
 if __name__ == '__main__':
     if len(sys.argv) not in (2, 3):

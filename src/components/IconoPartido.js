@@ -18,6 +18,12 @@ const DIBUJO = {
   'calendar-days': '/iconos/calendario.webp', 'calendar-check': '/iconos/calendario.webp', star: '/sellos/estrella.webp',
   package: '/iconos/sobre.webp', recycle: '/iconos/reciclaje.webp', 'book-open': '/iconos/album.webp',
   users: '/iconos/ligas.webp', award: '/sellos/galon.webp', goal: '/sellos/balon.webp', 'circle-check': '/sellos/estrella.webp',
+  // 13 dic: los que quedaban con el de línea en tarjetas y cabeceras (hojas «club» y «avisos» y dibujos que ya había)
+  flask: '/iconos/quimica.webp', newspaper: '/iconos/cronica.webp', shirt: '/iconos/camiseta.webp', crown: '/iconos/corona.webp',
+  megaphone: '/iconos/megafono.webp', radio: '/iconos/directo.webp', sparkle: '/iconos/destello.webp', sparkles: '/iconos/destello.webp',
+  timer: '/iconos/cronometro.webp', bell: '/iconos/campana.webp', 'triangle-alert': '/iconos/aviso.webp', 'circle-x': '/iconos/fallo.webp',
+  shield: '/iconos/escudo.webp', lightbulb: '/iconos/pista.webp', handshake: '/iconos/fichajes.webp', repeat: '/iconos/fichajes.webp',
+  'layers-cromos': '/iconos/album.webp', zap: '/iconos/pizarra.webp',
 };
 export function Ilustrado(lucide, tam = 20, { clase = '', dibujo = null } = {}) {
   const src = dibujo ? `/iconos/${dibujo}.webp` : DIBUJO[lucide];

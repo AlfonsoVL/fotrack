@@ -168,7 +168,7 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
     render(contenedor, h('div', { class: 'pantalla pantalla--album' },
       TopBar({ titulo: 'Álbum de cromos', onVolver: onInicio }),
       h('section', { class: 'coleccion' },
-        icon('layers-cromos', { size: 44, className: 'coleccion__icono' }),
+        Ilustrado('layers-cromos', 44, { clase: 'coleccion__icono' }),
         h('div', { class: 'coleccion__datos' },
           h('p', { class: 'coleccion__titulo' }, 'Mi colección'),
           h('p', { class: 'coleccion__valor' }, `${datos.conseguidos} de ${datos.total}`),
@@ -211,7 +211,7 @@ export function ClubScreen({ contenedor, club, onVolver }) {
           : h('div', { class: 'hueco', 'aria-label': `Hueco ${c.numero}: ${c.posicion}, ${c.epoca}` },
             h('span', { class: 'hueco__numero' }, `#${c.numero}`), h('span', {}, c.posicion), h('span', {}, `· ${c.epoca}`))))),
       h('section', { class: ['premio', p.completo && 'is-conseguido'] },
-        icon('crown', { size: 34, className: 'premio__icono', fill: true }),
+        Ilustrado('crown', 34, { clase: 'premio__icono' }),
         h('p', {}, h('strong', {}, p.completo ? '¡Página completada!' : 'Premio por completar la página'), h('br'),
           'Escudo dorado con corona en la portada de tu álbum'))));
   }
@@ -226,7 +226,7 @@ export function RepetidosScreen({ contenedor, onVolver }) {
     const total = lista.reduce((s, x) => s + x.repetidos, 0);
     render(contenedor, h('div', { class: 'pantalla pantalla--repetidos' },
       TopBar({ titulo: 'Cromos repetidos', onVolver }),
-      h('section', { class: 'aviso-repetidos' }, icon('layers-cromos', { size: 32 }),
+      h('section', { class: 'aviso-repetidos' }, Ilustrado('layers-cromos', 32),
         h('p', {}, total ? `Tienes ${total} ${total === 1 ? 'cromo repetido' : 'cromos repetidos'}` : 'Aún no tienes cromos repetidos', h('br'),
           h('span', {}, '¡Recíclalos o intercámbialos en tu liga!'))),
       lista.length ? h('ul', { class: 'repetidos' }, lista.map((c) => h('li', { class: 'repetido' },

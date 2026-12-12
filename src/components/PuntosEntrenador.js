@@ -2,6 +2,7 @@
 // Con puntos por gastar: tarjeta dorada «Tienes n puntos · Mejora a tu entrenador». Sin ellos: lo que falta para el
 // próximo («Te faltan 2 aciertos para mejorar a tu entrenador») con su barra. Se usa en el inicio, en Mi equipo y
 // al acertar un reto. `p` = { disponibles, proximo: { faltan, hechos, total, texto }, creado }.
+import { Ilustrado } from './IconoPartido.js';
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 
@@ -9,7 +10,7 @@ export function TarjetaPuntos(p, { onClick, compacta = false } = {}) {
   if (!p) return null;
   if (p.disponibles > 0) {
     return h('button', { class: ['tarjeta-puntos', 'is-disponibles', compacta && 'is-compacta'], type: 'button', onclick: onClick },
-      h('span', { class: 'tarjeta-puntos__icono', 'aria-hidden': 'true' }, icon('sparkle', { size: 22 })),
+      h('span', { class: 'tarjeta-puntos__icono', 'aria-hidden': 'true' }, Ilustrado('sparkle', 22)),
       h('span', { class: 'tarjeta-puntos__texto' },
         h('strong', {}, p.disponibles === 1 ? 'Tienes 1 punto de habilidad' : `Tienes ${p.disponibles} puntos de habilidad`),
         h('small', {}, p.creado === false ? 'Crea tu club para gastarlos' : 'Mejora a tu entrenador')),

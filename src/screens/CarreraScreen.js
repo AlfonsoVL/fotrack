@@ -938,14 +938,14 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       } }, icon('play', { size: 20 }), 'Arrancar');
       return h('div', { class: 'carrera-form' },
         h('div', { class: 'carrera-arranque' },
-          h('p', {}, icon('trophy', { size: 22 }), h('strong', {}, `${d.club.proximaDivisionNombre || 'Regional'} · 10 equipos · ${JORNADAS} jornadas`)),
+          h('p', {}, Ilustrado('trophy', 22), h('strong', {}, `${d.club.proximaDivisionNombre || 'Regional'} · 10 equipos · ${JORNADAS} jornadas`)),
           h('img', { src: '/iconos/estadio-carrera.webp', alt: '', width: 426, height: 134 })),
-        h('div', { class: 'carrera-arranque__fila' }, icon('calendar-days', { size: 26 }),
+        h('div', { class: 'carrera-arranque__fila' }, Ilustrado('calendar-days', 26),
           h('span', {}, h('strong', {}, 'Primer partido:'), h('small', {}, `${fechaPartido(fecha)} · 21:00`))),
         h('div', { class: 'carrera-arranque__plantilla' }, h('p', {}, icon('users', { size: 20 }), `Estáis ${d.plantilla.length}`),
           h('div', { class: 'carrera-caras' }, d.plantilla.map((f) => caraRedonda(f)),
             Array.from({ length: libres }, () => h('span', { class: 'carrera-caras__libre' }, icon('user', { size: 22 }))))),
-        libres ? h('p', { class: 'carrera-aviso-amarillo' }, icon('triangle-alert', { size: 24 }), `Los ${libres} ${libres === 1 ? 'sitio libre lo juega un compañero automático' : 'sitios libres los juegan compañeros automáticos'}. Quien llegue después entra en su lugar.`) : null,
+        libres ? h('p', { class: 'carrera-aviso-amarillo' }, Ilustrado('triangle-alert', 24), `Los ${libres} ${libres === 1 ? 'sitio libre lo juega un compañero automático' : 'sitios libres los juegan compañeros automáticos'}. Quien llegue después entra en su lugar.`) : null,
         h('details', { class: 'carrera-arranque__reparto' }, h('summary', {}, 'Cómo está el club por posiciones'), RepartoPosiciones()),
         h('label', { class: 'carrera-casilla' }, h('input', { type: 'checkbox', onchange: (e) => { arrancar.disabled = !e.target.checked; } }), h('span', { 'aria-hidden': 'true' }, icon('check', { size: 18 })),
           'Después no se puede deshacer: las posiciones quedan fijas hasta que acabe la temporada.'),
@@ -1043,7 +1043,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           h('label', {}, h('span', {}, 'en el minuto'), sel(PLAN_B_MINUTOS.map((m) => [m, String(m)]), 'minuto')),
           h('label', {}, h('span', {}, 'pasamos a'), sel(TACTICAS.filter((t) => t.id !== a.tactica).map((t) => [t.id, t.nombre]), 'tactica'))),
         vista,
-        h('label', { class: 'carrera-interruptor' }, icon('zap', { size: 22 }), h('span', { class: 'carrera-interruptor__texto' }, 'Plan B activado'), interruptor, h('span', { class: 'carrera-interruptor__pista', 'aria-hidden': 'true' })),
+        h('label', { class: 'carrera-interruptor' }, Ilustrado('zap', 22), h('span', { class: 'carrera-interruptor__texto' }, 'Plan B activado'), interruptor, h('span', { class: 'carrera-interruptor__pista', 'aria-hidden': 'true' })),
         h('button', { class: 'btn btn--primario', type: 'button', onclick: () => { cerrar(); guardarPlan({ planB: activo ? pb : null }, activo ? 'Plan B guardado.' : 'Sin plan B.'); } }, icon('check', { size: 20 }), 'Guardar'));
     } });
   }
@@ -1246,7 +1246,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
             NOMBRE_POSICION[y.posicion], y.secundaria ? ` · ${y.secundaria}` : '', ' · ', NOMBRE_PIE[y.pie]),
           h('span', { class: 'carrera-ficha__media' }, h('b', {}, String(y.media)), h('small', {}, 'media')))),
       h('section', { class: 'carrera-puntos-banner' },
-        h('span', { class: 'carrera-puntos-banner__icono' }, icon('sparkles', { size: 28 })),
+        h('span', { class: 'carrera-puntos-banner__icono' }, Ilustrado('sparkles', 28)),
         h('span', {}, h('strong', {}, `Tienes ${y.puntos.disponibles} ${y.puntos.disponibles === 1 ? 'punto' : 'puntos'}`),
           h('small', {}, `de los retos desde el lunes · ${y.puntos.ganados} ganados, ${y.puntos.gastados} gastados`))),
       h('section', { class: 'carrera-caja carrera-atributos-caja' },

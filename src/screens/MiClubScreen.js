@@ -151,7 +151,7 @@ export function PuntosYHabilidades(dc, actualizar, contenedor) {
   return [
     h('h3', { class: 'seccion-titulo' }, 'Puntos de habilidad'),
     h('section', { class: 'puntos-hab' },
-      h('div', { class: ['puntos-hab__total', p.disponibles > 0 && 'is-disponibles'] }, icon('sparkle', { size: 28 }),
+      h('div', { class: ['puntos-hab__total', p.disponibles > 0 && 'is-disponibles'] }, Ilustrado('sparkle', 28),
         h('div', {}, h('strong', {}, String(p.disponibles)), h('span', {}, p.disponibles === 1 ? 'punto por gastar' : 'puntos por gastar')),
         p.disponibles > 0
           ? h('a', { class: 'puntos-hab__ir', href: '#/equipo/entrenador', onclick: (ev) => { ev.preventDefault(); contenedor.querySelector('#habilidades')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 'Gastar', icon('chevron-down', { size: 16 }))

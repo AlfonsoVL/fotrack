@@ -1,6 +1,7 @@
 // Vestuario (3 dic): moral del equipo en una liga y charla tras el partido.
 // La moral sale de los resultados de la temporada y de las charlas (src/logica/moral.js). La charla se da una
 // vez por partido, hasta el domingo siguiente a las 19:00 (HORA_LIMITE); lo que sale se sabe al elegir.
+import { Ilustrado } from './IconoPartido.js';
 import { HORA_LIMITE } from '../logica/equipo.js';
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -77,7 +78,7 @@ export function abrirCharla({ ligaId, charla, onHecha }) {
         const c = r.charla;
         cuerpo.replaceChildren(
           h('div', { class: 'charla__resultado-final' },
-            icon('megaphone', { size: 36 }),
+            Ilustrado('megaphone', 36),
             Elegida(c)),
           BarraMoral(c.despues, { desde: c.moral }),
           h('p', { class: 'texto-suave' }, 'La moral cuenta en el próximo partido de esta liga: más ocasiones cuanto más alta, y la presión alta la necesita.'),

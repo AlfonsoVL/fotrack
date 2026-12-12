@@ -89,7 +89,7 @@ export function ReciclajeScreen({ contenedor, onVolver }) {
     pintarPie();
     render(contenedor, h('div', { class: 'pantalla pantalla--reciclaje' },
       TopBar({ titulo: 'Reciclaje', onVolver }),
-      h('section', { class: 'fichajes-resumen' }, icon('recycle', { size: 28 }),
+      h('section', { class: 'fichajes-resumen' }, Ilustrado('recycle', 28),
         h('p', {}, h('strong', {}, `${d.limite.usados} de ${d.limite.max}`), ' reciclajes esta semana',
           h('small', {}, 'Cambia sobrantes por un jugador que aún no tienes.'))),
       d.cerrado ? h('p', { class: 'reciclaje__aviso' }, icon('clock', { size: 16 }), `Desde las ${d.hora} del domingo hasta el lunes no se puede reciclar: se juega la jornada.`) : null,

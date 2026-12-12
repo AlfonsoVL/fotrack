@@ -170,7 +170,7 @@ function LeyendaQuimica(e) {
     h('button', { class: 'leyenda-quimica__caja', type: 'button', onclick: () => abrirQuimica(e) },
       h('strong', {}, icon('handshake', { size: 18 }), 'Química (entre jugadores)'),
       h('ul', {}, tipos.map(([t, p, n]) => h('li', { class: `is-${t}` }, h('i', { 'aria-hidden': 'true' }), h('b', {}, p), h('small', {}, n))))),
-    h('div', { class: 'leyenda-quimica__total' }, icon('flask', { size: 22 }), h('span', {}, h('small', {}, 'Química total'), h('b', {}, `${e.quimica >= 0 ? '+' : ''}${e.quimica}`)),
+    h('div', { class: 'leyenda-quimica__total' }, Ilustrado('flask', 22), h('span', {}, h('small', {}, 'Química total'), h('b', {}, `${e.quimica >= 0 ? '+' : ''}${e.quimica}`)),
       e.aporte != null ? h('small', {}, `suma +${Math.max(0, e.aporte)} a la puntuación`) : null));
 }
 
@@ -187,7 +187,7 @@ function abrirQuimica(e) {
   abrirHoja({
     titulo: 'Química del equipo',
     contenido: h('div', { class: 'quimica' },
-      h('div', { class: 'quimica__total' }, icon('flask', { size: 48 }), h('div', {}, h('span', {}, 'Química total'), h('strong', {}, `${e.quimica >= 0 ? '+' : ''}${e.quimica}`),
+      h('div', { class: 'quimica__total' }, Ilustrado('flask', 48), h('div', {}, h('span', {}, 'Química total'), h('strong', {}, `${e.quimica >= 0 ? '+' : ''}${e.quimica}`),
         e.aporte != null ? h('small', { class: 'quimica__aporte' }, `Suma ${e.aporte >= 0 ? '+' : ''}${e.aporte} a la puntuación (media ${e.media} + ${e.aporte} = ${e.puntuacion})`) : null)),
       h('h3', { class: 'quimica__titulo' }, `Vínculos del equipo (${e.vinculos.length})`),
       grupos.length ? h('ul', { class: 'vinculos' }, grupos.map((g) => h('li', { class: ['vinculo', `vinculo--${g.t}`] },
@@ -216,7 +216,7 @@ function abrirQuimica(e) {
       e.casillas.some((c) => c.fueraDePosicion) ? h('p', { class: 'quimica__resta' }, `${e.casillas.filter((c) => c.fueraDePosicion).length} jugador(es) fuera de su posición: −1 cada uno.`) : null,
       h('h3', { class: 'quimica__titulo' }, '¿Cómo se calcula?'),
       ComoSeCalculaQuimica(),
-      h('aside', { class: 'consejo' }, icon('lightbulb', { size: 24 }),
+      h('aside', { class: 'consejo' }, Ilustrado('lightbulb', 24),
         h('p', {}, h('strong', {}, 'Consejo'), h('br'), 'Busca parejas que jugaran juntas en el mismo club y en los mismos años: es lo que más suma. Y elige de capitán al que más relaciones tenga con el resto.'))),
   });
 }
@@ -653,7 +653,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
           h('div', {}, h('dt', {}, 'Química'), h('dd', {}, `${e.quimica >= 0 ? '+' : ''}${e.quimica}`)),
           h('div', {}, h('dt', {}, 'Táctica'), h('dd', {}, tacticaDe(e.tactica).nombre)),
           h('div', {}, h('dt', {}, 'Cromos de la semana'), h('dd', {}, String(d.cromosSemana))))),
-      h('section', { class: 'nueva-semana' }, icon('calendar-days', { size: 26 }),
+      h('section', { class: 'nueva-semana' }, Ilustrado('calendar-days', 26),
         h('p', {}, h('strong', {}, '¡Nueva semana!'), h('br'), 'El lunes se abre un nuevo Equipo de la Semana. Consigue nuevos cromos en los retos diarios y vuelve a formar tu equipo.')),
       h('button', { class: 'btn btn--primario', type: 'button', onclick: () => onRuta('ligas') }, icon('trophy', { size: 20 }), 'Ver la jornada en mis ligas')];
   }
@@ -855,7 +855,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
           h('p', { class: 'elegir__nota' }, 'Tu marcador se pega al mejor jugador de campo del rival, sea quien sea, si es una estrella clara (saca 3 de media al segundo o tiene habilidad especial); si no, juega libre. Cuanta más defensa, mejor marca. Lo que cuesta: apenas ataca, hace más faltas (ojo con el árbitro tarjetero) y se cansa antes.'),
           h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Marcador' },
             h('button', { type: 'button', role: 'radio', 'aria-checked': String(!elegido), class: ['candidato', 'marcador', 'marcador--nadie', !elegido && 'is-elegido'], onclick: () => elegir(null) },
-              h('span', { class: 'marcador__icono', 'aria-hidden': 'true' }, icon('shield', { size: 26 })),
+              h('span', { class: 'marcador__icono', 'aria-hidden': 'true' }, Ilustrado('shield', 26)),
               h('span', { class: 'candidato__datos' }, h('strong', {}, 'Sin marcaje'), h('span', {}, 'Todos juegan a lo suyo: nadie persigue a su estrella.')),
               h('span', { class: 'candidato__marca', 'aria-hidden': 'true' })),
             lista.map(fila)));

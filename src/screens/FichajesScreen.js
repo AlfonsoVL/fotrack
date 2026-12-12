@@ -197,7 +197,7 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
         h('span', { class: `propuesta__estado is-${p.estado}` }, ESTADO[p.estado])),
       h('div', { class: 'propuesta__cambio' },
         h('div', {}, h('small', {}, recibida ? 'Recibes' : 'Das'), Mini(izquierda, { falta: recibida && p.teFalta })),
-        h('span', { class: 'propuesta__flecha', 'aria-hidden': 'true' }, icon('repeat', { size: 22 })),
+        h('span', { class: 'propuesta__flecha', 'aria-hidden': 'true' }, Ilustrado('repeat', 22)),
         h('div', {}, h('small', {}, recibida ? 'Das' : 'Recibes'), Mini(derecha))),
       pendiente && p.caduca ? h('p', { class: 'propuesta__caduca' }, icon('clock', { size: 14 }), `Caduca en ${horasHasta(p.caduca)}`) : null,
       pendiente && recibida ? h('div', { class: 'propuesta__acciones' },
@@ -254,7 +254,7 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
         Ilustrado(null, 72, { dibujo: 'fichajes', clase: 'fichajes-resumen__img' }),
         dato('Fichajes esta semana', `${d.limite.usados}/${d.limite.max}`),
         dato('Propuestas pendientes', String(d.pendientes || 0)),
-        dato('Caducan en', [icon('timer', { size: 22 }), '48 h'])),
+        dato('Caducan en', [Ilustrado('timer', 22), '48 h'])),
       h('div', { class: 'tabs fichajes-tabs', role: 'tablist' }, tab('mercado', 'Mercado'), tab('repetidos', 'Mis repetidos'), tab('propuestas', 'Propuestas', d.pendientes)),
       cuerpo));
   }

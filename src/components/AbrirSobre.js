@@ -8,6 +8,7 @@
 // Sobre y reverso: ilustraciones del usuario (2 dic; prompts en tools/prompts_sobre.json, pasadas con
 // tools/preparar_sobre.py). El logotipo se pinta encima, en su escudo vacío. Con ILUSTRACIONES a null se
 // dibujan en CSS (reserva).
+import { Ilustrado } from './IconoPartido.js';
 import { h, prefiereMenosMovimiento } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { Cromo, RAREZA } from './Cromo.js';
@@ -58,7 +59,7 @@ function Papel() {
   const logo = h('img', { class: 'abrir-sobre__logo', src: '/logo-futrack.webp', alt: '', draggable: 'false' });
   return ILUSTRACIONES.sobre
     ? h('span', { class: 'abrir-sobre__papel is-ilustrado', style: { 'background-image': `url(${ILUSTRACIONES.sobre})` } }, logo)
-    : h('span', { class: 'abrir-sobre__papel' }, h('span', { class: 'abrir-sobre__balon' }, icon('goal', { size: 30 })), logo);
+    : h('span', { class: 'abrir-sobre__papel' }, h('span', { class: 'abrir-sobre__balon' }, Ilustrado('goal', 30)), logo);
 }
 
 function Reverso(rareza) {

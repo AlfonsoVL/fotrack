@@ -17,7 +17,7 @@ import { escudoDe, nombreDe, filaHecho, eventosDe, Estadisticas, Alineaciones, A
 import { DURACION_DIRECTO } from '../logica/equipo.js';
 import { CaraACara, DatosPartido, CronicaPrevia, ClavesPartido, textoCuenta } from '../components/Previa.js';
 import { rotulo } from '../components/Rotulo.js';
-import { precargarIconosRotulo } from '../components/IconoPartido.js';
+import { precargarIconosRotulo, Ilustrado } from '../components/IconoPartido.js';
 import { prepararAudio, sonidoActivo, ponerSonido } from '../lib/sonidos.js';
 import { compartir } from '../lib/share.js';
 import { Toast } from '../components/Toast.js';
@@ -305,7 +305,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     render(contenedor, h('div', { class: 'pantalla pantalla--directo' },
       TopBar({ titulo: titulo(), onVolver: () => { parar(); onVolver(); } }),
       h('section', { class: 'directo__pregunta' },
-        icon('radio', { size: 44 }),
+        Ilustrado('radio', 44),
         h('h2', {}, copa ? `${d.rotulo.replace(/^Copa · /, '')}: ya se ha jugado` : `La jornada ${d.numero} ya se ha jugado`),
         mio ? h('p', {}, `${mio.equipos.local.nombre} contra ${mio.equipos.visitante.nombre}. Puedes verla como si fuera en directo o ir directamente al resultado.`)
           : h('p', {}, 'Puedes verla como si fuera en directo o ir directamente al resultado.'),

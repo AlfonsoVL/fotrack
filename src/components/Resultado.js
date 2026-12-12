@@ -3,6 +3,7 @@
 // trayectoria completa, dato curioso y «Compartir resultado».
 // Derrota: cinta roja «¡Reto fallado!», «El jugador era:», nombre, foto redonda, país · posición,
 // trayectoria principal y «Volver al inicio».
+import { Ilustrado } from './IconoPartido.js';
 import { h, prefiereMenosMovimiento } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { Escudo } from './Escudo.js';
@@ -88,7 +89,7 @@ export function Resultado(estado, { onInicio, onRuta = null }) {
       h('h3', { class: 'ficha__subtitulo' }, 'Trayectoria completa'),
       ListaTrayectoria(jugador.trayectoria)),
     dato ? h('aside', { class: 'dato' },
-      icon('lightbulb', { size: 24, className: 'dato__icono' }),
+      Ilustrado('lightbulb', 24, { clase: 'dato__icono' }),
       h('div', {}, h('strong', { class: 'dato__titulo' }, 'Dato curioso:'), h('p', {}, dato))) : null,
     JuegoLimpio(estado),
     h('div', { class: 'resultado__acciones' },
