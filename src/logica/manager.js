@@ -18,7 +18,7 @@ export const costeNivel = (n) => n;
 export const costeHabilidades = (h = {}) => Object.values(h).reduce((t, n) => t + (n * (n + 1)) / 2, 0);
 
 export const HABILIDADES = [
-  { id: 'vestuario', nombre: 'Gestión de vestuario', icono: 'users', descripcion: 'Cada nivel suaviza la mala forma de la semana, saca más de las charlas tras el partido y amortigua las que salen mal.' },
+  { id: 'vestuario', nombre: 'Gestión de vestuario', icono: 'users', descripcion: 'Cada nivel suaviza un punto la mala forma de la semana (sin bajar de −1), saca más de las charlas tras el partido y amortigua las que salen mal.' },
   { id: 'quimica', nombre: 'Coordinación', icono: 'flask', descripcion: 'Cada nivel hace que la química entre jugadores valga un 15 % más.' },
   { id: 'ataque', nombre: 'Ataque', icono: 'goal', descripcion: 'Cada nivel, un 5 % más de ocasiones de gol.' },
   { id: 'defensa', nombre: 'Defensa', icono: 'shield', descripcion: 'Cada nivel, un 5 % menos de ocasiones para el rival.' },
@@ -265,10 +265,14 @@ function hash(texto) {
   return h >>> 0;
 }
 
-/** Forma de la semana de un cromo (−4 a +4), distinta para cada entrenador. El vestuario suaviza los bajones. */
+/**
+ * Forma de la semana de un cromo (−4 a +4), distinta para cada entrenador. El vestuario suaviza los bajones un punto
+ * por nivel, pero desde el 12 dic (a petición del usuario) nunca los borra del todo: un bajón se queda al menos en −1,
+ * para que rotar a los que están mal siga siendo una decisión aunque el vestuario esté al máximo.
+ */
 export function formaDe(jugador, futbolista, lunes, vestuario = 0) {
   const v = (hash(`${jugador}|${futbolista}|${lunes}`) % 9) - 4;
-  return v < 0 ? Math.min(0, v + vestuario) : v;
+  return v < 0 ? Math.min(-1, v + vestuario) : v;
 }
 
 /** Datos de entrenador y club que se pueden guardar (texto limpio y valores de listas cerradas). */

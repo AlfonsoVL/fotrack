@@ -35,7 +35,7 @@ const reparto = (tabla) => Object.entries(tabla).map(([r, p]) => `${RAREZA[r]}\u
 function sobresTexto(n) {
   if (n === 'leyenda') {
     const [a, , c, , e] = SOBRES_LEYENDA_POR_INTENTO;
-    return `${a} sobres si aciertas en el 1.º o 2.º intento, ${c} en el 3.º o 4.º y ${e ? e : 'ninguno'} en el 5.º o 6.º.`;
+    return c === e ? `${a} sobres si aciertas en el 1.º o 2.º intento y ${c} del 3.º al 6.º.` : `${a} sobres si aciertas en el 1.º o 2.º intento, ${c} en el 3.º o 4.º y ${e ? e : 'ninguno'} en el 5.º o 6.º.`;
   }
   const k = SOBRES_POR_NIVEL[n];
   return k ? `${k} sobre de regalo.` : 'Sin sobre: solo el cromo del futbolista.';

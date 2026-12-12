@@ -557,9 +557,10 @@ export const SOBRES_POR_NIVEL = { facil: 0, normal: 1, dificil: 1, leyenda: 2 };
 
 // Leyenda más difícil (4 dic, para los retos desde el 5 dic; en el servidor, migración 026): las pistas de texto
 // llegan desde el 4.º fallo (cada fallo antes solo destapa el siguiente escudo) y los sobres dependen del intento
-// del acierto: 1-2 → 2, 3-4 → 1, 5-6 → ninguno.
+// del acierto: 1-2 → 2, 3-6 → 1 (5-6 → ninguno hasta el 12 dic, migración 055).
 export const LEYENDA_DURA_DESDE = '2026-12-05';
-export const SOBRES_LEYENDA_POR_INTENTO = [2, 2, 1, 1, 0, 0];
+// 12 dic (a petición del usuario): acertar tarde en Leyenda asegura al menos un sobre (antes, ninguno en el 5.º o 6.º)
+export const SOBRES_LEYENDA_POR_INTENTO = [2, 2, 1, 1, 1, 1];
 export const leyendaDura = (nivel, fecha) => nivel === 'leyenda' && fecha >= LEYENDA_DURA_DESDE;
 /** Sobres de regalo de un acierto según nivel, fecha del reto e intento del acierto (1-6). */
 export const sobresDe = (nivel, fecha, intentos) => (leyendaDura(nivel, fecha) ? SOBRES_LEYENDA_POR_INTENTO[Math.max(0, Math.min(5, intentos - 1))] : (SOBRES_POR_NIVEL[nivel] || 0));

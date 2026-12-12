@@ -138,7 +138,7 @@ function abrirForma(e, vestuario) {
         h('li', {}, icon('trending-up', { size: 16 }), h('span', {}, h('strong', {}, 'En forma (+)'), ': juega por encima de su media.')),
         h('li', { class: 'is-mala' }, icon('trending-down', { size: 16 }), h('span', {}, h('strong', {}, 'Bajo de forma (−)'), ': juega por debajo y, en el partido, se cansa antes (pierde un punto más por tramo desde el descanso), así que es el primero en salir si tienes un suplente mejor.')),
         h('li', {}, icon('zap', { size: 16 }), h('span', {}, h('strong', {}, 'Presión alta'), ': la forma media del equipo es lo que más pesa en su encaje.')),
-        h('li', {}, icon('users', { size: 16 }), h('span', {}, h('strong', {}, 'Gestión de vestuario'), ': cada nivel suaviza un punto la mala forma (con nivel 4, un −4 se queda en 0).'))),
+        h('li', {}, icon('users', { size: 16 }), h('span', {}, h('strong', {}, 'Gestión de vestuario'), ': cada nivel suaviza un punto la mala forma, pero nunca la borra: un bajón se queda al menos en −1 (con nivel 4, un −4 se queda en −1).'))),
       h('p', { class: 'texto-suave' }, 'La forma cambia cada lunes y es distinta para cada entrenador: el mismo cromo puede estar +3 contigo y −2 con tu rival. Encima se suman el entrenamiento de la semana (suave +1, intensa −1) y, si fue tu jugador de la semana el domingo pasado, +2: llega crecido.'),
       vestuario ? h('p', { class: 'texto-suave' }, `Tu Gestión de vestuario (nivel ${vestuario}) ya está aplicada en estas cifras.`) : null,
       jugadores.length ? [h('h3', { class: 'quimica__titulo' }, 'Tus jugadores esta semana'),
