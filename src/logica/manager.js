@@ -10,6 +10,7 @@
 // Cada nivel cuesta su número (el 1 cuesta 1, el 5 cuesta 5): una habilidad al máximo, 15; todas, 90.
 export const PUNTOS_POR_RACHA = 7; // días seguidos con algún acierto = 1 punto extra
 export const ACIERTOS_POR_PUNTO = 7;
+export const DOBLE_LEYENDA_DESDE = '2026-12-13';
 export const PUNTOS_TITULO = 3;
 export const NIVEL_MAX = 5;
 export const costeNivel = (n) => n;
@@ -206,7 +207,10 @@ export function habilidadesLimpias(h = {}) {
  */
 export function puntosEntrenador(cromos, hoy, { victorias = 0, titulos = 0, quinielas = 0 } = {}) {
   const r = puntosDeRacha(cromos, hoy);
-  const aciertos = cromos.filter((c) => !c.origen || c.origen === 'reto').length;
+  // 12 dic (a petición del usuario: premiar a quien elige Leyenda): desde DOBLE_LEYENDA_DESDE, un acierto en Leyenda
+  // cuenta doble para el próximo punto (los de antes, sencillos, para no regalar puntos de golpe)
+  const aciertos = cromos.filter((c) => !c.origen || c.origen === 'reto')
+    .reduce((t, c) => t + (c.nivel === 'leyenda' && String(c.fecha).slice(0, 10) >= DOBLE_LEYENDA_DESDE ? 2 : 1), 0);
   // quinielas (4 dic): 1 por cada domingo con el signo de la quiniela acertado en alguna liga
   const desglose = { aciertos: Math.floor(aciertos / ACIERTOS_POR_PUNTO), racha: r.ganados, victorias, titulos: titulos * PUNTOS_TITULO, quinielas };
   return {

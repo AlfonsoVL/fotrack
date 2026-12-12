@@ -131,6 +131,57 @@ export function plantillaSemana(cromos, lunes) {
 }
 
 /**
+ * Partidos como veterano por temporada (12 dic, a petición del usuario: «para no formar una alineación top, ni
+ * desperdiciar jugadores y bonificar a los que eligen Leyenda»). Los cromos de la semana no tienen límite; de semanas
+ * anteriores siguen entrando como mucho 2 por alineación, y además cada uno solo puede jugar como veterano un número de
+ * jornadas de liga por temporada, al revés que su rareza (los bronces y platas antiguos tienen más recorrido; el mismo
+ * crack no puede ser fijo toda la temporada). Los porteros, EXTRA_PORTERO más (hay menos). El cromo ganado en un reto
+ * Leyenda, EXTRA_RETO_LEYENDA más («contrato largo»: un leyenda pasa de 2 a 5). Cuenta si jugó (titular o entrando
+ * desde el banquillo); quedarse en el banquillo sin salir no gasta.
+ */
+export const LIMITE_VETERANO = { bronce: 5, plata: 4, oro: 3, leyenda: 2 };
+export const EXTRA_PORTERO = 2;
+export const EXTRA_RETO_LEYENDA = 3;
+const ORDEN_RAREZA = ['bronce', 'plata', 'oro', 'leyenda'];
+/** Límite de un futbolista con sus cromos (`propios`) y su posición. */
+export function limiteVeterano(propios, posicion) {
+  const rareza = propios.map((c) => c.rareza).sort((a, b) => ORDEN_RAREZA.indexOf(b) - ORDEN_RAREZA.indexOf(a))[0] || 'oro';
+  const retoLeyenda = propios.some((c) => c.origen === 'reto' && c.nivel === 'leyenda');
+  return { limite: (LIMITE_VETERANO[rareza] ?? 3) + (posicion === 'POR' || POS_CORTA[posicion] === 'POR' ? EXTRA_PORTERO : 0) + (retoLeyenda ? EXTRA_RETO_LEYENDA : 0), retoLeyenda };
+}
+/**
+ * Veces que cada futbolista ha jugado como veterano: `jugadas` = [{ semana, ids }] (los que jugaron en una jornada de
+ * liga de la temporada, una entrada por semana aunque juegues en varias ligas). Cuenta solo las semanas en que ese
+ * futbolista era veterano (con `plantillaSemana` de entonces). → Map(id → veces).
+ */
+export function usosVeteranos(cromos, jugadas) {
+  const usos = new Map();
+  for (const { semana, ids } of jugadas) {
+    const vet = plantillaSemana(cromos, semana).veteranos;
+    for (const id of ids) if (vet.has(id)) usos.set(id, (usos.get(id) || 0) + 1);
+  }
+  return usos;
+}
+/**
+ * Aplica el límite a una plantilla de `plantillaSemana`: los veteranos agotados salen de la plantilla y quedan en
+ * `veteranos.agotados`; `veteranos.usos` = { id: { usados, limite, quedan, retoLeyenda } } de los veteranos.
+ */
+export function limitarUsosVeteranos(plantilla, cromos, usos, posicionDe) {
+  const info = {}; const agotados = [];
+  for (const id of plantilla.veteranos) {
+    const { limite, retoLeyenda } = limiteVeterano(cromos.filter((c) => c.jugador === id), posicionDe(id));
+    const usados = usos.get(id) || 0;
+    info[id] = { usados, limite, quedan: Math.max(0, limite - usados), retoLeyenda };
+    if (usados >= limite) agotados.push(id);
+  }
+  const fuera = new Set(agotados);
+  const veteranos = new Set([...plantilla.veteranos].filter((id) => !fuera.has(id)));
+  veteranos.usos = info; veteranos.agotados = agotados;
+  if (plantilla.veteranos.max) veteranos.max = plantilla.veteranos.max;
+  return { cromos: plantilla.cromos.filter((c) => !fuera.has(c.jugador)), veteranos };
+}
+
+/**
  * Máximo de veteranos para esta plantilla: MAX_VETERANOS o, la semana después de descansar en todas tus ligas,
  * MAX_VETERANOS_DESCANSO (6 dic). Va colgado del propio Set de veteranos (`veteranos.max`, lo pone el servicio), así
  * llega a todas las funciones que ya reciben `opciones.veteranos` sin tocar sus firmas.
@@ -299,7 +350,7 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
       // Fuera de su sitio (5 dic): la media del puesto con sus atributos, menos lo que le cuesta y con la ayuda de la táctica
       const adaptado = fuera ? mediaFuera({ atributos: vista.atributos, media: vista.atributos.media, pos: vista.pos, sitio: s.pos, rol: rolBase(roles[i]), tactica: opciones.tactica }) : null;
       const base = fuera ? adaptado.media : vista.atributos.media;
-      return { ...s, indice: i, cromo: vista, fueraDePosicion: fuera, ...(fuera ? { fuera: adaptado } : {}), forma, media: Math.max(1, Math.min(99, base + forma)), ...(veterano ? { veterano: true } : {}) };
+      return { ...s, indice: i, cromo: vista, fueraDePosicion: fuera, ...(fuera ? { fuera: adaptado } : {}), forma, media: Math.max(1, Math.min(99, base + forma)), ...(veterano ? { veterano: true, quedan: veteranos.usos?.[id]?.quedan ?? null } : {}) };
     }
     return { ...s, indice: i, cromo: null, canterano: true, forma: 0, media: MEDIA_CANTERANO + 2 * (hab.cantera || 0) };
   });
@@ -377,7 +428,7 @@ export function calcularBanquillo(catalogo, cromosSemana, alineacion = [], suple
       if (veterano) nVeteranos += 1;
       const vista = cromoVista(catalogo, mejor[id]);
       const forma = formaDe(id);
-      out.push({ indice: i, cromo: vista, pos: vista.pos, forma, media: Math.max(1, Math.min(99, vista.atributos.media + forma)), ...(veterano ? { veterano: true } : {}) });
+      out.push({ indice: i, cromo: vista, pos: vista.pos, forma, media: Math.max(1, Math.min(99, vista.atributos.media + forma)), ...(veterano ? { veterano: true, quedan: veteranos.usos?.[id]?.quedan ?? null } : {}) });
     } else out.push(null);
   }
   return out;
@@ -416,7 +467,7 @@ export function candidatosBanquillo(catalogo, cromosSemana, alineacion, suplente
     const veterano = veteranos.has(c.jugador);
     const otroSitio = suplentes.findIndex((id, i) => i !== indice && id === c.jugador);
     return {
-      cromo: vista, forma: formaDe(c.jugador), media: vista.atributos.media + formaDe(c.jugador), veterano,
+      cromo: vista, forma: formaDe(c.jugador), media: vista.atributos.media + formaDe(c.jugador), veterano, quedan: veterano ? veteranos.usos?.[c.jugador]?.quedan ?? null : null,
       esteSitio: suplentes[indice] === c.jugador, enBanquillo: otroSitio >= 0,
       bloqueado: veterano && suplentes[indice] !== c.jugador && otroSitio < 0 && otrosVeteranos >= maxVeteranosDe(veteranos),
     };
@@ -483,7 +534,7 @@ export function candidatos(catalogo, cromosSemana, formacion, alineacion, indice
       cromo: vista, forma: (opciones.forma || (() => 0))(c.jugador), enSuPosicion: vista.pos === sitios[indice].pos, quimica: r.quimica - base.quimica,
       mediaAqui: r.casillas[indice].media, fuera: r.casillas[indice].fuera || null, mejoraCanterano: r.casillas[indice].media > MEDIA_CANTERANO + 2 * (opciones.habilidades?.cantera || 0),
       alineado: antes >= 0, enSitio: antes >= 0 ? sitios[antes].pos : null, esteSitio: antes === indice,
-      puntuacion: r.puntuacion, veterano, bloqueado: veterano && antes < 0 && otrosVeteranos >= maxVeteranosDe(veteranos),
+      puntuacion: r.puntuacion, veterano, quedan: veterano ? veteranos.usos?.[c.jugador]?.quedan ?? null : null, bloqueado: veterano && antes < 0 && otrosVeteranos >= maxVeteranosDe(veteranos),
     };
   // Primero el que ya ocupa este sitio, luego los libres y al final los que ya juegan en otro sitio (se intercambiarían).
   }).sort((a, b) => Number(b.esteSitio) - Number(a.esteSitio) || Number(a.alineado) - Number(b.alineado) || Number(a.bloqueado) - Number(b.bloqueado)

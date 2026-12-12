@@ -164,7 +164,7 @@ export function PuntosYHabilidades(dc, actualizar, contenedor) {
         h('span', {}, Ilustrado('flame', 16), ` Racha: ${p.racha} ${p.racha === 1 ? 'día' : 'días'} · +1 cada 7`),
         h('span', { class: 'barra-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '7', 'aria-valuenow': String(hecho) }, h('span', { style: { width: `${(hecho / 7) * 100}%` } }))),
       h('ul', { class: 'puntos-hab__desglose' },
-        fila('target', 'Cada 7 aciertos', de.aciertos),
+        fila('target', 'Cada 7 aciertos (Leyenda cuenta doble)', de.aciertos),
         fila('flame', 'Rachas de 7 días', de.racha),
         fila('trophy', 'Domingos con victoria en liga', de.victorias),
         fila('crown', 'Ligas ganadas (3 cada una)', de.titulos),

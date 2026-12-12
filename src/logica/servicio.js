@@ -25,6 +25,7 @@ import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromo
 import {
   FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, candidatosBanquillo, semanaActual, limiteDe, HORA_LIMITE, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, MAX_VETERANOS_DESCANSO, calcularEquipo, alinearAutomatico, candidatos, rolesLimpios,
   lunesDe, semanasEntre, semanaAnterior, directoDe, cierreDe, DURACION_DIRECTO, limiteCopaDe, directoCopaDe, aporteQuimica,
+  usosVeteranos, limitarUsosVeteranos,
 } from './equipo.js';
 import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada, lanzadorAuto, valorBalonParado } from './liga.js';
 import { MAX_FICHAJES_SEMANA, MAX_PENDIENTES, CADUCA_HORAS, copias, copiaParaCambiar, caducada, usadosSemana, diaMadrid } from './fichajes.js';
@@ -294,7 +295,39 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   async function plantillaDe(jugador, todos, lunes) {
     const plantilla = plantillaSemana(todos, lunes);
     if (await descansoAnterior(jugador, lunes)) plantilla.veteranos.max = MAX_VETERANOS_DESCANSO;
-    return plantilla;
+    // Partidos como veterano (12 dic): los agotados esta temporada salen de la plantilla
+    const catalogo = await almacen.catalogo();
+    const usos = usosVeteranos(todos, await jugadasDe(jugador, lunes));
+    return limitarUsosVeteranos(plantilla, todos, usos, (id) => catalogo.futbolistas[id]?.posicion || null);
+  }
+  /**
+   * Quién jugó en cada jornada de liga de la temporada antes de `lunes`: [{ semana, ids }] (titulares y los que
+   * entraron desde el banquillo; una entrada por semana aunque juegues en varias ligas). La temporada de cada liga
+   * empieza en su `inicio`. Con caché corta: las jornadas pasadas no cambian.
+   */
+  const cacheJugadas = new Map();
+  async function jugadasDe(jugador, lunes) {
+    const clave = `${jugador}|${lunes}`;
+    const c = cacheJugadas.get(clave);
+    if (c && Date.now() - c.t < 5 * 60000) return c.v;
+    const porSemana = new Map(); const ahora = reloj();
+    for (const l of await almacen.ligasDe(jugador)) {
+      if (!l.inicio) continue;
+      for (const j of await almacen.jornadas(l.id)) {
+        if (!j?.semana || j.semana < l.inicio || j.semana >= lunes || !directoDe(j.semana, ahora).terminado) continue;
+        const p = (j.partidos || []).find((x) => x.local === jugador || x.visitante === jugador);
+        if (!p) continue;
+        const lado = p.local === jugador ? 'local' : 'visitante';
+        const ids = porSemana.get(j.semana) || new Set();
+        for (const x of p.equipos?.[lado]?.jugadores || []) if (x?.id) ids.add(x.id);
+        for (const h of p.hechos || []) if (h.tipo === 'cambio' && h.equipo === lado && h.id) ids.add(h.id);
+        porSemana.set(j.semana, ids);
+      }
+    }
+    const v = [...porSemana].map(([semana, ids]) => ({ semana, ids }));
+    if (cacheJugadas.size > 5000) cacheJugadas.clear();
+    cacheJugadas.set(clave, { t: Date.now(), v });
+    return v;
   }
 
   async function equipoDe(jugador, lunes, catalogo, corte = null) {
@@ -1674,7 +1707,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       return {
         jugadorSemana: js.ultimo ? { ultimo: js.ultimo, pendientes: js.pendientes.length } : null,
         vestuario,
-        semana: s, equipo, guardado, cromosSemana: Object.keys(mejoresCromos(semana)).length, veteranosDisponibles: veteranos, maxVeteranos: equipo.maxVeteranos, descanso: equipo.maxVeteranos > MAX_VETERANOS, mediaCanterano: MEDIA_CANTERANO + 2 * (entrenador.habilidades?.cantera || 0),
+        semana: s, equipo, guardado, cromosSemana: Object.keys(mejoresCromos(semana)).length, veteranosDisponibles: veteranos,
+        // Partidos como veterano (12 dic): los agotados esta temporada, con su límite, para explicar por qué no salen
+        veteranosAgotados: (plantilla.veteranos.agotados || []).filter((id) => catalogo.futbolistas[id]).map((id) => ({ id, nombre: catalogo.futbolistas[id].nombre, pos: ({ Portero: 'POR', Defensa: 'DEF', Centrocampista: 'MC', Delantero: 'DEL' })[catalogo.futbolistas[id].posicion] || null, ...plantilla.veteranos.usos[id] })), maxVeteranos: equipo.maxVeteranos, descanso: equipo.maxVeteranos > MAX_VETERANOS, mediaCanterano: MEDIA_CANTERANO + 2 * (entrenador.habilidades?.cantera || 0),
         noDisponibles: [], formaciones: Object.keys(FORMACIONES),
         entrenador: await entrenadorDe(jugador, null, { conLigas: true }), tacticas: TACTICAS, rivales,
         favorita: await almacen.favorita(jugador),

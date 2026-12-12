@@ -3,7 +3,7 @@
 // (cierre, tamaño del equipo, puntos, tácticas…), cambiarlas también aquí.
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { ROLES, FACTOR_QUIMICA, aporteQuimica } from '../logica/equipo.js';
+import { ROLES, FACTOR_QUIMICA, aporteQuimica, LIMITE_VETERANO, EXTRA_PORTERO, EXTRA_RETO_LEYENDA } from '../logica/equipo.js';
 import { abrirHoja } from './Hoja.js';
 import { CICLO_TACTICAS as TACTICAS, FAMILIARIDAD, extraFamiliaridad } from '../logica/manager.js';
 import { CIERRE_HORA, HORA_LIMITE } from '../logica/equipo.js';
@@ -64,8 +64,9 @@ export function abrirReglasLiga() {
       Regla('layers-cromos', 'Tu equipo, con los cromos de la semana',
         h('p', {}, h('strong', {}, 'Tus cromos no se pierden nunca'), ': se quedan para siempre en tu álbum.'),
         h('p', {}, 'En el equipo de la semana (7 jugadores) alineas los que consigas ', h('strong', {}, 'esa semana'), ', de lunes a domingo, y ', h('strong', {}, 'como mucho 2 de semanas anteriores'), ' (llevan el icono ', icon('repeat', { size: 14 }), '; los fichados y los reciclados cuentan como de semanas anteriores). Así cada semana cuenta, nadie se queda con un equipo invencible para siempre y, si un día no puedes jugar, no te quedas sin equipo.'),
+        h('p', {}, h('strong', {}, 'Partidos como veterano'), `: cada cromo de semanas anteriores puede jugar como veterano un número de jornadas de liga por temporada, más cuanto más humilde es: bronce ${LIMITE_VETERANO.bronce}, plata ${LIMITE_VETERANO.plata}, oro ${LIMITE_VETERANO.oro} y leyenda ${LIMITE_VETERANO.leyenda} (los porteros, +${EXTRA_PORTERO}). El cromo que ganas en un reto Leyenda tiene contrato largo: +${EXTRA_RETO_LEYENDA}. Cuenta si llega a jugar, de titular o entrando desde el banquillo. Así nadie tiene a los mismos cracks fijos toda la temporada y tus bronces y platas antiguos siguen sirviendo.`),
         h('p', {}, h('strong', {}, 'Semana después de descansar'), ': si el domingo tu equipo descansó (en todas tus ligas), la semana siguiente puedes alinear hasta 4 cromos de semanas anteriores en vez de 2, para no desperdiciar los que conseguiste sin jugar.'),
-        h('p', {}, 'Cada acierto da el cromo del reto y, según el nivel, sobres de regalo: ninguno en Fácil, uno en Normal y Difícil y hasta dos en Leyenda (según el intento en que aciertes). Si fallas, te llevas un cromo de consolación: un bronce con sello −6 (de 70 a 74 de media), mejor que un canterano pero nunca mejor que un acierto en Fácil. Acertando toda la semana te sobran cromos para el once y el banquillo. Si te falta alguno, el hueco lo tapa un canterano (media 60).')),
+        h('p', {}, 'Cada acierto da el cromo del reto y, según el nivel, sobres de regalo: ninguno en Fácil, uno en Normal y Difícil y hasta dos en Leyenda (según el intento en que aciertes). Acertar en Leyenda, además, cuenta doble para mejorar a tu entrenador y su cromo tiene contrato largo como veterano. Si fallas, te llevas un cromo de consolación: un bronce con sello −6 (de 70 a 74 de media), mejor que un canterano pero nunca mejor que un acierto en Fácil. Acertando toda la semana te sobran cromos para el once y el banquillo. Si te falta alguno, el hueco lo tapa un canterano (media 60).')),
       Regla('chart-line', 'Qué hace fuerte a un equipo',
         h('ul', {},
           h('li', {}, h('strong', {}, 'Media'), ' de los cromos: la del futbolista (su color) más el sello del reto donde lo conseguiste (Normal +2, Difícil +4, Leyenda +6) y las estrellas.'),

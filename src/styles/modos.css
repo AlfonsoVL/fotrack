@@ -3474,3 +3474,8 @@ button.carrera-campo__sitio { cursor: pointer; }
 /* Lo que aporta la química a la puntuación (12 dic) */
 .metrica__nota { display: block; margin-top: 2px; font-size: var(--fs-xs, .72rem); color: var(--c-texto-suave, inherit); opacity: .85; }
 .quimica__aporte { margin-top: var(--sp-1, 4px); font-size: var(--fs-sm, .85rem); color: var(--c-texto-suave, inherit); text-align: center; }
+
+/* Partidos como veterano (12 dic) */
+.candidato__quedan { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--c-texto-suave); }
+.candidato__quedan.is-ultimo { color: var(--c-aviso, #F2B632); font-weight: 700; }
+.elegir__agotados { display: flex; align-items: flex-start; gap: 4px; }

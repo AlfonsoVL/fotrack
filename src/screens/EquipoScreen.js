@@ -26,6 +26,9 @@ import { IconoPartido } from '../components/IconoPartido.js';
 import { ComoSeCalculaQuimica } from '../components/ReglasLiga.js';
 import { ALTURAS, RIEGOS, estadioDe, factorCondiciones, estiloArbitro } from '../logica/condiciones.js';
 
+// Partidos como veterano que le quedan esta temporada (12 dic); contando el de esta semana si juega
+const textoQuedan = (c) => (c.veterano && c.quedan != null ? h('span', { class: ['candidato__quedan', c.quedan <= 1 && 'is-ultimo'] }, icon('repeat', { size: 12 }),
+  c.quedan <= 1 ? 'Su último partido como veterano esta temporada' : `Le quedan ${c.quedan} partidos como veterano esta temporada`) : null);
 const NOMBRE_POS = { POR: 'Portero', DEF: 'Defensa', MC: 'Centrocampista', DEL: 'Delantero' };
 const TIPO = {
   fuerte: { titulo: 'Compañeros', icono: 'handshake', texto: (v) => `Fueron compañeros de verdad en el ${v.clubNombre} (${v.desde}–${v.hasta}).` },
@@ -371,6 +374,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
             c.cromo.especiales?.length ? h('span', { class: 'candidato__especial' }, `✦ ${c.cromo.especiales.map((e) => e.efectoNombre).join(' · ')}`) : null,
             c.enSuPosicion ? h('span', {}, `${c.cromo.pos} · Media ${c.cromo.atributos.media}${c.forma ? ` · forma ${c.forma > 0 ? '+' : ''}${c.forma}` : ''}`)
               : h('span', { class: ['candidato__fuera', !c.mejoraCanterano && 'is-mala'] }, `${c.cromo.pos} de ${sitio.pos}: media ${c.mediaAqui} (en su sitio ${c.cromo.atributos.media + (c.forma || 0)})${c.mejoraCanterano ? '' : ' · peor que un canterano'}`),
+            textoQuedan(c),
             c.bloqueado ? h('span', { class: 'candidato__limite' }, icon('lock', { size: 12 }), `Ya tienes ${d.maxVeteranos} de semanas anteriores`)
               : h('span', { class: ['candidato__quimica', c.quimica < 0 && 'is-negativa'] }, `${c.quimica >= 0 ? '+' : ''}${c.quimica} química`)),
           h('span', { class: 'candidato__marca', 'aria-hidden': 'true' }));
@@ -386,6 +390,8 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
           deSemana.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Mis cromos de la semana' }, deSemana.map(fila)) : h('p', { class: 'texto-suave' }, `Esta semana aún no tienes ningún ${NOMBRE_POS[sitio.pos].toLowerCase()}. Juega los retos diarios para conseguirlo${veteranos.length ? ' o alinea uno de semanas anteriores' : '; mientras, juega un canterano'}.`),
           veteranos.length ? h('h3', { class: 'elegir__titulo elegir__titulo--veteranos' }, icon('repeat', { size: 16 }), `De semanas anteriores · máximo ${d.maxVeteranos} en el equipo`) : null,
           veteranos.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Cromos de semanas anteriores' }, veteranos.map(fila)) : null,
+          (() => { const ag = (d.veteranosAgotados || []).filter((x) => x.pos === sitio.pos);
+            return ag.length ? h('p', { class: 'elegir__nota elegir__agotados' }, icon('lock', { size: 14 }), ` Ya han jugado todos sus partidos como veteranos esta temporada: ${ag.map((x) => `${x.nombre} (${x.limite})`).join(', ')}.`) : null; })(),
           fuera.length ? h('h3', { class: 'elegir__titulo elegir__titulo--fuera' }, icon('shuffle', { size: 16 }), 'Fuera de su posición') : null,
           fuera.length ? h('p', { class: 'elegir__nota' }, `Rinde con lo que sabe hacer para este puesto: pierde por no conocerlo (poco si es de la línea de al lado, bastante si se salta una, muchísimo en la portería) y la táctica puede ayudarle. Siempre rinde al menos 3 menos que en su sitio y resta 1 de química. Un canterano aquí tendría ${d.mediaCanterano ?? 60}.`) : null,
           fuera.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Fuera de su posición' }, fuera.map(fila)) : null,
@@ -520,6 +526,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
             h('strong', {}, c.cromo.nombre),
             c.cromo.especiales?.length ? h('span', { class: 'candidato__especial' }, `✦ ${c.cromo.especiales.map((e) => e.efectoNombre).join(' · ')}`) : null,
             h('span', {}, `${c.cromo.pos} · Media ${c.media}${c.forma ? ` · forma ${c.forma > 0 ? '+' : ''}${c.forma}` : ''}${c.veterano ? ' · de semanas anteriores' : ''}`),
+            textoQuedan(c),
             c.bloqueado ? h('span', { class: 'candidato__limite' }, icon('lock', { size: 12 }), `Ya tienes ${d.maxVeteranos} de semanas anteriores`) : null),
           h('span', { class: 'candidato__marca', 'aria-hidden': 'true' }));
         return h('div', { class: 'elegir' },
