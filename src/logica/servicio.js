@@ -2422,6 +2422,84 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       return vistaCarrera(jugador);
     },
     /** Escudo del club (imagen subida, como el de la liga de cromos); solo el capitán. null = quitarlo. */
+    // ── Avisos al móvil (13 dic, a petición del usuario: «avisar antes de los partidos») ──
+    async pushSuscribir(jugador, { suscripcion } = {}) {
+      const e = suscripcion?.endpoint; const k = suscripcion?.keys || {};
+      const valido = (t, max) => typeof t === 'string' && t.length > 0 && t.length <= max;
+      if (!valido(e, 1000) || !/^https:\/\//.test(e) || !valido(k.p256dh, 200) || !valido(k.auth, 100)) throw new ErrorServicio('Suscripción no válida', 'vacio', 400);
+      await almacen.guardarPush(jugador, { endpoint: e, p256dh: k.p256dh, auth: k.auth });
+      return { ok: true };
+    },
+    async pushBaja(jugador, { endpoint } = {}) {
+      if (typeof endpoint === 'string' && endpoint) await almacen.borrarPush(endpoint, jugador);
+      return { ok: true };
+    },
+    /**
+     * Avisos que tocan ahora (los llama la tarea programada cada 10 minutos; `api/cron/avisos.js` los manda y no
+     * repite ninguno gracias a su `clave`). Ventanas en hora de Madrid, anchas por si el reloj se retrasa:
+     * - modo carrera, el día de partido: 19:45-20:50 «Hoy juega… a las 21:00» (con los momentos que te faltan o tu
+     *   baja) y 20:50-21:15 «¡Empieza el directo!»;
+     * - liga de cromos, el domingo de jornada: 17:45-18:55 «Las alineaciones se cierran a las 19:00» y 19:55-20:20
+     *   «¡Empieza la jornada en directo!».
+     * → [{ jugador, clave, titulo, cuerpo, url }]
+     */
+    async avisosPush() {
+      const ahora = reloj();
+      const hoy = diaMadrid(ahora.toISOString());
+      const [hh, mm] = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ahora).split(':').map(Number);
+      const min = hh * 60 + mm;
+      const entre = (a, b) => min >= a && min < b;
+      const out = [];
+      // Modo carrera
+      const previa = entre(19 * 60 + 45, 20 * 60 + 50); const directo = entre(20 * 60 + 50, 21 * 60 + 15);
+      if ((previa || directo) && almacen.carrerasJugando) {
+        for (const id of await almacen.carrerasJugando()) {
+          const cd = await almacen.carreraClub(id);
+          if (!cd?.club?.inicio) continue;
+          const numero = fechasTemporada(cd.club.inicio, JORNADAS_CARRERA).indexOf(hoy) + 1;
+          if (!numero) continue;
+          const club = cd.club.nombre;
+          let al = null;
+          for (const f of cd.futbolistas) {
+            if (directo) {
+              out.push({ jugador: f.jugador, clave: `carrera-directo|${hoy}|${f.jugador}`, titulo: `¡Empieza el directo de ${club}!`,
+                cuerpo: `Jornada ${numero}: entra para decidir tus momentos clave en vivo.`, url: '/#/carrera/directo' });
+              continue;
+            }
+            let cuerpo = 'A las 21:00, partido en directo. ¡No te lo pierdas!';
+            try {
+              al = al || await ponerAlDiaCarrera(cd.club, cd.futbolistas);
+              const dec = await decisionesCarrera(al.club, cd.futbolistas, al, f.jugador);
+              const faltan = (dec?.momentos || []).filter((m) => !m.opcion && !m.cerrado).length;
+              if (dec) cuerpo = dec.baja ? 'Esta vez no juegas, pero puedes seguirlo en directo a las 21:00.'
+                : faltan ? `Te ${faltan === 1 ? 'queda 1 momento clave' : `quedan ${faltan} momentos clave`} por decidir antes de las 21:00.`
+                  : 'Tus momentos clave están decididos. A las 21:00, directo.';
+            } catch { /* el aviso sale igual, con el texto general */ }
+            out.push({ jugador: f.jugador, clave: `carrera-previa|${hoy}|${f.jugador}`, titulo: `Hoy juega ${club} a las 21:00`, cuerpo, url: '/#/carrera/partido' });
+          }
+        }
+      }
+      // Liga de cromos (domingo)
+      const domingo = new Date(`${hoy}T12:00:00Z`).getUTCDay() === 0;
+      const cierre = entre(17 * 60 + 45, 18 * 60 + 55); const jornada = entre(19 * 60 + 55, 20 * 60 + 20);
+      if (domingo && (cierre || jornada) && almacen.ligasJugando) {
+        const lunes = lunesDe(hoy); const vistos = new Set();
+        for (const l of await almacen.ligasJugando()) {
+          if (!l.inicio || !l.total) continue;
+          const k = semanasEntre(l.inicio, lunes);
+          if (k < 0 || k >= l.total) continue;
+          for (const m of await almacen.miembros(l.id)) {
+            if (vistos.has(m.jugador)) continue;
+            vistos.add(m.jugador);
+            out.push(cierre
+              ? { jugador: m.jugador, clave: `liga-cierre|${hoy}|${m.jugador}`, titulo: 'Las alineaciones se cierran a las 19:00', cuerpo: 'Revisa tu once, la táctica y la quiniela para la jornada de esta noche.', url: '/#/equipo' }
+              : { jugador: m.jugador, clave: `liga-directo|${hoy}|${m.jugador}`, titulo: '¡Empieza la jornada en directo!', cuerpo: `La jornada de ${l.nombre} ya está en juego: entra a verla.`, url: `/#/directo/${l.id}` });
+          }
+        }
+      }
+      return out;
+    },
+
     async escudoCarrera(jugador, { imagen } = {}) {
       const cd = await almacen.carreraDe(jugador);
       if (!cd) throw new ErrorServicio('No juegas en ningún club de la carrera', 'sin_reto', 404);

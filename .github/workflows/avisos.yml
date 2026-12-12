@@ -1,0 +1,13 @@
+# Reloj de los avisos al móvil (13 dic 2026): cada 10 minutos llama a /api/cron/avisos, que manda los que tocan
+# (previa y directo de carrera, cierre y directo de las ligas). GitHub puede retrasar unos minutos las tareas programadas.
+name: Avisos al móvil
+on:
+  schedule:
+    - cron: '*/10 15-20 * * *'   # 15-20 UTC cubre 17:45-21:15 de Madrid en invierno y verano
+  workflow_dispatch:
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: curl -fsS --max-time 60 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" https://fotrack.vercel.app/api/cron/avisos

@@ -4,7 +4,8 @@
 // · fichajes · avisos · ofrecer_cromo · proponer_fichaje · responder_fichaje · cancelar_fichaje · reciclaje · reciclar · escudo_club · escudo_liga · guardar_avatar
 import { randomInt } from 'node:crypto';
 import { llamar, jugador, nuevaSesion, mismoOrigen, enviar, error, leerCuerpo } from '../_comun.js';
-import { servicio, conAvatar } from '../_futrack.js';
+import { servicio, conAvatar, almacen } from '../_futrack.js';
+import { clavesVapid } from '../_push.js';
 
 // Acciones del álbum, el equipo y las ligas (lógica común en src/logica/servicio.js)
 const SERVICIO = {
@@ -17,6 +18,7 @@ const SERVICIO = {
   responder_fichaje: 'responderFichaje', cancelar_fichaje: 'cancelarFichaje', reciclaje: 'reciclaje', reciclar: 'reciclar', escudo_club: 'escudoClub', escudo_liga: 'escudoLiga', guardar_avatar: 'guardarAvatar',
   carrera: 'carrera', carrera_crear: 'crearCarrera', carrera_unirse: 'unirseCarrera', carrera_invitacion: 'carreraInvitacion',
   carrera_futbolista: 'guardarFutbolistaCarrera', carrera_mejorar: 'mejorarCarrera', carrera_empezar: 'empezarCarrera', carrera_plan: 'planCarrera', carrera_partido: 'carreraPartido', carrera_decidir: 'decidirCarrera', carrera_preferencias: 'preferenciasCarrera', carrera_orden: 'ordenCarrera', carrera_directo: 'carreraDirecto', carrera_amistoso: 'amistosoCarrera', carrera_salir: 'salirCarrera', carrera_habilidades: 'habilidadesCarrera', carrera_echar: 'echarCarrera', carrera_capitan: 'capitanCarrera', carrera_escudo: 'escudoCarrera',
+  push_suscribir: 'pushSuscribir', push_baja: 'pushBaja',
 };
 
 // Sin 0/O/1/I/L para que se pueda dictar y teclear sin confusiones
@@ -70,6 +72,8 @@ export default async function handler(req, res) {
         return enviar(res, 200, await llamar('logros_vitrina', [id, JSON.stringify(extra)]));
       }
       case 'cromos': return enviar(res, 200, await llamar('mis_cromos', [id]));
+      // Avisos al móvil (13 dic): la clave pública VAPID para suscribirse (pública por definición)
+      case 'push_clave': return enviar(res, 200, { clave: (await clavesVapid(() => almacen.clavePushPrivada()))?.publica || null });
       default:
         if (SERVICIO[accion]) return enviar(res, 200, await servicio[SERVICIO[accion]](id, b));
         return enviar(res, 404, { error: 'Acción desconocida', tipo: 'servidor' });

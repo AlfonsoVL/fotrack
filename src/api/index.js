@@ -105,6 +105,10 @@ export const habilidadesCarrera = (especiales) => a().habilidadesCarrera({ espec
 export const echarCarrera = (ref) => a().echarCarrera({ ref });
 export const capitanCarrera = (ref) => a().capitanCarrera({ ref });
 export const escudoCarrera = (imagen) => a().escudoCarrera({ imagen });
+// Avisos al móvil (13 dic): en la demo no hay clave y no se ofrecen
+export const pushClave = () => a().pushClave();
+export const pushSuscribir = (suscripcion) => a().pushSuscribir({ suscripcion });
+export const pushBaja = (endpoint) => a().pushBaja({ endpoint });
 export const fichajes = () => a().fichajes();
 export const avisos = () => a().avisos();
 export const traspasoCrear = () => a().traspasoCrear();

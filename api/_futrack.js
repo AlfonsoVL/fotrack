@@ -41,7 +41,7 @@ async function catalogo() {
 const fecha = (col) => `to_char(${col} at time zone 'Europe/Madrid', 'YYYY-MM-DD')`;
 const instante = (col) => `to_char(${col} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
 
-const almacen = {
+export const almacen = {
   catalogo,
   async cromos(jugador) {
     return (await db().query(`select c.id::text, c.futbolista_id as jugador, c.rareza, c.a_la_primera as "aLaPrimera",
@@ -90,6 +90,43 @@ const almacen = {
   async ligaPorCodigo(codigo) {
     const [x] = await db().query(`select l.id, l.codigo, l.nombre, ${fecha('l.creada_at')} as creada, l.creador::text as creador, l.estado, l.temporada, to_char(l.inicio, 'YYYY-MM-DD') as inicio, l.total, l.palmares, l.escudo_img as "escudoImg" from futrack.ligas l where l.codigo = $1`, [codigo]);
     return x || null;
+  },
+  // ── Avisos al móvil (13 dic, migración 056) ──
+  async guardarPush(jugador, { endpoint, p256dh, auth }) {
+    await db().query(`insert into futrack.push_suscripciones (endpoint, jugador_id, p256dh, auth) values ($1, $2, $3, $4)
+      on conflict (endpoint) do update set jugador_id = excluded.jugador_id, p256dh = excluded.p256dh, auth = excluded.auth, fallos = 0`, [endpoint, jugador, p256dh, auth]);
+  },
+  async borrarPush(endpoint, jugador = null) {
+    await db().query(`delete from futrack.push_suscripciones where endpoint = $1${jugador ? ' and jugador_id = $2' : ''}`, jugador ? [endpoint, jugador] : [endpoint]);
+  },
+  async pushDe(jugadores) {
+    if (!jugadores.length) return [];
+    return db().query('select endpoint, jugador_id::text as jugador, p256dh, auth from futrack.push_suscripciones where jugador_id = any($1::uuid[])', [jugadores]);
+  },
+  async resultadoPush(endpoint, ok) {
+    await db().query(ok ? 'update futrack.push_suscripciones set ultimo_ok = now(), fallos = 0 where endpoint = $1'
+      : 'update futrack.push_suscripciones set fallos = fallos + 1 where endpoint = $1', [endpoint]);
+  },
+  /** Apunta un aviso; true si es la primera vez (para no repetirlo). */
+  async marcarAviso(clave) {
+    const r = await db().query('insert into futrack.push_enviados (clave) values ($1) on conflict do nothing returning clave', [clave]);
+    return r.length > 0;
+  },
+  async clavePushPrivada() {
+    const r = await db().query('select privada from futrack.push_claves where id = 1');
+    return r[0]?.privada || null;
+  },
+  /** Turno del reloj de avisos: true si la última pasada fue hace 4 min o más (y apunta esta). */
+  async turnoAvisos() {
+    const r = await db().query(`insert into futrack.push_enviados (clave, enviado_at) values ('reloj', now())
+      on conflict (clave) do update set enviado_at = now() where futrack.push_enviados.enviado_at < now() - interval '4 minutes' returning clave`);
+    return r.length > 0;
+  },
+  async ligasJugando() {
+    return db().query(`select l.id, l.codigo, l.nombre, ${fecha('l.creada_at')} as creada, l.creador::text as creador, l.estado, l.temporada, to_char(l.inicio, 'YYYY-MM-DD') as inicio, l.total, l.palmares, l.escudo_img as "escudoImg" from futrack.ligas l where l.estado = 'jugando'`);
+  },
+  async carrerasJugando() {
+    return (await db().query("select id from futrack.carrera_clubes where estado = 'jugando'")).map((x) => x.id);
   },
   async liga(id) {
     const n = Number.parseInt(id, 10);

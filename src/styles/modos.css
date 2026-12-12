@@ -3613,3 +3613,13 @@ button.carrera-campo__sitio { cursor: pointer; }
 .leyenda-quimica__total { grid-template-columns: auto auto 1fr; justify-items: start; align-items: center; gap: 10px; text-align: left; }
 .leyenda-quimica__total span { grid-auto-flow: column; align-items: baseline; gap: 8px; }
 .leyenda-quimica__total > small { max-width: none; font-size: .8rem; justify-self: end; }
+
+/* Avisos al móvil (13 dic) */
+.avisos-push { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid #F2B632; background: linear-gradient(90deg, rgb(242 182 50 / .12), var(--c-superficie, #0E2236)); }
+.avisos-push > svg { color: #F2B632; }
+.avisos-push > div { display: grid; gap: 2px; }
+.avisos-push strong { font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; }
+.avisos-push small { color: var(--c-texto-suave); line-height: 1.3; }
+.avisos-push.is-activos { border-color: #1C3D5A; background: var(--c-superficie, #0E2236); }
+.avisos-push.is-activos > svg { color: #2EE66B; }
+.avisos-push[hidden] { display: none; }

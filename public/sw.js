@@ -2,7 +2,7 @@
 // Solo guarda la interfaz (HTML, JS, CSS, tipografías, iconos). NUNCA guarda nada del juego:
 // las llamadas a /api/ van siempre a la red, para no servir retos de otro día
 // ni saltarse la comprobación del servidor (regla anti-spoiler).
-const VERSION = 'v19';
+const VERSION = 'v20';
 const CACHE_APP = `futrack-app-${VERSION}`;
 const CACHE_FUENTES = `futrack-fuentes-${VERSION}`;
 const PRECARGA = ['/', '/manifest.webmanifest?v=1', '/icons/icon-192.png?v=1', '/icons/icon-512.png?v=1'];
@@ -76,4 +76,25 @@ self.addEventListener('fetch', (e) => {
     })());
   }
   // Todo lo demás (/api/…) pasa directo a la red sin tocarlo.
+});
+
+// Avisos al móvil (13 dic): el servidor manda {titulo, cuerpo, url, etiqueta} cifrado; aquí se enseña y, al tocarlo,
+// se abre (o se trae delante) la app en esa pantalla.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { titulo: 'Futrack', cuerpo: e.data?.text() || '' }; }
+  e.waitUntil(self.registration.showNotification(d.titulo || 'Futrack', {
+    body: d.cuerpo || '', icon: '/icons/icon-192.png?v=1', badge: '/icons/icon-192.png?v=1',
+    tag: d.etiqueta || undefined, renotify: !!d.etiqueta, data: { url: d.url || '/' },
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || '/', self.location.origin).href;
+  e.waitUntil((async () => {
+    const lista = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const abierta = lista.find((c) => c.url.startsWith(self.location.origin));
+    if (abierta) { await abierta.focus(); if ('navigate' in abierta) await abierta.navigate(url).catch(() => {}); return; }
+    await self.clients.openWindow(url);
+  })());
 });
