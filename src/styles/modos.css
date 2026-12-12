@@ -3575,3 +3575,41 @@ button.carrera-campo__sitio { cursor: pointer; }
 .fc-linea .hecho::after { display: none; }
 .fc-linea .hecho__icono svg, .fc-linea .hecho__img { width: 18px; height: 18px; }
 .fc-linea .hecho__texto { font-size: .8rem; line-height: 1.22; }
+
+/* Química con el diseño del usuario (13 dic): naranja la de otra época, pastilla con los puntos de cada vínculo y leyenda */
+.linea-quimica--debil { --neon: #ff9f2e; }
+.linea-relacion--debil { stroke: #ff9f2e; }
+.campo__puntos { position: absolute; z-index: 2; transform: translate(-50%, -50%); min-width: 30px; padding: 1px 7px; border-radius: 99px; border: 2px solid #39ff7a; background: #06170d; color: #F3F7FB; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: .82rem; line-height: 1.35; text-align: center; box-shadow: 0 0 8px rgb(57 255 122 / .45); pointer-events: none; }
+.campo__puntos.is-medio { border-color: #ffc21a; box-shadow: 0 0 8px rgb(255 194 26 / .45); }
+.campo__puntos.is-debil { border-color: #ff9f2e; box-shadow: 0 0 8px rgb(255 159 46 / .45); }
+.campo__puntos.is-suma { border-color: #9dff7a; border-width: 1.5px; font-size: .72rem; min-width: 26px; box-shadow: none; }
+.casilla { z-index: 3; }
+.leyenda-quimica { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.leyenda-quimica__caja { display: grid; gap: 8px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--c-borde, #1C3D5A); background: var(--c-superficie, #0E2236); color: inherit; text-align: left; cursor: pointer; }
+.leyenda-quimica__caja strong { display: flex; align-items: center; gap: 6px; font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; font-size: .9rem; }
+.leyenda-quimica__caja strong svg { color: #ffc21a; }
+.leyenda-quimica ul { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.leyenda-quimica li { display: grid; justify-items: center; gap: 2px; text-align: center; }
+.leyenda-quimica li i { width: 100%; max-width: 40px; height: 5px; border-radius: 3px; background: #39ff7a; box-shadow: 0 0 6px #39ff7a; }
+.leyenda-quimica li.is-suma i { background: #9dff7a; height: 3px; box-shadow: none; }
+.leyenda-quimica li.is-medio i { background: #ffc21a; box-shadow: 0 0 6px #ffc21a; }
+.leyenda-quimica li.is-debil i { background: #ff9f2e; box-shadow: 0 0 6px #ff9f2e; }
+.leyenda-quimica li.is-nada i { background: repeating-linear-gradient(90deg, #8ea3b8 0 5px, transparent 5px 9px); height: 2px; box-shadow: none; }
+.leyenda-quimica li b { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: .95rem; }
+.leyenda-quimica li small { font-size: .66rem; line-height: 1.1; color: var(--c-texto-suave); }
+.leyenda-quimica__total { display: grid; justify-items: center; align-content: center; gap: 2px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--c-borde, #1C3D5A); background: var(--c-superficie, #0E2236); text-align: center; min-width: 96px; }
+.leyenda-quimica__total svg { color: #39ff7a; }
+.leyenda-quimica__total span { display: grid; }
+.leyenda-quimica__total span small { text-transform: uppercase; font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: .7rem; color: var(--c-texto-suave); }
+.leyenda-quimica__total b { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 1.6rem; color: #39ff7a; line-height: 1; }
+.leyenda-quimica__total > small { font-size: .68rem; color: var(--c-texto-suave); max-width: 90px; }
+.tabla-quimica .is-debil .tabla-quimica__puntos { color: #ff9f2e !important; }
+.vinculo--debil > .icon { color: #ff9f2e; }
+.leyenda-quimica ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
+.leyenda-quimica li { display: grid; grid-template-columns: 26px auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 6px; text-align: left; }
+.leyenda-quimica li i { width: 26px; }
+.leyenda-quimica li small { font-size: .72rem; }
+.leyenda-quimica { grid-template-columns: 1fr; }
+.leyenda-quimica__total { grid-template-columns: auto auto 1fr; justify-items: start; align-items: center; gap: 10px; text-align: left; }
+.leyenda-quimica__total span { grid-auto-flow: column; align-items: baseline; gap: 8px; }
+.leyenda-quimica__total > small { max-width: none; font-size: .8rem; justify-self: end; }

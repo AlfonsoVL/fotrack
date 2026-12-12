@@ -96,6 +96,19 @@ export function Campo(e, { onCasilla = null, compacto = false, club = null, escu
     const k = 2 * 46; // el punto de control al doble de la distancia: la curva se separa unos 46
     return `M${x1} ${y1} Q${(mx + nx * k).toFixed(1)} ${(my + ny * k).toFixed(1)} ${x2} ${y2}`;
   };
+  // Punto medio del trazo (recta o curva), para la pastilla con los puntos de cada vínculo (13 dic, diseño del usuario)
+  const medio = (a, b) => {
+    const t = trazo(a, b).match(/-?[\d.]+/g).map(Number);
+    return t.length === 4 ? [(t[0] + t[2]) / 2, (t[1] + t[3]) / 2] : [0.25 * t[0] + 0.5 * t[2] + 0.25 * t[4], 0.25 * t[1] + 0.5 * t[3] + 0.25 * t[5]];
+  };
+  const usadas = [];
+  const pastillas = compacto ? [] : [...e.vinculos.map((v) => ({ v, puntos: v.puntos, clase: v.tipo })),
+    ...(e.relaciones || []).filter((v) => v.refuerzo).map((v) => ({ v, puntos: v.refuerzo, clase: 'suma' }))]
+    .map(({ v, puntos, clase }) => { const [x, y0] = medio(e.casillas[v.a], e.casillas[v.b]);
+      // Si dos pastillas caen casi en el mismo sitio, la segunda baja un poco
+      let y = y0; while (usadas.some(([ux, uy]) => Math.abs(ux - x) < 22 && Math.abs(uy - y) < 14)) y += 16;
+      usadas.push([x, y]);
+      return h('span', { class: ['campo__puntos', `is-${clase}`], style: { left: `${x / 3}%`, top: `${(y / alto) * 100}%` }, 'aria-hidden': 'true' }, `+${puntos}`); });
   const otras = (e.relaciones || []).map((v) => `<path class="linea-relacion linea-relacion--${v.tipo}${v.refuerzo ? ' linea-relacion--suma' : ''}" d="${trazo(e.casillas[v.a], e.casillas[v.b])}"/>`).join('');
   const lineas = otras + e.vinculos.map((v, i) => {
     const d = `d="${trazo(e.casillas[v.a], e.casillas[v.b])}" pathLength="100"`;
@@ -107,6 +120,7 @@ export function Campo(e, { onCasilla = null, compacto = false, club = null, escu
   return h('div', { class: ['campo', compacto && 'campo--compacto'], role: 'group', 'aria-label': `Alineación ${e.formacion}` },
     escudo ? h('div', { class: 'campo__escudo', 'aria-hidden': 'true' }, Escudo(escudo, { tamano: 'lg' })) : null,
     h('div', { class: 'campo__lineas', 'aria-hidden': 'true', html: `<svg viewBox="0 0 300 ${alto}" preserveAspectRatio="none">${lineas}</svg>` }),
+    ...pastillas,
     e.casillas.map((c, i) => {
       const contenido = c.cromo
         ? Cromo(c.cromo, { tamano: 'mini', etiqueta: `${NOMBRE_POS[c.pos]}: ${c.cromo.nombre}, media ${c.media}${c.fueraDePosicion ? ', fuera de su posición' : ''}` })
@@ -148,6 +162,18 @@ function abrirForma(e, vestuario) {
           h('b', { class: j.forma > 0 ? 'is-buena' : j.forma < 0 ? 'is-mala' : '' }, j.forma ? textoForma(j.forma) : '='))))] : null),
   });
 }
+// Leyenda de los colores de la química (13 dic, diseño del usuario): qué suma cada línea y lo que aporta el total
+function LeyendaQuimica(e) {
+  if (!e.casillas.some((c) => c.cromo)) return null;
+  const tipos = [['fuerte', '+4', 'Compañeros'], ['suma', '+1', 'Se conocen de sobra'], ['medio', '+2', 'Selección'], ['debil', '+1', 'Otra época'], ['nada', '0', 'No suma']];
+  return h('div', { class: 'leyenda-quimica' },
+    h('button', { class: 'leyenda-quimica__caja', type: 'button', onclick: () => abrirQuimica(e) },
+      h('strong', {}, icon('handshake', { size: 18 }), 'Química (entre jugadores)'),
+      h('ul', {}, tipos.map(([t, p, n]) => h('li', { class: `is-${t}` }, h('i', { 'aria-hidden': 'true' }), h('b', {}, p), h('small', {}, n))))),
+    h('div', { class: 'leyenda-quimica__total' }, icon('flask', { size: 22 }), h('span', {}, h('small', {}, 'Química total'), h('b', {}, `${e.quimica >= 0 ? '+' : ''}${e.quimica}`)),
+      e.aporte != null ? h('small', {}, `suma +${Math.max(0, e.aporte)} a la puntuación`) : null));
+}
+
 function LeyendaForma(e, vestuario) {
   if (!e.casillas.some((c) => c.cromo)) return null;
   return h('button', { class: 'leyenda-forma', type: 'button', onclick: () => abrirForma(e, vestuario) },
@@ -650,6 +676,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       Favorita(),
       Campo(e, { onCasilla: elegir, club: d.entrenador?.creado ? d.entrenador.colores : null, escudo: d.entrenador?.creado ? escudoPropio(d.entrenador) : null }),
       LeyendaForma(e, d.entrenador?.habilidades?.vestuario || 0),
+      LeyendaQuimica(e),
       h('p', { class: 'texto-suave texto-centro' }, 'Toca una posición para cambiar al jugador o elegir capitán.'),
       h('div', { class: 'equipo__acciones' },
         h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => abrirQuimica(e) }, icon('flask', { size: 20 }), `Química ${e.quimica >= 0 ? '+' : ''}${e.quimica}`),
