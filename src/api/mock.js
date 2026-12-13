@@ -721,6 +721,11 @@ const almacen = {
   // de ejemplo con el código CARRER para probar «Unirme con código».
   carreraClub: async (id) => { const c = carreraDemo().find((x) => String(x.id) === String(id)); return c ? { club: c, futbolistas: c.futbolistas } : null; },
   carreraDe: async (jugador) => { const c = carreraDemo().find((x) => x.futbolistas.some((f) => f.jugador === jugador)); return c ? { club: c, futbolistas: c.futbolistas } : null; },
+  // Demo: tú y, por semilla de cada minuto, algunos compañeros inventados «conectados» al directo
+  carreraVisto: async (clubId, jugador) => {
+    const c = carreraDemo().find((x) => String(x.id) === String(clubId)); const min = Math.floor(Date.now() / 60000);
+    return (c?.futbolistas || []).map((f) => ({ jugador: f.jugador, hace: f.jugador === jugador || azarFijo(`visto|${f.jugador}|${min}`) < 0.5 ? 0 : 999 }));
+  },
   carreraPorCodigo: async (codigo) => carreraDemo().find((x) => x.codigo === codigo) || null,
   crearCarrera: async (jugador, c, f) => {
     const lista = carreraDemo(); const id = `k${Date.now()}`;

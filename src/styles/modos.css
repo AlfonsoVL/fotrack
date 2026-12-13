@@ -3776,3 +3776,19 @@ button.carrera-campo__sitio { cursor: pointer; }
 .interruptor input:checked + span::after { transform: translateX(20px); }
 .interruptor input:focus-visible + span { outline: 2px solid #2EE66B; outline-offset: 2px; }
 .interruptor input:disabled + span { opacity: .5; }
+
+/* Conectados al directo de la carrera (13 dic) */
+.carrera-conectados__cuenta { margin-left: auto; font-size: .95rem; color: #2EE66B; }
+.carrera-conectados__lista { list-style: none; margin: 8px 0 4px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 10px 6px; }
+.carrera-conectados__jugador { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; min-width: 0; }
+.carrera-conectados__jugador small { display: flex; align-items: center; gap: 3px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .78rem; }
+.carrera-conectados__jugador small .carrera-capitan { transform: scale(.75); }
+.carrera-conectados__cara { position: relative; display: inline-block; }
+.carrera-conectados__cara .carrera-cara { width: 46px; height: 46px; border-radius: 50%; border-width: 2px; }
+.carrera-conectados__cara i { position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #0A1A2C; background: #5d6b7a; }
+.carrera-conectados__jugador.is-on .carrera-cara { border-color: #2EE66B; }
+.carrera-conectados__jugador.is-on .carrera-cara__dot, .carrera-conectados__jugador.is-on .carrera-conectados__cara i { background: #2EE66B; box-shadow: 0 0 6px #2EE66B; }
+.carrera-conectados__jugador.is-off { opacity: .45; }
+.carrera-conectados__jugador.is-off .carrera-cara { border-color: #5d6b7a; filter: grayscale(1); }
+.carrera-conectados__cara .carrera-cara .retrato { width: 100%; height: 100%; border: 0; margin: 0; }
+.carrera-conectados__nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

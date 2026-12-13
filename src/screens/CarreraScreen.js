@@ -849,6 +849,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         return h('div', { class: 'carrera-mini-est__caja' }, h('span', {}, t), h('p', {}, h('b', {}, `${x}${suf}`), h('b', {}, `${y}${suf}`)),
           h('div', { class: 'carrera-mini-est__barra' }, h('i', { style: { width: `${(x / tot) * 100}%` } }), h('i', { style: { width: `${(y / tot) * 100}%` } })));
       })) : null,
+      Conectados(),
       dv.amistoso ? TutorialDirecto(dv, dec) : null,
       ...proximos.map((m) => TarjetaMomento(m, dec, { enDirecto: true, segundos: segHasta(m.minuto) })),
       ...ordenes.map((o) => h('section', { class: 'carrera-caja carrera-orden is-orden' },
@@ -860,6 +861,19 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       h('section', { class: 'carrera-caja carrera-pasando' }, h('h3', { class: 'carrera-caja__titulo' }, icon('radio', { size: 20 }), 'Lo que está pasando'),
         eventos.length ? h('ol', { class: 'cronologia cronologia--directo' }, eventos.map((x) => filaHecho(p, x))) : h('p', { class: 'texto-suave' }, dv.antes ? 'Aún no ha empezado.' : 'Empieza el partido…')),
       dec ? h('section', { class: 'carrera-caja' }, h('h3', { class: 'carrera-caja__titulo' }, 'Tus momentos'), ...dec.momentos.map((m) => TarjetaMomento(m, dec))) : null);
+  }
+
+  // Quién de la plantilla está mirando el directo ahora (13 dic, a petición del usuario): conectados primero
+  function Conectados() {
+    const on = new Set(vivo.conectados || []);
+    const lista = [...d.plantilla].sort((a, b) => Number(on.has(b.ref)) - Number(on.has(a.ref)) || Number(!!b.soyYo) - Number(!!a.soyYo));
+    const n = lista.filter((f) => on.has(f.ref)).length;
+    return h('section', { class: 'carrera-caja carrera-conectados' },
+      h('h3', { class: 'carrera-caja__titulo' }, icon('wifi', { size: 20 }), 'Conectados', h('b', { class: 'carrera-conectados__cuenta' }, `${n} de ${lista.length}`)),
+      h('ul', { class: 'carrera-conectados__lista' }, lista.map((f) => h('li', { class: ['carrera-conectados__jugador', on.has(f.ref) ? 'is-on' : 'is-off'], title: on.has(f.ref) ? 'Mirando el partido' : 'No está conectado' },
+        h('span', { class: 'carrera-conectados__cara' }, caraRedonda(f), h('i', { 'aria-hidden': 'true' })),
+        h('small', {}, h('span', { class: 'carrera-conectados__nombre' }, f.soyYo ? 'Tú' : f.nombre), f.capitan ? h('span', { class: 'carrera-capitan' }, 'C') : null)))),
+      h('p', { class: 'texto-suave' }, n > 1 ? 'Los de color están viendo el partido contigo ahora mismo.' : 'Ahora mismo solo estás tú mirando el partido.'));
   }
 
   // Amistoso en directo como tutorial (8 dic): qué va a pasar y cuándo, según el momento del partido

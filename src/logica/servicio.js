@@ -398,6 +398,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   const MAX_AMISTOSOS_DIA = 3;
   const NIVELES_AMISTOSO = ['flojo', 'medio', 'fuerte'];
   const DIRECTO_CARRERA_MS = DURACION_DIRECTO * 1000; // hasta que acaba el partido no se ve el resultado (fase 3: directo)
+  const CONECTADO_S = 15; // conectado al directo de la carrera = ha sondeado (cada 3 s) hace menos de 15 s
   // Amistosos en directo (8 dic, a petición del usuario: «que sean como los partidos de liga, a modo de práctica y tutorial»):
   // empiezan ESPERA_AMISTOSO_MS después de que el capitán los convoque y se juegan igual que la liga (momentos con cuenta
   // atrás, órdenes del capitán), con sus decisiones en carrera_decisiones con temporada 0 y número = el del amistoso.
@@ -2639,6 +2640,13 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const j = al.enJuego;
       const pend = j?.partidos.find((x) => x.pendiente);
       const am = amistosoVivo(al.club);
+      // Quién está mirando el directo (13 dic): cada sondeo apunta la hora; conectado = visto hace menos de CONECTADO_S
+      const conectados = async () => {
+        if (!almacen.carreraVisto) return [];
+        const vistos = await almacen.carreraVisto(cd.club.id, jugador).catch(() => []); // nunca tumba el directo
+        return cd.futbolistas.filter((f) => f.jugador === jugador || vistos.some((v) => v.jugador === f.jugador && v.hace != null && v.hace < CONECTADO_S))
+          .map((f) => refMiembro(`c${cd.club.id}`, f.jugador));
+      };
       if ((!j || !pend) && am) {
         const minuto = minutoDirecto(am.inicio, reloj().getTime(), DIRECTO_CARRERA_MS);
         const dec = await almacen.carreraDecisiones(cd.club.id, 0, am.n);
@@ -2646,6 +2654,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           directo: { numero: -am.n, amistoso: am.n, antes: minuto == null, ...vistaDirectoC(am.pend, dec, cd.futbolistas, al.club, am.inicio, minuto ?? 0) },
           decisiones: await decisionesAmistoso(al.club, cd.futbolistas, am, jugador),
           soyCapitan: cd.club.capitan === jugador,
+          conectados: await conectados(),
         };
       }
       if (!j || !pend) {
@@ -2661,6 +2670,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         directo: { numero: j.numero, fecha: j.fecha, ...vistaDirectoC(pend, dec, cd.futbolistas, al.club, inicio, minuto) },
         decisiones: await decisionesCarrera(al.club, cd.futbolistas, al, jugador),
         soyCapitan: cd.club.capitan === jugador,
+        conectados: await conectados(),
       };
     },
     /** Un partido entero de la liga de la carrera (ya terminado) para la ficha. */
