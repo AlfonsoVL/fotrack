@@ -8,6 +8,7 @@ import { RachaCards } from '../components/RachaCards.js';
 import { NivelCard } from '../components/NivelCard.js';
 import { Countdown } from '../components/Countdown.js';
 import { Ajustes } from '../components/Ajustes.js';
+import { puedeInstalar, instalar, tarjetaCerrada, cerrarTarjeta } from '../lib/instalar.js';
 import { novedadesSinVer } from './NovedadesScreen.js';
 import { NIVELES } from '../api/index.js';
 import { abrirHoja } from '../components/Hoja.js';
@@ -61,6 +62,26 @@ function AvisoCarrera(c, onRuta) {
     icon('chevron-right', { size: 20 }));
 }
 
+// «Instala Futrack»: solo cuando Chrome dice que se puede instalar (Android y escritorio). El aviso puede llegar
+// después de pintar el inicio, así que la tarjeta se rellena sola con el evento `futrack:instalable`.
+function TarjetaInstalar() {
+  const caja = h('div', { class: 'instalar-caja' });
+  const pintar = () => {
+    if (!caja.isConnected && caja.dataset.pintada) { window.removeEventListener('futrack:instalable', pintar); return; }
+    caja.dataset.pintada = '1';
+    caja.replaceChildren(...(puedeInstalar() && !tarjetaCerrada() ? [h('div', { class: 'aviso-fichajes aviso-instalar' },
+      h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, icon('download', { size: 22 })),
+      h('span', {}, h('strong', {}, 'Instala Futrack en tu móvil'),
+        h('small', {}, 'Ábrelo desde la pantalla de inicio, a pantalla completa y con avisos de tus partidos.')),
+      h('span', { class: 'aviso-instalar__botones' },
+        h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: () => instalar() }, 'Instalar'),
+        h('button', { class: 'aviso-instalar__cerrar', type: 'button', 'aria-label': 'Ahora no', onclick: cerrarTarjeta }, icon('x', { size: 18 }))))] : []));
+  };
+  window.addEventListener('futrack:instalable', pintar);
+  pintar();
+  return caja;
+}
+
 export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onReiniciarDemo }) {
   const elegido = NIVELES.find((n) => estados?.[n]) || null;
   const pulsar = (n) => (elegido ? onNivel(n) : confirmarNivel(n, () => onNivel(n)));
@@ -69,6 +90,7 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
     h('div', { class: 'inicio__barra' }, Ajustes({ onReiniciarDemo })),
     h('h1', { class: 'inicio__logo' }, Logo()),
     RachaCards(stats || {}),
+    TarjetaInstalar(),
     avisos?.entrenador ? TarjetaPuntos(avisos.entrenador, { onClick: () => onRuta(avisos.entrenador.creado ? 'equipo/entrenador/habilidades' : 'equipo/entrenador') }) : null,
     ...(avisos?.directo || []).slice(0, 2).map((l) => h('button', { class: 'aviso-fichajes aviso-directo', type: 'button', onclick: () => onRuta(`directo/${encodeURIComponent(l.id)}`) },
       h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, h('span', { class: 'directo__punto' })),

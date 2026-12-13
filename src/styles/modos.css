@@ -3750,3 +3750,8 @@ button.carrera-campo__sitio { cursor: pointer; }
 .pantalla--equipo .quiniela .quiniela__titulo { display: flex; align-items: center; gap: 10px; }
 .pantalla--equipo .quiniela .quiniela__titulo .seccion-titulo__img { width: 34px; height: 34px; flex: none; }
 .rival-card .rival__moral { align-self: center; }
+/* Tarjeta «Instala Futrack» del inicio (13 dic) */
+.instalar-caja:empty { display: none; }
+.aviso-instalar { cursor: default; }
+.aviso-instalar__botones { flex: none; display: flex; align-items: center; gap: var(--sp-1); }
+.aviso-instalar__cerrar { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--c-texto-suave); cursor: pointer; }

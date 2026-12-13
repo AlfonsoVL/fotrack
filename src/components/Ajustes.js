@@ -3,18 +3,12 @@ import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { leer, guardar } from '../lib/storage.js';
 import * as api from '../api/index.js';
+import { yaInstalada, esIos, puedeInstalar, instalar } from '../lib/instalar.js';
 
 export function aplicarTemaGuardado() {
   const t = leer('tema');
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
 }
-
-// Instalación como app: el aviso nativo (Android y escritorio) se guarda al llegar; en iPhone solo hay instrucciones.
-let avisoInstalar = null;
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); avisoInstalar = e; });
-window.addEventListener('appinstalled', () => { avisoInstalar = null; });
-const yaInstalada = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-const esIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 export function Ajustes({ onReiniciarDemo = null } = {}) {
   const claro = () => document.documentElement.dataset.theme === 'light';
@@ -50,8 +44,8 @@ export function Ajustes({ onReiniciarDemo = null } = {}) {
             onclick: () => { document.documentElement.dataset.theme = v; guardar('tema', v); pintar(); },
           }, t)))),
       yaInstalada() ? null : h('div', { class: 'ajustes__instalar' },
-        avisoInstalar
-          ? h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: async () => { const a = avisoInstalar; avisoInstalar = null; a.prompt(); await a.userChoice.catch(() => {}); pintar(); } }, icon('download', { size: 18 }), 'Instalar la app')
+        puedeInstalar()
+          ? h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: async () => { await instalar(); pintar(); } }, icon('download', { size: 18 }), 'Instalar la app')
           : h('p', { class: 'texto-suave' }, icon('download', { size: 16 }), esIos()
             ? ' Para instalarla: toca Compartir en Safari y elige «Añadir a pantalla de inicio». Luego, en la app, usa «Ya tengo cuenta» para traer tu cuenta.'
             : ' Para instalarla: abre el menú del navegador y elige «Instalar app» o «Añadir a pantalla de inicio».')),

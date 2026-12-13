@@ -2,6 +2,7 @@
 // Las hojas de estilo se enlazan en index.html (Vite las empaqueta igual).
 
 import { h, render } from './lib/dom.js';
+import './lib/instalar.js'; // lo antes posible: guarda el aviso de instalación de Chrome
 import * as api from './api/index.js';
 import { aplicarTemaGuardado } from './components/Ajustes.js';
 import { BottomNav } from './components/BottomNav.js';
