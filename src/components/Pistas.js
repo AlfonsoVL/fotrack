@@ -34,7 +34,7 @@ export function Pistas(estado, { nueva = null } = {}) {
   return h('section', { class: 'pistas', 'aria-label': 'Pistas' },
     h('h2', { class: 'pistas__titulo' }, IconoPartido('pista', { clase: 'pistas__bombilla-img', perezoso: false }), 'Pistas'),
     desde > 1 && !abiertas.length ? h('p', { class: 'pistas__aviso' },
-      `En Leyenda, cada fallo destapa el siguiente escudo. Las pistas llegan desde el ${desde}.º fallo${fallos ? ` (llevas ${fallos})` : ''}.`) : null,
+      `En Leyenda, cada fallo destapa el siguiente escudo. Las pistas llegan desde el ${desde}.º fallo, o antes si ya no quedan escudos${fallos ? ` (llevas ${fallos})` : ''}.`) : null,
     h('div', { class: 'pistas__fichas' },
       abiertas.map((p) => h('span', { class: ['ficha-pista', p.tipo === nueva && 'is-nueva'] }, icon('circle-check', { size: 16 }), ({ 'Década de nacimiento': 'Década', Nacionalidad: 'Nacionalidad' })[p.etiqueta] || p.etiqueta)),
       Array.from({ length: cerradas }, () => h('span', { class: 'candado', role: 'img', 'aria-label': 'Pista bloqueada' }, IconoPartido('candado', { clase: 'candado__img', perezoso: false })))),

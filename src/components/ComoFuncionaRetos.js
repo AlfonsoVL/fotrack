@@ -25,7 +25,7 @@ const INFO = {
     quien: 'También cracks, pero con trayectorias que cuesta reconocer solo por los escudos.',
   },
   leyenda: {
-    ves: 'Los escudos salen de uno en uno: cada fallo destapa el siguiente club. Las pistas de texto llegan desde el 4.º fallo.',
+    ves: 'Los escudos salen de uno en uno: cada fallo destapa el siguiente club. Las pistas de texto llegan desde el 4.º fallo, o antes si ya no quedan escudos.',
     quien: 'Solo leyendas ya retiradas: su cromo siempre es de color leyenda.',
   },
 };

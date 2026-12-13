@@ -7,7 +7,7 @@ import { club } from '../data/clubes.js';
 import { LOGROS } from './logros-catalogo.js';
 import { CLUBES } from '../data/clubes.js';
 import { crearServicio } from '../logica/servicio.js';
-import { lunesDe, cromosDeSemana, elegirSobre, sobresDe, pistasDesdeDe, leyendaDura, SOBRES_LEYENDA_POR_INTENTO, cierreDe } from '../logica/equipo.js';
+import { lunesDe, cromosDeSemana, elegirSobre, sobresDe, pistasDesdeDe, pistasAbiertas, leyendaDura, SOBRES_LEYENDA_POR_INTENTO, cierreDe } from '../logica/equipo.js';
 import { rarezaJugador, mediaFijada, mediaBase, SELLO_CONSUELO } from '../logica/atributos.js';
 import { copias } from '../logica/fichajes.js';
 import { avatarAlAzar } from '../logica/avatarEntrenador.js';
@@ -102,7 +102,7 @@ function pintar(fecha, nivel, p, extra = {}) {
     ? Math.min(j.trayectoria.length, 1 + fallos)
     : j.trayectoria.length;
   const desde = pistasDesdeDe(nivel, fecha); // Leyenda desde el 5 dic: la primera pista en el 4.º fallo
-  const desbloqueadas = terminada ? PISTAS.length : Math.max(0, Math.min(PISTAS.length, fallos - desde + 1));
+  const desbloqueadas = terminada ? PISTAS.length : Math.min(PISTAS.length, pistasAbiertas(nivel, fecha, fallos, j.trayectoria.length));
 
   const estado = {
     reto: { id: clave(fecha, nivel), nivel, fecha, numero: numeroReto(fecha), pistasDesde: desde, sobresPorIntentos: leyendaDura(nivel, fecha) ? SOBRES_LEYENDA_POR_INTENTO : null },

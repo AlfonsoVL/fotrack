@@ -610,6 +610,12 @@ export const leyendaDura = (nivel, fecha) => nivel === 'leyenda' && fecha >= LEY
 export const sobresDe = (nivel, fecha, intentos) => (leyendaDura(nivel, fecha) ? SOBRES_LEYENDA_POR_INTENTO[Math.max(0, Math.min(5, intentos - 1))] : (SOBRES_POR_NIVEL[nivel] || 0));
 /** Fallo con el que se abre la primera pista de texto (1 normalmente; 4 en Leyenda desde el 5 dic). */
 export const pistasDesdeDe = (nivel, fecha) => (leyendaDura(nivel, fecha) ? 4 : 1);
+/** Pistas de texto abiertas tras `fallos`. En Leyenda, los fallos que solo destapan escudos son como mucho
+ *  total − 1: si ya no quedan escudos, cada fallo abre una pista (13 dic; en el servidor, migración 060). */
+export const pistasAbiertas = (nivel, fecha, fallos, totalClubes) => {
+  const gastados = Math.min(pistasDesdeDe(nivel, fecha) - 1, nivel === 'leyenda' ? Math.max(0, totalClubes - 1) : 0);
+  return Math.max(0, Math.min(5, fallos - gastados));
+};
 
 /** Probabilidad de la calidad del futbolista del sobre según el nivel (misma tabla en futrack._elegir_sobre). */
 export const SOBRE_POR_NIVEL = {
