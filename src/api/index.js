@@ -107,8 +107,10 @@ export const capitanCarrera = (ref) => a().capitanCarrera({ ref });
 export const escudoCarrera = (imagen) => a().escudoCarrera({ imagen });
 // Avisos al móvil (13 dic): en la demo no hay clave y no se ofrecen
 export const pushClave = () => a().pushClave();
-export const pushSuscribir = (suscripcion) => a().pushSuscribir({ suscripcion });
+export const pushSuscribir = (suscripcion, tipos) => a().pushSuscribir({ suscripcion, tipos });
 export const pushBaja = (endpoint) => a().pushBaja({ endpoint });
+export const pushEstado = (endpoint) => a().pushEstado({ endpoint });
+export const pushTipos = (endpoint, tipos) => a().pushTipos({ endpoint, tipos });
 export const fichajes = () => a().fichajes();
 export const avisos = () => a().avisos();
 export const traspasoCrear = () => a().traspasoCrear();

@@ -1,9 +1,13 @@
-// Botón de ajustes (engranaje) con una hoja: tema claro/oscuro y, en la demo, reiniciar.
+// Botón de ajustes (engranaje) con una hoja: tema claro/oscuro, notificaciones (un interruptor por tipo, 13 dic),
+// instalar, traspaso de cuenta y, en la demo, reiniciar. `abrirAjustes({ seccion: 'avisos' })` la abre desde otra pantalla.
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { leer, guardar } from '../lib/storage.js';
 import * as api from '../api/index.js';
 import { yaInstalada, esIos, puedeInstalar, instalar } from '../lib/instalar.js';
+import { SeccionAvisos } from './AvisosPush.js';
+
+let abridor = null; // el de la última hoja creada (la del inicio)
 
 export function aplicarTemaGuardado() {
   const t = leer('tema');
@@ -13,7 +17,7 @@ export function aplicarTemaGuardado() {
 export function Ajustes({ onReiniciarDemo = null } = {}) {
   const claro = () => document.documentElement.dataset.theme === 'light';
   let vista = 'principal'; // principal | codigo | canjear
-  let codigo = null; let mensaje = null; let temporizador = null;
+  let codigo = null; let mensaje = null; let temporizador = null; let avisos = null;
   const dialogo = h('dialog', { class: 'ajustes', 'aria-labelledby': 'ajustes-titulo' });
   const volver = () => { clearInterval(temporizador); vista = 'principal'; codigo = null; mensaje = null; pintar(); };
   const verCodigo = async () => {
@@ -43,6 +47,7 @@ export function Ajustes({ onReiniciarDemo = null } = {}) {
             type: 'button', class: ['tab', (claro() ? 'light' : 'dark') === v && 'is-activa'], 'aria-pressed': (claro() ? 'light' : 'dark') === v ? 'true' : 'false',
             onclick: () => { document.documentElement.dataset.theme = v; guardar('tema', v); pintar(); },
           }, t)))),
+      avisos,
       yaInstalada() ? null : h('div', { class: 'ajustes__instalar' },
         puedeInstalar()
           ? h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: async () => { await instalar(); pintar(); } }, icon('download', { size: 18 }), 'Instalar la app')
@@ -71,6 +76,18 @@ export function Ajustes({ onReiniciarDemo = null } = {}) {
   };
   dialogo.addEventListener('close', () => { clearInterval(temporizador); vista = 'principal'; codigo = null; mensaje = null; });
   dialogo.addEventListener('click', (e) => { if (e.target === dialogo) dialogo.close(); });
-  const boton = h('button', { class: 'icono-btn icono-btn--plano', type: 'button', 'aria-label': 'Ajustes', onclick: () => { pintar(); document.body.append(dialogo); dialogo.showModal(); } }, icon('settings', { size: 26 }));
+  const abrir = ({ seccion } = {}) => {
+    vista = 'principal'; avisos = SeccionAvisos(); pintar(); document.body.append(dialogo);
+    if (!dialogo.open) dialogo.showModal();
+    if (seccion === 'avisos') setTimeout(() => avisos.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300);
+  };
+  abridor = abrir;
+  const boton = h('button', { class: 'icono-btn icono-btn--plano', type: 'button', 'aria-label': 'Ajustes', onclick: () => abrir() }, icon('settings', { size: 26 }));
   return boton;
+}
+
+/** Abre Ajustes desde cualquier pantalla (si aún no se ha pintado el inicio, crea una hoja sin «Reiniciar la demo»). */
+export function abrirAjustes(opciones = {}) {
+  if (!abridor) Ajustes();
+  abridor(opciones);
 }

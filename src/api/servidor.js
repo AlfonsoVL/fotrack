@@ -83,6 +83,8 @@ export const escudoCarrera = (d) => llamar('carrera_escudo', d);
 export const pushClave = () => llamar('push_clave');
 export const pushSuscribir = (d) => llamar('push_suscribir', d);
 export const pushBaja = (d) => llamar('push_baja', d);
+export const pushEstado = (d) => llamar('push_estado', d);
+export const pushTipos = (d) => llamar('push_tipos', d);
 export const fichajes = () => llamar('fichajes');
 export const avisos = () => llamar('avisos');
 export const directo = (d) => llamar('directo', d);

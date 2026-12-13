@@ -1,5 +1,6 @@
 // Ligas de amigos (diseños: Mis ligas, Clasificación, Jornada del domingo).
 import { AvisosPush } from '../components/AvisosPush.js';
+import { abrirAjustes } from '../components/Ajustes.js';
 import { Ilustrado, IconoTactica } from '../components/IconoPartido.js';
 import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -120,7 +121,7 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
                 : h('span', { class: 'liga-card__puesto' }, icon('trophy', { size: 16, className: 'icono-oro' }), l.posicion ? `${l.posicion}.º` : '—', h('span', {}, `${l.puntos} pts`))),
           icon('chevron-right', { size: 22 }))))) : h('section', { class: 'ligas-vacio' },
         Ilustrado('users', 88, { clase: 'vacio__img' }), h('p', {}, 'Todavía no estás en ninguna liga. Crea una y comparte el código con tus amigos, o únete a la suya.')),
-      AvisosPush(),
+      AvisosPush({ abrir: () => abrirAjustes({ seccion: 'avisos' }) }),
       // Modo carrera (7 dic, rama `carrera`): cada uno es un futbolista de un club de amigos
       h('a', { class: 'tarjeta-fichajes tarjeta-carrera', href: '#/carrera' },
         h('span', { class: 'tarjeta-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado(null, 40, { dibujo: 'trayectoria' })),

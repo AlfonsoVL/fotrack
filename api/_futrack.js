@@ -92,16 +92,27 @@ export const almacen = {
     return x || null;
   },
   // ── Avisos al móvil (13 dic, migración 056) ──
-  async guardarPush(jugador, { endpoint, p256dh, auth }) {
-    await db().query(`insert into futrack.push_suscripciones (endpoint, jugador_id, p256dh, auth) values ($1, $2, $3, $4)
-      on conflict (endpoint) do update set jugador_id = excluded.jugador_id, p256dh = excluded.p256dh, auth = excluded.auth, fallos = 0`, [endpoint, jugador, p256dh, auth]);
+  async guardarPush(jugador, { endpoint, p256dh, auth, tipos = null }) {
+    // tipos null = sin cambiar los que hubiera (o todos si es nueva)
+    await db().query(`insert into futrack.push_suscripciones (endpoint, jugador_id, p256dh, auth, tipos) values ($1, $2, $3, $4, $5)
+      on conflict (endpoint) do update set jugador_id = excluded.jugador_id, p256dh = excluded.p256dh, auth = excluded.auth, fallos = 0,
+        tipos = coalesce(excluded.tipos, futrack.push_suscripciones.tipos)`, [endpoint, jugador, p256dh, auth, tipos]);
+  },
+  /** Tipos de una suscripción del jugador: undefined si no existe, null = todos. */
+  async tiposPush(endpoint, jugador) {
+    const [x] = await db().query('select tipos from futrack.push_suscripciones where endpoint = $1 and jugador_id = $2', [endpoint, jugador]);
+    return x ? x.tipos : undefined;
+  },
+  async guardarTiposPush(endpoint, jugador, tipos) {
+    const r = await db().query('update futrack.push_suscripciones set tipos = $3 where endpoint = $1 and jugador_id = $2 returning endpoint', [endpoint, jugador, tipos]);
+    return r.length > 0;
   },
   async borrarPush(endpoint, jugador = null) {
     await db().query(`delete from futrack.push_suscripciones where endpoint = $1${jugador ? ' and jugador_id = $2' : ''}`, jugador ? [endpoint, jugador] : [endpoint]);
   },
   async pushDe(jugadores) {
     if (!jugadores.length) return [];
-    return db().query('select endpoint, jugador_id::text as jugador, p256dh, auth from futrack.push_suscripciones where jugador_id = any($1::uuid[])', [jugadores]);
+    return db().query('select endpoint, jugador_id::text as jugador, p256dh, auth, tipos from futrack.push_suscripciones where jugador_id = any($1::uuid[])', [jugadores]);
   },
   async resultadoPush(endpoint, ok) {
     await db().query(ok ? 'update futrack.push_suscripciones set ultimo_ok = now(), fallos = 0 where endpoint = $1'

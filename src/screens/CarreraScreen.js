@@ -18,6 +18,7 @@ import { compartir } from '../lib/share.js';
 import { COLORES_CLUB, PATRONES_CLUB, siglasDe } from '../logica/manager.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
 import { AvisosPush } from '../components/AvisosPush.js';
+import { abrirAjustes } from '../components/Ajustes.js';
 import { abrirPartido, eventosDe, filaHecho, estadioYClima } from '../components/Partido.js';
 import { PLAN_B_CUANDO, PLAN_B_MINUTOS } from '../logica/manager.js';
 import { TACTICAS } from '../logica/manager.js';
@@ -329,7 +330,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
               if (r === 'copiado') Toast('Invitación copiada: pégala en vuestro chat.');
             } }, icon('share-2', { size: 16 }), 'Invitar'),
             h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: abrirGestion }, icon('settings', { size: 16 }), 'Club')))),
-      AvisosPush(),
+      AvisosPush({ abrir: () => abrirAjustes({ seccion: 'avisos' }) }),
       Liga(),
       h('section', { class: 'carrera-yo' },
         h('div', { class: 'carrera-yo__retrato' }, retrato(y, c.escudo, 'lg')),

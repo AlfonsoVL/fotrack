@@ -3755,3 +3755,24 @@ button.carrera-campo__sitio { cursor: pointer; }
 .aviso-instalar { cursor: default; }
 .aviso-instalar__botones { flex: none; display: flex; align-items: center; gap: var(--sp-1); }
 .aviso-instalar__cerrar { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--c-texto-suave); cursor: pointer; }
+
+/* Ajustes › Notificaciones (13 dic): un interruptor por tipo de aviso */
+.ajustes { max-height: calc(100dvh - var(--sp-8)); overflow-y: auto; overscroll-behavior: contain; }
+.ajustes__avisos { display: grid; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--c-borde); background: var(--c-superficie-hundida); }
+.ajustes__avisos[hidden] { display: none; }
+.ajustes__subtitulo { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-family: var(--font-ui); font-size: var(--fs-lg); font-weight: var(--fw-black); text-transform: uppercase; }
+.ajustes__nota { margin: 0; font-size: var(--fs-sm); line-height: 1.4; }
+.ajustes__grupo { display: grid; gap: var(--sp-2); }
+.ajustes__grupo-titulo { margin: 0; font-family: var(--font-ui); font-size: var(--fs-xs, 0.75rem); font-weight: var(--fw-bold); letter-spacing: .08em; text-transform: uppercase; color: #F2B632; }
+.ajustes__aviso { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); cursor: pointer; }
+.ajustes__aviso-texto { display: grid; gap: 2px; min-width: 0; }
+.ajustes__aviso-texto strong { font-family: var(--font-ui); font-weight: var(--fw-bold); }
+.ajustes__aviso-texto small { color: var(--c-texto-suave); line-height: 1.3; }
+.interruptor { position: relative; flex: none; }
+.interruptor input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.interruptor > span { display: block; width: 46px; height: 26px; border-radius: 99px; background: #33475c; position: relative; transition: background .2s; }
+.interruptor > span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.interruptor input:checked + span { background: #2EE66B; }
+.interruptor input:checked + span::after { transform: translateX(20px); }
+.interruptor input:focus-visible + span { outline: 2px solid #2EE66B; outline-offset: 2px; }
+.interruptor input:disabled + span { opacity: .5; }

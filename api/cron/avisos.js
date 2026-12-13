@@ -6,6 +6,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { servicio, almacen } from '../_futrack.js';
 import { enviarPush, clavesVapid } from '../_push.js';
+import { quiereAviso } from '../../src/logica/avisosTipos.js';
 
 const autorizado = (req) => {
   const secreto = process.env.CRON_SECRET || '';
@@ -27,7 +28,8 @@ export default async function handler(req, res) {
     const subs = await almacen.pushDe([...new Set(avisos.map((a) => a.jugador))]);
     let enviados = 0; let fallidos = 0; let nuevos = 0;
     for (const a of avisos) {
-      const suyas = subs.filter((s) => s.jugador === a.jugador);
+      // cada navegador recibe solo los tipos que eligió en Ajustes (null = todos)
+      const suyas = subs.filter((s) => s.jugador === a.jugador && quiereAviso(s.tipos, a.tipo));
       if (!suyas.length) continue;
       if (!(await almacen.marcarAviso(a.clave))) continue; // ya salió
       nuevos += 1;

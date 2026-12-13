@@ -898,6 +898,8 @@ export const escudoCarrera = conEspera(servicio.escudoCarrera);
 export const pushClave = async () => ({ clave: null });
 export const pushSuscribir = async () => ({ ok: true });
 export const pushBaja = async () => ({ ok: true });
+export const pushEstado = async () => ({ registrada: false, tipos: [] });
+export const pushTipos = async () => ({ ok: true });
 export const fichajes = conEspera(servicio.fichajes);
 export const avisos = conEspera(servicio.avisos);
 export const directo = conEspera(servicio.directo);

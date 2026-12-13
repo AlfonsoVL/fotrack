@@ -18,7 +18,7 @@ const SERVICIO = {
   responder_fichaje: 'responderFichaje', cancelar_fichaje: 'cancelarFichaje', reciclaje: 'reciclaje', reciclar: 'reciclar', escudo_club: 'escudoClub', escudo_liga: 'escudoLiga', guardar_avatar: 'guardarAvatar',
   carrera: 'carrera', carrera_crear: 'crearCarrera', carrera_unirse: 'unirseCarrera', carrera_invitacion: 'carreraInvitacion',
   carrera_futbolista: 'guardarFutbolistaCarrera', carrera_mejorar: 'mejorarCarrera', carrera_empezar: 'empezarCarrera', carrera_plan: 'planCarrera', carrera_partido: 'carreraPartido', carrera_decidir: 'decidirCarrera', carrera_preferencias: 'preferenciasCarrera', carrera_orden: 'ordenCarrera', carrera_directo: 'carreraDirecto', carrera_amistoso: 'amistosoCarrera', carrera_salir: 'salirCarrera', carrera_habilidades: 'habilidadesCarrera', carrera_echar: 'echarCarrera', carrera_capitan: 'capitanCarrera', carrera_escudo: 'escudoCarrera',
-  push_suscribir: 'pushSuscribir', push_baja: 'pushBaja',
+  push_suscribir: 'pushSuscribir', push_baja: 'pushBaja', push_estado: 'pushEstado', push_tipos: 'pushTipos',
 };
 
 // Sin 0/O/1/I/L para que se pueda dictar y teclear sin confusiones

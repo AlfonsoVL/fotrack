@@ -28,6 +28,7 @@ import {
   usosVeteranos, limitarUsosVeteranos,
 } from './equipo.js';
 import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada, lanzadorAuto, valorBalonParado } from './liga.js';
+import { tiposAvisoLimpios, IDS_AVISO } from './avisosTipos.js';
 import { MAX_FICHAJES_SEMANA, MAX_PENDIENTES, CADUCA_HORAS, copias, copiaParaCambiar, caducada, usadosSemana, diaMadrid } from './fichajes.js';
 import { MAX_RECICLAJES_SEMANA, MAX_ENTREGA, PREMIO_RECICLAJE, reciclables, rarezaReciclaje } from './reciclaje.js';
 import { calidadCromo as calidadDe, rarezaJugador } from './atributos.js';
@@ -2423,12 +2424,25 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     },
     /** Escudo del club (imagen subida, como el de la liga de cromos); solo el capitán. null = quitarlo. */
     // ── Avisos al móvil (13 dic, a petición del usuario: «avisar antes de los partidos») ──
-    async pushSuscribir(jugador, { suscripcion } = {}) {
+    async pushSuscribir(jugador, { suscripcion, tipos } = {}) {
       const e = suscripcion?.endpoint; const k = suscripcion?.keys || {};
       const valido = (t, max) => typeof t === 'string' && t.length > 0 && t.length <= max;
       if (!valido(e, 1000) || !/^https:\/\//.test(e) || !valido(k.p256dh, 200) || !valido(k.auth, 100)) throw new ErrorServicio('Suscripción no válida', 'vacio', 400);
-      await almacen.guardarPush(jugador, { endpoint: e, p256dh: k.p256dh, auth: k.auth });
-      return { ok: true };
+      const t = tiposAvisoLimpios(tipos);
+      await almacen.guardarPush(jugador, { endpoint: e, p256dh: k.p256dh, auth: k.auth, tipos: t });
+      return { ok: true, tipos: t ?? (await almacen.tiposPush(e, jugador)) ?? null };
+    },
+    /** Qué avisos quiere este navegador (Ajustes): { registrada, tipos } con tipos = lista (todos si no eligió). */
+    async pushEstado(jugador, { endpoint } = {}) {
+      if (typeof endpoint !== 'string' || !endpoint) return { registrada: false, tipos: [] };
+      const t = await almacen.tiposPush(endpoint, jugador);
+      return t === undefined ? { registrada: false, tipos: [] } : { registrada: true, tipos: t ?? IDS_AVISO };
+    },
+    async pushTipos(jugador, { endpoint, tipos } = {}) {
+      const t = tiposAvisoLimpios(tipos);
+      if (typeof endpoint !== 'string' || !endpoint || !t) throw new ErrorServicio('Datos no válidos', 'vacio', 400);
+      if (!(await almacen.guardarTiposPush(endpoint, jugador, t))) throw new ErrorServicio('Este navegador no tiene los avisos activados', 'sin_reto', 404);
+      return { ok: true, tipos: t };
     },
     async pushBaja(jugador, { endpoint } = {}) {
       if (typeof endpoint === 'string' && endpoint) await almacen.borrarPush(endpoint, jugador);
@@ -2441,7 +2455,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
      *   baja) y 20:50-21:15 «¡Empieza el directo!»;
      * - liga de cromos, el domingo de jornada: 17:45-18:55 «Las alineaciones se cierran a las 19:00» y 19:55-20:20
      *   «¡Empieza la jornada en directo!».
-     * → [{ jugador, clave, titulo, cuerpo, url }]
+     * → [{ jugador, tipo (de TIPOS_AVISO), clave, titulo, cuerpo, url }]
      */
     async avisosPush() {
       const ahora = reloj();
@@ -2462,7 +2476,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           let al = null;
           for (const f of cd.futbolistas) {
             if (directo) {
-              out.push({ jugador: f.jugador, clave: `carrera-directo|${hoy}|${f.jugador}`, titulo: `¡Empieza el directo de ${club}!`,
+              out.push({ jugador: f.jugador, tipo: 'carrera-directo', clave: `carrera-directo|${hoy}|${f.jugador}`, titulo: `¡Empieza el directo de ${club}!`,
                 cuerpo: `Jornada ${numero}: entra para decidir tus momentos clave en vivo.`, url: '/#/carrera/directo' });
               continue;
             }
@@ -2475,7 +2489,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
                 : faltan ? `Te ${faltan === 1 ? 'queda 1 momento clave' : `quedan ${faltan} momentos clave`} por decidir antes de las 21:00.`
                   : 'Tus momentos clave están decididos. A las 21:00, directo.';
             } catch { /* el aviso sale igual, con el texto general */ }
-            out.push({ jugador: f.jugador, clave: `carrera-previa|${hoy}|${f.jugador}`, titulo: `Hoy juega ${club} a las 21:00`, cuerpo, url: '/#/carrera/partido' });
+            out.push({ jugador: f.jugador, tipo: 'carrera-previa', clave: `carrera-previa|${hoy}|${f.jugador}`, titulo: `Hoy juega ${club} a las 21:00`, cuerpo, url: '/#/carrera/partido' });
           }
         }
       }
@@ -2492,8 +2506,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
             if (vistos.has(m.jugador)) continue;
             vistos.add(m.jugador);
             out.push(cierre
-              ? { jugador: m.jugador, clave: `liga-cierre|${hoy}|${m.jugador}`, titulo: 'Las alineaciones se cierran a las 19:00', cuerpo: 'Revisa tu once, la táctica y la quiniela para la jornada de esta noche.', url: '/#/equipo' }
-              : { jugador: m.jugador, clave: `liga-directo|${hoy}|${m.jugador}`, titulo: '¡Empieza la jornada en directo!', cuerpo: `La jornada de ${l.nombre} ya está en juego: entra a verla.`, url: `/#/directo/${l.id}` });
+              ? { jugador: m.jugador, tipo: 'liga-cierre', clave: `liga-cierre|${hoy}|${m.jugador}`, titulo: 'Las alineaciones se cierran a las 19:00', cuerpo: 'Revisa tu once, la táctica y la quiniela para la jornada de esta noche.', url: '/#/equipo' }
+              : { jugador: m.jugador, tipo: 'liga-directo', clave: `liga-directo|${hoy}|${m.jugador}`, titulo: '¡Empieza la jornada en directo!', cuerpo: `La jornada de ${l.nombre} ya está en juego: entra a verla.`, url: `/#/directo/${l.id}` });
           }
         }
       }
