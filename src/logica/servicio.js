@@ -983,7 +983,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         numero: k + 1, semana: w, jugada: false,
         partidos: partidos.map(([a, b], i) => {
           const t = partidoEnJornada(w, turnoPartido(i, partidos.length, k + 1));
-          return { equipos: { local: datos[a], visitante: datos[b] }, mio: a === jugador ? 'local' : b === jugador ? 'visitante' : null, turno: t.turno, inicio: t.inicio };
+          return { equipos: { local: datos[a], visitante: datos[b] }, mio: a === jugador ? 'local' : b === jugador ? 'visitante' : null, turno: t.turno, inicio: t.inicio,
+            claves: { local: refMiembro(liga.id, a), visitante: refMiembro(liga.id, b) } }; // 13 dic: puesto bajo el nombre
         }).sort((x, y) => x.turno - y.turno),
         descansa: descansa ? datos[descansa]?.nombre || null : null,
       });
@@ -2912,7 +2913,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
             return { equipos: { local: { nombre: p.equipos.local.nombre, escudo: p.equipos.local.escudo },
               visitante: { nombre: p.equipos.visitante.nombre, escudo: p.equipos.visitante.escudo } },
             mio: p.local === jugador ? 'local' : p.visitante === jugador ? 'visitante' : null, golesLocal: gl, golesVisitante: goles.length - gl,
-            turno: t.turno, inicio: t.inicio, estado: t.estado, minuto: t.minuto };
+            turno: t.turno, inicio: t.inicio, estado: t.estado, minuto: t.minuto, claves: { local: refMiembro(liga.id, p.local), visitante: refMiembro(liga.id, p.visitante) } };
           }).sort((x, y) => x.turno - y.turno),
         } : null,
       };

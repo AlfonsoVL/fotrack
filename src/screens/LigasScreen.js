@@ -422,6 +422,13 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
     // Escalonados (13 dic): en el orden en que se juegan, cada uno con su hora; antes, el tuyo primero
     const esc = escalonada(j);
     const partidos = esc ? j.partidos : mio ? [mio, ...j.partidos.filter((p) => p !== mio)] : j.partidos;
+    // 13 dic (a petición del usuario): puesto de cada equipo en la clasificación de ahora, bajo su nombre
+    const jugado = d.clasificacion.some((x) => x.pj > 0);
+    const puestoClave = new Map(jugado ? d.clasificacion.filter((x) => x.clave).map((x) => [x.clave, x.posicion]) : []);
+    const conPuestos = (p) => {
+      if (p.claves && puestoClave.size) p.puestos = { local: puestoClave.get(p.claves.local), visitante: puestoClave.get(p.claves.visitante) };
+      return p;
+    };
     const hora = (p) => (esc && p.inicio ? horaDe(p.inicio) : null);
     const fecha = j.jugada
       ? `Domingo ${fechaJornada(j.semana)} · toca un partido para verlo`
@@ -436,7 +443,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
       j.directo ? h('a', { class: 'en-directo en-directo--fila', href: `#/directo/${encodeURIComponent(d.id)}` },
         h('span', { class: 'en-directo__cabecera' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'Se está jugando ahora'),
         h('span', { class: 'btn btn--primario btn--compacto' }, icon('play', { size: 16 }), 'Ver el directo')) : null,
-      h('div', { class: 'jornada__partidos' }, partidos.map((p) => (j.jugada
+      h('div', { class: 'jornada__partidos' }, partidos.map(conPuestos).map((p) => (j.jugada
         ? FilaPartido(p, { jornada: j.numero, hora: hora(p), onRepeticion: () => irA(`directo/${encodeURIComponent(d.id)}/${j.numero}`) }) : FilaPrevia(p, { ...enVivo(j, p), hora: hora(p) })))),
       j.jugada ? SobresJornada(j) : null,
       j.descansa ? h('p', { class: 'texto-suave texto-centro' }, j.descansa === d.miEquipo ? (j.jugada ? 'Esta jornada tu equipo descansó.' : 'Esta jornada tu equipo descansa.') : `${j.jugada ? 'Descansó' : 'Descansa'}: ${j.descansa}`) : null,

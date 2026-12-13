@@ -17,7 +17,7 @@ import { TarjetaVestuario } from '../components/Vestuario.js';
 import { climaPorId, nombreEstadioDe } from '../logica/condiciones.js';
 import { TopBar } from '../components/TopBar.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
-import { escudoDe, nombreDe, filaHecho, eventosDe, Estadisticas, Alineaciones, AlineacionesPrevia, abrirPartido, textoDesempate, TandaPenaltis } from '../components/Partido.js';
+import { escudoDe, nombreDe, Puesto, filaHecho, eventosDe, Estadisticas, Alineaciones, AlineacionesPrevia, abrirPartido, textoDesempate, TandaPenaltis } from '../components/Partido.js';
 import { DURACION_DIRECTO, horaDe } from '../logica/equipo.js';
 import { CaraACara, DatosPartido, CronicaPrevia, ClavesPartido, textoCuenta } from '../components/Previa.js';
 import { rotulo } from '../components/Rotulo.js';
@@ -197,9 +197,9 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
         `${nombreEstadioDe(p.condiciones, p.equipos.local?.nombre)} · ${climaPorId(p.condiciones.clima).nombre.toLowerCase()}`
         + (p.previa?.espectadores ? ` · ${String(p.previa.espectadores.total).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} espectadores` : '')) : null,
       h('div', { class: 'directo__equipos' },
-        h('div', { class: 'directo__equipo' }, escudoDe(p.equipos.local, 'lg'), h('strong', {}, nombreDe(p, 'local'))),
+        h('div', { class: 'directo__equipo' }, escudoDe(p.equipos.local, 'lg'), h('strong', {}, nombreDe(p, 'local')), Puesto(p, 'local')),
         h('span', { class: 'directo__goles', 'aria-label': `${p.golesLocal} a ${p.golesVisitante}` }, `${p.golesLocal} - ${p.golesVisitante}`),
-        h('div', { class: 'directo__equipo' }, escudoDe(p.equipos.visitante, 'lg'), h('strong', {}, nombreDe(p, 'visitante')))),
+        h('div', { class: 'directo__equipo' }, escudoDe(p.equipos.visitante, 'lg'), h('strong', {}, nombreDe(p, 'visitante')), Puesto(p, 'visitante'))),
       desempate ? h('p', { class: 'directo__desempate' }, desempate) : null,
       h('div', { class: 'directo__barra', 'aria-hidden': 'true' }, h('span', { style: { width: `${pct}%` } }), h('i', {})));
   }

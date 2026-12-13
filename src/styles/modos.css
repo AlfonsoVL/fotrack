@@ -740,6 +740,12 @@ button.carta:active { transform: scale(0.97); }
 .fila-partido__equipo > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fila-partido__equipo.is-gana { color: var(--c-texto); }
 .fila-partido__equipo--visitante { justify-content: flex-end; text-align: right; }
+/* Puesto en la clasificación bajo el nombre (13 dic) */
+.fila-partido__nombre { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; line-height: 1.15; }
+.fila-partido__equipo--visitante .fila-partido__nombre { align-items: flex-end; }
+.fila-partido__nombre > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.puesto-liga { display: inline-block; margin-top: 2px; padding: 0 6px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--rareza-oro) 16%, transparent); color: var(--rareza-oro); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-2xs); line-height: 1.5; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+.directo__equipo .puesto-liga, .marcador-final__equipo .puesto-liga { margin-top: 0; font-size: var(--fs-xs); }
 .fila-partido__marcador { padding: 2px 10px; border-radius: var(--r-sm); background: var(--c-fondo); font-family: var(--font-ui); font-weight: 900; font-size: var(--fs-xl); white-space: nowrap; }
 .fila-partido > .icon { color: var(--c-texto-tenue); }
 
