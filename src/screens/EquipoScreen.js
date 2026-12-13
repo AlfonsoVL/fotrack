@@ -619,17 +619,21 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const fuera = (d.rivales || []).filter((r) => r.rival && !r.enCasa);
     const t = d.equipo.tactica;
     const extra = Math.round((factorCondiciones(t, { estadio: d.entrenador?.estadio, cesped: c, clima: 'despejado' }) - 1) * 100);
+    const ICONO = { altura: 'sprout', riego: 'droplet' };
     const fila = (titulo, opciones, clave) => h('div', { class: 'cesped__fila' },
+      h('span', { class: ['cesped__icono', `is-${clave}`], 'aria-hidden': 'true' }, icon(ICONO[clave], { size: 24 })),
       h('span', { class: 'cesped__etiqueta' }, titulo),
       h('div', { class: 'segmentado', role: 'radiogroup', 'aria-label': titulo }, opciones.map((o) => h('button', {
         type: 'button', role: 'radio', 'aria-checked': String(c[clave] === o.id), class: ['segmentado__opcion', c[clave] === o.id && 'is-activa'],
         onclick: () => { if (c[clave] !== o.id) guardar(d.equipo.formacion, alineacion(), { cesped: { ...c, [clave]: o.id } }); },
       }, o.nombre))));
     return h('section', { class: 'cesped' },
-      h('h3', { class: 'seccion-titulo' }, 'Césped de tu estadio'),
-      fila('Altura', ALTURAS, 'altura'),
-      fila('Riego', RIEGOS, 'riego'),
-      h('p', { class: 'texto-suave cesped__nota' }, 'Corto y regado, el balón corre: ayuda a la posesión y al contraataque. Alto y seco, el partido se frena: ayuda a la presión alta y al autobús. ',
+      h('h3', { class: 'seccion-titulo' }, 'Césped'),
+      h('div', { class: 'cesped__filas' }, fila('Altura', ALTURAS, 'altura'), fila('Riego', RIEGOS, 'riego')),
+      h('div', { class: 'cesped__consejo' }, Ilustrado('lightbulb', 40),
+        h('ul', {}, h('li', {}, h('strong', {}, 'Corto y regado: '), 'el balón corre y ayuda a la posesión y al contraataque.'),
+          h('li', {}, h('strong', {}, 'Alto y seco: '), 'el partido se frena y ayuda a la presión alta y al autobús.'))),
+      h('p', { class: 'texto-suave cesped__nota' },
         d.entrenador?.creado ? `Tu estadio es ${estadioDe(d.entrenador.estadio).nombre.toLowerCase()}. ` : '',
         extra ? h('strong', {}, `Con ${tacticaDe(t).nombre}, tu campo te da un ${extra} % más de ocasiones en casa.`) : `Con ${tacticaDe(t).nombre}, este campo no te da ventaja.`),
       h('p', { class: 'cesped__cuando' }, icon('calendar-days', { size: 14 }),
@@ -689,7 +693,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     ];
   }
   const Cierre = () => (d.semana.cerrada ? null
-    : h('p', { class: 'cierre' }, icon('clock', { size: 18 }), `Se cierra en ${duracionCorta(d.semana.segundosParaCierre)} (domingo a las ${HORA_LIMITE}; la jornada, a las ${CIERRE_HORA}:00)`));
+    : h('p', { class: 'cierre' }, Ilustrado('timer', 22, { clase: 'cierre__img' }), h('span', {}, h('strong', {}, `Se cierra en ${duracionCorta(d.semana.segundosParaCierre)}`), ` · alineaciones hasta las ${HORA_LIMITE}; la jornada, a las ${CIERRE_HORA}:00`)));
 
   // ── Pestaña Entrenador: el míster, cómo juega y cómo entrena; puntos y habilidades ──
   function SeccionEntrenador() {
@@ -765,7 +769,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const enc = encajes?.[actual];
     const variasLigas = (d.rivales || []).filter((r) => r.rival && r.moral).length > 1;
     return h('section', { class: 'tacticas' },
-      h('h3', { class: 'seccion-titulo' }, 'Táctica de la semana'),
+      h('h3', { class: 'seccion-titulo seccion-titulo--icono' }, IconoPartido('pizarra', { clase: 'seccion-titulo__img' }), 'Táctica de la semana'),
       h('div', { class: 'tacticas__lista', role: 'radiogroup', 'aria-label': 'Táctica de la semana' }, d.tacticas.map((t) => {
         const e = encajes?.[t.id];
         return h('button', {
@@ -778,7 +782,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
           icon('repeat', { size: 12 }), `Familiaridad ${e.familiaridad} %${e.extra ? ` · +${e.extra}` : ''}`) : null);
       })),
       h('p', { class: 'texto-suave' }, tacticaDe(actual).descripcion),
-      enc ? h('p', { class: ['tacticas__encaje', `is-${nivel(enc.valor)}`] },
+      enc ? h('p', { class: ['tacticas__encaje', `is-${nivel(enc.valor)}`] }, icon(enc.valor >= 40 ? 'circle-check' : 'triangle-alert', { size: 18, className: 'tacticas__encaje-icono' }),
         h('strong', {}, `Encaje ${enc.valor} %`), ` · ${enc.motivo}${enc.extra ? ` · +${enc.extra} por familiaridad` : ''}.`,
         enc.valor < 40 ? ' Con tan poco encaje, la táctica puede salirte mal aunque ganes la pizarra.' : '') : null,
       encajes ? h('p', { class: 'texto-suave tacticas__nota' }, 'El encaje sale de tu once (forma, atributos, química, defensas) y, en la presión alta, de la moral',
@@ -787,25 +791,20 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
   }
 
   // ── Plan B (6 dic): si en el 61' o el 76' vas perdiendo, empatando o ganando, pasas a otra táctica ──
-  function PlanB() {
+  // 13 dic (diseño de Mi equipo): en la pestaña solo el resumen y «Cambiar»; la regla se edita en una hoja.
+  function ReglaPlanB(alCambiar) {
     const actual = d.equipo.tactica;
     const plan = d.equipo.planB;
     const encajes = d.equipo.encajes || {};
     const otras = d.tacticas.filter((t) => t.id !== actual);
-    const elegir = (cambio) => guardar(d.equipo.formacion, alineacion(), { planB: cambio === null ? null : { ...plan, ...cambio } });
-    const porDefecto = () => ({ tactica: actual === 'contra' ? 'presion' : 'contra', cuando: 'perdiendo', minuto: PLAN_B_MINUTOS[0] });
-    const cabecera = [h('h3', { class: 'seccion-titulo seccion-titulo--icono' }, IconoPartido('pizarra', { clase: 'seccion-titulo__img' }), 'Plan B'),
-      h('p', { class: 'texto-suave' }, 'Una regla por si el partido se tuerce (o se pone de cara): si se cumple, tu equipo cambia de táctica para lo que queda. Tu rival no la ve hasta que pasa.')];
-    if (!plan) {
-      return h('section', { class: 'plan-b' }, cabecera,
-        h('button', { class: 'btn btn--secundario btn--compacto plan-b__anadir', type: 'button', onclick: () => elegir(porDefecto()) }, icon('plus', { size: 16 }), 'Añadir plan B'));
-    }
+    const elegir = async (cambio) => { await guardar(d.equipo.formacion, alineacion(), { planB: cambio === null ? null : { ...plan, ...cambio } }); alCambiar(); };
     const enc = encajes[plan.tactica];
     const opciones = (lista, valor, clave, texto) => h('div', { class: 'plan-b__opciones', role: 'radiogroup' }, lista.map((x) => h('button', {
       type: 'button', role: 'radio', 'aria-checked': String(x.id === valor), class: ['entreno__tactica', x.id === valor && 'is-activa'],
       onclick: () => { if (x.id !== valor) elegir({ [clave]: x.id }); },
     }, texto(x))));
-    return h('section', { class: 'plan-b' }, cabecera,
+    return h('div', { class: 'plan-b' },
+      h('p', { class: 'texto-suave' }, 'Una regla por si el partido se tuerce (o se pone de cara): si se cumple, tu equipo cambia de táctica para lo que queda. Tu rival no la ve hasta que pasa.'),
       h('div', { class: 'plan-b__regla' },
         h('span', { class: 'plan-b__paso' }, 'Si en el minuto'),
         opciones(PLAN_B_MINUTOS.map((m) => ({ id: m })), plan.minuto, 'minuto', (x) => `${x.id}'`),
@@ -820,6 +819,25 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
           enc && enc.valor < 40 ? 'Con tan poco encaje puede salirte mal: entrénala para que suba. ' : '',
           'Desde ahí, la pizarra se juega con ella contra la táctica de tu rival.')),
       h('button', { class: 'btn btn--secundario btn--compacto plan-b__quitar', type: 'button', onclick: () => elegir(null) }, icon('x', { size: 14 }), 'Quitar plan B'));
+  }
+  function abrirPlanB() {
+    const cuerpo = h('div');
+    let hoja = null;
+    const repintar = () => { if (!d.equipo.planB) { hoja?.cerrar?.(); return; } cuerpo.replaceChildren(ReglaPlanB(repintar)); };
+    repintar();
+    hoja = abrirHoja({ titulo: 'Plan B', contenido: cuerpo });
+  }
+  function PlanB() {
+    const actual = d.equipo.tactica;
+    const plan = d.equipo.planB;
+    const porDefecto = () => ({ tactica: actual === 'contra' ? 'presion' : 'contra', cuando: 'perdiendo', minuto: PLAN_B_MINUTOS[0] });
+    const anadir = async () => { await guardar(d.equipo.formacion, alineacion(), { planB: porDefecto() }); if (d.equipo.planB) abrirPlanB(); };
+    return h('section', { class: 'plan-b-fila' },
+      h('h3', { class: 'seccion-titulo seccion-titulo--icono' }, IconoPartido('pizarra', { clase: 'seccion-titulo__img' }), 'Plan B'),
+      h('div', { class: 'plan-b-fila__cuerpo' },
+        plan ? h('p', {}, `Si vas ${plan.cuando} en el ${plan.minuto}' `, icon('arrow-right', { size: 14 }), ' ', h('strong', {}, tacticaDe(plan.tactica).nombre))
+          : h('p', { class: 'texto-suave' }, 'Sin plan B: tu equipo juega todo el partido igual.'),
+        h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: plan ? abrirPlanB : anadir }, plan ? 'Cambiar' : 'Añadir')));
   }
 
   // ── Marcaje al hombre (6 dic): uno de tus titulares de campo se pega al mejor jugador de campo del rival ──
@@ -913,28 +931,44 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       d.equipo.entrenamientoElegido ? null : h('p', { class: 'texto-suave entreno__nota' }, 'Si no eliges, se entrena en normal la táctica que tengas puesta.'));
   }
 
+  // 13 dic (diseño de Mi equipo): tarjeta dorada con los dos escudos y tres fichas (táctica, tiempo, árbitro) que abren su detalle
   function Rivales() {
     const lista = (d.rivales || []).filter((r) => r.rival || r.descansa);
     if (!lista.length) return null;
-    return h('section', { class: 'rivales' },
-      h('h3', { class: 'seccion-titulo' }, 'Rival del domingo'),
-      h('ul', {}, lista.map((r) => h('li', { class: 'rival' },
-        h('span', { class: 'rival__liga' }, r.liga),
-        r.moral && !r.descansa ? h('span', { class: ['rival__moral', `is-${r.moral.estado.id}`] }, `Moral ${r.moral.estado.nombre.toLowerCase()} · ${r.moral.valor}`) : null,
-        r.descansa ? h('strong', {}, 'Esta jornada descansas')
-          : [h('strong', {}, `${r.enCasa ? 'En casa' : 'Fuera'} contra ${r.rival}`),
-            h('span', { class: 'rival__pista' }, r.ultimaTactica
-              ? [IconoTactica(tacticaDe(r.ultimaTactica), 22), ` La última jornada jugó con ${tacticaDe(r.ultimaTactica).nombre}. ¿La repetirá?`]
-              : 'Aún no sabemos cómo juega: es su primera jornada.'),
-            r.ultimaEstrella ? h('span', { class: 'rival__pista' }, icon('crosshair', { size: 16 }), ` Su mejor jugador fue ${r.ultimaEstrella.nombre} (${r.ultimaEstrella.media}). ¿Volverá a jugar?`) : null],
-        r.clima ? h('span', { class: 'rival__condiciones', title: r.clima.texto }, icon(r.clima.icono, { size: 16 }),
-          h('span', {}, h('strong', {}, `Pronóstico: ${r.clima.nombre.toLowerCase()}`),
-            r.descansa ? '' : ` · ${r.enCasa ? 'en casa' : 'fuera'}: ${r.estadioNombre || (r.enCasa ? 'tu estadio' : 'su estadio')}, campo ${estadioDe(r.estadio).nombre.toLowerCase()}`,
-            h('br'), h('small', {}, r.clima.texto))) : null,
-        !r.descansa && r.arbitro ? Arbitro(r.arbitro) : null,
-        (r.sancionados || []).length ? h('span', { class: 'rival__sancion' }, h('span', { class: 'tarjeta tarjeta--roja', 'aria-hidden': 'true' }),
-          `${r.sancionados.join(' y ')} ${r.sancionados.length === 1 ? 'está sancionado' : 'están sancionados'} en esta liga: si ${r.sancionados.length === 1 ? 'es titular' : 'son titulares'}, juega un suplente.`) : null,
-        !r.descansa && r.quiniela ? Quiniela(r) : null))));
+    const miEscudo = () => (dc?.creado ? Escudo(escudoPropio(dc), { tamano: 'lg' }) : EscudoEquipo(dc?.club || 'Tu equipo', { tamano: 'lg' }));
+    const miNombre = dc?.creado ? dc.club : 'Tu equipo';
+    const ficha = (dibujo, titulo, texto, detalle, clase = '') => h('button', { type: 'button', class: ['rival-ficha', clase], onclick: () => abrirHoja({ titulo, contenido: h('div', { class: 'confirmar rival-detalle' }, detalle) }) },
+      dibujo, h('span', {}, h('small', {}, `${titulo}:`), h('strong', {}, texto)));
+    return h('section', { class: 'rivales' }, lista.map((r) => {
+      const cal = (r.calendario || []).find((c) => c.numero === r.jornada) || null;
+      const cabecera = h('p', { class: 'rival-card__cab' }, `${r.liga} · Jornada ${r.jornada || '–'} · Domingo ${CIERRE_HORA}:00`);
+      if (r.descansa) {
+        return h('article', { class: 'rival-card is-descansa' }, h('h3', { class: 'rival-card__titulo' }, 'Rival del domingo'), cabecera,
+          h('p', { class: 'rival-card__descansa' }, 'Esta jornada descansas'),
+          r.clima ? h('p', { class: 'texto-suave texto-centro' }, `Pronóstico: ${r.clima.nombre.toLowerCase()}.`) : null);
+      }
+      const e = r.arbitro ? estiloArbitro(r.arbitro.estilo) : null;
+      const tactica = r.ultimaTactica ? tacticaDe(r.ultimaTactica) : null;
+      return [h('article', { class: 'rival-card' },
+        h('h3', { class: 'rival-card__titulo' }, 'Rival del domingo'), cabecera,
+        h('div', { class: 'rival-card__duelo' },
+          h('span', { class: 'rival-card__equipo' }, r.enCasa ? miEscudo() : (cal?.escudo ? Escudo(cal.escudo, { tamano: 'lg' }) : EscudoEquipo(r.rival, { tamano: 'lg' })), h('strong', {}, r.enCasa ? miNombre : r.rival)),
+          h('b', { class: 'rival-card__vs' }, 'VS'),
+          h('span', { class: 'rival-card__equipo' }, r.enCasa ? (cal?.escudo ? Escudo(cal.escudo, { tamano: 'lg' }) : EscudoEquipo(r.rival, { tamano: 'lg' })) : miEscudo(), h('strong', {}, r.enCasa ? r.rival : miNombre))),
+        h('span', { class: ['rival-card__sede', !r.enCasa && 'is-fuera'] }, r.enCasa ? 'En casa' : 'Fuera'),
+        r.moral ? h('span', { class: ['rival__moral', `is-${r.moral.estado.id}`] }, `Tu moral: ${r.moral.estado.nombre.toLowerCase()} · ${r.moral.valor}`) : null,
+        h('div', { class: 'rival-card__fichas' },
+          ficha(tactica ? IconoTactica(tactica, 30) : IconoPartido('pizarra', { clase: 'rival-ficha__img' }), 'Táctica', tactica ? tactica.nombre : 'no se sabe',
+            [h('p', {}, tactica ? `La última jornada jugó con ${tactica.nombre}. ¿La repetirá?` : 'Aún no sabemos cómo juega: es su primera jornada.'),
+              r.ultimaEstrella ? h('p', {}, `Su mejor jugador fue ${r.ultimaEstrella.nombre} (${r.ultimaEstrella.media}). ¿Volverá a jugar?`) : null]),
+          r.clima ? ficha(h('span', { class: 'rival-ficha__clima' }, icon(r.clima.icono, { size: 28 })), 'Tiempo', r.clima.nombre.toLowerCase(),
+            [h('p', {}, r.clima.texto), h('p', { class: 'texto-suave' }, `${r.enCasa ? 'En casa' : 'Fuera'}: ${r.estadioNombre || (r.enCasa ? 'tu estadio' : 'su estadio')}, campo ${estadioDe(r.estadio).nombre.toLowerCase()}.`)]) : null,
+          r.arbitro ? ficha(IconoPartido('tarjetas', { clase: 'rival-ficha__img' }), 'Árbitro', r.arbitro.nombre, Arbitro(r.arbitro), `is-${e.id}`) : null),
+        r.ultimaEstrella ? h('p', { class: 'rival-card__nota' }, icon('crosshair', { size: 14 }), ` Su mejor jugador fue ${r.ultimaEstrella.nombre} (${r.ultimaEstrella.media}).`) : null,
+        (r.sancionados || []).length ? h('p', { class: 'rival__sancion' }, h('span', { class: 'tarjeta tarjeta--roja', 'aria-hidden': 'true' }),
+          `${r.sancionados.join(' y ')} ${r.sancionados.length === 1 ? 'está sancionado' : 'están sancionados'} en esta liga: si ${r.sancionados.length === 1 ? 'es titular' : 'son titulares'}, juega un suplente.`) : null),
+      r.quiniela ? Quiniela(r) : null];
+    }));
   }
 
   // ── Tu calendario (7 dic, a petición del usuario): por liga, los 2 últimos resultados y las 4 próximas jornadas ──
@@ -943,15 +977,15 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     if (!ligas.length) return null;
     const fecha = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' }).replace('.', '');
     const fila = (c, actual) => h('li', { class: ['mi-cal__fila', c.jugada && 'is-jugada', actual && 'is-actual'] },
-      h('span', { class: 'mi-cal__j' }, `J${c.numero}`),
-      h('span', { class: 'mi-cal__fecha' }, fecha(c.fecha), actual && !c.jugada ? h('small', {}, 'este domingo') : null),
-      c.descansa ? h('span', { class: 'mi-cal__rival is-descansa' }, 'Descansas')
-        : h('span', { class: 'mi-cal__rival' }, c.escudo ? Escudo(c.escudo, { tamano: 'sm' }) : EscudoEquipo(c.rival, { tamano: 'sm' }),
-          h('span', {}, h('small', {}, c.enCasa ? 'En casa vs' : 'Fuera, en'), h('strong', {}, c.rival))),
+      c.descansa ? h('span', { class: 'mi-cal__escudo is-descansa', 'aria-hidden': 'true' }, icon('coffee', { size: 18 }))
+        : h('span', { class: 'mi-cal__escudo' }, c.escudo ? Escudo(c.escudo, { tamano: 'sm' }) : EscudoEquipo(c.rival, { tamano: 'sm' })),
+      h('span', { class: 'mi-cal__datos' },
+        h('strong', {}, `Jornada ${c.numero} · ${fecha(c.fecha)}`),
+        h('small', {}, c.descansa ? 'Descansas' : `${c.enCasa ? 'vs' : 'en'} ${c.rival}`)),
       c.jugada && !c.descansa ? h('span', { class: ['mi-cal__res', `is-${c.letra}`] }, `${c.mios}-${c.suyos}`, h('b', {}, c.letra))
-        : h('span', { class: 'mi-cal__pend' }, c.descansa ? '' : 'por jugar'));
+        : h('span', { class: ['mi-cal__sede', !c.enCasa && 'is-fuera'] }, actual && !c.jugada ? h('small', {}, 'Este domingo') : null, c.descansa ? '' : c.enCasa ? 'En casa' : 'Fuera'));
     return h('section', { class: 'mi-cal' },
-      h('h3', { class: 'seccion-titulo' }, 'Tu calendario'),
+      h('h3', { class: 'seccion-titulo seccion-titulo--icono' }, Ilustrado('calendar-days', 26, { clase: 'seccion-titulo__img' }), 'Tu calendario'),
       ...ligas.map((r) => {
         const jugadas = r.calendario.filter((c) => c.jugada);
         const faltan = r.calendario.filter((c) => !c.jugada);
@@ -1003,11 +1037,11 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     };
     if (p) pintarMarcador();
     return h('div', { class: 'quiniela' },
-      h('p', { class: 'quiniela__titulo' }, icon('ticket', { size: 16 }), h('strong', {}, 'Tu quiniela'), h('small', {}, 'Aciertas el signo: +1 punto de habilidad. El marcador exacto: además, un sobre.')),
+      h('h3', { class: 'quiniela__titulo seccion-titulo--icono' }, IconoPartido('quiniela', { clase: 'seccion-titulo__img' }), h('span', {}, h('strong', {}, 'Tu quiniela'), h('small', {}, 'Acierta el signo: +1 punto · el marcador exacto: un sobre'))),
       h('div', { class: 'quiniela__signos', role: 'radiogroup', 'aria-label': 'Pronóstico' }, Object.entries(SIGNO).map(([k, t]) => h('button', {
-        type: 'button', role: 'radio', 'aria-checked': String(p?.signo === k), class: ['quiniela__signo', p?.signo === k && 'is-activa'],
+        type: 'button', role: 'radio', 'aria-checked': String(p?.signo === k), class: ['quiniela__signo', `is-${k}`, p?.signo === k && 'is-activa'],
         onclick: () => { if (p?.signo !== k) guardarQ(k); },
-      }, t))),
+      }, h('b', {}, { G: '1', E: 'X', P: '2' }[k]), h('span', {}, { G: 'Gano', E: 'Empate', P: 'Pierdo' }[k])))),
       p ? h('div', { class: 'quiniela__exacto' }, h('small', {}, `¿Te atreves con el marcador? (tus goles - los de ${r.rival})`), marcador) : null);
   }
 

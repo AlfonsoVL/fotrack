@@ -3625,3 +3625,128 @@ button.carrera-campo__sitio { cursor: pointer; }
 .avisos-push.is-activos { border-color: #1C3D5A; background: var(--c-superficie, #0E2236); }
 .avisos-push.is-activos > svg { color: #2EE66B; }
 .avisos-push[hidden] { display: none; }
+
+/* ── Mi equipo con el diseño del 13 dic (pestañas Entrenador, Estadio y Liga; título en todas) ── */
+.pantalla--equipo .topbar__titulo { font-size: clamp(1.7rem, 8.6vw, 2.3rem); font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; line-height: 1; padding-bottom: 6px; position: relative; }
+.pantalla--equipo .topbar__titulo::after { content: ''; position: absolute; left: 14%; right: 14%; bottom: 0; height: 4px; border-radius: 50%; background: linear-gradient(90deg, transparent, var(--c-acento) 30%, #4dff8a 70%, transparent); opacity: .7; }
+.pantalla--equipo .tab.is-activa { background: var(--c-acento); color: #04210F; box-shadow: 0 0 14px rgba(46, 230, 107, .35); }
+.pantalla--equipo .seccion-titulo { font-style: italic; font-size: var(--fs-xl); letter-spacing: .01em; }
+.pantalla--equipo .seccion-titulo__estrella { color: #F2B632; }
+.pantalla--equipo .seccion-titulo--icono .icono-ilustrado.seccion-titulo__img { width: 30px; height: 30px; }
+.pantalla--equipo-entrenador .cabecera-club { border: 2px solid #F2B632; box-shadow: 0 0 18px rgba(242, 182, 50, .28), inset 0 0 24px rgba(242, 182, 50, .08); position: relative; }
+.pantalla--equipo-entrenador .cabecera-club .cabecera-club__datos { min-width: 0; }
+.pantalla--equipo-entrenador .cabecera-club .cabecera-club__datos strong { font-size: var(--fs-xl); font-style: italic; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.cabecera-club__puntos small { font-size: 10px; font-weight: var(--fw-bold); margin-left: 2px; }
+.pantalla--equipo-entrenador .cabecera-club__puntos { flex: none; display: grid; grid-template-columns: auto auto; align-items: center; justify-items: center; column-gap: 3px; padding: 4px 10px; border-radius: 10px; background: linear-gradient(180deg, #3a2a05, #1f1702); color: #F2B632; border: 1px solid #F2B632; line-height: 1; }
+.pantalla--equipo-entrenador .cabecera-club__puntos b { font-size: 1.4rem; }
+.pantalla--equipo-entrenador .cabecera-club__puntos small { grid-column: 1 / -1; margin: 0; }
+/* tácticas: 2×2 y la equilibrada a lo ancho */
+.pantalla--equipo .tacticas__lista { grid-template-columns: 1fr 1fr; }
+.pantalla--equipo .tactica { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; align-items: center; border-radius: 14px; }
+.pantalla--equipo .tactica > .icono-tactica { grid-row: span 2; width: 40px !important; height: 40px !important; }
+.pantalla--equipo .tactica > strong { font-size: 15px; line-height: 1.1; overflow-wrap: normal; word-break: keep-all; }
+.pantalla--equipo .tactica > span:not([class]) { line-height: 1.2; }
+.pantalla--equipo .tactica .tactica__encaje, .pantalla--equipo .tactica .tactica__familiaridad { grid-column: 1 / -1; }
+.pantalla--equipo .tactica.is-activa { border: 2px solid var(--c-acento); box-shadow: 0 0 16px rgba(46, 230, 107, .3); position: relative; }
+.pantalla--equipo .tactica.is-activa::after { content: '✓'; position: absolute; top: -9px; right: -7px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--c-acento); color: #04210F; font-weight: 900; font-size: 14px; }
+.pantalla--equipo .tactica .tactica__familiaridad { justify-content: center; white-space: nowrap; font-size: 10px; padding: 3px 6px; border-radius: var(--r-pill); background: rgba(46, 230, 107, .16); color: var(--c-acento); }
+.pantalla--equipo .tactica--neutral { grid-column: 1 / -1; }
+.pantalla--equipo .tacticas__encaje { display: block; line-height: 1.35; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(46, 230, 107, .5); background: rgba(46, 230, 107, .08); }
+.pantalla--equipo .tacticas__encaje.is-bajo { border-color: rgba(239, 59, 74, .55); background: rgba(239, 59, 74, .08); }
+.tacticas__encaje-icono { color: var(--c-acento); vertical-align: -4px; margin-right: 6px; }
+.tacticas__encaje.is-bajo .tacticas__encaje-icono { color: #EF3B4A; }
+/* plan B en una fila */
+.plan-b-fila__cuerpo { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: 10px 12px; border-radius: 14px; border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); }
+.plan-b-fila__cuerpo p { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.plan-b-fila__cuerpo strong { color: #F2B632; }
+/* habilidades en rejilla */
+.habilidades-rejilla { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.habilidad-ficha { width: 100%; display: flex; align-items: center; gap: 6px; padding: 8px; border-radius: 12px; border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); color: inherit; text-align: left; }
+.habilidad-ficha.is-puede { border-color: var(--c-acento); box-shadow: 0 0 10px rgba(46, 230, 107, .25); }
+.habilidad-ficha__texto { display: flex; flex-direction: column; min-width: 0; }
+.habilidad-ficha__texto strong { font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: 13px; line-height: 1.1; overflow-wrap: anywhere; }
+.habilidad-ficha__lucide { display: grid; place-items: center; width: 30px; height: 30px; color: #4ade80; }
+.estrellas-hab { display: inline-flex; gap: 1px; margin-top: 2px; }
+.estrellas-hab__e { color: #5b6b7d; display: inline-flex; }
+.estrellas-hab__e.is-llena { color: #F2B632; }
+.habilidades__mejorar { width: 100%; margin-top: var(--sp-2); font-style: italic; text-transform: uppercase; font-size: var(--fs-lg); }
+.habilidad-hoja__cab { display: flex; align-items: center; gap: 12px; }
+.habilidad-hoja__cab span { display: flex; flex-direction: column; gap: 4px; }
+/* estadio */
+.estadio__hero { position: relative; margin: 0 calc(-1 * var(--sp-4)); height: 150px; overflow: hidden; }
+.estadio__hero-img { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; display: block; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+.estadio__rotulo { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; max-width: calc(100% - 32px); padding: 8px 8px 8px 18px; border-radius: var(--r-pill); border: 2px solid #F2B632; background: rgba(7, 17, 30, .92); color: #fff; box-shadow: 0 0 16px rgba(242, 182, 50, .3); }
+.estadio__rotulo strong { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-xl); font-style: italic; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.estadio__lapiz { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); }
+.estadio__nota--centro { text-align: center; }
+.pantalla--equipo .estadio__opcion { position: relative; align-items: center; text-align: center; border-radius: 14px; padding: 12px 8px; }
+.pantalla--equipo .estadio__opcion.is-activa { border: 2px solid var(--c-acento); box-shadow: 0 0 16px rgba(46, 230, 107, .3); }
+.estadio__check { position: absolute; top: -9px; right: -7px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--c-acento); color: #04210F; }
+.pantalla--equipo .estadio__opcion .estadio__check .icon { color: #04210F; }
+.minicampo { position: relative; display: block; height: 52px; width: 78%; margin: 2px auto 6px; border: 2px solid rgba(255, 255, 255, .85); border-radius: 3px; background: repeating-linear-gradient(90deg, #1f9c49 0 8px, #188a3e 8px 16px); box-shadow: 0 0 10px rgba(46, 230, 107, .35); }
+.minicampo--ancho { width: 92%; } .minicampo--estrecho { width: 62%; }
+.minicampo__medio { position: absolute; left: 50%; top: 0; bottom: 0; border-left: 2px solid rgba(255, 255, 255, .85); }
+.minicampo__medio::after { content: ''; position: absolute; left: -9px; top: 50%; width: 14px; height: 14px; margin-top: -8px; border: 2px solid rgba(255, 255, 255, .85); border-radius: 50%; }
+.minicampo__area { position: absolute; top: 28%; bottom: 28%; width: 14%; border: 2px solid rgba(255, 255, 255, .85); }
+.minicampo__area.is-izq { left: -2px; border-left: 0; } .minicampo__area.is-der { right: -2px; border-right: 0; }
+.estadio__candado { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); font-size: var(--fs-sm); }
+.estadio__candado .icon { flex: none; color: #F2B632; }
+.cesped__filas { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px; border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); }
+.pantalla--equipo .cesped__fila { display: grid; grid-template-columns: 28px 62px minmax(0, 1fr); align-items: center; gap: 8px; }
+.cesped__icono.is-altura { color: #4ade80; } .cesped__icono.is-riego { color: #38bdf8; }
+.pantalla--equipo .cesped__etiqueta { font-family: var(--font-ui); font-weight: var(--fw-black); font-style: italic; text-transform: uppercase; }
+.cesped__consejo { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); }
+.cesped__consejo ul { margin: 0; padding-left: 14px; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); }
+.cesped__consejo strong { color: #4ade80; }
+/* rival del domingo */
+.rival-card { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 12px; border-radius: 18px; border: 2px solid #F2B632; background: radial-gradient(ellipse at top, rgba(242, 182, 50, .12), transparent 60%), var(--c-superficie); box-shadow: 0 0 20px rgba(242, 182, 50, .25); }
+.rival-card + .quiniela, .quiniela + .rival-card { margin-top: var(--sp-3); }
+.rival-card__titulo { margin: 0; font-family: var(--font-ui); font-weight: var(--fw-black); font-style: italic; font-size: var(--fs-2xl); text-transform: uppercase; color: #F2B632; }
+.rival-card__cab { margin: 0; font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); text-transform: uppercase; color: var(--c-texto); text-align: center; }
+.rival-card__duelo { width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
+.rival-card__equipo { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.rival-card__equipo strong { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-md); text-transform: uppercase; text-align: center; line-height: 1.1; }
+.rival-card__vs { font-family: var(--font-ui); font-weight: var(--fw-black); font-style: italic; font-size: var(--fs-2xl); color: var(--c-texto-suave); }
+.rival-card__sede { padding: 3px 16px; border-radius: var(--r-pill); background: linear-gradient(180deg, #F7C948, #D99A14); color: #2a1d00; font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; }
+.rival-card__sede.is-fuera { background: var(--c-superficie-hundida); color: var(--c-texto); border: 1px solid var(--c-borde-fuerte); }
+.rival-card__fichas { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.rival-ficha { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 12px; border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie-hundida); color: inherit; text-align: center; min-width: 0; }
+.rival-ficha span { display: flex; flex-direction: column; min-width: 0; max-width: 100%; }
+.rival-ficha small { font-size: var(--fs-xs); color: var(--c-texto-suave); }
+.rival-ficha strong { font-family: var(--font-ui); font-size: var(--fs-sm); line-height: 1.1; overflow-wrap: anywhere; }
+.rival-ficha__img { width: 30px; height: 30px; }
+.rival-ficha__clima { color: #F7C948; display: grid; place-items: center; height: 30px; }
+.rival-ficha.is-tarjetero strong { color: #F7C948; }
+.rival-card__nota { margin: 0; font-size: var(--fs-xs); color: var(--c-texto-suave); display: flex; align-items: center; gap: 4px; }
+.rival-card__descansa { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-xl); margin: 8px 0; }
+.rival-detalle .rival__arbitro { display: flex; gap: 8px; }
+/* quiniela */
+.pantalla--equipo .quiniela { padding: 0; border: 0; background: none; }
+.pantalla--equipo .quiniela__titulo { margin: var(--sp-2) 0; }
+.pantalla--equipo .quiniela__titulo > span { display: flex; flex-direction: column; }
+.pantalla--equipo .quiniela__titulo strong { font-family: var(--font-ui); font-weight: var(--fw-black); font-style: italic; font-size: var(--fs-xl); text-transform: uppercase; }
+.pantalla--equipo .quiniela__titulo small { font-weight: 400; text-transform: none; color: var(--c-texto-suave); font-style: normal; }
+.pantalla--equipo .quiniela__signo { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 14px; font-family: var(--font-ui); text-transform: uppercase; line-height: 1; }
+.pantalla--equipo .quiniela__signo b { font-size: 1.6rem; font-weight: 900; }
+.pantalla--equipo .quiniela__signo.is-activa.is-G { background: linear-gradient(180deg, #4dff8a, #22c55e); border-color: #4dff8a; color: #04210F; box-shadow: 0 0 14px rgba(46, 230, 107, .4); }
+.pantalla--equipo .quiniela__signo.is-activa.is-E { background: linear-gradient(180deg, #3b6fa8, #1d4f86); border-color: #6ea8e8; color: #fff; }
+.pantalla--equipo .quiniela__signo.is-activa.is-P { background: linear-gradient(180deg, #f5525f, #c81e2d); border-color: #ff7b86; color: #fff; box-shadow: 0 0 14px rgba(239, 59, 74, .4); }
+/* calendario */
+.pantalla--equipo .mi-cal__fila { grid-template-columns: 32px minmax(0, 1fr) auto; }
+.mi-cal__escudo { display: grid; place-items: center; }
+.mi-cal__escudo.is-descansa { color: var(--c-texto-suave); }
+.mi-cal__datos { display: flex; flex-direction: column; min-width: 0; }
+.mi-cal__datos strong { font-family: var(--font-ui); font-size: var(--fs-md); }
+.mi-cal__datos small { color: var(--c-texto-suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mi-cal__sede { display: flex; flex-direction: column; align-items: flex-end; font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; font-size: var(--fs-sm); color: var(--c-acento); }
+.mi-cal__sede.is-fuera { color: var(--c-texto); }
+.mi-cal__sede small { font-size: 10px; color: var(--c-acento); }
+/* cierre: franja dorada */
+.pantalla--equipo .cierre { justify-content: flex-start; gap: 10px; padding: 10px 14px; border-radius: var(--r-pill); border: 1px solid #F2B632; background: linear-gradient(90deg, rgba(242, 182, 50, .22), rgba(242, 182, 50, .08)); color: var(--c-texto); font-weight: var(--fw-semibold); font-size: var(--fs-sm); text-align: left; }
+.pantalla--equipo .cierre strong { color: #F7C948; }
+.cierre__img { flex: none; }
+/* vestuario */
+.pantalla--equipo .vestuario__titulo { font-style: italic; text-transform: uppercase; font-size: var(--fs-xl); }
+.pantalla--equipo .quiniela .quiniela__titulo { display: flex; align-items: center; gap: 10px; }
+.pantalla--equipo .quiniela .quiniela__titulo .seccion-titulo__img { width: 34px; height: 34px; flex: none; }
+.rival-card .rival__moral { align-self: center; }

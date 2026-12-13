@@ -98,7 +98,7 @@ export function TarjetaVestuario({ ligaId, moral, charla, onCambio, soloCharla =
     moral.ultimos.map((u) => h('span', { class: ['vestuario__resultado', `is-${u.resultado}`], title: `Jornada ${u.numero}: moral ${signo(u.cambio)}` },
       u.resultado === 'V' ? 'G' : u.resultado === 'D' ? 'P' : 'E'))) : null;
   return h('section', { class: 'vestuario' },
-    h('h3', { class: 'vestuario__titulo' }, icon('users', { size: 18 }), titulo, ultimos),
+    h('h3', { class: 'vestuario__titulo' }, Ilustrado('megaphone', 26), titulo, ultimos),
     !soloCharla && moral ? BarraMoral(moral.valor) : null,
     // Sobre de rescate (4 dic): tras 2 jornadas seguidas último, el vestuario se conjura (+5 de moral)
     !soloCharla && moral?.conjura ? h('p', { class: 'vestuario__quiniela is-acierto' }, icon('flame', { size: 16 }),

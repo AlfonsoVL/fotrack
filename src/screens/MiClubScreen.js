@@ -84,7 +84,7 @@ export function CabeceraClub(ent, { onEditar = null, onAbrir = null } = {}) {
   const cuerpo = [Escudo(escudoPropio(ent), { tamano: 'md' }),
     h('span', { class: 'cabecera-club__datos' }, h('strong', {}, ent.club), h('span', {}, `Míster ${ent.nombre}`)),
     (ent.avatar || ent.avatarDefecto) && onAbrir ? RetratoMister(ent.avatar || ent.avatarDefecto, { escudo: escudoDeEntrenador(ent), nombre: ent.nombre, tamano: 'md', etiqueta: `Míster ${ent.nombre}` }) : null, // en Entrenador ya sale en TarjetaMister
-    ent.puntos?.disponibles ? h('span', { class: 'cabecera-club__puntos', title: 'Puntos de habilidad por gastar' }, icon('sparkle', { size: 14 }), String(ent.puntos.disponibles)) : null];
+    ent.puntos?.disponibles ? h('span', { class: 'cabecera-club__puntos', title: 'Puntos de habilidad por gastar' }, icon('star', { size: 14, fill: true }), h('b', {}, String(ent.puntos.disponibles)), h('small', {}, ent.puntos.disponibles === 1 ? 'punto' : 'puntos')) : null];
   if (onAbrir) return h('a', { class: 'cabecera-club', href: '#/equipo/entrenador', onclick: (e) => { e.preventDefault(); onAbrir(); } }, cuerpo, icon('chevron-right', { size: 20 }));
   return h('div', { class: 'cabecera-club' }, cuerpo,
     onEditar ? h('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Editar el club', onclick: onEditar }, icon('pencil', { size: 20 })) : null);
@@ -141,21 +141,69 @@ export function TarjetaMister(dc, actualizar) {
       icon(dc.avatar ? 'pencil' : 'plus', { size: 16 }), dc.avatar ? 'Cambiar' : 'Crear'));
 }
 
-/** Puntos de habilidad (cuántos, cómo se ganan) y habilidades del míster. */
+const NOMBRE_CORTO_HAB = { vestuario: 'Vestuario', quimica: 'Coordinación', contra: 'Contra' };
+// Dibujo de cada habilidad (13 dic, diseño de Mi equipo)
+const DIBUJO_HAB = { vestuario: 'megafono', quimica: 'quimica', ataque: null, defensa: 'escudo', contra: 'tac-contraataque', cantera: null };
+function IconoHabilidad(hab, tam) {
+  if (hab.id === 'ataque') return Ilustrado('goal', tam);
+  if (DIBUJO_HAB[hab.id]) return Ilustrado(null, tam, { dibujo: DIBUJO_HAB[hab.id] });
+  return h('span', { class: 'habilidad-ficha__lucide', 'aria-hidden': 'true' }, icon(hab.icono, { size: Math.round(tam * 0.8) }));
+}
+const Estrellas = (n, max) => h('span', { class: 'estrellas-hab', 'aria-label': `Nivel ${n} de ${max}` },
+  Array.from({ length: max }, (_, i) => h('span', { class: ['estrellas-hab__e', i < n && 'is-llena'] }, icon('star', { size: 11, fill: i < n }))));
+function abrirHabilidad(dc, hab, actualizar) {
+  const n = dc.habilidades[hab.id]; const coste = n + 1; const p = dc.puntos;
+  const puede = n < dc.max && p.disponibles >= coste;
+  abrirHoja({
+    titulo: hab.nombre,
+    contenido: ({ cerrar }) => h('div', { class: 'confirmar habilidad-hoja' },
+      h('div', { class: 'habilidad-hoja__cab' }, IconoHabilidad(hab, 56), h('span', {}, Nivel(n, dc.max), h('small', {}, `Nivel ${n} de ${dc.max}`))),
+      h('p', {}, hab.descripcion),
+      n ? h('p', { class: 'texto-suave' }, h('b', {}, 'Ahora: '), efectoNivel(hab.id, n), '.') : null,
+      n < dc.max ? h('p', { class: 'texto-suave' }, h('b', {}, `Nivel ${coste}: `), efectoNivel(hab.id, coste), `. Cuesta ${coste} ${coste === 1 ? 'punto' : 'puntos'}.`) : h('p', { class: 'texto-suave' }, 'Al máximo.'),
+      puede ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => { cerrar(); confirmarMejora(dc, hab, actualizar); } }, icon('plus', { size: 18 }), `Mejorar · ${coste} ${coste === 1 ? 'punto' : 'puntos'}`)
+        : n < dc.max ? h('p', { class: 'texto-suave' }, icon('lock', { size: 14 }), ` Te ${coste - p.disponibles === 1 ? 'falta 1 punto' : `faltan ${coste - p.disponibles} puntos`}.`) : null),
+  });
+}
+function abrirMejorar(dc, actualizar) {
+  const p = dc.puntos;
+  abrirHoja({
+    titulo: 'Mejorar habilidades',
+    contenido: ({ cerrar }) => h('div', { class: 'habilidades-mejorar' },
+      h('p', { class: 'texto-suave' }, `Tienes ${p.disponibles} ${p.disponibles === 1 ? 'punto' : 'puntos'}. Cada nivel cuesta su número: el 1 cuesta 1 punto y el 5 cuesta 5.`),
+      h('ul', { class: 'habilidades' }, dc.catalogo.map((hab) => {
+        const n = dc.habilidades[hab.id]; const coste = n + 1; const puede = n < dc.max && p.disponibles >= coste;
+        return h('li', { class: ['habilidad', puede && 'is-puede'] },
+          h('span', { class: 'habilidad__icono' }, IconoHabilidad(hab, 34)),
+          h('span', { class: 'habilidad__datos' }, h('strong', {}, hab.nombre), Nivel(n, dc.max),
+            n < dc.max ? h('small', { class: ['habilidad__siguiente', puede && 'is-puede'] }, h('b', {}, `Nivel ${coste}: `), efectoNivel(hab.id, coste),
+              h('span', { class: 'habilidad__precio' }, ` · ${coste} ${coste === 1 ? 'punto' : 'puntos'}`)) : h('small', { class: 'habilidad__coste' }, 'Al máximo')),
+          puede ? h('button', { class: 'btn btn--primario btn--mejorar', type: 'button', 'aria-label': `Mejorar ${hab.nombre}`, onclick: () => { cerrar(); confirmarMejora(dc, hab, actualizar); } }, icon('plus', { size: 16 }), 'Mejorar') : null);
+      }))),
+  });
+}
+
+/** Habilidades del míster (rejilla, 13 dic) y puntos de habilidad (cuántos, cómo se ganan). */
 export function PuntosYHabilidades(dc, actualizar, contenedor) {
   const p = dc.puntos;
   const hecho = (7 - p.faltan) % 7;
   const aciertosHechos = (7 - p.faltanAciertos) % 7;
   const de = p.desglose || {};
   const fila = (icono, texto, n) => h('li', {}, icon(icono, { size: 16 }), h('span', {}, texto), h('strong', {}, `+${n || 0}`));
+  const mejorables = dc.catalogo.filter((hab) => dc.habilidades[hab.id] < dc.max && p.disponibles >= dc.habilidades[hab.id] + 1);
   return [
-    h('h3', { class: 'seccion-titulo' }, 'Puntos de habilidad'),
+    h('h3', { class: 'seccion-titulo seccion-titulo--icono', id: 'habilidades' }, icon('star', { size: 22, fill: true, className: 'seccion-titulo__estrella' }), 'Habilidades del míster'),
+    h('ul', { class: 'habilidades-rejilla' }, dc.catalogo.map((hab) => {
+      const n = dc.habilidades[hab.id];
+      return h('li', {}, h('button', { type: 'button', class: ['habilidad-ficha', mejorables.includes(hab) && 'is-puede'], onclick: () => abrirHabilidad(dc, hab, actualizar), 'aria-label': `${hab.nombre}, nivel ${n} de ${dc.max}` },
+        IconoHabilidad(hab, 30), h('span', { class: 'habilidad-ficha__texto' }, h('strong', {}, NOMBRE_CORTO_HAB[hab.id] || hab.nombre), Estrellas(n, dc.max))));
+    })),
+    mejorables.length ? h('button', { class: 'btn btn--primario habilidades__mejorar', type: 'button', onclick: () => abrirMejorar(dc, actualizar) }, `Mejorar · ${p.disponibles} ${p.disponibles === 1 ? 'punto' : 'puntos'}`)
+      : h('p', { class: 'texto-suave habilidades__nota' }, p.disponibles ? `Tienes ${p.disponibles} ${p.disponibles === 1 ? 'punto' : 'puntos'}, pero no llegan para el siguiente nivel de ninguna.` : 'Toca una habilidad para ver qué hace y cuánto cuesta subirla.'),
+    h('h3', { class: 'seccion-titulo seccion-titulo--icono' }, Ilustrado('sparkle', 26, { clase: 'seccion-titulo__img' }), 'Puntos de habilidad'),
     h('section', { class: 'puntos-hab' },
       h('div', { class: ['puntos-hab__total', p.disponibles > 0 && 'is-disponibles'] }, Ilustrado('sparkle', 28),
-        h('div', {}, h('strong', {}, String(p.disponibles)), h('span', {}, p.disponibles === 1 ? 'punto por gastar' : 'puntos por gastar')),
-        p.disponibles > 0
-          ? h('a', { class: 'puntos-hab__ir', href: '#/equipo/entrenador', onclick: (ev) => { ev.preventDefault(); contenedor.querySelector('#habilidades')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 'Gastar', icon('chevron-down', { size: 16 }))
-          : null),
+        h('div', {}, h('strong', {}, String(p.disponibles)), h('span', {}, p.disponibles === 1 ? 'punto por gastar' : 'puntos por gastar'))),
       p.proximo ? h('p', { class: 'puntos-hab__proximo' }, icon(p.proximo.via === 'racha' ? 'flame' : 'target', { size: 16 }), p.proximo.texto, ' (o ganando un domingo en liga).') : null,
       h('div', { class: 'puntos-hab__racha' },
         h('span', {}, icon('target', { size: 16 }), ` Aciertos: ${aciertosHechos} de 7 para el próximo punto`),
@@ -169,26 +217,7 @@ export function PuntosYHabilidades(dc, actualizar, contenedor) {
         fila('trophy', 'Domingos con victoria en liga', de.victorias),
         fila('crown', 'Ligas ganadas (3 cada una)', de.titulos),
         fila('ticket', 'Quinielas acertadas (signo)', de.quinielas || 0)),
-      h('p', { class: 'texto-suave puntos-hab__nota' }, `${p.ganados} ${p.ganados === 1 ? 'ganado' : 'ganados'} · ${p.gastados} ${p.gastados === 1 ? 'gastado' : 'gastados'}. Cada nivel cuesta su número: el 1 cuesta 1 punto y el 5 cuesta 5. Las victorias y las quinielas cuentan una vez por domingo aunque aciertes en varias ligas.`)),
-    h('h3', { class: 'seccion-titulo', id: 'habilidades' }, 'Habilidades del míster'),
-    p.disponibles > 0 ? h('p', { class: 'texto-suave' }, `Tienes ${p.disponibles} ${p.disponibles === 1 ? 'punto' : 'puntos'}: las que puedes mejorar ya van resaltadas.`) : null,
-    h('ul', { class: 'habilidades' }, dc.catalogo.map((hab) => {
-      const n = dc.habilidades[hab.id];
-      const coste = n + 1;
-      const puede = n < dc.max && p.disponibles >= coste;
-      const faltan = coste - p.disponibles;
-      return h('li', { class: ['habilidad', puede && 'is-puede'] },
-        h('span', { class: 'habilidad__icono' }, icon(hab.icono, { size: 24 })),
-        h('span', { class: 'habilidad__datos' }, h('strong', {}, hab.nombre), h('span', {}, hab.descripcion), Nivel(n, dc.max),
-          n < dc.max
-            ? h('small', { class: ['habilidad__siguiente', puede && 'is-puede'] },
-              h('b', {}, `Nivel ${coste}: `), efectoNivel(hab.id, coste),
-              h('span', { class: 'habilidad__precio' }, ` · cuesta ${coste} ${coste === 1 ? 'punto' : 'puntos'}${puede ? '' : ` (te ${faltan === 1 ? 'falta 1' : `faltan ${faltan}`})`}`))
-            : h('small', { class: 'habilidad__coste' }, 'Al máximo')),
-        puede
-          ? h('button', { class: 'btn btn--primario btn--mejorar', type: 'button', 'aria-label': `Mejorar ${hab.nombre}`, onclick: () => confirmarMejora(dc, hab, actualizar) }, icon('plus', { size: 16 }), 'Mejorar')
-          : h('button', { class: 'btn-icono btn-icono--mas', type: 'button', disabled: true, 'aria-label': `Subir ${hab.nombre}` }, icon('plus', { size: 20 })));
-    })),
+      h('p', { class: 'texto-suave puntos-hab__nota' }, `${p.ganados} ${p.ganados === 1 ? 'ganado' : 'ganados'} · ${p.gastados} ${p.gastados === 1 ? 'gastado' : 'gastados'}. Las victorias y las quinielas cuentan una vez por domingo aunque aciertes en varias ligas. Los puntos gastados no se recolocan.`)),
   ];
 }
 
@@ -206,30 +235,45 @@ function elegirEstadio(dc, est, actualizar) {
       h('button', { class: 'btn btn--secundario', type: 'button', onclick: cerrar }, 'Mejor no')),
   });
 }
-/** Nombre y medidas del estadio (pestaña Estadio). */
+/** Nombre y medidas del estadio (pestaña Estadio; diseño del 13 dic: cabecera con el estadio y minicampos). */
+function editarNombreEstadio(dc, actualizar) {
+  abrirHoja({
+    titulo: 'Nombre del estadio',
+    contenido: ({ cerrar }) => {
+      const campo = h('input', { class: 'campo-texto', type: 'text', maxlength: '40', value: dc.estadioNombre || '', placeholder: `Estadio de ${dc.club}`, 'aria-label': 'Nombre del estadio', autocomplete: 'off' });
+      requestAnimationFrame(() => campo.focus());
+      return h('form', { class: 'confirmar', onsubmit: async (ev) => {
+        ev.preventDefault();
+        try { const r = await api.nombrarEstadio(campo.value); cerrar(); actualizar(r); Toast(r.estadioNombre ? `Tu estadio se llama ${r.estadioNombre}.` : 'Tu estadio vuelve a no tener nombre.'); } catch (e) { Toast(e?.message || 'No se ha podido guardar el nombre.', { tipo: 'error' }); }
+      } },
+      h('p', { class: 'texto-suave' }, 'Sale en la retransmisión del partido, en la ficha y en «Rival del domingo». Puedes cambiarlo cuando quieras.'),
+      campo,
+      h('button', { class: 'btn btn--primario', type: 'submit' }, icon('check', { size: 18 }), 'Guardar'));
+    },
+  });
+}
+const CORTO_ESTADIO = { ancho: 'Ayuda a posesión y contraataque', normal: 'Sin efectos', estrecho: 'Ayuda a presión y autobús' };
 export function EstadioClub(dc, actualizar) {
   const bloqueado = dc.estadioBloqueado;
-  const campo = h('input', { class: 'campo-texto', type: 'text', maxlength: '40', value: dc.estadioNombre || '', placeholder: `Estadio de ${dc.club}`,
-    'aria-label': 'Nombre del estadio', autocomplete: 'off' });
-  const guardarNombre = async () => {
-    try { const r = await api.nombrarEstadio(campo.value); actualizar(r); Toast(r.estadioNombre ? `Tu estadio se llama ${r.estadioNombre}.` : 'Tu estadio vuelve a no tener nombre.'); } catch (e) { Toast(e?.message || 'No se ha podido guardar el nombre.', { tipo: 'error' }); }
-  };
+  const nombre = dc.estadioNombre || `Estadio de ${dc.club}`;
   return h('section', { class: 'estadio' },
-    h('h3', { class: 'seccion-titulo' }, 'Tu estadio'),
-    h('form', { class: 'estadio__nombre', onsubmit: (ev) => { ev.preventDefault(); guardarNombre(); } },
-      h('label', {}, h('span', {}, 'Nombre'), campo),
-      h('button', { class: 'btn btn--secundario btn--compacto', type: 'submit' }, icon('check', { size: 18 }), 'Guardar')),
-    h('p', { class: 'texto-suave estadio__nota' }, 'Sale en la retransmisión del partido, en la ficha y en «Rival del domingo». Puedes cambiarlo cuando quieras.'),
+    h('div', { class: 'estadio__hero' },
+      h('img', { class: 'estadio__hero-img', src: '/iconos/estadio-hero.webp', alt: '', loading: 'lazy', decoding: 'async' }),
+      h('button', { class: 'estadio__rotulo', type: 'button', onclick: () => editarNombreEstadio(dc, actualizar), 'aria-label': `${nombre}. Cambiar el nombre` },
+        h('strong', {}, nombre), h('span', { class: 'estadio__lapiz' }, icon('pencil', { size: 16 })))),
+    h('p', { class: 'texto-suave estadio__nota estadio__nota--centro' }, 'Sale en el directo, en la ficha del partido y en el rival del domingo.'),
     h('h3', { class: 'seccion-titulo' }, 'Medidas del campo'),
     h('div', { class: 'estadio__opciones', role: 'radiogroup', 'aria-label': 'Medidas del estadio' }, (dc.estadios || []).map((est) => {
       const activo = est.id === dc.estadio;
       return h('button', {
-        type: 'button', role: 'radio', 'aria-checked': String(activo), class: ['estadio__opcion', activo && 'is-activa'],
+        type: 'button', role: 'radio', 'aria-checked': String(activo), class: ['estadio__opcion', activo && 'is-activa'], title: est.texto,
         disabled: !!bloqueado && !activo, onclick: () => elegirEstadio(dc, est, actualizar),
-      }, icon(est.icono, { size: 22 }), h('strong', {}, est.nombre), h('span', {}, est.texto));
+      }, activo ? h('span', { class: 'estadio__check', 'aria-hidden': 'true' }, icon('check', { size: 14 })) : null,
+      h('span', { class: `minicampo minicampo--${est.id}`, 'aria-hidden': 'true' }, h('i', { class: 'minicampo__medio' }), h('i', { class: 'minicampo__area is-izq' }), h('i', { class: 'minicampo__area is-der' })),
+      h('strong', {}, est.nombre), h('span', {}, CORTO_ESTADIO[est.id] || est.texto));
     })),
-    h('p', { class: 'texto-suave estadio__nota' }, bloqueado
-      ? [icon('lock', { size: 14 }), ` No puedes cambiarlo con la temporada en juego (${bloqueado.join(', ')}). Podrás cuando termine.`]
-      : dc.estadioElegido ? 'Puedes cambiarlo porque ninguna de tus ligas está en juego. Cuando empiece una temporada se queda fijo hasta que acabe.'
-        : 'Elígelo cuando quieras. Cuando alguna de tus ligas tenga la temporada en juego se quedará fijo hasta que acabe. Mientras no lo elijas, es normal.'));
+    h('p', { class: 'estadio__candado' }, icon('lock', { size: 16 }), h('span', {}, bloqueado
+      ? `No puedes cambiar las medidas con la temporada en juego (${bloqueado.join(', ')}). Podrás cuando termine.`
+      : dc.estadioElegido ? 'En temporada, las medidas quedan fijas hasta que acabe la liga. Ahora puedes cambiarlas.'
+        : 'Elígelas cuando quieras: en temporada quedan fijas hasta que acabe la liga. Mientras no elijas, es normal.')));
 }
