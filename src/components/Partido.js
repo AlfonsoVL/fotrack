@@ -226,11 +226,20 @@ function Banquillo(eq, { goles, amarillas, rojas, cambios, mvp }) {
  * Alineaciones con pestañas local/visitante. Con `compacta` (ficha del partido: al lado de las estadísticas)
  * devuelve { seccion, banquillo }: el banquillo va aparte, debajo y a lo ancho, y cambia con la pestaña.
  */
+/*
+ * Pestaña elegida por partido (13 dic, aviso del usuario: el directo se repinta entero cada pocos segundos y
+ * volvía siempre al local). Se recuerda mientras la página esté abierta, por los nombres de los dos equipos.
+ */
+const PESTANAS = new Map();
+const clavePestana = (p, tipo) => `${tipo}|${p.equipos?.local?.nombre}|${p.equipos?.visitante?.nombre}`;
+const recordada = (p, tipo, porDefecto) => PESTANAS.get(clavePestana(p, tipo)) ?? porDefecto;
+const recordar = (p, tipo, valor) => PESTANAS.set(clavePestana(p, tipo), valor);
+
 export function Alineaciones(p, { compacta = false, conNotas = false } = {}) {
-  let lado = p.mio || 'local';
+  let lado = recordada(p, 'lado', p.mio || 'local');
   const caja = h('div', {});
   const banca = h('div', { class: 'partido-banquillo' });
-  const tab = (l) => h('button', { class: ['tab', lado === l && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': lado === l ? 'true' : 'false', onclick: () => { lado = l; pintar(); } },
+  const tab = (l) => h('button', { class: ['tab', lado === l && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': lado === l ? 'true' : 'false', onclick: () => { lado = l; recordar(p, 'lado', l); pintar(); } },
     p.equipos[l].nombre);
   const pintar = () => {
     caja.replaceChildren(h('div', { class: 'tabs tabs--2', role: 'tablist' }, tab('local'), tab('visitante')), Alineacion(p, lado, { conBanquillo: !compacta, notas: conNotas ? Object.fromEntries(notasPartido(p, lado).map((n) => [n.nombre, n.nota])) : null }));
@@ -266,12 +275,12 @@ function ListaAlineacion(p, lado) {
     (eq.suplentes || []).length ? h('div', { class: 'alin-lista__linea' }, h('h4', {}, 'Banquillo'), h('ul', {}, eq.suplentes.map((j) => fila(j, true)))) : null);
 }
 export function AlineacionesPrevia(p) {
-  let lado = p.mio || 'local';
-  let vista = 'lista';
+  let lado = recordada(p, 'lado', p.mio || 'local');
+  let vista = recordada(p, 'vista', 'lista');
   const caja = h('div', {});
-  const tab = (l) => h('button', { class: ['tab', lado === l && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': lado === l ? 'true' : 'false', onclick: () => { lado = l; pintar(); } },
+  const tab = (l) => h('button', { class: ['tab', lado === l && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': lado === l ? 'true' : 'false', onclick: () => { lado = l; recordar(p, 'lado', l); pintar(); } },
     p.equipos[l].nombre);
-  const modo = (v, texto, ic) => h('button', { class: ['alin-modo__btn', vista === v && 'is-activa'], type: 'button', 'aria-pressed': vista === v ? 'true' : 'false', onclick: () => { vista = v; pintar(); } },
+  const modo = (v, texto, ic) => h('button', { class: ['alin-modo__btn', vista === v && 'is-activa'], type: 'button', 'aria-pressed': vista === v ? 'true' : 'false', onclick: () => { vista = v; recordar(p, 'vista', v); pintar(); } },
     icon(ic, { size: 14 }), texto);
   const pintar = () => caja.replaceChildren(
     h('div', { class: 'tabs tabs--2', role: 'tablist' }, tab('local'), tab('visitante')),
