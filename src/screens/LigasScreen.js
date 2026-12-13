@@ -18,7 +18,7 @@ import { BotonReglasLiga, TarjetaReglasLiga } from '../components/ReglasLiga.js'
 import { FilaPartido, FilaPrevia, abrirPartido, escudoDe } from '../components/Partido.js';
 import { abrirEquipoLiga } from '../components/FichaEquipoLiga.js';
 import { jornadaVista as yaVista, marcarVista } from './DirectoScreen.js';
-import { directoDe } from '../logica/equipo.js';
+import { directoDe, horaDe } from '../logica/equipo.js';
 import { leer, guardar } from '../lib/storage.js';
 import { abrirSorteo } from '../components/SorteoCopa.js';
 
@@ -348,20 +348,25 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
     return siguiente;
   }
 
-  /** Desde las 19:00 la página del partido ya está montada: la fila enlaza a ella, con LIVE (en juego) o PREVIA. */
+  /**
+   * Desde las 19:00 la página del partido ya está montada: la fila enlaza a ella, con PREVIA (antes de las 20:00) y,
+   * con la jornada en juego, LIVE (se juega ahora), FINAL (ya acabó) o su hora (aún no ha empezado; 13 dic: escalonados).
+   */
   function enVivo(j, p) {
-    const insignia = d.directo?.numero === j.numero ? 'live' : !d.directo && d.previa?.numero === j.numero ? 'previa' : null;
-    if (!insignia) return {};
-    const vivo = insignia === 'live' && verMarcadores ? marcadorVivo(p.equipos.local.nombre) : null;
-    return { insignia, marcador: vivo, href: `#/directo/${encodeURIComponent(d.id)}/vivo/${encodeURIComponent(p.equipos.local.nombre)}` };
+    const href = `#/directo/${encodeURIComponent(d.id)}/vivo/${encodeURIComponent(p.equipos.local.nombre)}`;
+    if (!d.directo && d.previa?.numero === j.numero) return { insignia: 'previa', href };
+    if (d.directo?.numero !== j.numero) return {};
+    const x = d.directo.partidos?.find((q) => q.equipos.local.nombre === p.equipos.local.nombre);
+    const estado = x?.estado || 'vivo';
+    const insignia = estado === 'final' ? 'final' : estado === 'espera' ? 'espera' : 'live';
+    const marcador = insignia !== 'espera' && verMarcadores && x && x.golesLocal != null ? [x.golesLocal, x.golesVisitante] : null;
+    return { insignia, marcador, href };
   }
-  const marcadorVivo = (local) => {
-    const x = d.directo?.partidos?.find((q) => q.equipos.local.nombre === local);
-    return x && x.golesLocal != null ? [x.golesLocal, x.golesVisitante] : null;
-  };
+  /** ¿Los partidos de esa jornada se juegan uno detrás de otro? */
+  const escalonada = (j) => new Set((j.partidos || []).map((p) => p.inicio).filter(Boolean)).size > 1;
   function cambiarMarcadores() { verMarcadores = !verMarcadores; guardar('marcadoresEnVivo', verMarcadores); pintar(); }
   const BotonMarcadores = () => h('button', { class: 'btn btn--secundario btn--compacto jornada__marcadores', type: 'button', 'aria-pressed': verMarcadores ? 'true' : 'false', onclick: cambiarMarcadores },
-    icon(verMarcadores ? 'eye-off' : 'eye', { size: 16 }), verMarcadores ? `Ocultar marcadores · min. ${d.directo.minuto}'` : 'Ver los marcadores en vivo');
+    icon(verMarcadores ? 'eye-off' : 'eye', { size: 16 }), verMarcadores ? 'Ocultar los marcadores' : 'Ver los marcadores en vivo');
 
   /** Mientras hay directo, recarga la liga cada 20 s sin pantalla de carga (marcadores y, al acabar, los resultados). */
   function sondear() {
@@ -414,10 +419,13 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
     jornadaVista = Math.min(Math.max(0, jornadaVista), lista.length - 1);
     const j = lista[jornadaVista];
     const mio = j.partidos.find((p) => p.mio);
-    const partidos = mio ? [mio, ...j.partidos.filter((p) => p !== mio)] : j.partidos;
+    // Escalonados (13 dic): en el orden en que se juegan, cada uno con su hora; antes, el tuyo primero
+    const esc = escalonada(j);
+    const partidos = esc ? j.partidos : mio ? [mio, ...j.partidos.filter((p) => p !== mio)] : j.partidos;
+    const hora = (p) => (esc && p.inicio ? horaDe(p.inicio) : null);
     const fecha = j.jugada
       ? `Domingo ${fechaJornada(j.semana)} · toca un partido para verlo`
-      : `Domingo ${fechaJornada(j.semana)} a las 20:00 · ${d.directo?.numero === j.numero ? 'en juego: toca un partido' : !d.directo && d.previa?.numero === j.numero ? 'previa: toca un partido' : 'por jugar'}`;
+      : `Domingo ${fechaJornada(j.semana)} ${esc ? 'desde las 20:00, uno detrás de otro' : 'a las 20:00'} · ${d.directo?.numero === j.numero ? 'en juego: toca un partido' : !d.directo && d.previa?.numero === j.numero ? 'previa: toca un partido' : 'por jugar'}`;
     return h('div', { class: 'jornada' },
       h('div', { class: 'jornada__selector' },
         h('button', { class: 'icono-btn', type: 'button', 'aria-label': 'Jornada anterior', disabled: jornadaVista === 0, onclick: () => { jornadaVista -= 1; pintar(); } }, icon('chevron-left', { size: 22 })),
@@ -429,11 +437,13 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
         h('span', { class: 'en-directo__cabecera' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'Se está jugando ahora'),
         h('span', { class: 'btn btn--primario btn--compacto' }, icon('play', { size: 16 }), 'Ver el directo')) : null,
       h('div', { class: 'jornada__partidos' }, partidos.map((p) => (j.jugada
-        ? FilaPartido(p, { jornada: j.numero, onRepeticion: () => irA(`directo/${encodeURIComponent(d.id)}/${j.numero}`) }) : FilaPrevia(p, enVivo(j, p))))),
+        ? FilaPartido(p, { jornada: j.numero, hora: hora(p), onRepeticion: () => irA(`directo/${encodeURIComponent(d.id)}/${j.numero}`) }) : FilaPrevia(p, { ...enVivo(j, p), hora: hora(p) })))),
       j.jugada ? SobresJornada(j) : null,
       j.descansa ? h('p', { class: 'texto-suave texto-centro' }, j.descansa === d.miEquipo ? (j.jugada ? 'Esta jornada tu equipo descansó.' : 'Esta jornada tu equipo descansa.') : `${j.jugada ? 'Descansó' : 'Descansa'}: ${j.descansa}`) : null,
       !j.jugada && jornadaVista === lista.findIndex((x) => !x.jugada)
-        ? h('p', { class: 'texto-suave texto-centro' }, 'Juega con el equipo que tengas alineado el domingo a las 19:00 (la jornada empieza a las 20:00; desde las 19:00 ya se puede ver la previa). Si entra alguien nuevo, los cruces que faltan se recolocan.')
+        ? h('p', { class: 'texto-suave texto-centro' }, esc
+          ? 'Juega con el equipo que tengas alineado el domingo a las 19:00 (desde esa hora ya se puede ver la previa). El primer partido empieza a las 20:00 y cada uno cuando ha terminado el anterior, para que puedas verlos todos. Si entra alguien nuevo, los cruces y las horas que faltan se recolocan.'
+          : 'Juega con el equipo que tengas alineado el domingo a las 19:00 (la jornada empieza a las 20:00; desde las 19:00 ya se puede ver la previa). Si entra alguien nuevo, los cruces que faltan se recolocan.')
         : null,
       CalendarioTemporada(d.copa?.disponible ? d.copa : {}));
   }
@@ -458,7 +468,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
       return h('a', { class: 'en-directo en-directo--previa', href: `#/directo/${encodeURIComponent(d.id)}` },
         h('span', { class: 'en-directo__cabecera' }, icon('newspaper', { size: 14 }), `Previa · Jornada ${d.previa.numero}`),
         mio ? h('strong', {}, `${mio.equipos.local.nombre} - ${mio.equipos.visitante.nombre}`) : h('strong', {}, 'Hoy hay jornada'),
-        h('span', { class: 'en-directo__nota' }, 'Alineaciones cerradas. El partido empieza a las 20:00: mira el estadio, el tiempo, los místers y la crónica previa.'),
+        h('span', { class: 'en-directo__nota' }, `Alineaciones cerradas. ${mio?.inicio && mio.inicio !== d.previa.inicio ? `La jornada empieza a las 20:00 y tu partido a las ${horaDe(mio.inicio)}` : 'El partido empieza a las 20:00'}: mira el estadio, el tiempo, los místers y la crónica previa.`),
         h('span', { class: 'btn btn--primario btn--compacto' }, icon('newspaper', { size: 16 }), 'Ver la previa'));
     }
     if (!d.directo) return null;
@@ -467,7 +477,8 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
       h('span', { class: 'en-directo__cabecera' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), `En directo · Jornada ${d.directo.numero}`),
       mio ? h('strong', {}, verMarcadores && mio.golesLocal != null ? `${mio.equipos.local.nombre} ${mio.golesLocal} - ${mio.golesVisitante} ${mio.equipos.visitante.nombre}`
         : `${mio.equipos.local.nombre} - ${mio.equipos.visitante.nombre}`) : h('strong', {}, 'Se está jugando la jornada'),
-      h('span', { class: 'en-directo__nota' }, 'La clasificación se actualiza al pitido final.'),
+      h('span', { class: 'en-directo__nota' }, mio?.estado === 'espera' ? `Tu partido empieza a las ${horaDe(mio.inicio)}. Mientras, mira los demás. La clasificación se actualiza al acabar el último.`
+        : (d.directo.partidos || []).some((p) => p.estado === 'espera') ? 'La clasificación se actualiza al acabar el último partido.' : 'La clasificación se actualiza al pitido final.'),
       h('span', { class: 'btn btn--primario btn--compacto' }, icon('play', { size: 16 }), 'Ver el directo'));
   }
 

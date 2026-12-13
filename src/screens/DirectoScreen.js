@@ -5,6 +5,10 @@
 // igual para todos. En directo el servidor solo manda lo que ha pasado hasta el minuto en curso: se pregunta cada
 // SONDEO ms y el reloj corre en el móvil entre medias. Terminada, se puede ver la repetición entera (×1, ×2, ×4) o
 // saltar al final. Cuando alguien ve el final, la jornada queda vista (jornadaVista) y la liga ya no la tapa.
+// Partidos escalonados (13 dic, desde la jornada del 20 dic): cada partido de la jornada empieza cuando ha acabado el
+// anterior (20:00, 20:06…; `inicio` de cada partido). El reloj de cada uno corre desde su `inicio`; el que aún no ha
+// empezado se ve como su previa con su cuenta atrás. Sin un partido pedido, la pantalla «sigue la jornada»: salta al
+// partido que empieza; al tocar otro en el carrusel, se queda en ese.
 import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { leer, guardar } from '../lib/storage.js';
@@ -14,7 +18,7 @@ import { climaPorId, nombreEstadioDe } from '../logica/condiciones.js';
 import { TopBar } from '../components/TopBar.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { escudoDe, nombreDe, filaHecho, eventosDe, Estadisticas, Alineaciones, AlineacionesPrevia, abrirPartido, textoDesempate, TandaPenaltis } from '../components/Partido.js';
-import { DURACION_DIRECTO } from '../logica/equipo.js';
+import { DURACION_DIRECTO, horaDe } from '../logica/equipo.js';
 import { CaraACara, DatosPartido, CronicaPrevia, ClavesPartido, textoCuenta } from '../components/Previa.js';
 import { rotulo } from '../components/Rotulo.js';
 import { precargarIconosRotulo, Ilustrado } from '../components/IconoPartido.js';
@@ -67,6 +71,8 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   let vistos = new Set();  // eventos ya enseñados (para celebrar los goles nuevos)
   let temporizador = null;
   let sondeo = null;
+  let seguir = !partido;   // salta solo al partido que empieza (hasta que se toque otro)
+  const iniciados = new Set(); const finales = new Set(); // rótulos INICIO y FINAL ya enseñados, por partido
 
   const vivo = () => contenedor.isConnected;
   const parar = () => { clearInterval(temporizador); clearTimeout(sondeo); temporizador = null; sondeo = null; };
@@ -77,12 +83,31 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   const pedir = (n, opciones = {}) => api.directo(ligaId, n, { ...opciones, copa });
   const claveEvento = (p, x) => `${p.equipos.local.nombre}|${x.tipo}|${x.minuto}|${x.autor || x.entra || ''}`;
 
-  /** Minuto que se enseña ahora. */
-  function minutoActual() {
+  const ahoraSrv = () => Date.now() + desfase;
+  const inicioDe = (p) => p?.inicio ?? d.inicio;
+  const horaP = (p) => horaDe(inicioDe(p));
+  const actual = () => d.partidos[elegido] || d.partidos[0];
+  /**
+   * espera | vivo | final de un partido. En directo, por su reloj; «final» solo cuando el servidor ya lo da por acabado
+   * (así el marcador final llega entero). Sin `estado` del servidor (copa), como antes: vivo hasta el final de la jornada.
+   */
+  function estadoDe(p) {
+    if (modo === 'final' || modo === 'pregunta') return 'final';
+    if (modo === 'repeticion') return 'vivo';
+    if (modo === 'previa') return 'espera';
+    const t = ahoraSrv(); const i = inicioDe(p);
+    if (t < i) return 'espera';
+    return p.estado === 'final' ? 'final' : 'vivo';
+  }
+  /** Minuto de un partido (cada uno con su reloj). */
+  function minutoDe(p) {
     if (modo === 'final') return dur();
     if (modo === 'repeticion') return Math.min(dur(), Math.floor(minutoRepe));
-    return Math.max(0, Math.min(dur(), Math.floor((Date.now() + desfase - d.inicio) / MS_MINUTO)));
+    if (p?.estado === 'final' && modo === 'directo') return dur();
+    return Math.max(0, Math.min(dur(), Math.floor((ahoraSrv() - inicioDe(p)) / MS_MINUTO)));
   }
+  /** Minuto que se enseña ahora (el del partido que se ve). */
+  const minutoActual = () => minutoDe(actual());
   /** Partidos tal como van en el minuto en curso. */
   function partidosAhora() {
     const m = minutoActual();
@@ -90,15 +115,22 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   }
 
   // Rótulos del directo (6 dic, diseño del usuario): INICIO, GOL y FINAL cruzando la pantalla, con pitido y red
-  let inicioVisto = false;
   function celebrar(p, x) {
     rotulo('gol', { detalle: `${x.autor} · ${nombreDe(p, x.equipo)} · ${x.marcador}`, mio: !!p.mio && x.equipo === p.mio });
   }
+  /** INICIO del partido que se ve (una vez por partido). */
   function rotuloInicio() {
-    if (inicioVisto) return;
-    inicioVisto = true;
-    const p = d.partidos[elegido] || d.partidos[0];
+    if (iniciados.has(elegido)) return;
+    iniciados.add(elegido);
+    const p = actual();
     rotulo('inicio', { detalle: p ? `${p.equipos.local.nombre} - ${p.equipos.visitante.nombre}` : '' });
+  }
+  /** FINAL del partido que se ve (una vez por partido), con el marcador. */
+  function rotuloFinal() {
+    if (finales.has(elegido)) return;
+    finales.add(elegido);
+    const p = actual();
+    rotulo('final', { detalle: p ? `${p.equipos.local.nombre} ${p.golesLocal}-${p.golesVisitante} ${p.equipos.visitante.nombre}${p.penaltis ? ` (${p.penaltis.local}-${p.penaltis.visitante} pen.)` : ''}` : '' });
   }
   /** Botón para silenciar el pitido y el gol (se recuerda en este móvil). */
   // ── Compartir el partido que se ve (6 dic, a petición del usuario) ──
@@ -108,9 +140,11 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     return p?.claves ? `${window.location.origin}/p/${encodeURIComponent(d.liga.id)}/${copa ? 'c' : ''}${d.numero}/${p.claves.local}/${p.claves.visitante}` : null;
   }
   async function compartirPartido() {
-    const p = d.partidos[elegido] || d.partidos[0];
+    const p = actual();
     const url = enlacePartido(p) || window.location.href;
-    const que = modo === 'previa' ? `Previa${copa ? ` · ${d.rotulo}` : ''}` : !d.terminado && !numero ? `🔴 En directo${copa ? ` · ${d.rotulo}` : ''}` : titulo();
+    const est = estadoDe(p);
+    const que = modo === 'previa' || (modo === 'directo' && est === 'espera') ? `Previa${copa ? ` · ${d.rotulo}` : ` · ${horaP(p)}`}`
+      : !d.terminado && !numero && est === 'vivo' ? `🔴 En directo${copa ? ` · ${d.rotulo}` : ''}` : titulo();
     const r = await compartir(`${que}: ${p.equipos.local.nombre} - ${p.equipos.visitante.nombre} (${d.liga.nombre})\n${url}`);
     if (r === 'copiado') Toast('Enlace del partido copiado.');
   }
@@ -137,12 +171,12 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   function Marcador(p, m) {
     const pct = Math.min(100, (m / dur()) * 100);
     // En la copa, el partido que no fue a la prórroga ya ha acabado mientras los demás la juegan
-    const acabado = modo === 'final' || (dur() > 90 && m > 90 && (p.duracion || 90) <= 90);
+    const acabado = modo === 'final' || estadoDe(p) === 'final' || (dur() > 90 && m > 90 && (p.duracion || 90) <= 90);
     const etiqueta = acabado ? 'Final' : m >= 45 && m < 46 ? 'Descanso' : m >= 90 && p.prorroga && m < 91 ? 'Prórroga' : `${m}'`;
-    const desempate = modo === 'final' ? textoDesempate(p) : m > 90 && p.prorroga ? 'Prórroga' : null;
+    const desempate = acabado ? textoDesempate(p) : m > 90 && p.prorroga ? 'Prórroga' : null;
     return h('section', { class: ['directo__marcador', p.mio && 'is-mio'] },
       h('div', { class: 'directo__estado' },
-        modo === 'directo' ? h('span', { class: 'directo__envivo' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'En directo')
+        modo === 'directo' && !acabado ? h('span', { class: 'directo__envivo' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'En directo')
           : modo === 'repeticion' ? h('span', { class: 'directo__repe' }, icon('play', { size: 12 }), 'Repetición')
             : h('span', { class: 'directo__repe' }, 'Final del partido'),
         h('span', { class: 'directo__reloj', 'aria-live': 'off' }, etiqueta)),
@@ -169,14 +203,19 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       h('button', { class: 'directo__saltar', type: 'button', onclick: () => alFinal() }, icon('skip-forward', { size: 20 }), h('span', {}, 'Saltar', h('br'), 'al final')));
   }
 
+  /** ¿Los partidos de esta jornada empiezan a distintas horas? */
+  const escalonada = () => new Set(d.partidos.map(inicioDe)).size > 1;
   function OtrosPartidos(lista) {
     if (lista.length < 2) return null;
     return h('section', { class: 'directo__otros' },
-      h('h3', { class: 'seccion-titulo' }, icon('radio', { size: 18 }), copa ? 'Carrusel de la ronda' : 'Carrusel de la jornada'),
+      h('h3', { class: 'seccion-titulo' }, icon('radio', { size: 18 }), copa ? 'Carrusel de la ronda' : escalonada() ? 'Los partidos de la jornada' : 'Carrusel de la jornada'),
+      escalonada() && (modo === 'previa' || modo === 'directo') ? h('p', { class: 'texto-suave directo__otros-nota' }, 'Uno detrás de otro, para que puedas verlos todos.') : null,
       h('ul', {}, lista.map((p, i) => h('li', {}, h('button', {
-        class: ['directo__otro', i === elegido && 'is-actual', p.mio && 'is-mio'], type: 'button', onclick: () => { elegido = i; fijarHash(); pintar(); },
+        class: ['directo__otro', i === elegido && 'is-actual', p.mio && 'is-mio', modo === 'directo' && estadoDe(p) === 'vivo' && 'is-vivo'], type: 'button',
+        onclick: () => { elegido = i; seguir = false; fijarHash(); pintar(); },
       }, h('span', {}, escudoDe(p.equipos.local, 'sm'), p.equipos.local.nombre),
-      h('b', {}, modo === 'previa' ? 'vs' : `${p.golesLocal} - ${p.golesVisitante}`),
+      h('b', {}, estadoDe(p) === 'espera' ? (escalonada() ? horaP(p) : 'vs') : `${p.golesLocal} - ${p.golesVisitante}`,
+        modo === 'directo' && escalonada() ? h('small', { class: 'directo__otro-estado' }, estadoDe(p) === 'vivo' ? `${minutoDe(p)}'` : estadoDe(p) === 'final' ? 'Final' : '') : null),
       h('span', {}, p.equipos.visitante.nombre, escudoDe(p.equipos.visitante, 'sm')))))));
   }
 
@@ -193,24 +232,34 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       if (!vistos.has(k)) { vistos.add(k); if (x.tipo === 'gol' && ultimoTic) nuevos.push([p, x]); }
     }
     const p = lista[elegido] || lista[0];
+    // Partido de la jornada que aún no ha empezado: su previa con la cuenta atrás (partidos escalonados)
+    if (modo === 'directo' && estadoDe(p) === 'espera') { pintarPrevia(); for (const [pp, x] of nuevos.slice(-1)) celebrar(pp, x); return; }
+    const acabado = modo === 'final' || estadoDe(p) === 'final';
+    const siguiente = modo === 'directo' ? d.partidos.find((q) => estadoDe(q) === 'espera') : null;
     const eventos = eventosDe(p).slice().reverse();
     render(contenedor, h('div', { class: 'pantalla pantalla--directo' },
       TopBar({ titulo: titulo(), onVolver: () => { parar(); onVolver(); }, derecha: Acciones() }),
       h('p', { class: 'directo__liga texto-suave' }, copa ? `Copa de ${d.liga.nombre}` : d.liga.nombre),
       Marcador(p, m),
       Controles(),
-      modo === 'final' ? h('section', { class: 'directo__fin' },
+      acabado ? h('section', { class: 'directo__fin' },
         p.resumen ? h('p', {}, p.resumen) : null,
+        // Jornada escalonada aún en juego: el siguiente partido (la clasificación cambia al acabar el último)
+        siguiente ? h('p', { class: 'directo__siguiente' }, icon('clock', { size: 16 }),
+          `Siguiente partido a las ${horaP(siguiente)}: ${siguiente.equipos.local.nombre} - ${siguiente.equipos.visitante.nombre}`) : null,
         h('div', { class: 'directo__fin-botones' },
           h('button', { class: 'btn btn--primario', type: 'button', onclick: () => abrirPartido(p, copa ? { titulo: d.rotulo } : { jornada: d.numero }) }, icon('list-ordered', { size: 18 }), 'Ficha del partido'),
-          h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { parar(); onVolver(); } }, icon('trophy', { size: 18 }), copa ? 'Ver el cuadro de la copa' : 'Ver la clasificación'))) : null,
+          modo === 'directo'
+            ? (siguiente ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { elegido = d.partidos.indexOf(siguiente); seguir = true; fijarHash(); pintar(); } },
+              icon('skip-forward', { size: 18 }), 'Ir al siguiente') : null)
+            : h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { parar(); onVolver(); } }, icon('trophy', { size: 18 }), copa ? 'Ver el cuadro de la copa' : 'Ver la clasificación'))) : null,
       // Al pitido final, la charla con el vestuario (solo en tu último partido y mientras se pueda dar)
-      modo === 'final' && d.charla && (d.partidos[elegido] || d.partidos[0])?.mio
+      modo === 'final' && d.charla && actual()?.mio
         ? TarjetaVestuario({ ligaId: d.liga.id, charla: d.charla, soloCharla: true, onCambio: (r) => { d.charla = r.charla; pintar(); } }) : null,
       h('section', { class: 'partido-seccion directo__eventos' }, h('h3', {}, icon('list-ordered', { size: 18 }), 'Lo que está pasando'),
         modo === 'final' && p.penaltis ? h('ol', { class: 'cronologia cronologia--directo' }, TandaPenaltis(p)) : null,
         eventos.length ? h('ol', { class: 'cronologia cronologia--directo' }, eventos.map((x) => filaHecho(p, x)))
-          : h('p', { class: 'texto-suave' }, m === 0 ? 'Rueda el balón…' : 'De momento, sin ocasiones claras.')),
+          : h('p', { class: 'texto-suave' }, acabado ? 'Sin ocasiones claras.' : m === 0 ? 'Rueda el balón…' : 'De momento, sin ocasiones claras.')),
       p.previa ? PreviaPlegada(p.previa) : null,
       OtrosPartidos(lista),
       Estadisticas(p),
@@ -250,35 +299,41 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   }
 
   // ── Previa (de 19:00 a 20:00) ──
-  const faltan = () => d.inicio - (Date.now() + desfase);
+  const faltan = (p = actual()) => inicioDe(p) - ahoraSrv();
   function pintarPrevia() {
-    const p = d.partidos[elegido] || d.partidos[0];
+    const p = actual();
     const pv = p.previa;
     const cuenta = h('div', { class: 'previa__cuenta', role: 'timer', 'aria-live': 'off' },
-      h('small', {}, 'Empieza en'), h('strong', {}, textoCuenta(faltan())), h('small', {}, 'a las 20:00'));
+      h('small', {}, 'Empieza en'), h('strong', {}, textoCuenta(faltan())), h('small', {}, `a las ${horaP(p)}`));
     render(contenedor, h('div', { class: 'pantalla pantalla--directo pantalla--previa' },
       TopBar({ titulo: titulo(), onVolver: () => { parar(); onVolver(); }, derecha: Acciones() }),
       h('p', { class: 'directo__liga texto-suave' }, copa ? `Copa de ${d.liga.nombre}` : d.liga.nombre),
-      h('p', { class: 'previa__aviso' }, icon('lock', { size: 14 }), 'Alineaciones cerradas · previa del partido'),
-      CaraACara(pv, cuenta),
-      CronicaPrevia(pv, { fecha: copa ? d.rotulo : `Jornada ${d.numero}` }),
-      DatosPartido(pv),
-      ClavesPartido(pv),
-      p.alineaciones ? AlineacionesPrevia(p)
+      modo === 'directo'
+        ? h('p', { class: 'previa__aviso' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), `La jornada ya está en juego · este partido empieza a las ${horaP(p)}`)
+        : h('p', { class: 'previa__aviso' }, icon('lock', { size: 14 }), 'Alineaciones cerradas · previa del partido'),
+      pv ? CaraACara(pv, cuenta) : h('section', { class: 'partido-seccion' }, cuenta),
+      pv ? CronicaPrevia(pv, { fecha: copa ? d.rotulo : `Jornada ${d.numero}` }) : null,
+      pv ? DatosPartido(pv) : null,
+      pv ? ClavesPartido(pv) : null,
+      p.alineaciones || p.equipos?.local?.jugadores ? AlineacionesPrevia(p)
         : h('section', { class: 'partido-seccion' }, h('h3', {}, icon('shirt', { size: 18 }), 'Alineaciones'),
           h('p', { class: 'texto-suave' }, 'Las alineaciones de este partido se verán al empezar. Mientras, mira las del tuyo.')),
       d.descansa ? h('p', { class: 'texto-suave texto-centro' }, `Descansa: ${d.descansa}`) : null,
-      OtrosPartidos(d.partidos)));
+      OtrosPartidos(modo === 'directo' ? partidosAhora() : d.partidos)));
+  }
+  /** Cuenta atrás del partido que espera, sin repintar la pantalla. */
+  function contarAtras() {
+    const t = contenedor.querySelector('.previa__cuenta strong');
+    if (t) t.textContent = textoCuenta(faltan());
   }
   function empezarPrevia() {
     modo = 'previa';
     pintar();
     temporizador = setInterval(() => {
       if (!vivo()) { parar(); return; }
-      const t = contenedor.querySelector('.previa__cuenta strong');
-      const ms = faltan();
-      if (t) t.textContent = textoCuenta(ms);
-      if (ms <= 0) { parar(); rotuloInicio(); arrancar(0); }
+      contarAtras();
+      // A las 20:00 empieza la jornada (el primer partido): se pide el directo; INICIO si se mira ese partido
+      if (d.inicio - ahoraSrv() <= 0) { parar(); if (inicioDe(actual()) <= d.inicio) rotuloInicio(); arrancar(0); }
     }, 1000);
   }
   /** Al pitido: pide el directo (el servidor ya ha simulado la jornada) y lo empieza; si aún no, reintenta. */
@@ -292,10 +347,14 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       for (const p of n.partidos) p.previa ||= previas.get(`${p.equipos.local.nombre}|${p.equipos.visitante.nombre}`);
       const viendo = (d.partidos[elegido] || {}).equipos?.local?.nombre; // sigue en el partido que estaba mirando en la previa
       d = n;
+      modo = 'directo';
       const mio = d.partidos.findIndex((p) => p.mio);
       const pedido = viendo ? d.partidos.findIndex((p) => p.equipos.local.nombre === viendo) : -1;
-      elegido = pedido >= 0 ? pedido : mio >= 0 ? mio : 0;
+      const enJuego = d.partidos.findIndex((p) => estadoDe(p) === 'vivo');
+      // Siguiendo la jornada, al partido que empieza; si no, el que se miraba
+      elegido = seguir && enJuego >= 0 ? enJuego : pedido >= 0 ? pedido : mio >= 0 ? mio : 0;
       fijarHash();
+      if (estadoDe(actual()) === 'vivo') rotuloInicio();
       if (d.terminado) alFinal(); else empezarDirecto();
     } catch { if (intento < 10) setTimeout(() => arrancar(intento + 1), 2000); }
   }
@@ -321,15 +380,12 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     marcarVista(claveVista(), d.semana);
     ultimoTic = 0;
     pintar();
-    if (pitido && (venia === 'directo' || venia === 'repeticion')) {
-      const p = d.partidos[elegido] || d.partidos[0];
-      rotulo('final', { detalle: p ? `${p.equipos.local.nombre} ${p.golesLocal}-${p.golesVisitante} ${p.equipos.visitante.nombre}${p.penaltis ? ` (${p.penaltis.local}-${p.penaltis.visitante} pen.)` : ''}` : '' });
-    }
+    if (pitido && (venia === 'directo' || venia === 'repeticion')) rotuloFinal();
   }
 
   function empezarRepeticion() {
     parar();
-    modo = 'repeticion'; minutoRepe = 0; vistos = new Set(); ultimoTic = 0; inicioVisto = false;
+    modo = 'repeticion'; minutoRepe = 0; vistos = new Set(); ultimoTic = 0; iniciados.clear(); finales.clear();
     pintar();
     rotuloInicio();
     ultimoTic = Date.now();
@@ -352,8 +408,11 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       // La previa solo llega al entrar: se conserva entre sondeos
       const previas = new Map(d.partidos.map((p) => [`${p.equipos.local.nombre}|${p.equipos.visitante.nombre}`, p.previa]));
       for (const p of n.partidos) p.previa ||= previas.get(`${p.equipos.local.nombre}|${p.equipos.visitante.nombre}`);
+      // El partido que se mira acaba de terminar (el servidor ya lo da entero): FINAL
+      const antesFinal = d.partidos[elegido]?.estado === 'final';
       d = n;
-      if (d.terminado) { alFinal(true); return; }
+      if (d.terminado) { alFinal(!antesFinal); return; }
+      if (!antesFinal && d.partidos[elegido]?.estado === 'final') rotuloFinal();
       pintar();
     } catch { /* un fallo pasajero: se vuelve a intentar */ }
     sondeo = setTimeout(sondear, SONDEO);
@@ -364,13 +423,23 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     // Al entrar a mitad no se celebran los goles que ya habían caído
     for (const p of d.partidos) for (const x of eventosDe(p)) vistos.add(claveEvento(p, x));
     pintar();
-    if (minutoActual() <= 1) rotuloInicio(); // recién empezado (si vienes de la previa, ya salió)
+    if (estadoDe(actual()) === 'vivo' && minutoActual() <= 1) rotuloInicio(); // recién empezado (si vienes de la previa, ya salió)
     ultimoTic = Date.now();
-    let minutoPintado = minutoActual();
+    // Cada medio segundo: ¿ha empezado algún partido o ha cambiado algún minuto? (cada partido con su reloj)
+    const firma = () => d.partidos.map((q) => `${estadoDe(q)}${minutoDe(q)}`).join('|');
+    let estados = d.partidos.map(estadoDe);
+    let pintada = firma();
     temporizador = setInterval(() => {
       if (!vivo()) { parar(); return; }
-      const m = minutoActual();
-      if (m !== minutoPintado) { minutoPintado = m; pintar(); }
+      const ahora = d.partidos.map(estadoDe);
+      ahora.forEach((e, i) => {
+        if (estados[i] !== 'espera' || e !== 'vivo') return;
+        if (seguir && i !== elegido) { elegido = i; fijarHash(); }
+        if (i === elegido) rotuloInicio();
+      });
+      estados = ahora;
+      const f = firma();
+      if (f !== pintada) { pintada = f; pintar(); } else if (estadoDe(actual()) === 'espera') contarAtras();
     }, 500);
     sondeo = setTimeout(sondear, SONDEO);
   }
@@ -382,7 +451,11 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       desfase = d.ahora - Date.now();
       const mio = d.partidos.findIndex((p) => p.mio);
       const pedido = partido ? d.partidos.findIndex((p) => p.equipos.local.nombre === partido) : -1; // el de la fila tocada
-      elegido = pedido >= 0 ? pedido : mio >= 0 ? mio : 0;
+      // En directo y siguiendo la jornada, el partido que se está jugando (o el siguiente en empezar)
+      const enJuego = d.enCurso && !d.previa ? d.partidos.findIndex((p) => p.estado === 'vivo') : -1;
+      const proximo = d.enCurso && !d.previa ? d.partidos.findIndex((p) => p.estado === 'espera') : -1;
+      elegido = pedido >= 0 ? pedido : enJuego >= 0 ? enJuego : proximo >= 0 && escalonada() ? proximo : mio >= 0 ? mio : 0;
+      if (pedido >= 0) seguir = false;
       fijarHash();
       if (d.previa) empezarPrevia();
       else if (d.enCurso) empezarDirecto();

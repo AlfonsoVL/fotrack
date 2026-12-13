@@ -102,14 +102,49 @@ export function directoCopaDe(lunes, ahora = new Date(), duracion = 90) {
 }
 /** Instante (Date) en que se cierran las decisiones de la semana `lunes`: CORTE_MINUTOS antes de la jornada. */
 export function limiteDe(lunes) { return new Date(cierreDe(lunes).getTime() - CORTE_MINUTOS * 60000); }
-/** Directo de la jornada de la semana `lunes`: { inicio, fin (ms), enCurso, terminado, minuto 0-90 }. */
-export function directoDe(lunes, ahora = new Date()) {
-  const inicio = cierreDe(lunes).getTime();
+// ── Partidos escalonados (13 dic, a petición del usuario: «para que todos los entrenadores puedan seguir todos los
+// partidos»). Desde la jornada del 20 dic (ESCALONADO_DESDE) los partidos de una jornada ya no se juegan a la vez: el
+// primero a las 20:00 y cada uno empieza cuando ha terminado el anterior, con PAUSA_PARTIDOS de descanso (20:00, 20:06,
+// 20:12…; con 20 equipos, el último a las 20:54). El cierre de alineaciones (19:00) y la previa no cambian. El orden
+// rota cada jornada (`turnoPartido`) para que no abra siempre el mismo equipo. La jornada no cuenta (clasificación,
+// temporada…) hasta que acaba el último partido.
+export const ESCALONADO_DESDE = '2026-12-14';
+export const PAUSA_PARTIDOS = 60;
+export const HUECO_PARTIDO = DURACION_DIRECTO + PAUSA_PARTIDOS;
+export const MAX_PARTIDOS_JORNADA = 10; // 20 equipos
+/** Turno (0 = el primero) del partido `i` de `n` de la jornada `numero`: rota una posición cada jornada. */
+export function turnoPartido(i, n, numero = 1) { return n > 0 ? (i + Math.max(0, numero - 1)) % n : 0; }
+/** Instante (ms) en que empieza el partido con ese turno en la jornada de la semana `lunes`. */
+export function inicioPartidoDe(lunes, turno = 0) {
+  const c = cierreDe(lunes).getTime();
+  return lunes >= ESCALONADO_DESDE ? c + Math.max(0, turno) * HUECO_PARTIDO * 1000 : c;
+}
+/** Un partido de la jornada: { turno, inicio, fin, estado: espera|vivo|final, minuto 0-90 }. */
+export function partidoEnJornada(lunes, turno, ahora = new Date()) {
+  const inicio = inicioPartidoDe(lunes, turno);
   const fin = inicio + DURACION_DIRECTO * 1000;
+  const t = ahora.getTime();
+  return { turno, inicio, fin, estado: t < inicio ? 'espera' : t < fin ? 'vivo' : 'final',
+    minuto: Math.max(0, Math.min(90, Math.floor(((t - inicio) / (DURACION_DIRECTO * 1000)) * 90))) };
+}
+/** Hora de Madrid (HH:MM) de un instante en ms. */
+export function horaDe(ms) {
+  const p = partes(new Date(ms));
+  return `${p.hour}:${p.minute}`;
+}
+/**
+ * Directo de la jornada de la semana `lunes` con `partidos` partidos: { inicio (el primero), fin (cuando acaba el
+ * último), enCurso, terminado, minuto 0-90 (del primero) }. Sin `partidos`, uno (como antes del 20 dic).
+ */
+export function directoDe(lunes, ahora = new Date(), partidos = 1) {
+  const inicio = cierreDe(lunes).getTime();
+  const fin = inicioPartidoDe(lunes, Math.max(1, partidos) - 1) + DURACION_DIRECTO * 1000;
   const t = ahora.getTime();
   return { inicio, fin, enCurso: t >= inicio && t < fin, terminado: t >= fin,
     minuto: Math.max(0, Math.min(90, Math.floor(((t - inicio) / (DURACION_DIRECTO * 1000)) * 90))) };
 }
+/** Directo de una jornada guardada (con sus partidos). */
+export const directoJornadaDe = (j, ahora = new Date()) => directoDe(j.semana, ahora, j.partidos?.length || 1);
 export function semanasEntre(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / (7 * 86400000)); }
 
 /** Cromos conseguidos esa semana (de lunes a domingo). */

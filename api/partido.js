@@ -56,7 +56,8 @@ async function datosPartido(ligaId, numero, cl, cv, esCopa = false) {
     return { liga, numero, local, visitante, estado, copa: { ronda: r.nombre } };
   }
   if (liga.inicio && numero <= (liga.total || 99)) {
-    const d = directoDe(sumarSemanas(liga.inicio, numero - 1), new Date());
+    // Partidos escalonados (13 dic): la jornada dura hasta que acaba el último; mientras, el enlace va al directo
+    const d = directoDe(sumarSemanas(liga.inicio, numero - 1), new Date(), Math.floor(miembros.length / 2));
     estado = Date.now() < d.inicio - 3600000 ? 'futuro' : Date.now() < d.inicio ? 'previa' : d.terminado ? 'jugado' : 'directo';
   }
   return { liga, numero, local, visitante, estado };

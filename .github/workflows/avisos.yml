@@ -1,14 +1,32 @@
 # Reloj de los avisos al móvil (13 dic 2026): cada 10 minutos llama a /api/cron/avisos, que manda los que tocan
 # (previa y directo de carrera, cierre y directo de las ligas). GitHub puede retrasar unos minutos las tareas programadas.
+# Los domingos, además, `jornada` se queda de 19:45 a 21:05 (hora de Madrid) llamando cada 2 minutos: desde el 20 dic los
+# partidos de la jornada van uno detrás de otro (cada 6 minutos) y cada míster recibe un aviso cuando empieza el suyo.
+# El servidor no hace más de una pasada cada 4 minutos ni repite ningún aviso, así que llamarlo de más no pasa nada.
 name: Avisos al móvil
 on:
   schedule:
     - cron: '*/10 15-20 * * *'   # 15-20 UTC cubre 17:45-21:15 de Madrid en invierno y verano
+    - cron: '40 17,18 * * 0'     # domingo: 19:40 de Madrid en verano (17:40 UTC) o en invierno (18:40 UTC)
   workflow_dispatch:
 jobs:
   avisar:
+    if: github.event.schedule != '40 17,18 * * 0'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - run: |
           curl -fsS --max-time 60 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" https://fotrack.vercel.app/api/cron/avisos
+  jornada:
+    if: github.event.schedule == '40 17,18 * * 0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - run: |
+          hora=$(TZ=Europe/Madrid date +%H)
+          if [ "$hora" != "19" ] && [ "$hora" != "20" ]; then echo "No es la hora de la jornada ($hora h en Madrid)"; exit 0; fi
+          while [ "$(TZ=Europe/Madrid date +%H%M)" -lt 2105 ]; do
+            curl -sS --max-time 60 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" https://fotrack.vercel.app/api/cron/avisos || true
+            echo
+            sleep 120
+          done

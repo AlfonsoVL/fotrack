@@ -941,7 +941,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       dibujo, h('span', {}, h('small', {}, `${titulo}:`), h('strong', {}, texto)));
     return h('section', { class: 'rivales' }, lista.map((r) => {
       const cal = (r.calendario || []).find((c) => c.numero === r.jornada) || null;
-      const cabecera = h('p', { class: 'rival-card__cab' }, `${r.liga} · Jornada ${r.jornada || '–'} · Domingo ${CIERRE_HORA}:00`);
+      const cabecera = h('p', { class: 'rival-card__cab' }, `${r.liga} · Jornada ${r.jornada || '–'} · Domingo ${r.hora || `${CIERRE_HORA}:00`}`);
       if (r.descansa) {
         return h('article', { class: 'rival-card is-descansa' }, h('h3', { class: 'rival-card__titulo' }, 'Rival del domingo'), cabecera,
           h('p', { class: 'rival-card__descansa' }, 'Esta jornada descansas'),

@@ -180,8 +180,8 @@ const CLIMA = {
   viento: ['Sopla el viento: los balones largos serán una lotería.', 'El viento puede jugar su propio partido.', 'Tarde ventosa: cuidado con los centros.'],
 };
 const CIERRE = [
-  'El balón echa a rodar a las 20:00.', 'A las 20:00, el árbitro dirá la última palabra.', 'Que hable el césped: a las 20:00, todos a sus puestos.',
-  'Pitido inicial a las 20:00. Se aceptan apuestas.', 'A las 20:00, noventa minutos sin red.', 'Todo listo para las 20:00.',
+  'El balón echa a rodar a las {H}.', 'A las {H}, el árbitro dirá la última palabra.', 'Que hable el césped: a las {H}, todos a sus puestos.',
+  'Pitido inicial a las {H}. Se aceptan apuestas.', 'A las {H}, noventa minutos sin red.', 'Todo listo para las {H}.',
 ];
 
 const rellenar = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? String(v[k]) : ''));
@@ -257,7 +257,7 @@ export function introPartido(d, semilla) {
   const ambiente = e.lleno ? 'lleno' : e.ocupacion >= 70 ? 'bueno' : e.ocupacion >= 35 ? 'medio' : 'flojo';
   frases.push(rellenar(de(r, AMBIENTE[ambiente]), v));
   if (r() < 0.7) frases.push(de(r, CLIMA[d.clima] || CLIMA.despejado));
-  frases.push(de(r, CIERRE));
+  frases.push(rellenar(de(r, CIERRE), { H: d.hora || '20:00' })); // hora del partido (13 dic: escalonados)
   return { titular, texto: frases.join(' ') };
 }
 

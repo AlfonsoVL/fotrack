@@ -5,7 +5,8 @@ export const TIPOS_AVISO = [
   { id: 'carrera-previa', grupo: 'Modo carrera', titulo: 'Hoy hay partido', texto: 'Hacia las 20:00 del jueves, con los momentos clave que te faltan.' },
   { id: 'carrera-directo', grupo: 'Modo carrera', titulo: 'Empieza el directo', texto: 'A las 21:00, cuando arranca el partido de tu club.' },
   { id: 'liga-cierre', grupo: 'Liga de cromos', titulo: 'Cierre de alineaciones', texto: 'El domingo hacia las 18:00, antes de que se cierren a las 19:00.' },
-  { id: 'liga-directo', grupo: 'Liga de cromos', titulo: 'Empieza la jornada', texto: 'El domingo a las 20:00, cuando la jornada se juega en directo.' },
+  { id: 'liga-directo', grupo: 'Liga de cromos', titulo: 'Empieza la jornada', texto: 'El domingo poco antes de las 20:00, con la hora de tu partido.' },
+  { id: 'liga-partido', grupo: 'Liga de cromos', titulo: 'Empieza tu partido', texto: 'Cuando le toca a tu equipo, con el enlace a tu partido en directo.' },
 ];
 export const IDS_AVISO = TIPOS_AVISO.map((t) => t.id);
 
