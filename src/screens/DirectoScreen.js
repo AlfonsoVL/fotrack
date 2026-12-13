@@ -87,6 +87,18 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   const inicioDe = (p) => p?.inicio ?? d.inicio;
   const horaP = (p) => horaDe(inicioDe(p));
   const actual = () => d.partidos[elegido] || d.partidos[0];
+  /** Tarjeta-botón del siguiente partido de la jornada: hora, los dos escudos y nombres, y «Ver el siguiente partido». */
+  const SiguientePartido = (q, ir) => {
+    const vivo = estadoDe(q) === 'vivo';
+    return h('button', { class: 'directo__siguiente', type: 'button', onclick: ir },
+      h('span', { class: 'directo__siguiente-cab' }, icon(vivo ? 'radio' : 'clock', { size: 15 }),
+        vivo ? `Siguiente partido · en juego, ${minutoDe(q)}'` : `Siguiente partido · ${horaP(q)}`),
+      h('span', { class: 'directo__siguiente-equipos' },
+        h('span', { class: 'directo__siguiente-equipo' }, escudoDe(q.equipos.local, 'sm'), h('strong', {}, nombreDe(q, 'local'))),
+        h('span', { class: 'directo__siguiente-vs' }, 'VS'),
+        h('span', { class: 'directo__siguiente-equipo directo__siguiente-equipo--visitante' }, h('strong', {}, nombreDe(q, 'visitante')), escudoDe(q.equipos.visitante, 'sm'))),
+      h('span', { class: 'directo__siguiente-ir' }, icon('skip-forward', { size: 18 }), 'Ver el siguiente partido'));
+  };
   /**
    * espera | vivo | final de un partido. En directo, por su reloj; «final» solo cuando el servidor ya lo da por acabado
    * (así el marcador final llega entero). Sin `estado` del servidor (copa), como antes: vivo hasta el final de la jornada.
@@ -235,7 +247,12 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     // Partido de la jornada que aún no ha empezado: su previa con la cuenta atrás (partidos escalonados)
     if (modo === 'directo' && estadoDe(p) === 'espera') { pintarPrevia(); for (const [pp, x] of nuevos.slice(-1)) celebrar(pp, x); return; }
     const acabado = modo === 'final' || estadoDe(p) === 'final';
-    const siguiente = modo === 'directo' ? d.partidos.find((q) => estadoDe(q) === 'espera') : null;
+    // Partidos escalonados: el que viene después de este (el que aún no ha acabado y empieza más tarde)
+    const siguiente = modo === 'directo'
+      ? d.partidos.filter((q) => q !== p && estadoDe(q) !== 'final' && +new Date(inicioDe(q)) > +new Date(inicioDe(p)))
+        .sort((a, b) => +new Date(inicioDe(a)) - +new Date(inicioDe(b)))[0] || null
+      : null;
+    const irA = (q) => { elegido = d.partidos.indexOf(q); seguir = true; fijarHash(); pintar(); };
     const eventos = eventosDe(p).slice().reverse();
     render(contenedor, h('div', { class: 'pantalla pantalla--directo' },
       TopBar({ titulo: titulo(), onVolver: () => { parar(); onVolver(); }, derecha: Acciones() }),
@@ -245,13 +262,11 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       acabado ? h('section', { class: 'directo__fin' },
         p.resumen ? h('p', {}, p.resumen) : null,
         // Jornada escalonada aún en juego: el siguiente partido (la clasificación cambia al acabar el último)
-        siguiente ? h('p', { class: 'directo__siguiente' }, icon('clock', { size: 16 }),
-          `Siguiente partido a las ${horaP(siguiente)}: ${siguiente.equipos.local.nombre} - ${siguiente.equipos.visitante.nombre}`) : null,
+        siguiente ? SiguientePartido(siguiente, () => irA(siguiente)) : null,
         h('div', { class: 'directo__fin-botones' },
           h('button', { class: 'btn btn--primario', type: 'button', onclick: () => abrirPartido(p, copa ? { titulo: d.rotulo } : { jornada: d.numero }) }, icon('list-ordered', { size: 18 }), 'Ficha del partido'),
           modo === 'directo'
-            ? (siguiente ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { elegido = d.partidos.indexOf(siguiente); seguir = true; fijarHash(); pintar(); } },
-              icon('skip-forward', { size: 18 }), 'Ir al siguiente') : null)
+            ? null
             : h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { parar(); onVolver(); } }, icon('trophy', { size: 18 }), copa ? 'Ver el cuadro de la copa' : 'Ver la clasificación'))) : null,
       // Al pitido final, la charla con el vestuario (solo en tu último partido y mientras se pueda dar)
       modo === 'final' && d.charla && actual()?.mio
