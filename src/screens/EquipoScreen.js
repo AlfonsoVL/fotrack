@@ -1028,4 +1028,6 @@ const FORMACIONES_POS = {
   '2-3-1': ['POR', 'DEF', 'DEF', 'MC', 'MC', 'MC', 'DEL'],
   '3-2-1': ['POR', 'DEF', 'DEF', 'DEF', 'MC', 'MC', 'DEL'],
   '2-2-2': ['POR', 'DEF', 'DEF', 'MC', 'MC', 'DEL', 'DEL'],
+  '2-1-3': ['POR', 'DEF', 'DEF', 'MC', 'DEL', 'DEL', 'DEL'],
+  '3-1-2': ['POR', 'DEF', 'DEF', 'DEF', 'MC', 'DEL', 'DEL'],
 };

@@ -29,6 +29,15 @@ export const FORMACIONES = {
     { pos: 'POR', x: 50, y: 88 }, { pos: 'DEF', x: 30, y: 68 }, { pos: 'DEF', x: 70, y: 68 },
     { pos: 'MC', x: 30, y: 45 }, { pos: 'MC', x: 70, y: 45 }, { pos: 'DEL', x: 32, y: 20 }, { pos: 'DEL', x: 68, y: 20 },
   ],
+  // 13 dic, a petición del usuario: la ofensiva (tres arriba) y la de contragolpe (tres atrás y dos puntas)
+  '2-1-3': [
+    { pos: 'POR', x: 50, y: 88 }, { pos: 'DEF', x: 30, y: 68 }, { pos: 'DEF', x: 70, y: 68 },
+    { pos: 'MC', x: 50, y: 47 }, { pos: 'DEL', x: 18, y: 24 }, { pos: 'DEL', x: 50, y: 17 }, { pos: 'DEL', x: 82, y: 24 },
+  ],
+  '3-1-2': [
+    { pos: 'POR', x: 50, y: 88 }, { pos: 'DEF', x: 20, y: 66 }, { pos: 'DEF', x: 50, y: 70 }, { pos: 'DEF', x: 80, y: 66 },
+    { pos: 'MC', x: 50, y: 46 }, { pos: 'DEL', x: 32, y: 20 }, { pos: 'DEL', x: 68, y: 20 },
+  ],
 };
 export const FORMACION_INICIAL = '2-3-1';
 
