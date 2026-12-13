@@ -1,6 +1,10 @@
 // Voz del narrador (13 dic, a petición del usuario; audios suyos hechos en ElevenLabs): una frase al azar al empezar
 // el partido en directo, en cada gol y al final. `rotulo()` llama a `narrar(tipo)` en los tres momentos; para añadir
 // frases, poner el archivo en `public/narrador/` y su ruta en `FRASES`.
+// Frases de marcador (13 dic, a petición del usuario): tras la frase del gol, otra según lo que cambia el gol
+// (`jugadaMarcador`: se adelanta, empata, da la vuelta o gol decisivo), seguidas con `narrarGol(jugada)`.
+// Un archivo que falta (404 o que no se puede decodificar) se apunta en `faltan` y se elige otro de su lista: así se
+// pueden listar en `FRASES` audios que aún no se han subido sin que un gol se quede callado.
 // Una frase no pisa a otra: si suena una, la siguiente espera a que acabe (si tuviera que esperar más de `ESPERA_MAX`, se salta).
 // Suena por el mismo Web Audio que los pitidos (desbloqueado con el primer toque por `prepararAudio`); si el navegador
 // no deja sonar, no pasa nada. Se apaga en Ajustes («Voz del narrador», `futrack.narrador`, por dispositivo) y
@@ -10,11 +14,41 @@ import { audio, sonidoActivo } from './sonidos.js';
 
 export const FRASES = {
   inicio: ['/narrador/inicio-1.mp3', '/narrador/inicio-2.mp3', '/narrador/inicio-3.mp3'],
-  gol: ['/narrador/gol-1.mp3', '/narrador/gol-2.mp3', '/narrador/gol-3.mp3'],
+  gol: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/narrador/gol-${n}.mp3`),
   final: ['/narrador/final-1.mp3', '/narrador/final-2.mp3', '/narrador/final-3.mp3'],
+  // Tras la frase del gol (ver `jugadaMarcador`)
+  adelanta: [1, 2, 3].map((n) => `/narrador/adelanta-${n}.mp3`),
+  empata: [1, 2, 3].map((n) => `/narrador/empata-${n}.mp3`),
+  remonta: [1, 2].map((n) => `/narrador/remonta-${n}.mp3`),
+  decisivo: ['/narrador/decisivo-1.mp3'],
 };
 /** Retraso tras el rótulo para no pisar el pitido (s). */
 const RETRASO = { inicio: 0.9, gol: 0.6, final: 1.4 };
+/** Pausa entre la frase del gol y la del marcador (s). */
+const PAUSA_SEGUIDA = 0.2;
+/** Desde este minuto, un gol que pone por delante es «decisivo» (también en la prórroga). */
+export const MINUTO_DECISIVO = 80;
+
+/**
+ * Qué cambia en el marcador el gol `i` de `goles` (ordenados por minuto, cada uno con `equipo` 'local'|'visitante'
+ * y `minuto`): 'remonta' (se pone por delante tras ir perdiendo en algún momento), 'decisivo' (se pone por delante
+ * desde el 80'), 'adelanta' (rompe un empate), 'empata' (iguala) o null (amplía la ventaja o recorta sin empatar).
+ */
+export function jugadaMarcador(goles, i) {
+  const g = goles?.[i];
+  if (!g) return null;
+  const lado = g.equipo;
+  let mios = 0; let suyos = 0; let perdio = false;
+  for (let k = 0; k < i; k += 1) {
+    if (goles[k].equipo === lado) mios += 1; else suyos += 1;
+    if (suyos > mios) perdio = true;
+  }
+  if (mios + 1 === suyos) return 'empata';
+  if (mios !== suyos) return null;
+  if (perdio) return 'remonta';
+  if ((g.minuto ?? 0) >= MINUTO_DECISIVO) return 'decisivo';
+  return 'adelanta';
+}
 const VOLUMEN = 0.9;
 
 const CLAVE = 'narrador'; // storage.js pone el prefijo «futrack.»
@@ -22,6 +56,7 @@ export const narradorActivo = () => leer(CLAVE, true) !== false;
 export const ponerNarrador = (on) => guardar(CLAVE, !!on);
 
 const buffers = new Map(); // url → Promise<AudioBuffer|null>
+const faltan = new Set(); // audios que no están (aún no subidos) o no se pueden decodificar: no se vuelven a pedir
 const ultima = {}; // última frase de cada evento, para no repetirla seguida
 let libre = 0; // instante (en el reloj del audio) en que acaba la última frase
 const ESPERA_MAX = 4;
@@ -30,8 +65,13 @@ function cargar(c, url) {
   if (!buffers.has(url)) {
     buffers.set(url, fetch(url)
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-      .then((b) => new Promise((ok, mal) => c.decodeAudioData(b, ok, mal)))
-      .catch(() => { buffers.delete(url); return null; }));
+      .then((b) => new Promise((ok, mal) => {
+        // Con las dos formas (callbacks para Safari antiguo y promesa en los demás): la promesa rechazada se recoge aquí,
+        // si no un archivo que no es audio (p. ej. aún no subido) da «Unable to decode audio data» sin capturar
+        const p = c.decodeAudioData(b, ok, mal);
+        if (p && typeof p.catch === 'function') p.catch(mal);
+      }))
+      .catch(() => { faltan.add(url); return null; }));
   }
   return buffers.get(url);
 }
@@ -40,7 +80,7 @@ function cargar(c, url) {
 export function precargarNarrador(eventos = Object.keys(FRASES)) {
   if (!narradorActivo()) return;
   const c = audio(); if (!c) return;
-  for (const e of eventos) for (const url of FRASES[e] || []) cargar(c, url);
+  for (const e of eventos) for (const url of FRASES[e] || []) if (!faltan.has(url)) cargar(c, url);
 }
 
 /** Al entrar en el directo: con el primer toque (cuando el navegador ya deja crear el audio) precarga las frases. */
@@ -48,25 +88,35 @@ export function prepararNarrador() {
   window.addEventListener('pointerdown', () => precargarNarrador(), { once: true, capture: true });
 }
 
-/** Dice una frase al azar del evento ('inicio' | 'gol' | 'final'). Sin frases, apagado o sin audio: nada. */
-export async function narrar(evento) {
-  const lista = FRASES[evento] || [];
-  if (!lista.length || !narradorActivo() || !sonidoActivo()) return;
-  const c = audio(); if (!c) return;
-  const opciones = lista.length > 1 ? lista.filter((u) => u !== ultima[evento]) : lista;
-  const url = opciones[Math.floor(Math.random() * opciones.length)];
-  ultima[evento] = url;
-  const t0 = c.currentTime + (RETRASO[evento] ?? 0.5);
+/** Dice una frase al azar del evento ('inicio' | 'gol' | 'final' | 'adelanta'…). Sin frases, apagado o sin audio: nada.
+ * `seguida`: va justo detrás de la anterior (la del marcador tras la del gol), sin el límite de espera.
+ * Devuelve true si ha sonado (o va a sonar). */
+export async function narrar(evento, { seguida = false } = {}) {
+  const lista = (FRASES[evento] || []).filter((u) => !faltan.has(u));
+  if (!lista.length || !narradorActivo() || !sonidoActivo()) return false;
+  const c = audio(); if (!c) return false;
+  // Al azar, sin repetir la última de ese evento; si una falta, la siguiente del sorteo
+  const sorteo = lista.map((u) => [Math.random() + (u === ultima[evento] && lista.length > 1 ? 1 : 0), u]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  const t0 = c.currentTime + (seguida ? PAUSA_SEGUIDA : (RETRASO[evento] ?? 0.5));
   try {
-    const buf = await cargar(c, url);
-    if (!buf || c.state !== 'running') return; // bloqueado por el navegador: sin voz
+    let buf = null; let url = null;
+    for (const u of sorteo) { buf = await cargar(c, u); if (buf) { url = u; break; } }
+    if (!buf || c.state !== 'running') return false; // sin audios o bloqueado por el navegador: sin voz
+    ultima[evento] = url;
     const ahora = c.currentTime;
-    const empieza = Math.max(t0, ahora, libre + 0.15);
-    if (empieza - Math.max(t0, ahora) > ESPERA_MAX) return; // demasiada cola: mejor callar que llegar tarde
+    const empieza = Math.max(t0, ahora, libre + (seguida ? PAUSA_SEGUIDA : 0.15));
+    if (!seguida && empieza - Math.max(t0, ahora) > ESPERA_MAX) return false; // demasiada cola: mejor callar que llegar tarde
     const fuente = c.createBufferSource(); fuente.buffer = buf;
     const g = c.createGain(); g.gain.value = VOLUMEN;
     fuente.connect(g).connect(c.destination);
     fuente.start(empieza);
     libre = empieza + buf.duration;
-  } catch { /* sin voz */ }
+    return true;
+  } catch { return false; /* sin voz */ }
+}
+
+/** Gol: su frase y, si el gol cambia el marcador (`jugadaMarcador`), la de ese cambio justo después. */
+export async function narrarGol(jugada = null) {
+  const sono = await narrar('gol');
+  if (sono && jugada && FRASES[jugada]) await narrar(jugada, { seguida: true });
 }

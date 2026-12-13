@@ -16,7 +16,7 @@ import { RetratoMister, abrirEditorAvatar } from '../components/AvatarEntrenador
 import { SubirEscudo } from '../components/SubirEscudo.js';
 import { compartir } from '../lib/share.js';
 import { prepararAudio } from '../lib/sonidos.js';
-import { prepararNarrador, narrar } from '../lib/narrador.js';
+import { prepararNarrador, narrar, narrarGol, jugadaMarcador } from '../lib/narrador.js';
 import { COLORES_CLUB, PATRONES_CLUB, siglasDe } from '../logica/manager.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
 import { AvisosPush } from '../components/AvisosPush.js';
@@ -780,7 +780,10 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     const goles = dv.partido?.goles?.length || 0;
     const antes = golesVistos.get(dv.inicio);
     golesVistos.set(dv.inicio, goles);
-    if (antes != null && goles > antes) narrar('gol'); // uno por sondeo aunque entren dos goles a la vez
+    if (antes != null && goles > antes) { // uno por sondeo aunque entren dos goles a la vez (cuenta el último)
+      const lista = (dv.partido?.goles || []).slice().sort((a, b) => a.minuto - b.minuto);
+      narrarGol(jugadaMarcador(lista, lista.length - 1));
+    }
     if (dv.minuto >= 90 && antes != null && !finalizados.has(dv.inicio)) { finalizados.add(dv.inicio); narrar('final'); }
     if (dv.minuto > 2 || narrados.has(dv.inicio)) return;
     narrados.add(dv.inicio);
