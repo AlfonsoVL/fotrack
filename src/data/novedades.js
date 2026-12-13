@@ -6,6 +6,15 @@
 
 export const NOVEDADES = [
   {
+    fecha: '2026-12-13',
+    cambios: [
+      { id: '2026-12-13-formaciones', icono: 'clipboard-list', titulo: 'Dos formaciones nuevas y cada una con su táctica',
+        texto: 'En la pizarra de Mi equipo tienes el 2-1-3 (tres arriba) y el 3-1-2 (tres atrás y dos puntas). Y ahora la formación cuenta en el encaje: la presión alta va mejor con varios delanteros presionando arriba, el contraataque con un solo delantero y todos los demás detrás del balón, y el autobús con tres atrás. Ninguna formación gana a otra: elige la que encaje con tus cromos y con tu táctica.' },
+      { id: '2026-12-13-avisos', icono: 'bell', titulo: 'Avisos en el móvil',
+        texto: 'Actívalos en Mis ligas o en Mi club (modo carrera) y te avisamos antes de que se cierren las alineaciones del domingo, cuando empieza la jornada y antes de los partidos de tu club. En iPhone, con Futrack instalado en la pantalla de inicio.' },
+    ],
+  },
+  {
     fecha: '2026-12-08',
     cambios: [
       { id: '2026-12-08-carrera', icono: 'user', titulo: 'Modo carrera: tu futbolista en un club de amigos',

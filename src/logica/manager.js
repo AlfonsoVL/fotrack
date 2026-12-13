@@ -53,9 +53,11 @@ export function ventajaTactica(a, b) {
 
 // ── Encaje táctico (3 dic) ──
 // Lo bien que le va a tu once la táctica elegida (0-100). Sale de lo que ya tienen los cromos:
-//  · Presión alta: forma media del equipo (40 %), moral (30 %) y defensa de medios y delanteros (30 %).
+//  · Presión alta: forma media del equipo (35 %), moral (25 %), defensa de medios y delanteros (20 %) y delanteros que
+//    presionan arriba (20 %: tres = todo, dos = 0,6, uno = 0,2; 13 dic, a petición del usuario).
 //  · Posesión: creación de los medios (60 %) y química (40 %).
-//  · Contraataque: ataque de los delanteros (60 %) y el mejor pasador entre medios y delanteros (40 %).
+//  · Contraataque: ataque de los delanteros (45 %), el mejor pasador entre medios y delanteros (30 %) y jugadores por
+//    detrás del balón (25 %: un delantero = todo, dos = 0,6, tres = 0,2; 13 dic: todos defienden, roban y salen).
 //  · Autobús: defensa de los defensas (50 %), el portero (25 %) y jugar con tres atrás (25 %).
 // Un jugador fuera de su sitio cuenta con 10 puntos menos en el encaje (su media en ese sitio sale de logica/posiciones.js);
 // los canteranos, con 55 en todo + 2 por nivel de cantera.
@@ -79,19 +81,22 @@ export function encajeTactico(jugadores = [], { quimica = 0, moral = 50, cantera
   const zagueros = [...de('DEF').filter((j) => j.rol !== 'lateral'), ...deRol('pivote')];
   const o = (l, alt) => (l.length ? l : alt);
   const campo = de('DEF', 'MC', 'DEL');
+  const delanteros = de('DEL').length; // presión y contraataque (13 dic)
   const factores = {
     presion: [
-      [0.4, entre(promedio(lista.map((j) => j.forma)), -2, 2), 'el equipo llega en forma', 'el equipo no llega en forma'],
-      [0.3, entre(moral, 20, 80), 'la moral está alta', 'la moral está baja'],
-      [0.3, entre(promedio(o(de('MC', 'DEL'), campo).map((j) => j.defensa)), 45, 80), 'medios y delanteros ayudan atrás', 'arriba no ayudan a defender'],
+      [0.35, entre(promedio(lista.map((j) => j.forma)), -2, 2), 'el equipo llega en forma', 'el equipo no llega en forma'],
+      [0.25, entre(moral, 20, 80), 'la moral está alta', 'la moral está baja'],
+      [0.2, entre(promedio(o(de('MC', 'DEL'), campo).map((j) => j.defensa)), 45, 80), 'medios y delanteros ayudan atrás', 'arriba no ayudan a defender'],
+      [0.2, delanteros >= 3 ? 1 : delanteros === 2 ? 0.6 : 0.2, 'presionas arriba con varios delanteros', 'con un solo delantero cuesta presionar arriba'],
     ],
     posesion: [
       [0.6, entre(promedio(o(creadores, campo).map((j) => j.creacion)), 80, 99), 'tus medios mueven bien el balón', 'te falta un medio que mueva el balón'],
       [0.4, entre(quimica, 0, 14), 'el equipo se entiende', 'falta química para tocar'],
     ],
     contra: [
-      [0.6, entre(promedio(o(rematadores, o(de('DEL'), o(de('MC'), campo))).map((j) => j.ataque)), 85, 99), 'tus delanteros tienen gol', 'arriba falta pegada'],
-      [0.4, entre(Math.max(0, ...o(de('MC', 'DEL'), campo).map((j) => j.creacion)), 88, 99), 'tienes quien dé el último pase', 'nadie da el último pase'],
+      [0.45, entre(promedio(o(rematadores, o(de('DEL'), o(de('MC'), campo))).map((j) => j.ataque)), 85, 99), 'tus delanteros tienen gol', 'arriba falta pegada'],
+      [0.3, entre(Math.max(0, ...o(de('MC', 'DEL'), campo).map((j) => j.creacion)), 88, 99), 'tienes quien dé el último pase', 'nadie da el último pase'],
+      [0.25, delanteros <= 1 ? 1 : delanteros === 2 ? 0.6 : 0.2, 'todos defienden detrás del balón', 'con tantos arriba cuesta robar y salir'],
     ],
     autobus: [
       [0.5, entre(promedio(o(zagueros, o(de('DEF'), campo)).map((j) => j.defensa)), 80, 99), 'tu defensa es sólida', 'tu defensa hace aguas'],
