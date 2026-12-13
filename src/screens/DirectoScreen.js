@@ -5,7 +5,7 @@
 // igual para todos. En directo el servidor solo manda lo que ha pasado hasta el minuto en curso: se pregunta cada
 // SONDEO ms y el reloj corre en el móvil entre medias. Terminada, se puede ver la repetición entera (×1, ×2, ×4) o
 // saltar al final. Cuando alguien ve el final, la jornada queda vista (jornadaVista) y la liga ya no la tapa.
-// Partidos escalonados (13 dic, desde la jornada del 20 dic): cada partido de la jornada empieza cuando ha acabado el
+// Partidos escalonados (13 dic, desde la jornada del 13 dic): cada partido de la jornada empieza cuando ha acabado el
 // anterior (20:00, 20:06…; `inicio` de cada partido). El reloj de cada uno corre desde su `inicio`; el que aún no ha
 // empezado se ve como su previa con su cuenta atrás. Sin un partido pedido, la pantalla «sigue la jornada»: salta al
 // partido que empieza; al tocar otro en el carrusel, se queda en ese.

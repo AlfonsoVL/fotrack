@@ -9,7 +9,7 @@ export const NOVEDADES = [
     fecha: '2026-12-13',
     cambios: [
       { id: '2026-12-13-escalonados', icono: 'clock', titulo: 'Los partidos de la jornada, uno detrás de otro',
-        texto: 'Desde la jornada del domingo 20, los partidos de tu liga ya no se juegan a la vez: el primero empieza a las 20:00 y cada uno cuando ha acabado el anterior, para que puedas verlos todos en directo. En Jornadas tienes la hora de cada partido y su enlace, y si tienes los avisos activados te avisamos cuando empieza el tuyo. Las alineaciones se siguen cerrando a las 19:00.' },
+        texto: 'Desde esta jornada del domingo 13, los partidos de tu liga ya no se juegan a la vez: el primero empieza a las 20:00 y cada uno cuando ha acabado el anterior, para que puedas verlos todos en directo. En Jornadas tienes la hora de cada partido y su enlace, y si tienes los avisos activados te avisamos cuando empieza el tuyo. Las alineaciones se siguen cerrando a las 19:00.' },
       { id: '2026-12-13-formaciones', icono: 'clipboard-list', titulo: 'Dos formaciones nuevas y cada una con su táctica',
         texto: 'En la pizarra de Mi equipo tienes el 2-1-3 (tres arriba) y el 3-1-2 (tres atrás y dos puntas). Y ahora la formación cuenta en el encaje: la presión alta va mejor con varios delanteros presionando arriba, el contraataque con un solo delantero y todos los demás detrás del balón, y el autobús con tres atrás. Ninguna formación gana a otra: elige la que encaje con tus cromos y con tu táctica.' },
       { id: '2026-12-13-avisos', icono: 'bell', titulo: 'Avisos en el móvil',

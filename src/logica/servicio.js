@@ -2525,7 +2525,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           }
         }
       }
-      // Liga de cromos (domingo). Desde el 20 dic los partidos van uno detrás de otro (13 dic): el aviso de la jornada
+      // Liga de cromos (domingo). Desde el 13 dic los partidos van uno detrás de otro (13 dic): el aviso de la jornada
       // sale un poco antes de las 20:00 y, además, cada míster recibe otro cuando empieza su partido, con su enlace.
       const domingo = new Date(`${hoy}T12:00:00Z`).getUTCDay() === 0;
       const cierre = entre(17 * 60 + 45, 18 * 60 + 55); const jornada = entre(19 * 60 + 45, 20 * 60 + 5);

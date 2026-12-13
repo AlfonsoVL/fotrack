@@ -103,12 +103,12 @@ export function directoCopaDe(lunes, ahora = new Date(), duracion = 90) {
 /** Instante (Date) en que se cierran las decisiones de la semana `lunes`: CORTE_MINUTOS antes de la jornada. */
 export function limiteDe(lunes) { return new Date(cierreDe(lunes).getTime() - CORTE_MINUTOS * 60000); }
 // ── Partidos escalonados (13 dic, a petición del usuario: «para que todos los entrenadores puedan seguir todos los
-// partidos»). Desde la jornada del 20 dic (ESCALONADO_DESDE) los partidos de una jornada ya no se juegan a la vez: el
+// partidos»). Desde la jornada del 13 dic (ESCALONADO_DESDE) los partidos de una jornada ya no se juegan a la vez: el
 // primero a las 20:00 y cada uno empieza cuando ha terminado el anterior, con PAUSA_PARTIDOS de descanso (20:00, 20:06,
 // 20:12…; con 20 equipos, el último a las 20:54). El cierre de alineaciones (19:00) y la previa no cambian. El orden
 // rota cada jornada (`turnoPartido`) para que no abra siempre el mismo equipo. La jornada no cuenta (clasificación,
 // temporada…) hasta que acaba el último partido.
-export const ESCALONADO_DESDE = '2026-12-14';
+export const ESCALONADO_DESDE = '2026-12-07';
 export const PAUSA_PARTIDOS = 60;
 export const HUECO_PARTIDO = DURACION_DIRECTO + PAUSA_PARTIDOS;
 export const MAX_PARTIDOS_JORNADA = 10; // 20 equipos
@@ -134,7 +134,7 @@ export function horaDe(ms) {
 }
 /**
  * Directo de la jornada de la semana `lunes` con `partidos` partidos: { inicio (el primero), fin (cuando acaba el
- * último), enCurso, terminado, minuto 0-90 (del primero) }. Sin `partidos`, uno (como antes del 20 dic).
+ * último), enCurso, terminado, minuto 0-90 (del primero) }. Sin `partidos`, uno (como antes del 13 dic).
  */
 export function directoDe(lunes, ahora = new Date(), partidos = 1) {
   const inicio = cierreDe(lunes).getTime();
