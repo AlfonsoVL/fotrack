@@ -147,7 +147,7 @@ function abrirForma(e, vestuario) {
     titulo: 'Forma de la semana',
     clase: 'hoja--forma',
     contenido: h('div', { class: 'forma-info' },
-      h('p', {}, 'Como en la vida real, cada jugador no está igual todas las semanas. Cada cromo llega con una ', h('strong', {}, 'forma de −4 a +4'), ' que dura de lunes a domingo y se suma a su media en tu equipo.'),
+      h('p', {}, 'Como en la vida real, cada jugador no está igual todas las semanas. Cada cromo llega con una ', h('strong', {}, 'forma de −4 a +4'), ' que dura de lunes a domingo y se suma a su media en tu equipo. Aparte se suman el entrenamiento de la semana (suave +1, intensa −1) y +2 si fue jugador de la semana.'),
       h('ul', { class: 'forma-info__lista' },
         h('li', {}, icon('trending-up', { size: 16 }), h('span', {}, h('strong', {}, 'En forma (+)'), ': juega por encima de su media.')),
         h('li', { class: 'is-mala' }, icon('trending-down', { size: 16 }), h('span', {}, h('strong', {}, 'Bajo de forma (−)'), ': juega por debajo y, en el partido, se cansa antes (pierde un punto más por tramo desde el descanso), así que es el primero en salir si tienes un suplente mejor.')),
