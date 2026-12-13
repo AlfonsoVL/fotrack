@@ -726,7 +726,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   describirAcciones({ goles, hechos, eq: { local: { e: local, campo: L.campo, planB: L.planB }, visitante: { e: visitante, campo: V.campo, planB: V.planB } } }, semilla);
   // Más jugadas en la narración de los partidos de 11 (12 dic, narracion.js): córners y faltas que ya contaban las
   // estadísticas; con su propio azar, no cambia el partido
-  narrarJugadas({ goles, hechos, estadisticas, equipos: { local: { jugadores: local.jugadores, campo: L.campo }, visitante: { jugadores: visitante.jugadores, campo: V.campo } } }, semilla);
+  narrarJugadas({ goles, hechos, estadisticas, equipos: { local: { jugadores: local.jugadores, campo: L.campo, tactica: tactica(L.e.tactica).id }, visitante: { jugadores: visitante.jugadores, campo: V.campo, tactica: tactica(V.e.tactica).id } } }, semilla);
   // Crónica (5 dic): bolsas de frases por situación en cronica.js, con su propio azar (no cambia el partido)
   const golFalta = goles.find((g) => g.jugada === 'falta');
   const quien = (nombre) => [...L.campo, ...V.campo].find((j) => j.nombre === nombre);

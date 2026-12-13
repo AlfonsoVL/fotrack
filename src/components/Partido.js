@@ -95,6 +95,9 @@ const TIPO = {
   corner: { icono: 'corner-up-right', texto: (x) => `Córner de ${x.autor}` },
   falta: { icono: 'boot', texto: (x) => `Falta de ${x.autor}${x.sobre ? ` sobre ${x.sobre}` : ''}` },
   falta_barrera: { icono: 'brick-wall', texto: (x) => `Falta de ${x.autor}: a la barrera` },
+  // Tiros tapados y jugadas sin tiro (13 dic, narracion.js)
+  tiro_bloqueado: { icono: 'shield', texto: (x) => `Tiro de ${x.autor} bloqueado` },
+  jugada: { icono: 'footprints', texto: (x) => `Jugada de ${x.autor}` },
   lesion_copa: { icono: 'plus', img: 'lesion', texto: (x) => `${x.autor} se lesionó en la copa y no juega: entra ${x.entra}` },
 };
 // Goles a balón parado (4 dic): penalti, falta directa y de cabeza tras un córner

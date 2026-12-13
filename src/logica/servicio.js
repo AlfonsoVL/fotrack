@@ -1625,7 +1625,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       ...base, goles, hechos, golesLocal: gl, golesVisitante: gv, mvp: null, resumen: null,
       estadisticas: e ? {
         posesion: e.posesion,
-        tiros: [gl + de('local', ['parada', 'palo', 'fuera', 'penalti', 'falta_directa']), gv + de('visitante', ['parada', 'palo', 'fuera', 'penalti', 'falta_directa'])],
+        tiros: [gl + de('local', ['parada', 'palo', 'fuera', 'penalti', 'falta_directa', 'tiro_bloqueado']), gv + de('visitante', ['parada', 'palo', 'fuera', 'penalti', 'falta_directa', 'tiro_bloqueado'])],
         aPuerta: [gl + aPuertaDe('local'), gv + aPuertaDe('visitante')],
         ...(e.faltas ? { faltas: e.faltas.map((n) => Math.round((n * minuto) / 90)) } : {}),
         // Con los córners narrados (partidos de 11, desde el 12 dic) se cuentan los que ya han pasado

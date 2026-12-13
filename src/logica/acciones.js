@@ -236,6 +236,19 @@ const FALTA = {
 };
 const BARRERA = ['{A} lanza la falta y el balón da en la barrera', 'Falta directa de {A}: se estrella en la barrera', '{A} la intenta por encima de la barrera, pero un defensor salta y la toca', 'Disparo de {A} desde la frontal que rebota en la barrera'];
 
+// Tiros tapados y jugadas sin tiro (13 dic, narracion.js; liga, copa y carrera). {A} protagoniza, {D} corta,
+// {B} compañero (o el atacante, en la salida del portero).
+const BLOQUEO = ['Disparo de {A} que tapa {D} con el cuerpo', '{A} prueba desde fuera, pero {D} se cruza y la desvía', 'Tiro de {A} bloqueado por {D}', '{A} arma la pierna y {D} se tira al suelo para tapar el disparo', '{A} busca el gol, pero el balón se estrella en {D}'];
+const JUGADA = {
+  pase: ['Gran pase de {A} buscando a {B}, pero {D} llega antes', '{A} filtra un balón entre líneas para {B}; corta {D}', 'Combinación rápida: {A} y {B} tocan, pero {D} corta la jugada', '{A} abre a banda para {B}, que no consigue desbordar', 'Paciencia: {A} mueve el balón de lado a lado buscando el hueco', 'Balón en largo de {A} para {B}: lo controla {D}'],
+  centro: ['Centro de {A} al área que despeja {D}', '{A} pone el balón al segundo palo, pero no llega {B}', 'Centro tenso de {A}: {D} se anticipa a {B}', '{A} llega a línea de fondo y su centro se queda sin rematador', 'Centro pasado de {A}: nadie llega'],
+  regate: ['{A} se va de uno en una baldosa, pero {D} le cierra el paso', 'Qué jugada de {A}: dribla a dos y al final {D} se la quita', '{A} encara a {D} y le gana la espalda, pero se le va largo el balón', 'Bicicleta de {A} ante {D}: la grada se levanta', '{A} intenta el caño a {D}; no le sale'],
+  fuera_juego: ['{A} se escapa solo… pero el asistente levanta la bandera: fuera de juego', 'Fuera de juego de {A}, que había salido medio metro antes', '{A} cae en la trampa del fuera de juego', 'Bandera arriba: {A} estaba adelantado'],
+  contra: ['Contraataque de {A}: tres contra dos, pero {D} corta la jugada', '¡Salida rápida! {A} corre todo el campo y {D} llega justo a tiempo', '{A} lanza la contra, pero el último pase no llega', 'Transición rapidísima con {A}, que se queda sin compañeros'],
+  robo: ['{A} roba arriba y busca a {B}, pero {D} recupera', 'Presión de {A} y balón recuperado en campo rival', '{A} le pisa los talones al rival y le roba la cartera; {B} no llega al pase', 'Recuperación de {A} en tres cuartos: la jugada muere en {D}'],
+  llegada: ['{A} llega desde atrás y {D} le cierra en el último momento', 'Llegada de {A} al área: se le escapa el control', '{A} pide el balón en el área, pero {D} se lo impide', 'Aparece {A} por sorpresa… y {D} despeja'],
+  salida: ['Sale {A} de su área y se anticipa a {B}', '{A} sale a por el balón largo y gana a {B}', '{A}, atento, atrapa el balón antes de que llegue {B}', 'Buena salida de {A} ante {B}: el peligro se acaba'],
+};
 const rellenar = (f, v) => f.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const de = (lista, x) => lista[hash(`${x.tipo}|${x.minuto}|${x.autor || x.entra || ''}|${x.equipo}`) % lista.length];
 
@@ -254,6 +267,8 @@ function listaDe(x) {
     case 'corner': return [`corner|${x.resultado}`, CORNER[x.resultado] || CORNER.despeje];
     case 'falta': return [`falta|${x.zona}`, FALTA[x.zona] || FALTA.medio];
     case 'falta_barrera': return ['falta_barrera', BARRERA];
+    case 'tiro_bloqueado': return ['tiro_bloqueado', x.defensor ? BLOQUEO : BLOQUEO.slice(2, 3)];
+    case 'jugada': return [`jugada|${x.clase}`, JUGADA[x.clase] || JUGADA.pase];
     default: return [null, null];
   }
 }

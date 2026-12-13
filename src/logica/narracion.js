@@ -8,6 +8,14 @@
 // Usa su propio azar y no toca goles, tiros ni tarjetas: el resultado y las estadísticas no cambian. Los córners de la
 // estadística quedan igual que los narrados (los no convertidos + los goles de córner).
 // Solo en los partidos de 11 (modo carrera); los de 7 de la liga de cromos siguen como estaban.
+// 13 dic (a petición del usuario: «que salgan más cosas escritas en el directo, para que sea más entretenido»): también
+// en los de 7 de la liga y la copa (`MIN_JUGADORES_NARRACION` 7) y, en todos:
+//   - `tiro_bloqueado`: los tiros de las estadísticas que no se narraban (los de `extra()` en liga.js), tapados por un
+//     defensa; así los tiros del directo cuadran con los del final;
+//   - `jugada`: acciones sin tiro que no cuentan en ninguna estadística (fuera de juego, centro sin rematador, contra
+//     cortada, regate, robo arriba, pase al hueco, salida del portero, llegada sin tiro), según la táctica y la posesión
+//     de cada equipo, unas pocas al azar y las que hagan falta para que no pasen más de `HUECO_MAX` minutos sin nada.
+// Las jornadas ya guardadas no cambian (se narran al simularlas).
 
 function hash(texto) {
   let h = 2166136261;
@@ -26,7 +34,7 @@ function sortear(pesos, r) {
   return lista[lista.length - 1]?.[0];
 }
 
-export const MIN_JUGADORES_NARRACION = 11;
+export const MIN_JUGADORES_NARRACION = 7;
 export const FALTAS_NARRADAS = 3;
 // Cómo acaba un córner que no es gol
 export const FIN_CORNER = { despeje: 40, remate_fuera: 22, blocaje: 18, corto: 10, rechace: 10 };
@@ -35,6 +43,22 @@ const PESO_REMATE = { DEF: 3, DEL: 3, MC: 1, POR: 0 };
 const PESO_FALTA = { DEF: 3, MC: 2.5, DEL: 1, POR: 0.1 }; // quién comete una falta
 const PESO_RECIBE = { DEL: 3, MC: 2.5, DEF: 0.8, POR: 0 }; // sobre quién
 
+export const HUECO_MAX = 6; // minutos seguidos sin nada narrado, como mucho (más o menos)
+export const JUGADAS_BASE = [3, 6]; // jugadas al azar por partido, además de las que tapan huecos
+// Qué jugada hace el equipo que ataca, según su táctica
+const JUGADA_TACTICA = {
+  posesion: { pase: 4, centro: 2, regate: 2, fuera_juego: 1, llegada: 2, salida: 1 },
+  presion: { robo: 4, regate: 2, centro: 1, fuera_juego: 1, llegada: 2, salida: 1 },
+  contra: { contra: 4, fuera_juego: 3, regate: 2, pase: 1, salida: 1 },
+  autobus: { contra: 2, centro: 2, fuera_juego: 2, salida: 1 },
+  equilibrada: { pase: 2, centro: 2, regate: 2, fuera_juego: 2, contra: 1, robo: 1, llegada: 1, salida: 1 },
+};
+// Quién la protagoniza (del equipo que ataca) y quién la corta (del que defiende)
+const AUTOR_JUGADA = {
+  pase: { MC: 4, DEF: 1, DEL: 1 }, centro: { DEF: 2, MC: 2, DEL: 1 }, regate: { DEL: 3, MC: 2, DEF: 0.5 },
+  fuera_juego: { DEL: 5, MC: 1 }, contra: { DEL: 3, MC: 2 }, robo: { MC: 3, DEL: 2, DEF: 1 }, llegada: { MC: 3, DEL: 2, DEF: 0.5 },
+};
+const CORTA_JUGADA = { pase: { DEF: 3, MC: 2 }, centro: { DEF: 4, MC: 1 }, regate: { DEF: 3, MC: 2 }, contra: { DEF: 3, MC: 2 }, robo: { MC: 3, DEF: 2, DEL: 1 }, llegada: { DEF: 4, MC: 1 } };
 const otro = (lado) => (lado === 'local' ? 'visitante' : 'local');
 const sitioDe = (j) => j.sitio || j.pos;
 
@@ -116,11 +140,55 @@ export function narrarJugadas({ goles, hechos, estadisticas, equipos }, semilla)
       }
     }
   }
+  // 4. Tiros tapados: los tiros de las estadísticas que no tienen línea (ni gol ni parada, palo o fuera)
+  for (const lado of ['local', 'visitante']) {
+    const i = lado === 'local' ? 0 : 1;
+    const narrados = goles.filter((g) => g.equipo === lado).length
+      + hechos.filter((h) => h.equipo === lado && ['parada', 'palo', 'fuera', 'penalti', 'falta_directa'].includes(h.tipo)).length;
+    const quedan = Math.max(0, (estadisticas?.tiros?.[i] || 0) - narrados);
+    for (let k = 0; k < quedan; k += 1) {
+      const minuto = minutoLibre();
+      const tira = elegir(enCampo(lado, minuto).filter((j) => sitioDe(j) !== 'POR'), { DEL: 4, MC: 3, DEF: 0.7 });
+      const tapa = elegir(enCampo(otro(lado), minuto).filter((j) => sitioDe(j) !== 'POR'), { DEF: 4, MC: 2, DEL: 0.3 });
+      nuevos.push({ minuto, equipo: lado, tipo: 'tiro_bloqueado', autor: tira?.nombre || 'un jugador', defensor: tapa?.nombre || null });
+    }
+  }
+
+  // 5. Jugadas sin tiro: unas pocas al azar y las que tapen los huecos largos sin nada narrado
+  const tacticas = { local: equipos.local.tactica, visitante: equipos.visitante.tactica };
+  const pos = (estadisticas?.posesion?.[0] ?? 50) / 100;
+  const jugada = (minuto) => {
+    const lado = r() < pos ? 'local' : 'visitante';
+    const clase = sortear(JUGADA_TACTICA[tacticas[lado]] || JUGADA_TACTICA.equilibrada, r);
+    if (clase === 'salida') {
+      const ataca = elegir(enCampo(lado, minuto).filter((j) => sitioDe(j) !== 'POR'), { DEL: 4, MC: 2 });
+      return { minuto, equipo: otro(lado), tipo: 'jugada', clase, autor: porteroDe(otro(lado), minuto), sobre: ataca?.nombre || null };
+    }
+    const autor = elegir(enCampo(lado, minuto).filter((j) => sitioDe(j) !== 'POR'), AUTOR_JUGADA[clase]);
+    const corta = CORTA_JUGADA[clase] ? elegir(enCampo(otro(lado), minuto).filter((j) => sitioDe(j) !== 'POR'), CORTA_JUGADA[clase]) : null;
+    const companero = ['pase', 'centro', 'robo'].includes(clase) ? elegir(enCampo(lado, minuto).filter((j) => sitioDe(j) !== 'POR' && j !== autor), { DEL: 4, MC: 2, DEF: 0.5 }) : null;
+    return { minuto, equipo: lado, tipo: 'jugada', clase, autor: autor?.nombre || 'un jugador',
+      ...(corta ? { defensor: corta.nombre } : {}), ...(['pase', 'centro', 'robo'].includes(clase) ? { sobre: companero?.nombre || 'un compañero' } : {}) };
+  };
+  const base = JUGADAS_BASE[0] + Math.floor(r() * (JUGADAS_BASE[1] - JUGADAS_BASE[0] + 1));
+  for (let k = 0; k < base; k += 1) nuevos.push(jugada(minutoLibre()));
+  const minutos = () => [...new Set([...goles, ...hechos, ...nuevos].map((x) => x.minuto).filter((m) => m > 0 && m <= 90))].sort((a, b) => a - b);
+  for (let vuelta = 0; vuelta < 40; vuelta += 1) {
+    const ms = [0, ...minutos(), 91];
+    let hueco = null;
+    for (let k = 1; k < ms.length; k += 1) if (ms[k] - ms[k - 1] > HUECO_MAX + 1 && (!hueco || ms[k] - ms[k - 1] > hueco[1] - hueco[0])) hueco = [ms[k - 1], ms[k]];
+    if (!hueco) break;
+    const [a, b] = hueco;
+    const m = Math.min(90, a + 2 + Math.floor(r() * (b - a - 3)));
+    ocupados.add(`${m}`);
+    nuevos.push(jugada(m));
+  }
+
   // Frase de cada uno (`v`, como en acciones.js): cada bolsa empieza al azar y va seguida, así no se repite frase
   // dentro del partido hasta agotarla
   const inicio = new Map();
   for (const x of nuevos.sort((a, b) => a.minuto - b.minuto)) {
-    const k = `${x.tipo}|${x.resultado || x.zona || ''}`;
+    const k = `${x.tipo}|${x.resultado || x.zona || x.clase || ''}`;
     if (!inicio.has(k)) inicio.set(k, Math.floor(r() * 1000));
     x.v = inicio.get(k); inicio.set(k, x.v + 1);
   }

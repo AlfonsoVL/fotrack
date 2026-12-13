@@ -49,7 +49,7 @@ function hastaMinuto(p, m) {
     ...p, goles, hechos, golesLocal: gl, golesVisitante: gv, penaltis: undefined, ganador: undefined, prorroga: m >= 90 ? p.prorroga : undefined,
     estadisticas: e ? {
       posesion: e.posesion,
-      tiros: [gl + de('local', ['parada', 'palo', 'fuera', 'penalti', 'falta_directa']), gv + de('visitante', ['parada', 'palo', 'fuera', 'penalti', 'falta_directa'])],
+      tiros: [gl + de('local', ['parada', 'palo', 'fuera', 'penalti', 'falta_directa', 'tiro_bloqueado']), gv + de('visitante', ['parada', 'palo', 'fuera', 'penalti', 'falta_directa', 'tiro_bloqueado'])],
       aPuerta: [gl + aPuerta('local'), gv + aPuerta('visitante')],
       ...(e.faltas ? { faltas: e.faltas.map((n) => Math.round((n * m) / 90)) } : {}),
       // Con los córners narrados (partidos de 11, desde el 12 dic) se cuentan los que ya han pasado
