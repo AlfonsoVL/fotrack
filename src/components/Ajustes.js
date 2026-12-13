@@ -1,4 +1,4 @@
-// Botón de ajustes (engranaje) con una hoja: tema claro/oscuro, notificaciones (un interruptor por tipo, 13 dic),
+// Botón de ajustes (engranaje) con una hoja: tema claro/oscuro, voz del narrador (13 dic), notificaciones (un interruptor por tipo, 13 dic),
 // instalar, traspaso de cuenta y, en la demo, reiniciar. `abrirAjustes({ seccion: 'avisos' })` la abre desde otra pantalla.
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -6,6 +6,8 @@ import { leer, guardar } from '../lib/storage.js';
 import * as api from '../api/index.js';
 import { yaInstalada, esIos, puedeInstalar, instalar } from '../lib/instalar.js';
 import { SeccionAvisos } from './AvisosPush.js';
+import { narradorActivo, ponerNarrador, narrar } from '../lib/narrador.js';
+import { audio } from '../lib/sonidos.js';
 
 let abridor = null; // el de la última hoja creada (la del inicio)
 
@@ -47,6 +49,12 @@ export function Ajustes({ onReiniciarDemo = null } = {}) {
             type: 'button', class: ['tab', (claro() ? 'light' : 'dark') === v && 'is-activa'], 'aria-pressed': (claro() ? 'light' : 'dark') === v ? 'true' : 'false',
             onclick: () => { document.documentElement.dataset.theme = v; guardar('tema', v); pintar(); },
           }, t)))),
+      h('label', { class: 'ajustes__fila' },
+        h('span', {}, icon('megaphone', { size: 20 }), 'Voz del narrador'),
+        h('span', { class: 'interruptor' },
+          h('input', { type: 'checkbox', role: 'switch', checked: narradorActivo(), 'aria-label': 'Voz del narrador en los partidos en directo',
+            onchange: (e) => { ponerNarrador(e.target.checked); if (e.target.checked) { audio(); narrar('inicio'); } } }),
+          h('span', {}))),
       avisos,
       yaInstalada() ? null : h('div', { class: 'ajustes__instalar' },
         puedeInstalar()

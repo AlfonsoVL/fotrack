@@ -23,6 +23,7 @@ import { CaraACara, DatosPartido, CronicaPrevia, ClavesPartido, textoCuenta } fr
 import { rotulo } from '../components/Rotulo.js';
 import { precargarIconosRotulo, Ilustrado } from '../components/IconoPartido.js';
 import { prepararAudio, sonidoActivo, ponerSonido } from '../lib/sonidos.js';
+import { prepararNarrador } from '../lib/narrador.js';
 import { compartir } from '../lib/share.js';
 import { Toast } from '../components/Toast.js';
 
@@ -479,6 +480,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); }
   }
   prepararAudio();
+  prepararNarrador();
   precargarIconosRotulo();
   cargar();
 }

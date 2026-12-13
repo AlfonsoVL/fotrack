@@ -9,7 +9,7 @@ export const ponerSonido = (on) => guardar(CLAVE, !!on);
 
 let ctx = null;
 let blanco = null;
-function audio() {
+export function audio() {
   try {
     if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); }
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});

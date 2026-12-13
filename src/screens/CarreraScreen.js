@@ -15,6 +15,8 @@ import { IconoNivel } from '../components/Sello.js';
 import { RetratoMister, abrirEditorAvatar } from '../components/AvatarEntrenador.js';
 import { SubirEscudo } from '../components/SubirEscudo.js';
 import { compartir } from '../lib/share.js';
+import { prepararAudio } from '../lib/sonidos.js';
+import { prepararNarrador, narrar } from '../lib/narrador.js';
 import { COLORES_CLUB, PATRONES_CLUB, siglasDe } from '../logica/manager.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
 import { AvisosPush } from '../components/AvisosPush.js';
@@ -49,13 +51,15 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   let d = null;
   let vivo = null; // directo del partido del club
   let sondeo = null;
+  const narrados = new Set(); // partidos (por su inicio) en los que ya habló el narrador
+  const golesVistos = new Map(); // inicio del partido → goles ya vistos (el narrador canta solo los nuevos)
 
   async function cargar() {
     if (!d) render(contenedor, h('div', { class: 'pantalla' }, TopBar({ titulo: 'Modo carrera', onVolver }), LoadingState('Abriendo el vestuario…')));
     try {
       d = await api.carrera();
       pintar();
-      if (vista === 'directo' && d.club) cargarDirecto();
+      if (vista === 'directo' && d.club) { prepararAudio(); prepararNarrador(); cargarDirecto(); }
       // Invitación: si aún no juegas en ningún club, abre directamente «Unirme» con el código
       if (codigo && !d.club) { const c = codigo; codigo = null; window.history.replaceState(null, '', '#/carrera'); abrirUnirse(c); }
       else if (codigo && d.club) { codigo = null; window.history.replaceState(null, '', '#/carrera'); Toast('Ya juegas en un club de la carrera: solo se puede estar en uno.'); }
@@ -755,11 +759,23 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   async function cargarDirecto() {
     try {
       vivo = await api.carreraDirecto();
+      vozInicio(vivo.directo);
       if (vivo.decisiones && !vivo.directo?.amistoso) d = { ...d, decisiones: vivo.decisiones };
       pintar();
       if (!vivo.directo) { pararSondeo(); return; }
       if (!sondeo) sondeo = setInterval(() => { if (!document.body.contains(contenedor) || !window.location.hash.startsWith('#/carrera/directo')) { pararSondeo(); return; } cargarDirecto(); }, 3000);
     } catch (e) { Toast(e?.message || 'Se ha cortado la conexión.', { tipo: 'error' }); }
+  }
+  // Voz del narrador (13 dic): al arrancar, una vez por partido (su `inicio`) si se ve empezar (hasta el 2'), y en cada gol nuevo
+  function vozInicio(dv) {
+    if (!dv || dv.antes) return;
+    const goles = dv.partido?.goles?.length || 0;
+    const antes = golesVistos.get(dv.inicio);
+    golesVistos.set(dv.inicio, goles);
+    if (antes != null && goles > antes) narrar('gol'); // uno por sondeo aunque entren dos goles a la vez
+    if (dv.minuto > 2 || narrados.has(dv.inicio)) return;
+    narrados.add(dv.inicio);
+    narrar('inicio');
   }
   function pararSondeo() { if (sondeo) clearInterval(sondeo); sondeo = null; }
   function abrirOrden(o) {
