@@ -1,6 +1,6 @@
-// Voz del narrador (13 dic, a petición del usuario; audios suyos hechos en ElevenLabs): una frase al azar cuando
-// arranca un partido en directo. Para añadir los de gol y final, poner los archivos en `public/narrador/` y sus rutas
-// en `FRASES.final`: `rotulo()` ya llama a `narrar(tipo)` en los tres momentos. Los de gol, desde el mismo día.
+// Voz del narrador (13 dic, a petición del usuario; audios suyos hechos en ElevenLabs): una frase al azar al empezar
+// el partido en directo, en cada gol y al final. `rotulo()` llama a `narrar(tipo)` en los tres momentos; para añadir
+// frases, poner el archivo en `public/narrador/` y su ruta en `FRASES`.
 // Una frase no pisa a otra: si suena una, la siguiente espera a que acabe (si tuviera que esperar más de `ESPERA_MAX`, se salta).
 // Suena por el mismo Web Audio que los pitidos (desbloqueado con el primer toque por `prepararAudio`); si el navegador
 // no deja sonar, no pasa nada. Se apaga en Ajustes («Voz del narrador», `futrack.narrador`, por dispositivo) y
@@ -11,7 +11,7 @@ import { audio, sonidoActivo } from './sonidos.js';
 export const FRASES = {
   inicio: ['/narrador/inicio-1.mp3', '/narrador/inicio-2.mp3', '/narrador/inicio-3.mp3'],
   gol: ['/narrador/gol-1.mp3', '/narrador/gol-2.mp3', '/narrador/gol-3.mp3'],
-  final: [],
+  final: ['/narrador/final-1.mp3', '/narrador/final-2.mp3', '/narrador/final-3.mp3'],
 };
 /** Retraso tras el rótulo para no pisar el pitido (s). */
 const RETRASO = { inicio: 0.9, gol: 0.6, final: 1.4 };

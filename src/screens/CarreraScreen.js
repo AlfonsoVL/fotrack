@@ -52,6 +52,8 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   let vivo = null; // directo del partido del club
   let sondeo = null;
   const narrados = new Set(); // partidos (por su inicio) en los que ya habló el narrador
+  let enVivo = null; // inicio del partido que se está viendo en directo
+  const finalizados = new Set(); // partidos en los que ya sonó el final (solo si se estaba viendo en directo)
   const golesVistos = new Map(); // inicio del partido → goles ya vistos (el narrador canta solo los nuevos)
 
   async function cargar() {
@@ -766,13 +768,20 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       if (!sondeo) sondeo = setInterval(() => { if (!document.body.contains(contenedor) || !window.location.hash.startsWith('#/carrera/directo')) { pararSondeo(); return; } cargarDirecto(); }, 3000);
     } catch (e) { Toast(e?.message || 'Se ha cortado la conexión.', { tipo: 'error' }); }
   }
-  // Voz del narrador (13 dic): al arrancar, una vez por partido (su `inicio`) si se ve empezar (hasta el 2'), y en cada gol nuevo
+  // Voz del narrador (13 dic): al arrancar, una vez por partido (su `inicio`) si se ve empezar (hasta el 2'), en cada gol nuevo y al final
   function vozInicio(dv) {
-    if (!dv || dv.antes) return;
+    if (!dv) { // el partido que se estaba viendo ya ha acabado (el servidor deja de mandar el directo al terminar)
+      if (enVivo != null && !finalizados.has(enVivo)) { finalizados.add(enVivo); narrar('final'); }
+      enVivo = null;
+      return;
+    }
+    if (dv.antes) return;
+    enVivo = dv.inicio;
     const goles = dv.partido?.goles?.length || 0;
     const antes = golesVistos.get(dv.inicio);
     golesVistos.set(dv.inicio, goles);
     if (antes != null && goles > antes) narrar('gol'); // uno por sondeo aunque entren dos goles a la vez
+    if (dv.minuto >= 90 && antes != null && !finalizados.has(dv.inicio)) { finalizados.add(dv.inicio); narrar('final'); }
     if (dv.minuto > 2 || narrados.has(dv.inicio)) return;
     narrados.add(dv.inicio);
     narrar('inicio');
