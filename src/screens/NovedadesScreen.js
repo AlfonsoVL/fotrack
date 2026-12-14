@@ -1,7 +1,7 @@
 // Novedades (4 dic): lista de cambios del juego (src/data/novedades.js), de lo más nuevo a lo más antiguo.
 // Marca como «Nuevo» lo que llegó después de la última visita (localStorage futrack.novedades.vista).
 import { h, render } from '../lib/dom.js';
-import { icon } from '../lib/icons.js';
+import { Ilustrado } from '../components/IconoPartido.js';
 import { leer, guardar } from '../lib/storage.js';
 import { TopBar } from '../components/TopBar.js';
 import { NOVEDADES, CAMBIOS, RETIRADAS } from '../data/novedades.js';
@@ -31,7 +31,7 @@ export function NovedadesScreen({ contenedor, onInicio }) {
     NOVEDADES.map((d) => h('section', { class: 'novedades__dia' },
       h('h2', { class: 'novedades__fecha' }, fechaLarga(d.fecha)),
       h('ul', { class: 'novedades__lista' }, d.cambios.map((c) => h('li', { class: ['novedad', nuevos.has(c.id) && 'is-nueva'] },
-        h('span', { class: 'novedad__icono', 'aria-hidden': 'true' }, icon(c.icono, { size: 22 })),
+        h('span', { class: 'novedad__icono', 'aria-hidden': 'true' }, Ilustrado(c.icono, 34)),
         h('div', {},
           h('h3', {}, c.titulo, nuevos.has(c.id) ? h('span', { class: 'novedad__nueva' }, 'Nuevo') : null),
           h('p', {}, c.texto)))))))));

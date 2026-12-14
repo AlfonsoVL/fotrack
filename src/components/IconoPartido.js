@@ -24,6 +24,8 @@ const DIBUJO = {
   timer: '/iconos/cronometro.webp', bell: '/iconos/campana.webp', 'triangle-alert': '/iconos/aviso.webp', 'circle-x': '/iconos/fallo.webp',
   shield: '/iconos/escudo.webp', lightbulb: '/iconos/pista.webp', handshake: '/iconos/fichajes.webp', repeat: '/iconos/fichajes.webp',
   'layers-cromos': '/iconos/album.webp', zap: '/iconos/pizarra.webp',
+  // 14 dic (Álbum, Logros, Reciclaje y Novedades con el diseño del usuario)
+  clock: '/iconos/cronometro.webp', 'clipboard-list': '/iconos/pizarra.webp', 'circle-help': '/iconos/ayuda.webp',
 };
 export function Ilustrado(lucide, tam = 20, { clase = '', dibujo = null } = {}) {
   const src = dibujo ? `/iconos/${dibujo}.webp` : DIBUJO[lucide];

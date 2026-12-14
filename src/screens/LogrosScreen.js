@@ -3,6 +3,7 @@
 // las del álbum, el club y las ligas; las recién ganadas llegan con `nueva` (aviso y brillo).
 import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
+import { Ilustrado } from '../components/IconoPartido.js';
 import * as api from '../api/index.js';
 import { TopBar } from '../components/TopBar.js';
 import { Medalla, SiguienteMedalla, abrirMedalla } from '../components/Medalla.js';
@@ -51,7 +52,7 @@ export function LogrosScreen({ contenedor, onInicio }) {
       const tengo = todas.filter((l) => l.conseguido_at).length;
       return h('section', { class: 'logros-categoria', 'aria-labelledby': `cat-${c.id}` },
         h('header', { class: 'logros-categoria__cabecera' },
-          icon(c.icono, { size: 18 }),
+          Ilustrado(c.icono, 26),
           h('h2', { id: `cat-${c.id}` }, c.nombre),
           h('span', { class: 'logros-categoria__cuenta' }, h('span', { class: 'visually-hidden' }, 'conseguidas '), `${tengo}/${todas.length}`)),
         h('ul', { class: 'medallas' }, vistas.map((l) => Medalla(l, { onClick: () => abrirMedalla(l) }))));
@@ -61,12 +62,12 @@ export function LogrosScreen({ contenedor, onInicio }) {
       TopBar({ titulo: 'Logros', onVolver: onInicio }),
       Resumen(logros),
       sig ? SiguienteMedalla(sig, { onClick: () => abrirMedalla(sig) }) : null,
-      h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Filtrar medallas' }, FILTROS.map(([id, texto]) => h('button', {
+      h('div', { class: 'tabs logros-tabs', role: 'tablist', 'aria-label': 'Filtrar medallas' }, FILTROS.map(([id, texto]) => h('button', {
         class: ['tab', filtro === id && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': filtro === id ? 'true' : 'false',
         onclick: () => { filtro = id; pintar(); },
       }, texto))),
       secciones.length ? secciones : h('p', { class: 'logros-vacio' }, filtro === 'conseguidas' ? 'Todavía ninguna. ¡A por la primera!' : '¡Las tienes todas! Eres historia del fútbol.'),
-      h('div', { class: 'medallas__pie' }, icon('trophy', { size: 20 }), h('span', {}, 'Toca una medalla para ver', h('br'), 'cómo se consigue'))));
+      h('div', { class: 'medallas__pie' }, Ilustrado('trophy', 26), h('span', {}, 'Toca una medalla para ver', h('br'), 'cómo se consigue'))));
   }
 
   async function cargar() {
