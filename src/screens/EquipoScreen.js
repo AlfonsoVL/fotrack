@@ -234,6 +234,7 @@ export const SECCIONES_EQUIPO = [
 export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionInicial = 'equipo', foco = null }) {
   let d = null;
   let dc = null; // api.entrenador(): club, puntos, habilidades y estadio
+  let retoHecho = false; // ya ha terminado el reto de hoy (oculta el aviso de pocos cromos)
   let seccion = SECCIONES_EQUIPO.some((s) => s.id === seccionInicial) ? seccionInicial : 'equipo';
   let guardando = false;
 
@@ -666,7 +667,9 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
   function SeccionEquipo() {
     if (d.semana.cerrada) return Cerrado();
     const e = d.equipo;
-    const pocos = d.cromosSemana < 7;
+    // Aviso de pocos cromos (14 dic, a petición del usuario): solo mientras el reto de hoy está por jugar; si ya lo
+    // has jugado no queda nada que hacer hoy y el límite de veteranos ya se ve al elegir jugador.
+    const pocos = d.cromosSemana < 7 && !retoHecho;
     const dias = Math.ceil(d.semana.segundosParaCierre / 86400);
     return [
       pocos ? h('p', { class: 'aviso-equipo', role: 'status' }, icon('info', { size: 20 }),
@@ -1048,7 +1051,9 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
   async function cargar() {
     render(contenedor, LoadingState('Preparando la alineación…'));
     try {
-      [d, dc] = await Promise.all([api.equipo(), api.entrenador().catch(() => null)]);
+      let estados = null;
+      [d, dc, estados] = await Promise.all([api.equipo(), api.entrenador().catch(() => null), api.estadosDeHoy().catch(() => null)]);
+      retoHecho = Object.values(estados || {}).some((x) => x && x.estado && x.estado !== 'jugando');
       d.formacionesSitios = d.formacionesSitios || FORMACIONES_POS;
       pintar();
       if (foco === 'habilidades' && seccion === 'entrenador') requestAnimationFrame(() => contenedor.querySelector('#habilidades')?.scrollIntoView({ block: 'start' }));
