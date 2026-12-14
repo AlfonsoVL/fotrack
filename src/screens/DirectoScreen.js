@@ -71,6 +71,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   let desfase = 0;         // reloj del servidor − reloj del móvil
   let ultimoTic = 0;
   const cunas = new Set(); // partidos (índice) con la cuña del descanso ya dicha
+  let pausaHasta = 0; // la repetición no avanza hasta esta hora (cuña del descanso)
   let vistos = new Set();  // eventos ya enseñados (para celebrar los goles nuevos)
   let temporizador = null;
   let sondeo = null;
@@ -265,7 +266,14 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     // Descanso del partido que se ve: una cuña publicitaria según cómo va (una vez; no si se entra ya en la 2.ª parte)
     if (ultimoTic && (modo === 'directo' || modo === 'repeticion') && estadoDe(p) === 'vivo') {
       const mp = minutoDe(p); const k = `${elegido}`;
-      if (mp >= 45 && mp <= 50 && !cunas.has(k)) { cunas.add(k); narrarCuna(p); }
+      if (mp >= 45 && mp <= 50 && !cunas.has(k)) {
+        cunas.add(k);
+        // En la repetición el partido espera en el descanso a que acabe la cuña
+        if (modo === 'repeticion') {
+          pausaHasta = Date.now() + 2500;
+          narrarCuna(p).then((ms) => { pausaHasta = ms ? Date.now() + ms + 400 : 0; }).catch(() => { pausaHasta = 0; });
+        } else narrarCuna(p);
+      }
     }
     // Partido de la jornada que aún no ha empezado: su previa con la cuenta atrás (partidos escalonados)
     if (modo === 'directo' && estadoDe(p) === 'espera') { pintarPrevia(); quizaIntro(p); for (const [pp, x] of nuevos.slice(-1)) celebrar(pp, x); return; }
@@ -424,7 +432,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
 
   function empezarRepeticion() {
     parar();
-    modo = 'repeticion'; minutoRepe = 0; vistos = new Set(); ultimoTic = 0; iniciados.clear(); finales.clear(); cunas.clear();
+    modo = 'repeticion'; minutoRepe = 0; vistos = new Set(); ultimoTic = 0; iniciados.clear(); finales.clear(); cunas.clear(); pausaHasta = 0;
     pintar();
     // La intro hablada antes del pitido: el rótulo de inicio sale cuando ya está en cola (su frase la espera)
     const intro = narrarIntro(actual()?.previa).catch(() => false);
@@ -433,6 +441,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     temporizador = setInterval(() => {
       if (!vivo()) { parar(); return; }
       const ahora = Date.now();
+      if (ahora < pausaHasta) { ultimoTic = ahora; return; }
       const antes = Math.floor(minutoRepe);
       minutoRepe += ((ahora - ultimoTic) / MS_MINUTO) * velocidad;
       ultimoTic = ahora;

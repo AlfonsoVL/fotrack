@@ -125,10 +125,13 @@ export function situacionCuna(p) {
   return 'comodin';
 }
 /** Cuña del descanso: la de la situación o, si no hay audio, el comodín. */
+// Devuelve los milisegundos que faltan para que acabe la cuña (0 si no ha sonado): la repetición se queda en el descanso hasta entonces
 export async function narrarCuna(p) {
   const sit = situacionCuna(p);
-  if (await narrar(`cuna-${sit}`, { esperaMax: 3, retraso: RETRASO.cuna })) return true;
-  return sit !== 'comodin' && narrar('cuna-comodin', { esperaMax: 3, retraso: RETRASO.cuna });
+  let ok = await narrar(`cuna-${sit}`, { esperaMax: 3, retraso: RETRASO.cuna });
+  if (!ok && sit !== 'comodin') ok = await narrar('cuna-comodin', { esperaMax: 3, retraso: RETRASO.cuna });
+  const c = ok ? audio() : null;
+  return c ? Math.max(0, (libre - c.currentTime) * 1000) : 0;
 }
 const VOLUMEN = 0.9;
 
