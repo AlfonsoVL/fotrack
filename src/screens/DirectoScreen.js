@@ -23,12 +23,13 @@ import { CaraACara, DatosPartido, CronicaPrevia, ClavesPartido, textoCuenta } fr
 import { rotulo } from '../components/Rotulo.js';
 import { precargarIconosRotulo, Ilustrado } from '../components/IconoPartido.js';
 import { prepararAudio, sonidoActivo, ponerSonido } from '../lib/sonidos.js';
-import { prepararNarrador, jugadaMarcador, ocasionDe, narrarOcasion } from '../lib/narrador.js';
+import { prepararNarrador, jugadaMarcador, ocasionDe, narrarOcasion, narrarIntro } from '../lib/narrador.js';
 import { compartir } from '../lib/share.js';
 import { Toast } from '../components/Toast.js';
 
 const SONDEO = 4000;
 const MS_MINUTO = (DURACION_DIRECTO * 1000) / 90;
+const INTRO_ANTES = 12000; // la intro hablada del narrador suena a falta de 12 s para el pitido
 
 /** Jornada de una liga ya vista (en directo, en la repetición o al elegir «ver el resultado»). */
 export const jornadaVista = (ligaId, semana) => (leer('futrack.jornadasVistas', {}) || {})[ligaId] >= semana;
@@ -74,6 +75,16 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   let sondeo = null;
   let seguir = !partido;   // salta solo al partido que empieza (hasta que se toque otro)
   const iniciados = new Set(); const finales = new Set(); // rótulos INICIO y FINAL ya enseñados, por partido
+  const introducidos = new Set(); // partidos con la intro hablada ya dicha (14 dic)
+  /** Intro hablada del narrador unos 12 s antes del pitido del partido que se mira (una vez por partido). */
+  function quizaIntro(p = actual()) {
+    if (!p?.previa) return;
+    const k = `${p.equipos?.local?.nombre}|${p.equipos?.visitante?.nombre}`;
+    const f = faltan(p);
+    if (introducidos.has(k) || f > INTRO_ANTES || f < 3000) return;
+    introducidos.add(k);
+    narrarIntro(p.previa);
+  }
 
   const vivo = () => contenedor.isConnected;
   const parar = () => { clearInterval(temporizador); clearTimeout(sondeo); temporizador = null; sondeo = null; };
@@ -251,7 +262,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     // Paradas y palos nuevos del partido que se está viendo: la voz del narrador (si no hay gol nuevo, que manda)
     if (!nuevos.length) { const oc = ocasiones.filter(([q]) => q === p).pop(); if (oc) narrarOcasion(ocasionDe(oc[1])); }
     // Partido de la jornada que aún no ha empezado: su previa con la cuenta atrás (partidos escalonados)
-    if (modo === 'directo' && estadoDe(p) === 'espera') { pintarPrevia(); for (const [pp, x] of nuevos.slice(-1)) celebrar(pp, x); return; }
+    if (modo === 'directo' && estadoDe(p) === 'espera') { pintarPrevia(); quizaIntro(p); for (const [pp, x] of nuevos.slice(-1)) celebrar(pp, x); return; }
     const acabado = modo === 'final' || estadoDe(p) === 'final';
     // Partidos escalonados: el que viene después de este (el que aún no ha acabado y empieza más tarde)
     const siguiente = modo === 'directo'
@@ -346,6 +357,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   function contarAtras() {
     const t = contenedor.querySelector('.previa__cuenta strong');
     if (t) t.textContent = textoCuenta(faltan());
+    quizaIntro();
   }
   function empezarPrevia() {
     modo = 'previa';
@@ -408,7 +420,9 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     parar();
     modo = 'repeticion'; minutoRepe = 0; vistos = new Set(); ultimoTic = 0; iniciados.clear(); finales.clear();
     pintar();
-    rotuloInicio();
+    // La intro hablada antes del pitido: el rótulo de inicio sale cuando ya está en cola (su frase la espera)
+    const intro = narrarIntro(actual()?.previa).catch(() => false);
+    intro.then(() => { if (modo === 'repeticion' && minutoRepe < 5) rotuloInicio(); });
     ultimoTic = Date.now();
     temporizador = setInterval(() => {
       if (!vivo()) { parar(); return; }

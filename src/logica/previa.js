@@ -258,7 +258,7 @@ export function introPartido(d, semilla) {
   frases.push(rellenar(de(r, AMBIENTE[ambiente]), v));
   if (r() < 0.7) frases.push(de(r, CLIMA[d.clima] || CLIMA.despejado));
   frases.push(rellenar(de(r, CIERRE), { H: d.hora || '20:00' })); // hora del partido (13 dic: escalonados)
-  return { titular, texto: frases.join(' ') };
+  return { titular, texto: frases.join(' '), situacion: sit }; // situación: para la intro hablada del narrador (14 dic)
 }
 
 /** Claves del partido para la previa: el mejor de cada equipo, las bajas y la ida. */

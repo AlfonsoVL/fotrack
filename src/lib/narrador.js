@@ -7,6 +7,9 @@
 // pueden listar en `FRASES` audios que aún no se han subido sin que un gol se quede callado.
 // Ocasiones (14 dic, a petición del usuario): paradas del portero y balones al palo (de jugada, falta directa o
 // penalti) tienen su frase (`ocasionDe` + `narrarOcasion`); los tiros fuera, córners y tiros tapados, no.
+// Intro hablada (14 dic, decidido con el usuario: frases grabadas por situación, sin nombres): `narrarIntro(previa)`
+// encadena qué partido es (`intro.situacion` de la previa), el tiempo y la grada; suena unos 12 s antes del pitido
+// (o al empezar la repetición) y la frase de inicio espera a que acabe.
 // Una frase no pisa a otra: si suena una, la siguiente espera a que acabe (si tuviera que esperar más de `ESPERA_MAX`, se salta).
 // Suena por el mismo Web Audio que los pitidos (desbloqueado con el primer toque por `prepararAudio`); si el navegador
 // no deja sonar, no pasa nada. Se apaga en Ajustes («Voz del narrador», `futrack.narrador`, por dispositivo) y
@@ -27,9 +30,14 @@ export const FRASES = {
   parada: [1, 2, 3].map((n) => `/narrador/parada-${n}.mp3`),
   palo: [1, 2, 3].map((n) => `/narrador/palo-${n}.mp3`),
   penalti_parado: [1, 2].map((n) => `/narrador/penalti-parado-${n}.mp3`),
+  // Intro (ver `narrarIntro`): una por situación, tiempo y grada
+  ...Object.fromEntries(['normal', 'igualados', 'estreno', 'cumbre', 'lider-colista', 'fondo', 'revancha', 'final', 'copa', 'copa-final']
+    .map((x) => [`intro-${x}`, [`/narrador/intro-${x}.mp3`]])),
+  ...Object.fromEntries(['despejado', 'lluvia', 'calor', 'frio', 'viento'].map((x) => [`clima-${x}`, [`/narrador/clima-${x}.mp3`]])),
+  ...Object.fromEntries(['llena', 'buena', 'media'].map((x) => [`grada-${x}`, [`/narrador/grada-${x}.mp3`]])),
 };
 /** Retraso tras el rótulo para no pisar el pitido (s). */
-const RETRASO = { inicio: 0.9, gol: 0.6, final: 1.4, parada: 0.2, palo: 0.2, penalti_parado: 0.2 };
+const RETRASO = { inicio: 0.9, intro: 0.1, gol: 0.6, final: 1.4, parada: 0.2, palo: 0.2, penalti_parado: 0.2 };
 /** Pausa entre la frase del gol y la del marcador (s). */
 const PAUSA_SEGUIDA = 0.2;
 /** Desde este minuto, un gol que pone por delante es «decisivo» (también en la prórroga). */
@@ -72,6 +80,29 @@ export async function narrarOcasion(ocasion) {
   // Una parada o un palo cantados tarde suenan raros: si hay cola de más de `ESPERA_OCASION`, se calla
   if (await narrar(ocasion, { esperaMax: ESPERA_OCASION })) return true;
   return ocasion === 'penalti_parado' ? narrar('parada', { esperaMax: ESPERA_OCASION }) : false;
+}
+
+/** Situación de la previa (`intro.situacion`) → frase de la intro. */
+const SITUACION = { liderColista: 'lider-colista', copaFinal: 'copa-final' };
+/** Las tres partes de la intro de un partido con su previa: qué partido es, el tiempo y la grada. */
+export function partesIntro(previa) {
+  if (!previa) return [];
+  const sit = previa.intro?.situacion || 'normal';
+  const clima = previa.condiciones?.clima || 'despejado';
+  const e = previa.espectadores || {};
+  const ocupa = e.ocupacion ?? (e.total && e.aforo ? (100 * e.total) / e.aforo : null);
+  const grada = e.lleno || ocupa >= 85 ? 'llena' : ocupa >= 50 ? 'buena' : ocupa != null ? 'media' : null;
+  return [`intro-${SITUACION[sit] || sit}`, `clima-${clima}`, grada ? `grada-${grada}` : null].filter((x) => x && FRASES[x]);
+}
+let introFin = 0; // instante (reloj del audio) en que acaba la intro: la frase de inicio la espera
+/** Intro hablada: las partes que haya grabadas, seguidas. Devuelve true si ha sonado alguna. */
+export async function narrarIntro(previa) {
+  let alguna = false;
+  for (const parte of partesIntro(previa)) {
+    if (await narrar(parte, { seguida: alguna, esperaMax: 1 })) alguna = true;
+  }
+  if (alguna) introFin = libre;
+  return alguna;
 }
 const VOLUMEN = 0.9;
 
@@ -130,7 +161,9 @@ export async function narrar(evento, { seguida = false, esperaMax = ESPERA_MAX }
     ultima[evento] = url;
     const ahora = c.currentTime;
     const empieza = Math.max(t0, ahora, libre + (seguida ? PAUSA_SEGUIDA : 0.15));
-    if (!seguida && empieza - Math.max(t0, ahora) > esperaMax) return false; // demasiada cola: mejor callar que llegar tarde
+    // La frase de inicio espera a la intro si la hay (como mucho 12 s)
+    const espera = evento === 'inicio' && introFin > ahora ? Math.max(esperaMax, Math.min(12, introFin - ahora + 1)) : esperaMax;
+    if (!seguida && empieza - Math.max(t0, ahora) > espera) return false; // demasiada cola: mejor callar que llegar tarde
     const fuente = c.createBufferSource(); fuente.buffer = buf;
     const g = c.createGain(); g.gain.value = VOLUMEN;
     fuente.connect(g).connect(c.destination);
