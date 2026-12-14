@@ -17,6 +17,8 @@
 import { leer, guardar } from './storage.js';
 import { audio, sonidoActivo } from './sonidos.js';
 
+/** Situaciones de las cuñas publicitarias del descanso (14 dic, a petición del usuario). */
+export const CUNAS = ['aburrido', 'goleada', 'locura', 'tarjetas', 'local-pierde', 'nervios', 'grada-vacia', 'comodin'];
 export const FRASES = {
   inicio: ['/narrador/inicio-1.mp3', '/narrador/inicio-2.mp3', '/narrador/inicio-3.mp3'],
   gol: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/narrador/gol-${n}.mp3`),
@@ -35,9 +37,11 @@ export const FRASES = {
     .map((x) => [`intro-${x}`, [`/narrador/intro-${x}.mp3`]])),
   ...Object.fromEntries(['despejado', 'lluvia', 'calor', 'frio', 'viento'].map((x) => [`clima-${x}`, [`/narrador/clima-${x}.mp3`]])),
   ...Object.fromEntries(['llena', 'buena', 'media'].map((x) => [`grada-${x}`, [`/narrador/grada-${x}.mp3`]])),
+  // Cuñas del descanso (ver `situacionCuna`): dos por situación; las que falten se saltan y queda el comodín
+  ...Object.fromEntries(CUNAS.map((x) => [`cuna-${x}`, [1, 2].map((n) => `/narrador/cuna-${x}-${n}.mp3`)])),
 };
 /** Retraso tras el rótulo para no pisar el pitido (s). */
-const RETRASO = { inicio: 0.9, intro: 0.1, gol: 0.6, final: 1.4, parada: 0.2, palo: 0.2, penalti_parado: 0.2 };
+const RETRASO = { cuna: 1.2, inicio: 0.9, intro: 0.1, gol: 0.6, final: 1.4, parada: 0.2, palo: 0.2, penalti_parado: 0.2 };
 /** Pausa entre la frase del gol y la del marcador (s). */
 const PAUSA_SEGUIDA = 0.2;
 /** Desde este minuto, un gol que pone por delante es «decisivo» (también en la prórroga). */
@@ -104,6 +108,28 @@ export async function narrarIntro(previa) {
   if (alguna) introFin = libre;
   return alguna;
 }
+/** Cómo va el partido al descanso → situación de la cuña (la primera que encaja). */
+export function situacionCuna(p) {
+  const goles = (p?.goles || []).filter((g) => (g.minuto ?? 0) <= 45);
+  const gl = goles.filter((g) => g.equipo === 'local').length; const gv = goles.length - gl;
+  const tarjetas = (p?.hechos || []).filter((x) => (x.tipo === 'amarilla' || x.tipo === 'roja') && (x.minuto ?? 0) <= 45).length;
+  const e = p?.previa?.espectadores || {};
+  const ocupa = e.ocupacion ?? (e.total && e.aforo ? (100 * e.total) / e.aforo : null);
+  if (Math.abs(gl - gv) >= 3) return 'goleada';
+  if (gl + gv >= 4) return 'locura';
+  if (gl + gv === 0) return 'aburrido';
+  if (tarjetas >= 4) return 'tarjetas';
+  if (gl < gv) return 'local-pierde';
+  if (ocupa != null && ocupa < 35) return 'grada-vacia';
+  if (Math.abs(gl - gv) <= 1) return 'nervios';
+  return 'comodin';
+}
+/** Cuña del descanso: la de la situación o, si no hay audio, el comodín. */
+export async function narrarCuna(p) {
+  const sit = situacionCuna(p);
+  if (await narrar(`cuna-${sit}`, { esperaMax: 3, retraso: RETRASO.cuna })) return true;
+  return sit !== 'comodin' && narrar('cuna-comodin', { esperaMax: 3, retraso: RETRASO.cuna });
+}
 const VOLUMEN = 0.9;
 
 const CLAVE = 'narrador'; // storage.js pone el prefijo «futrack.»
@@ -147,13 +173,13 @@ export function prepararNarrador() {
 /** Dice una frase al azar del evento ('inicio' | 'gol' | 'final' | 'adelanta'…). Sin frases, apagado o sin audio: nada.
  * `seguida`: va justo detrás de la anterior (la del marcador tras la del gol), sin el límite de espera.
  * Devuelve true si ha sonado (o va a sonar). */
-export async function narrar(evento, { seguida = false, esperaMax = ESPERA_MAX } = {}) {
+export async function narrar(evento, { seguida = false, esperaMax = ESPERA_MAX, retraso = null } = {}) {
   const lista = (FRASES[evento] || []).filter((u) => !faltan.has(u));
   if (!lista.length || !narradorActivo() || !sonidoActivo()) return false;
   const c = audio(); if (!c) return false;
   // Al azar, sin repetir la última de ese evento; si una falta, la siguiente del sorteo
   const sorteo = lista.map((u) => [Math.random() + (u === ultima[evento] && lista.length > 1 ? 1 : 0), u]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-  const t0 = c.currentTime + (seguida ? PAUSA_SEGUIDA : (RETRASO[evento] ?? 0.5));
+  const t0 = c.currentTime + (seguida ? PAUSA_SEGUIDA : (retraso ?? RETRASO[evento] ?? 0.5));
   try {
     let buf = null; let url = null;
     for (const u of sorteo) { buf = await cargar(c, u); if (buf) { url = u; break; } }
