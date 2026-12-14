@@ -45,7 +45,7 @@ export function LeyendaIconos() {
       fila([PlacaEspecial({ efecto: 'regate', nombre: 'Habilidad especial', efectoNombre: 'Regate', principal: true }, { tamano: 'md' })],
         'Habilidad especial', 'Lo que fue su firma (regate, penaltis, reflejos…). Ayuda un poco en el partido mientras juega. Toca el cromo para verla.'),
       fila([Marca('galon')], 'Galón', 'Fue tu jugador de la semana; el número, cuántas veces. Es un recuerdo: no suma media.'),
-      fila([Marca('veterano')], 'Veterano (en Mi equipo)', 'Cromo de una semana anterior. Puedes alinear como mucho 2.'),
+      fila([Marca('veterano')], 'Veterano (en Mi equipo)', `Cromo de una semana anterior. Puedes alinear como mucho ${MAX_VETERANOS}.`),
       fila([Marca('canterano')], 'Canterano (en Mi equipo)', 'Chaval de la cantera que cubre un hueco sin cromo.'),
     ]));
 }

@@ -170,7 +170,7 @@ export function cromosDeSemana(cromos, lunes) {
 }
 
 /** Cromos de semanas anteriores que se pueden alinear a la vez (para que quien no juega todos los días no se quede sin equipo). */
-export const MAX_VETERANOS = 2;
+export const MAX_VETERANOS = 3; // 2 hasta el 14 dic (a petición del usuario, con el tope de partidos por veterano ya puesto)
 
 /**
  * Plantilla de una semana: los cromos de esa semana y, como «veteranos», los de semanas anteriores de
@@ -193,7 +193,7 @@ export function plantillaSemana(cromos, lunes) {
 /**
  * Partidos como veterano por temporada (12 dic, a petición del usuario: «para no formar una alineación top, ni
  * desperdiciar jugadores y bonificar a los que eligen Leyenda»). Los cromos de la semana no tienen límite; de semanas
- * anteriores siguen entrando como mucho 2 por alineación, y además cada uno solo puede jugar como veterano un número de
+ * anteriores siguen entrando como mucho MAX_VETERANOS (3) por alineación, y además cada uno solo puede jugar como veterano un número de
  * jornadas de liga por temporada, al revés que su rareza (los bronces y platas antiguos tienen más recorrido; el mismo
  * crack no puede ser fijo toda la temporada). Los porteros, EXTRA_PORTERO más (hay menos). El cromo ganado en un reto
  * Leyenda, EXTRA_RETO_LEYENDA más («contrato largo»: un leyenda pasa de 2 a 5). Cuenta si jugó (titular o entrando
@@ -246,7 +246,7 @@ export function limitarUsosVeteranos(plantilla, cromos, usos, posicionDe) {
  * MAX_VETERANOS_DESCANSO (6 dic). Va colgado del propio Set de veteranos (`veteranos.max`, lo pone el servicio), así
  * llega a todas las funciones que ya reciben `opciones.veteranos` sin tocar sus firmas.
  */
-export const MAX_VETERANOS_DESCANSO = 4;
+export const MAX_VETERANOS_DESCANSO = 5; // 4 hasta el 14 dic
 export const maxVeteranosDe = (veteranos) => veteranos?.max || MAX_VETERANOS;
 
 /** Deja como mucho los veteranos permitidos en una alineación (los que sobran, a null), en orden. */

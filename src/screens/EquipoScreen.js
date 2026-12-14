@@ -20,7 +20,7 @@ import { escudoPropio, SinClub, CabeceraEditable, TarjetaMister, PuntosYHabilida
 import { Escudo } from '../components/Escudo.js';
 import { EscudoEquipo } from '../components/EscudoEquipo.js';
 import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento, PLAN_B_MINUTOS, PLAN_B_CUANDO } from '../logica/manager.js';
-import { liderazgoDe, FORMACIONES, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA } from '../logica/equipo.js';
+import { liderazgoDe, FORMACIONES, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA, MAX_VETERANOS } from '../logica/equipo.js';
 import { eficaciaMarcaje } from '../logica/liga.js';
 import { IconoPartido } from '../components/IconoPartido.js';
 import { ComoSeCalculaQuimica } from '../components/ReglasLiga.js';
@@ -676,7 +676,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         `${d.cromosSemana ? `Esta semana tienes ${d.cromosSemana} ${d.cromosSemana === 1 ? 'cromo' : 'cromos'}.` : 'Esta semana aún no tienes cromos.'} `
         + (d.veteranosDisponibles ? `Puedes alinear hasta ${d.maxVeteranos} de semanas anteriores (llevas ${e.veteranos || 0}); el resto de huecos, canteranos.` : 'Los huecos los cubren canteranos: juega los retos diarios para reforzar tu equipo.')) : null,
       d.descanso ? h('p', { class: 'aviso-equipo aviso-equipo--descanso', role: 'status' }, icon('repeat', { size: 20 }),
-        `El domingo descansaste: esta semana puedes alinear hasta ${d.maxVeteranos} cromos de semanas anteriores (en vez de 2), para aprovechar los que no llegaste a usar.`) : null,
+        `El domingo descansaste: esta semana puedes alinear hasta ${d.maxVeteranos} cromos de semanas anteriores (en vez de ${MAX_VETERANOS}), para aprovechar los que no llegaste a usar.`) : null,
       d.jugadorSemana ? TarjetaJugadorSemana({ ...d.jugadorSemana.ultimo, pendientes: d.jugadorSemana.pendientes }, { onClick: () => onRuta('jugador-semana') }) : null,
       Metricas(e),
       BotonPizarra(e),

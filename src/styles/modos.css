@@ -673,7 +673,7 @@ button.carta:active { transform: scale(0.97); }
 }
 .regla-tacticas__gana { color: var(--c-acento); font-weight: var(--fw-black); }
 
-/* Veteranos: cromos de semanas anteriores en el equipo (máximo 2) */
+/* Veteranos: cromos de semanas anteriores en el equipo (máximo MAX_VETERANOS) */
 .casilla__veterano {
   position: absolute; top: -5px; right: -5px; z-index: 3; display: grid; place-items: center; width: 20px; height: 20px;
   border-radius: var(--r-pill); background: var(--rareza-plata); color: #0b1a2a; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
