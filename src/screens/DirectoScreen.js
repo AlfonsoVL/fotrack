@@ -23,7 +23,7 @@ import { CaraACara, DatosPartido, CronicaPrevia, ClavesPartido, textoCuenta } fr
 import { rotulo } from '../components/Rotulo.js';
 import { precargarIconosRotulo, Ilustrado } from '../components/IconoPartido.js';
 import { prepararAudio, sonidoActivo, ponerSonido } from '../lib/sonidos.js';
-import { prepararNarrador, jugadaMarcador } from '../lib/narrador.js';
+import { prepararNarrador, jugadaMarcador, ocasionDe, narrarOcasion } from '../lib/narrador.js';
 import { compartir } from '../lib/share.js';
 import { Toast } from '../components/Toast.js';
 
@@ -242,12 +242,14 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     const lista = partidosAhora();
     const m = minutoActual();
     // Goles nuevos desde la última vez: celebración (no al entrar a mitad del directo ni al saltar al final)
-    const nuevos = [];
+    const nuevos = []; const ocasiones = [];
     for (const p of lista) for (const x of eventosDe(p)) {
       const k = claveEvento(p, x);
-      if (!vistos.has(k)) { vistos.add(k); if (x.tipo === 'gol' && ultimoTic) nuevos.push([p, x]); }
+      if (!vistos.has(k)) { vistos.add(k); if (x.tipo === 'gol' && ultimoTic) nuevos.push([p, x]); else if (ultimoTic && ocasionDe(x)) ocasiones.push([p, x]); }
     }
     const p = lista[elegido] || lista[0];
+    // Paradas y palos nuevos del partido que se está viendo: la voz del narrador (si no hay gol nuevo, que manda)
+    if (!nuevos.length) { const oc = ocasiones.filter(([q]) => q === p).pop(); if (oc) narrarOcasion(ocasionDe(oc[1])); }
     // Partido de la jornada que aún no ha empezado: su previa con la cuenta atrás (partidos escalonados)
     if (modo === 'directo' && estadoDe(p) === 'espera') { pintarPrevia(); for (const [pp, x] of nuevos.slice(-1)) celebrar(pp, x); return; }
     const acabado = modo === 'final' || estadoDe(p) === 'final';

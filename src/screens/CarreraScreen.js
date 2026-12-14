@@ -16,7 +16,7 @@ import { RetratoMister, abrirEditorAvatar } from '../components/AvatarEntrenador
 import { SubirEscudo } from '../components/SubirEscudo.js';
 import { compartir } from '../lib/share.js';
 import { prepararAudio } from '../lib/sonidos.js';
-import { prepararNarrador, narrar, narrarGol, jugadaMarcador } from '../lib/narrador.js';
+import { prepararNarrador, narrar, narrarGol, jugadaMarcador, ocasionDe, narrarOcasion } from '../lib/narrador.js';
 import { COLORES_CLUB, PATRONES_CLUB, siglasDe } from '../logica/manager.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
 import { AvisosPush } from '../components/AvisosPush.js';
@@ -55,6 +55,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   let enVivo = null; // inicio del partido que se está viendo en directo
   const finalizados = new Set(); // partidos en los que ya sonó el final (solo si se estaba viendo en directo)
   const golesVistos = new Map(); // inicio del partido → goles ya vistos (el narrador canta solo los nuevos)
+  const ocasionesVistas = new Map(); // inicio del partido → paradas y palos ya vistos (14 dic)
 
   async function cargar() {
     if (!d) render(contenedor, h('div', { class: 'pantalla' }, TopBar({ titulo: 'Modo carrera', onVolver }), LoadingState('Abriendo el vestuario…')));
@@ -784,6 +785,11 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       const lista = (dv.partido?.goles || []).slice().sort((a, b) => a.minuto - b.minuto);
       narrarGol(jugadaMarcador(lista, lista.length - 1));
     }
+    // Paradas y palos nuevos (si no ha entrado un gol en este sondeo): la frase de la última
+    const ocas = (dv.partido?.hechos || []).filter(ocasionDe).sort((a, b) => a.minuto - b.minuto);
+    const ocAntes = ocasionesVistas.get(dv.inicio);
+    ocasionesVistas.set(dv.inicio, ocas.length);
+    if (ocAntes != null && ocas.length > ocAntes && !(antes != null && goles > antes)) narrarOcasion(ocasionDe(ocas[ocas.length - 1]));
     if (dv.minuto >= 90 && antes != null && !finalizados.has(dv.inicio)) { finalizados.add(dv.inicio); narrar('final'); }
     if (dv.minuto > 2 || narrados.has(dv.inicio)) return;
     narrados.add(dv.inicio);

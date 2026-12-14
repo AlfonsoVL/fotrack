@@ -5,6 +5,8 @@
 // (`jugadaMarcador`: se adelanta, empata, da la vuelta o gol decisivo), seguidas con `narrarGol(jugada)`.
 // Un archivo que falta (404 o que no se puede decodificar) se apunta en `faltan` y se elige otro de su lista: así se
 // pueden listar en `FRASES` audios que aún no se han subido sin que un gol se quede callado.
+// Ocasiones (14 dic, a petición del usuario): paradas del portero y balones al palo (de jugada, falta directa o
+// penalti) tienen su frase (`ocasionDe` + `narrarOcasion`); los tiros fuera, córners y tiros tapados, no.
 // Una frase no pisa a otra: si suena una, la siguiente espera a que acabe (si tuviera que esperar más de `ESPERA_MAX`, se salta).
 // Suena por el mismo Web Audio que los pitidos (desbloqueado con el primer toque por `prepararAudio`); si el navegador
 // no deja sonar, no pasa nada. Se apaga en Ajustes («Voz del narrador», `futrack.narrador`, por dispositivo) y
@@ -21,9 +23,13 @@ export const FRASES = {
   empata: [1, 2, 3].map((n) => `/narrador/empata-${n}.mp3`),
   remonta: [1, 2].map((n) => `/narrador/remonta-${n}.mp3`),
   decisivo: ['/narrador/decisivo-1.mp3'],
+  // Ocasiones (ver `ocasionDe`); sin audios subidos aún, callan solas
+  parada: [1, 2, 3].map((n) => `/narrador/parada-${n}.mp3`),
+  palo: [1, 2, 3].map((n) => `/narrador/palo-${n}.mp3`),
+  penalti_parado: [1, 2].map((n) => `/narrador/penalti-parado-${n}.mp3`),
 };
 /** Retraso tras el rótulo para no pisar el pitido (s). */
-const RETRASO = { inicio: 0.9, gol: 0.6, final: 1.4 };
+const RETRASO = { inicio: 0.9, gol: 0.6, final: 1.4, parada: 0.2, palo: 0.2, penalti_parado: 0.2 };
 /** Pausa entre la frase del gol y la del marcador (s). */
 const PAUSA_SEGUIDA = 0.2;
 /** Desde este minuto, un gol que pone por delante es «decisivo» (también en la prórroga). */
@@ -49,6 +55,24 @@ export function jugadaMarcador(goles, i) {
   if ((g.minuto ?? 0) >= MINUTO_DECISIVO) return 'decisivo';
   return 'adelanta';
 }
+
+/** Frase de una ocasión del partido (un hecho de la cronología): 'parada', 'palo', 'penalti_parado' o null. */
+export function ocasionDe(x) {
+  if (!x) return null;
+  if (x.tipo === 'parada') return 'parada';
+  if (x.tipo === 'palo') return 'palo';
+  if (x.tipo === 'falta_directa' && (x.resultado === 'parada' || x.resultado === 'palo')) return x.resultado;
+  if (x.tipo === 'penalti') return x.resultado === 'parada' ? 'penalti_parado' : x.resultado === 'palo' ? 'palo' : null;
+  return null;
+}
+
+/** Dice la frase de una ocasión; un penalti parado sin frase propia usa la de la parada. */
+export async function narrarOcasion(ocasion) {
+  if (!ocasion) return false;
+  // Una parada o un palo cantados tarde suenan raros: si hay cola de más de `ESPERA_OCASION`, se calla
+  if (await narrar(ocasion, { esperaMax: ESPERA_OCASION })) return true;
+  return ocasion === 'penalti_parado' ? narrar('parada', { esperaMax: ESPERA_OCASION }) : false;
+}
 const VOLUMEN = 0.9;
 
 const CLAVE = 'narrador'; // storage.js pone el prefijo «futrack.»
@@ -60,6 +84,7 @@ const faltan = new Set(); // audios que no están (aún no subidos) o no se pued
 const ultima = {}; // última frase de cada evento, para no repetirla seguida
 let libre = 0; // instante (en el reloj del audio) en que acaba la última frase
 const ESPERA_MAX = 4;
+const ESPERA_OCASION = 1.5;
 
 function cargar(c, url) {
   if (!buffers.has(url)) {
@@ -91,7 +116,7 @@ export function prepararNarrador() {
 /** Dice una frase al azar del evento ('inicio' | 'gol' | 'final' | 'adelanta'…). Sin frases, apagado o sin audio: nada.
  * `seguida`: va justo detrás de la anterior (la del marcador tras la del gol), sin el límite de espera.
  * Devuelve true si ha sonado (o va a sonar). */
-export async function narrar(evento, { seguida = false } = {}) {
+export async function narrar(evento, { seguida = false, esperaMax = ESPERA_MAX } = {}) {
   const lista = (FRASES[evento] || []).filter((u) => !faltan.has(u));
   if (!lista.length || !narradorActivo() || !sonidoActivo()) return false;
   const c = audio(); if (!c) return false;
@@ -105,7 +130,7 @@ export async function narrar(evento, { seguida = false } = {}) {
     ultima[evento] = url;
     const ahora = c.currentTime;
     const empieza = Math.max(t0, ahora, libre + (seguida ? PAUSA_SEGUIDA : 0.15));
-    if (!seguida && empieza - Math.max(t0, ahora) > ESPERA_MAX) return false; // demasiada cola: mejor callar que llegar tarde
+    if (!seguida && empieza - Math.max(t0, ahora) > esperaMax) return false; // demasiada cola: mejor callar que llegar tarde
     const fuente = c.createBufferSource(); fuente.buffer = buf;
     const g = c.createGain(); g.gain.value = VOLUMEN;
     fuente.connect(g).connect(c.destination);
