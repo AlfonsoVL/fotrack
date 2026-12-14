@@ -41,6 +41,10 @@ function diaCorto(iso) {
   return new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d, 12))).replace('.', '');
 }
 
+/** Botón «?» de la barra superior (14 dic, diseño del usuario): abre la leyenda de iconos. */
+const BotonLeyenda = () => h('button', { class: 'topbar__info', type: 'button', 'aria-label': '¿Qué significa cada icono?', title: '¿Qué significa cada icono?', onclick: abrirLeyendaIconos },
+  icon('circle-help', { size: 22 }));
+
 const selector = (etiqueta, valor, opciones, onCambio) => h('label', { class: 'selector' },
   h('span', { class: 'visually-hidden' }, etiqueta),
   h('select', { onchange: (e) => onCambio(e.target.value) }, opciones.map(([v, t]) => h('option', { value: v, selected: v === valor }, t))),
@@ -77,7 +81,7 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
       h('ul', { class: 'clubes' }, clubes.map((c) => h('li', {},
         h('a', { class: ['club-card', c.completo && 'is-completo', !c.conseguidos && 'is-vacio'], href: `#/album/${c.id}`,
           'aria-label': `${c.nombre}: ${c.conseguidos} de ${c.total}${c.completo ? ', completado' : ''}` },
-        c.completo ? h('span', { class: 'club-card__corona', 'aria-hidden': 'true' }, icon('crown', { size: 18, fill: true })) : null,
+        c.completo ? h('span', { class: 'club-card__corona', 'aria-hidden': 'true' }, Ilustrado('crown', 26)) : null,
         Escudo(c, { tamano: 'lg' }),
         h('span', { class: 'club-card__nombre' }, c.nombre),
         h('span', { class: 'club-card__cuenta' }, `${c.conseguidos} / ${c.total}`),
@@ -140,7 +144,7 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
 
   function pintar() {
     if (!datos.conseguidos && !datos.cromosDistintos) {
-      render(contenedor, h('div', { class: 'pantalla pantalla--album' }, TopBar({ titulo: 'Álbum de cromos', onVolver: onInicio }), Vacio(onRuta)));
+      render(contenedor, h('div', { class: 'pantalla pantalla--album' }, TopBar({ titulo: 'Álbum', onVolver: onInicio }), Vacio(onRuta)));
       return;
     }
     const paises = [...new Set(datos.clubes.map((c) => c.pais).filter(Boolean))].sort();
@@ -162,20 +166,22 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
           SelectorEspecial(),
           selector('Orden', f.ordenC, [['recientes', 'Recientes'], ['antiguos', 'Antiguos'], ['alfabetico', 'A-Z'], ['media', 'Media'], ['rareza', 'Rareza']],
             (v) => { f.ordenC = v; repintar(); })),
-        h('div', { class: 'album-acciones' },
-          limpiar,
-          h('button', { class: 'album-leyenda', type: 'button', onclick: abrirLeyendaIconos }, icon('circle-help', { size: 16 }), '¿Qué significa cada icono?')));
+        h('div', { class: 'album-acciones' }, limpiar));
+    const completos = datos.clubes.filter((c) => c.completo).length;
+    const empezados = datos.clubes.filter((c) => c.conseguidos && !c.completo).length;
     render(contenedor, h('div', { class: 'pantalla pantalla--album' },
-      TopBar({ titulo: 'Álbum de cromos', onVolver: onInicio }),
-      h('section', { class: 'coleccion' },
-        Ilustrado('layers-cromos', 44, { clase: 'coleccion__icono' }),
-        h('div', { class: 'coleccion__datos' },
-          h('p', { class: 'coleccion__titulo' }, 'Mi colección'),
-          h('p', { class: 'coleccion__valor' }, `${datos.conseguidos} de ${datos.total}`),
-          Progreso(datos.conseguidos, datos.total, { grande: true }))),
-      h('div', { class: 'tabs tabs--2', role: 'tablist', 'aria-label': 'Ver el álbum' }, tab('clubes', 'Por clubes'), tab('cromos', `Mis cromos (${datos.cromosDistintos})`)),
+      TopBar({ titulo: 'Álbum', onVolver: onInicio, derecha: BotonLeyenda() }),
+      h('section', { class: 'album-resumen' },
+        Ilustrado('book-open', 64, { clase: 'album-resumen__img' }),
+        h('div', { class: 'album-resumen__datos' },
+          h('p', { class: 'album-resumen__titulo' }, `${datos.cromosDistintos} ${datos.cromosDistintos === 1 ? 'cromo' : 'cromos'} · ${datos.totalFutbolistas} futbolistas`),
+          h('ul', { class: 'album-resumen__cifras' },
+            h('li', {}, h('small', {}, 'Clubes completos'), h('strong', {}, completos)),
+            h('li', {}, h('small', {}, 'Páginas empezadas'), h('strong', {}, empezados)),
+            h('li', {}, h('small', {}, 'Cromos pegados'), h('strong', {}, datos.conseguidos))))),
+      h('div', { class: 'tabs tabs--2 album-tabs', role: 'tablist', 'aria-label': 'Ver el álbum' }, tab('clubes', 'Por clubes'), tab('cromos', `Mis cromos (${datos.cromosDistintos})`)),
       controles,
-      h('a', { class: 'enlace-repetidos', href: '#/album/repetidos' }, icon('repeat', { size: 18 }), 'Cromos repetidos', icon('chevron-right', { size: 18 })),
+      h('a', { class: 'enlace-repetidos', href: '#/album/repetidos' }, Ilustrado('layers-cromos', 28), 'Cromos repetidos', icon('chevron-right', { size: 18 })),
       resultados));
     repintar();
   }
@@ -198,13 +204,14 @@ export function ClubScreen({ contenedor, club, onVolver }) {
     let p;
     try { p = await api.paginaClub(club); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); return; }
     render(contenedor, h('div', { class: 'pantalla pantalla--club', style: { '--club-1': p.colores[0], '--club-2': p.colores[1] } },
-      TopBar({ titulo: 'Álbum de cromos', onVolver }),
-      h('header', { class: 'club-cabecera' },
+      TopBar({ titulo: p.nombre, onVolver, derecha: BotonLeyenda() }),
+      h('header', { class: ['club-cabecera', p.completo && 'is-completa'] },
         Escudo(p, { tamano: 'xl' }),
         h('div', {},
-          h('h2', { class: 'club-cabecera__nombre' }, p.nombre),
-          h('p', { class: 'club-cabecera__cuenta' }, `${p.conseguidos} de ${p.total} cromos`),
-          Progreso(p.conseguidos, p.total))),
+          h('p', { class: 'club-cabecera__nombre' }, 'Página del club'),
+          Progreso(p.conseguidos, p.total),
+          h('p', { class: 'club-cabecera__cuenta' }, `${p.conseguidos} de ${p.total} futbolistas`),
+          h('span', { class: ['club-cabecera__chapa', p.completo && 'is-hecha'] }, p.completo ? '¡Página completada!' : '¡Completa la página!'))),
       h('ul', { class: 'casillas' }, p.casillas.map((c) => h('li', {},
         c.cromo
           ? Cromo(c.cromo, { tamano: 'mini', onClick: () => abrirCromo(c.cromo.jugador) })
@@ -212,7 +219,7 @@ export function ClubScreen({ contenedor, club, onVolver }) {
             h('span', { class: 'hueco__numero' }, `#${c.numero}`), h('span', {}, c.posicion), h('span', {}, `· ${c.epoca}`))))),
       h('section', { class: ['premio', p.completo && 'is-conseguido'] },
         Ilustrado('crown', 34, { clase: 'premio__icono' }),
-        h('p', {}, h('strong', {}, p.completo ? '¡Página completada!' : 'Premio por completar la página'), h('br'),
+        h('p', {}, h('strong', {}, p.completo ? 'Premio conseguido' : 'Premio por completar la página'), h('br'),
           'Escudo dorado con corona en la portada de tu álbum'))));
   }
   cargar();
@@ -225,17 +232,19 @@ export function RepetidosScreen({ contenedor, onVolver }) {
     try { lista = await api.repetidos(); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); return; }
     const total = lista.reduce((s, x) => s + x.repetidos, 0);
     render(contenedor, h('div', { class: 'pantalla pantalla--repetidos' },
-      TopBar({ titulo: 'Cromos repetidos', onVolver }),
-      h('section', { class: 'aviso-repetidos' }, Ilustrado('layers-cromos', 32),
+      TopBar({ titulo: 'Repetidos', onVolver }),
+      h('section', { class: 'aviso-repetidos' }, Ilustrado('layers-cromos', 56, { clase: 'aviso-repetidos__img' }),
         h('p', {}, total ? `Tienes ${total} ${total === 1 ? 'cromo repetido' : 'cromos repetidos'}` : 'Aún no tienes cromos repetidos', h('br'),
-          h('span', {}, '¡Recíclalos o intercámbialos en tu liga!'))),
+          h('span', {}, 'Te quedas siempre con el mejor: recíclalos o cámbialos en tu liga.'))),
       lista.length ? h('ul', { class: 'repetidos' }, lista.map((c) => h('li', { class: 'repetido' },
         Cromo(c, { tamano: 'mini', onClick: () => abrirCromo(c.jugador) }),
-        h('div', { class: 'repetido__datos' }, h('strong', {}, c.nombre), h('span', {}, `${c.pos} · Media ${c.atributos.media}`)),
+        h('div', { class: 'repetido__datos' }, h('strong', {}, c.nombre),
+          h('span', { class: ['pos-chip', `is-${String(c.pos).toLowerCase()}`] }, c.pos)),
+        h('span', { class: 'repetido__media' }, c.atributos.media),
         h('span', { class: 'repetido__cuenta' }, `×${c.repetidos}`)))) : h('p', { class: 'texto-suave' }, 'Cuando aciertes a un jugador que ya tenías, su cromo aparecerá aquí.'),
-      h('a', { class: 'btn btn--primario', href: '#/reciclaje' }, icon('recycle', { size: 20 }), 'Reciclar repetidos y consolación'),
+      h('a', { class: 'btn btn--primario', href: '#/reciclaje' }, Ilustrado('recycle', 26), 'Reciclar repetidos y consolación'),
       lista.length ? h('a', { class: 'btn btn--secundario', href: '#/fichajes/repetidos' },
-        icon('handshake', { size: 20 }), 'Cambiarlos en el mercado de fichajes') : null));
+        Ilustrado('handshake', 26), 'Cambiarlos en el mercado de fichajes') : null));
   }
   cargar();
 }

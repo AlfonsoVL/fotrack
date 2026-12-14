@@ -13,6 +13,16 @@ import { Toast } from '../components/Toast.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { textoPremio } from '../logica/reciclaje.js';
 
+/** Botón «?» de la barra (14 dic, diseño del usuario): las reglas del reciclaje en una hoja. */
+const BotonAyuda = (d) => h('button', { class: 'topbar__info', type: 'button', 'aria-label': '¿Cómo funciona el reciclaje?', title: '¿Cómo funciona el reciclaje?',
+  onclick: () => abrirHoja({ titulo: '¿Cómo funciona el reciclaje?', contenido: () => h('ul', { class: 'fichajes-ayuda' },
+    h('li', {}, `Entregas de 1 a ${d.maxEntrega} cromos sobrantes y te llevas uno nuevo.`),
+    h('li', {}, `1×1: ${d.premios[1].toLowerCase()}. 2×1: ${d.premios[2].toLowerCase()}. 3×1: ${d.premios[3].toLowerCase()}.`),
+    h('li', {}, 'Sobrantes son las copias repetidas (te quedas siempre el mejor) y los cromos de consolación, que sí salen del álbum.'),
+    h('li', {}, `Como mucho ${d.limite.max} reciclajes por semana, y no desde las ${d.hora} del domingo hasta el lunes.`),
+    h('li', {}, 'Siempre sale un futbolista que no tienes. Lleva el sello «Reciclado» (no suma media) y en el equipo cuenta como veterano.')) }) },
+  icon('circle-help', { size: 22 }));
+
 export function ReciclajeScreen({ contenedor, onVolver }) {
   let d = null;
   const elegidos = new Set();
@@ -80,7 +90,8 @@ export function ReciclajeScreen({ contenedor, onVolver }) {
   }
 
   function pintar() {
-    const tabla = h('ul', { class: 'reciclaje__tabla' }, [1, 2, 3].map((n) => h('li', {}, h('strong', {}, `${n}×1`), h('span', {}, d.premios[n]))));
+    const tabla = h('ul', { class: 'reciclaje__tabla' }, [1, 2, 3].map((n) => h('li', { class: n === 3 && 'is-oro' },
+      h('strong', {}, `${n}×1`), Ilustrado('layers-cromos', 34), h('span', {}, d.premios[n]))));
     const cuerpo = !d.reciclables.length
       ? h('section', { class: 'fichajes-vacio' }, Ilustrado('recycle', 80, { clase: 'vacio__img' }),
         h('p', {}, 'Ahora no tienes nada que reciclar.'),
@@ -88,12 +99,13 @@ export function ReciclajeScreen({ contenedor, onVolver }) {
       : h('div', { class: 'candidatos', role: 'group', 'aria-label': 'Cromos que puedes reciclar' }, d.reciclables.map(Fila));
     pintarPie();
     render(contenedor, h('div', { class: 'pantalla pantalla--reciclaje' },
-      TopBar({ titulo: 'Reciclaje', onVolver }),
-      h('section', { class: 'fichajes-resumen' }, Ilustrado('recycle', 28),
-        h('p', {}, h('strong', {}, `${d.limite.usados} de ${d.limite.max}`), ' reciclajes esta semana',
-          h('small', {}, 'Cambia sobrantes por un jugador que aún no tienes.'))),
+      TopBar({ titulo: 'Reciclaje', onVolver, derecha: BotonAyuda(d) }),
+      h('section', { class: 'reciclaje-hero' }, Ilustrado('recycle', 60, { clase: 'reciclaje-hero__img' }),
+        h('div', {}, h('p', { class: 'reciclaje-hero__titulo' }, `${d.limite.usados} de ${d.limite.max} reciclajes esta semana`),
+          h('p', { class: 'reciclaje-hero__nota' }, 'Cambia sobrantes por un jugador que aún no tienes.'))),
       d.cerrado ? h('p', { class: 'reciclaje__aviso' }, icon('clock', { size: 16 }), `Desde las ${d.hora} del domingo hasta el lunes no se puede reciclar: se juega la jornada.`) : null,
       tabla,
+      d.reciclables.length ? h('h2', { class: 'seccion-titulo' }, Ilustrado('layers-cromos', 26, { clase: 'seccion-titulo__img' }), 'Tus sobrantes') : null,
       cuerpo,
       d.reciclables.length ? pie : null));
   }

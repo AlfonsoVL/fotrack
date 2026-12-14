@@ -3821,3 +3821,64 @@ button.carrera-campo__sitio { cursor: pointer; }
 .directo__siguiente-equipo--visitante { justify-content: flex-end; text-align: right; }
 .directo__siguiente-vs { font-weight: 800; font-style: italic; color: var(--nivel-leyenda); }
 .directo__siguiente-ir { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px; border-radius: 10px; background: var(--nivel-leyenda); color: #1a1205; font-weight: 800; }
+
+/* ===== Álbum con el diseño del usuario (14 dic) ===== */
+.pantalla--album .topbar__titulo, .pantalla--repetidos .topbar__titulo, .pantalla--club .topbar__titulo { font-size: clamp(1.7rem, 9vw, 2.6rem); font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; line-height: 1; padding-bottom: 6px; position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pantalla--album .topbar__titulo::after, .pantalla--repetidos .topbar__titulo::after, .pantalla--club .topbar__titulo::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: 0; height: 5px; border-radius: 50%; background: linear-gradient(90deg, transparent, var(--c-acento) 30%, #4dff8a 70%, transparent); transform: skewX(-20deg); }
+.album-resumen { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-xl, 20px); border: 2px solid #f2c14e; background: radial-gradient(120% 140% at 0% 50%, rgb(242 193 78 / .14), transparent 60%), var(--c-superficie); box-shadow: 0 0 22px rgb(242 193 78 / .22), inset 0 0 18px rgb(242 193 78 / .08); }
+.album-resumen__img { width: 64px; height: 64px; }
+.album-resumen__datos { min-width: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.album-resumen__titulo { margin: 0; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: clamp(1.05rem, 5vw, 1.4rem); text-transform: uppercase; line-height: 1.05; }
+.album-resumen__cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 0; padding: 0; list-style: none; }
+.album-resumen__cifras li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 4px; text-align: center; }
+.album-resumen__cifras li + li { border-left: 1px solid rgb(242 193 78 / .35); }
+.album-resumen__cifras small { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-bold); font-size: clamp(.58rem, 2.6vw, .74rem); text-transform: uppercase; line-height: 1.05; }
+.album-resumen__cifras strong { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: clamp(1.3rem, 6vw, 1.7rem); line-height: 1; color: #ffd34d; text-shadow: 0 2px 0 rgb(0 0 0 / .35); }
+.album-tabs { padding: 0; background: none; border: 0; gap: var(--sp-2); }
+.album-tabs .tab { min-height: 44px; border-radius: var(--r-pill); border: 1px solid var(--c-borde-fuerte); background: linear-gradient(180deg, color-mix(in srgb, var(--c-superficie) 85%, #fff 4%), var(--c-superficie-hundida)); color: var(--c-texto); text-transform: uppercase; font-style: italic; font-weight: var(--fw-black); font-size: clamp(.78rem, 3.5vw, 1rem); white-space: nowrap; }
+.album-tabs .tab.is-activa { border-color: transparent; background: linear-gradient(180deg, #4dff8a, var(--c-acento-2)); color: var(--c-acento-texto); box-shadow: 0 0 18px color-mix(in srgb, var(--c-acento) 45%, transparent); }
+.pantalla--album .filtros .selector select { border-radius: var(--r-pill); }
+.pantalla--album .club-card__nombre { font-style: italic; text-transform: uppercase; }
+.pantalla--album .club-card__corona { top: 2px; }
+.pantalla--album .enlace-repetidos { min-height: 56px; border-radius: var(--r-xl, 20px); border: 2px solid #f2c14e; background: radial-gradient(120% 140% at 0% 50%, rgb(242 193 78 / .12), transparent 60%), var(--c-superficie); box-shadow: 0 0 18px rgb(242 193 78 / .18); font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); text-transform: uppercase; }
+.pantalla--club .club-cabecera { padding: var(--sp-3); border-radius: var(--r-xl, 20px); border: 2px solid #f2c14e; background: radial-gradient(120% 140% at 0% 50%, rgb(242 193 78 / .14), transparent 60%), var(--c-superficie); box-shadow: 0 0 22px rgb(242 193 78 / .22); }
+.club-cabecera__nombre { margin: 0 0 var(--sp-2); font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); text-transform: uppercase; color: #ffd34d; line-height: 1; }
+.pantalla--club .club-cabecera__cuenta { margin: var(--sp-1) 0 var(--sp-2); font-size: var(--fs-sm); color: var(--c-texto-suave); }
+.club-cabecera__chapa { display: inline-block; padding: 4px 12px; border-radius: 8px; background: linear-gradient(180deg, #ffe07a, #e0a72a); color: #2a1d00; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-sm); text-transform: uppercase; box-shadow: 0 2px 0 #8a5a00; opacity: .75; }
+.club-cabecera__chapa.is-hecha { opacity: 1; box-shadow: 0 2px 0 #8a5a00, 0 0 14px rgb(242 193 78 / .5); }
+.pantalla--repetidos .aviso-repetidos { padding: var(--sp-3); border-radius: var(--r-xl, 20px); border: 2px solid #f2c14e; background: radial-gradient(120% 140% at 0% 50%, rgb(242 193 78 / .14), transparent 60%), var(--c-superficie); box-shadow: 0 0 22px rgb(242 193 78 / .22); }
+.aviso-repetidos__img { width: 56px; height: 56px; flex: none; }
+.pantalla--repetidos .aviso-repetidos p { margin: 0; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: clamp(1rem, 4.6vw, 1.3rem); text-transform: uppercase; line-height: 1.1; }
+.pantalla--repetidos .aviso-repetidos span { font-style: normal; font-weight: var(--fw-bold); text-transform: none; font-size: var(--fs-sm); }
+.pantalla--repetidos .repetido__datos strong { font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; }
+.pantalla--repetidos .repetido__datos { gap: 4px; align-items: flex-start; }
+.repetido__media { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-xl); color: #ffd34d; line-height: 1; }
+.pantalla--repetidos .btn { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; }
+
+/* ===== Logros, Reciclaje y Novedades con el diseño del usuario (14 dic) ===== */
+.pantalla--medallas .topbar__titulo, .pantalla--reciclaje .topbar__titulo, .pantalla--novedades .topbar__titulo { font-size: clamp(1.7rem, 9vw, 2.6rem); font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; line-height: 1; padding-bottom: 6px; position: relative; }
+.pantalla--medallas .topbar__titulo::after, .pantalla--reciclaje .topbar__titulo::after, .pantalla--novedades .topbar__titulo::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: 0; height: 5px; border-radius: 50%; background: linear-gradient(90deg, transparent, var(--c-acento) 30%, #4dff8a 70%, transparent); transform: skewX(-20deg); }
+.pantalla--medallas .logros-resumen { border: 2px solid #f2c14e; border-radius: var(--r-xl, 20px); background: radial-gradient(120% 140% at 0% 50%, rgb(242 193 78 / .14), transparent 60%), var(--c-superficie); box-shadow: 0 0 22px rgb(242 193 78 / .22); }
+.pantalla--medallas .logros-resumen__texto h2 { font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; color: #ffd34d; }
+.logros-tabs { padding: 0; background: none; border: 0; gap: var(--sp-2); }
+.logros-tabs .tab { min-height: 42px; border-radius: var(--r-pill); border: 1px solid var(--c-borde-fuerte); background: linear-gradient(180deg, color-mix(in srgb, var(--c-superficie) 85%, #fff 4%), var(--c-superficie-hundida)); color: var(--c-texto); text-transform: uppercase; font-style: italic; font-weight: var(--fw-black); font-size: clamp(.74rem, 3.4vw, .95rem); }
+.logros-tabs .tab.is-activa { border-color: transparent; background: linear-gradient(180deg, #4dff8a, var(--c-acento-2)); color: var(--c-acento-texto); box-shadow: 0 0 18px color-mix(in srgb, var(--c-acento) 45%, transparent); }
+.pantalla--medallas .logros-categoria__cabecera h2 { font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; }
+.pantalla--medallas .medallas__pie { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-bold); text-transform: uppercase; }
+.reciclaje-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-xl, 20px); border: 2px solid #f2c14e; background: radial-gradient(120% 140% at 0% 50%, rgb(242 193 78 / .14), transparent 60%), var(--c-superficie); box-shadow: 0 0 22px rgb(242 193 78 / .22); }
+.reciclaje-hero__img { width: 60px; height: 60px; }
+.reciclaje-hero__titulo { margin: 0; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: clamp(1rem, 4.6vw, 1.3rem); text-transform: uppercase; line-height: 1.1; }
+.reciclaje-hero__nota { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--c-texto-suave); }
+.pantalla--reciclaje .reciclaje__tabla { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.pantalla--reciclaje .reciclaje__tabla li { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: var(--sp-3) var(--sp-1); border: 1px solid var(--c-borde-fuerte); border-radius: var(--r-lg); background: var(--c-superficie); text-align: center; }
+.pantalla--reciclaje .reciclaje__tabla li.is-oro { border: 2px solid #f2c14e; box-shadow: 0 0 16px rgb(242 193 78 / .25); }
+.pantalla--reciclaje .reciclaje__tabla strong { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-xl); line-height: 1; }
+.pantalla--reciclaje .reciclaje__tabla li.is-oro strong { color: #ffd34d; }
+.pantalla--reciclaje .reciclaje__tabla span { font-size: var(--fs-xs); color: var(--c-texto-suave); line-height: 1.15; }
+.pantalla--reciclaje .reciclaje__tabla img { width: 34px; height: 34px; }
+.pantalla--reciclaje .reciclaje__pie .btn--primario { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); text-transform: uppercase; }
+.pantalla--novedades .novedades__fecha { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; color: var(--c-acento); font-size: var(--fs-md); letter-spacing: .04em; }
+.pantalla--novedades .novedad__icono { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--c-superficie-hundida); box-shadow: inset 0 0 0 1px var(--c-borde); }
+.pantalla--novedades .novedad h3 { font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; line-height: 1.1; }
+.pantalla--ligas .topbar__titulo { font-size: clamp(1.7rem, 9vw, 2.6rem); font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; line-height: 1; padding-bottom: 6px; position: relative; }
+.pantalla--ligas .topbar__titulo::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: 0; height: 5px; border-radius: 50%; background: linear-gradient(90deg, transparent, var(--c-acento) 30%, #4dff8a 70%, transparent); transform: skewX(-20deg); }
