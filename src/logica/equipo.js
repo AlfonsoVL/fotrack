@@ -80,6 +80,22 @@ export function semanaAnterior(lunes) { return sumar(lunes, -7); }
 // los 90 minutos pasan en 5 minutos reales (3,3 s por minuto). Mientras dura, el servidor solo enseña lo que
 // ha pasado hasta el minuto en curso y la jornada no cuenta para la clasificación (antispoiler).
 export const DURACION_DIRECTO = 5 * 60;
+// ── Descanso de la cuña (14 dic, a petición del usuario: «que el partido no se reanude hasta que acabe la cuña»):
+// desde la semana del 14 dic (DESCANSO_DESDE) cada partido de liga y de copa se para DESCANSO_SEG en el 45', igual
+// para todos (el reloj es el del servidor). Cada partido dura DURACION_DIRECTO + DESCANSO_SEG y los escalonados se
+// corren lo mismo (20:00, 20:06:10…). Las semanas de antes, sin descanso.
+export const DESCANSO_DESDE = '2026-12-14';
+export const DESCANSO_SEG = 10;
+/** Milisegundos de descanso en el 45' de los partidos de la semana `lunes`. */
+export const descansoDe = (lunes) => (lunes && lunes >= DESCANSO_DESDE ? DESCANSO_SEG * 1000 : 0);
+/** Milisegundos reales que dura un partido de `duracion` minutos la semana `lunes` (con su descanso). */
+export const duracionRealDe = (lunes, duracion = 90) => (DURACION_DIRECTO * 1000 * duracion) / 90 + descansoDe(lunes);
+/** Minuto de partido (0-duracion) tras `ms` reales desde su inicio, parado en el 45' durante el descanso. */
+export function minutoTranscurrido(ms, descanso = 0, duracion = 90) {
+  const mitad = (DURACION_DIRECTO * 1000) / 2;
+  const t = ms <= mitad ? ms : ms <= mitad + descanso ? mitad : ms - descanso;
+  return Math.max(0, Math.min(duracion, Math.floor((t / (DURACION_DIRECTO * 1000)) * 90)));
+}
 /** Instante (Date) del cierre de la semana que empieza en `lunes`: su domingo a las CIERRE_HORA de Madrid. */
 export function cierreDe(lunes, dia = 6) {
   const [y, m, d] = sumar(lunes, dia).split('-').map(Number);
@@ -95,10 +111,10 @@ export const limiteCopaDe = (lunes) => new Date(cierreCopaDe(lunes).getTime() - 
 /** Directo de una ronda de copa: como `directoDe`, pero el miércoles y con `duracion` minutos de partido (90 o 120). */
 export function directoCopaDe(lunes, ahora = new Date(), duracion = 90) {
   const inicio = cierreCopaDe(lunes).getTime();
-  const fin = inicio + (DURACION_DIRECTO * 1000 * duracion) / 90;
+  const fin = inicio + duracionRealDe(lunes, duracion);
   const t = ahora.getTime();
   return { inicio, fin, enCurso: t >= inicio && t < fin, terminado: t >= fin, previa: t >= inicio - CORTE_MINUTOS * 60000 && t < inicio,
-    minuto: Math.max(0, Math.min(duracion, Math.floor(((t - inicio) / (DURACION_DIRECTO * 1000)) * 90))) };
+    minuto: minutoTranscurrido(t - inicio, descansoDe(lunes), duracion) };
 }
 /** Instante (Date) en que se cierran las decisiones de la semana `lunes`: CORTE_MINUTOS antes de la jornada. */
 export function limiteDe(lunes) { return new Date(cierreDe(lunes).getTime() - CORTE_MINUTOS * 60000); }
@@ -117,15 +133,15 @@ export function turnoPartido(i, n, numero = 1) { return n > 0 ? (i + Math.max(0,
 /** Instante (ms) en que empieza el partido con ese turno en la jornada de la semana `lunes`. */
 export function inicioPartidoDe(lunes, turno = 0) {
   const c = cierreDe(lunes).getTime();
-  return lunes >= ESCALONADO_DESDE ? c + Math.max(0, turno) * HUECO_PARTIDO * 1000 : c;
+  return lunes >= ESCALONADO_DESDE ? c + Math.max(0, turno) * (HUECO_PARTIDO * 1000 + descansoDe(lunes)) : c;
 }
 /** Un partido de la jornada: { turno, inicio, fin, estado: espera|vivo|final, minuto 0-90 }. */
 export function partidoEnJornada(lunes, turno, ahora = new Date()) {
   const inicio = inicioPartidoDe(lunes, turno);
-  const fin = inicio + DURACION_DIRECTO * 1000;
+  const fin = inicio + duracionRealDe(lunes);
   const t = ahora.getTime();
   return { turno, inicio, fin, estado: t < inicio ? 'espera' : t < fin ? 'vivo' : 'final',
-    minuto: Math.max(0, Math.min(90, Math.floor(((t - inicio) / (DURACION_DIRECTO * 1000)) * 90))) };
+    minuto: minutoTranscurrido(t - inicio, descansoDe(lunes)) };
 }
 /** Hora de Madrid (HH:MM) de un instante en ms. */
 export function horaDe(ms) {
@@ -138,10 +154,10 @@ export function horaDe(ms) {
  */
 export function directoDe(lunes, ahora = new Date(), partidos = 1) {
   const inicio = cierreDe(lunes).getTime();
-  const fin = inicioPartidoDe(lunes, Math.max(1, partidos) - 1) + DURACION_DIRECTO * 1000;
+  const fin = inicioPartidoDe(lunes, Math.max(1, partidos) - 1) + duracionRealDe(lunes);
   const t = ahora.getTime();
   return { inicio, fin, enCurso: t >= inicio && t < fin, terminado: t >= fin,
-    minuto: Math.max(0, Math.min(90, Math.floor(((t - inicio) / (DURACION_DIRECTO * 1000)) * 90))) };
+    minuto: minutoTranscurrido(t - inicio, descansoDe(lunes)) };
 }
 /** Directo de una jornada guardada (con sus partidos). */
 export const directoJornadaDe = (j, ahora = new Date()) => directoDe(j.semana, ahora, j.partidos?.length || 1);

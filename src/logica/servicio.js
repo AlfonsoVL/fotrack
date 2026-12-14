@@ -22,7 +22,7 @@
 // }
 
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista, coleccion } from './album.js';
-import {
+import { descansoDe,
   FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, candidatosBanquillo, semanaActual, limiteDe, HORA_LIMITE, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, MAX_VETERANOS_DESCANSO, calcularEquipo, alinearAutomatico, candidatos, rolesLimpios,
   lunesDe, semanasEntre, semanaAnterior, directoDe, directoJornadaDe, partidoEnJornada, turnoPartido, horaDe, MAX_PARTIDOS_JORNADA, ESCALONADO_DESDE, cierreDe, DURACION_DIRECTO, limiteCopaDe, directoCopaDe, aporteQuimica,
   usosVeteranos, limitarUsosVeteranos,
@@ -1333,7 +1333,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const clave = (x) => (esInvitado(x) ? `i${x.slice(4)}` : refMiembro(liga.id, x));
     const clavesCopa = (p) => ({ local: clave(p.local), visitante: clave(p.visitante) });
     const base = { copa: true, rotulo: `Copa · ${r.nombre}`, liga: { id: liga.id, nombre: liga.nombre }, numero: r.numero, total: copa.rondas.length,
-      semana: r.semana, duracion: d.terminado || numero || d.minuto >= 90 ? duracion : 90, inicio: d.inicio, fin: d.fin, ahora: ahora.getTime(), descansa: null, charla: null };
+      semana: r.semana, duracion: d.terminado || numero || d.minuto >= 90 ? duracion : 90, inicio: d.inicio, fin: d.fin, descanso: descansoDe(r.semana), ahora: ahora.getTime(), descansa: null, charla: null };
     if (d.previa && !numero) {
       const sinTactica = ({ tactica, encaje, moral, puntuacion, ...e }) => ({ ...e, jugadores: e.jugadores.map(({ id, ...j }) => j), suplentes: (e.suplentes || []).map(({ id, ...j }) => j) }); // eslint-disable-line no-unused-vars
       const lista = [];
@@ -1551,7 +1551,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const nombres = Object.fromEntries(miembros.map((m) => [m.jugador, m.equipo]));
     return {
       previa: true, liga: { id: liga.id, nombre: liga.nombre }, numero: k + 1, total: liga.total, semana: w,
-      inicio: d.inicio, fin: d.fin, ahora: ahora.getTime(), enCurso: false, terminado: false, minuto: 0,
+      inicio: d.inicio, fin: d.fin, descanso: descansoDe(w), ahora: ahora.getTime(), enCurso: false, terminado: false, minuto: 0,
       descansa: descansa ? nombres[descansa] || null : null, partidos: lista, charla: null,
     };
   }
@@ -2130,7 +2130,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       return {
         charla,
         liga: { id: liga.id, nombre: liga.nombre }, numero: j.numero, total: j.total || liga.total, semana: j.semana,
-        inicio: d.inicio, fin: d.fin, ahora: ahora.getTime(), enCurso: d.enCurso, terminado: d.terminado, minuto,
+        inicio: d.inicio, fin: d.fin, descanso: descansoDe(j.semana), ahora: ahora.getTime(), enCurso: d.enCurso, terminado: d.terminado, minuto,
         descansa: j.descansa ? nombres[j.descansa] || null : null,
         partidos: (await Promise.all(j.partidos.map(async (p, i) => ({
           ...partidoDeJornada(p, jugador, d.terminado ? { ...tiempos[i], estado: 'final', minuto: 90 } : tiempos[i]),

@@ -18,7 +18,7 @@ import { climaPorId, nombreEstadioDe } from '../logica/condiciones.js';
 import { TopBar } from '../components/TopBar.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { escudoDe, nombreDe, Puesto, filaHecho, eventosDe, Estadisticas, Alineaciones, AlineacionesPrevia, abrirPartido, textoDesempate, TandaPenaltis } from '../components/Partido.js';
-import { DURACION_DIRECTO, horaDe } from '../logica/equipo.js';
+import { DURACION_DIRECTO, horaDe, minutoTranscurrido } from '../logica/equipo.js';
 import { CaraACara, DatosPartido, CronicaPrevia, ClavesPartido, textoCuenta } from '../components/Previa.js';
 import { rotulo } from '../components/Rotulo.js';
 import { precargarIconosRotulo, Ilustrado } from '../components/IconoPartido.js';
@@ -130,7 +130,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     if (modo === 'final') return dur();
     if (modo === 'repeticion') return Math.min(dur(), Math.floor(minutoRepe));
     if (p?.estado === 'final' && modo === 'directo') return dur();
-    return Math.max(0, Math.min(dur(), Math.floor((ahoraSrv() - inicioDe(p)) / MS_MINUTO)));
+    return minutoTranscurrido(ahoraSrv() - inicioDe(p), d?.descanso || 0, dur());
   }
   /** Minuto que se enseña ahora (el del partido que se ve). */
   const minutoActual = () => minutoDe(actual());
