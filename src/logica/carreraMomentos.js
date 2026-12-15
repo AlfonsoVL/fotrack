@@ -97,6 +97,38 @@ export function momentosJornada(semilla, numero, humanos) {
 }
 
 /**
+ * Momentos extra (15 dic, a petición del usuario: «para darle aliciente a los que están conectados, pero si hay muchos
+ * conectados no, para no romper el flujo»). En el descanso del directo se mira quién de la plantilla está mirando el
+ * partido: con pocos conectados, algunos de ellos reciben un 3.er momento en la segunda parte. Los que no están no
+ * pierden nada (siguen con sus 2). Cuántos, según los conectados: 1 → 1, 2 → 2, 3 → 3, 4 → 2, 5 → 1, 6 o más → 0.
+ * Se decide una sola vez y se guarda con el partido; los extras usan la misma escala que los demás momentos y no
+ * cambian lo que el motor quita por ellos, así que la primera parte no cambia y el marcador apenas se mueve.
+ */
+export const EXTRA = { decide: 45, desde: 55, hasta: 86, margen: 6, separa: 3, maximo: 3, hastaConectados: 5 };
+export const extrasPorConectados = (n) => Math.max(0, Math.min(n, EXTRA.maximo, EXTRA.hastaConectados + 1 - n));
+/** `conectados`: [{ ref, tipo | posicion }] de los que miran y juegan; `minuto`: el del directo al decidirlo. */
+export function momentosExtra(semilla, numero, momentos, conectados, minuto = EXTRA.decide) {
+  const n = extrasPorConectados(conectados.length);
+  const elegidos = [...conectados].sort((a, b) => hash(`${semilla}|${numero}|x|${a.ref}`) - hash(`${semilla}|${numero}|x|${b.ref}`)).slice(0, n);
+  const ocupados = momentos.map((m) => m.minuto);
+  const out = [];
+  for (const x of elegidos) {
+    // Lejos de los demás momentos si se puede (3 minutos); con la plantilla llena, más cerca, nunca en el mismo minuto
+    let libres = [];
+    for (let sep = EXTRA.separa; sep >= 1 && !libres.length; sep -= 1) {
+      for (let m = Math.max(EXTRA.desde, minuto + EXTRA.margen); m <= EXTRA.hasta; m += 1) if (ocupados.every((o) => Math.abs(o - m) >= sep)) libres.push(m);
+    }
+    if (!libres.length) break;
+    const min = libres[hash(`${semilla}|${numero}|${x.ref}|xm`) % libres.length];
+    ocupados.push(min);
+    out.push({ id: `${numero}-${x.ref}-x`, ref: x.ref, parte: 2, minuto: min, tipo: x.tipo || TIPO_DE[x.posicion] || 'pase', extra: true });
+  }
+  return out.sort((a, b) => a.minuto - b.minuto);
+}
+/** Todos los momentos de un partido pendiente: los de siempre y los extra, si los hay. */
+export const todosMomentos = (pend) => [...(pend?.momentos || []), ...(pend?.extras?.momentos || [])].sort((a, b) => a.minuto - b.minuto);
+
+/**
  * Escala de los momentos (para que con 16 jugadores no llueva gol): con hasta 10 momentos cada uno pesa entero; con
  * más, se reparte. Y el motor genera menos ocasiones propias cuantos más momentos hay (los momentos son ocasiones).
  */

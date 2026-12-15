@@ -2715,6 +2715,7 @@ button.carrera-campo__sitio { cursor: pointer; }
 .carrera-momento__cabeza { display: flex; align-items: center; gap: 6px; margin: 0; font-family: var(--font-ui); }
 .carrera-momento__cabeza strong { font-weight: var(--fw-black); text-transform: uppercase; font-style: italic; }
 .carrera-momento__cabeza small { color: var(--c-texto-suave); }
+.carrera-momento__extra { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 4px; padding: 2px 8px; border-radius: 999px; background: rgba(240, 192, 64, .16); color: var(--cd, #f0c040); font-family: var(--font-ui); font-size: .8rem; font-weight: var(--fw-bold); }
 .carrera-momento__reloj { margin-left: auto; padding: 1px 8px; border-radius: 999px; background: var(--c-error); color: #fff; font-size: var(--fs-sm); }
 .carrera-momento__texto { margin: 0; font-size: var(--fs-sm); }
 .carrera-momento__opciones { display: flex; flex-direction: column; gap: 6px; }
