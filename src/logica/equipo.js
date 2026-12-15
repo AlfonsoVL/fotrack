@@ -181,8 +181,9 @@ export function plantillaSemana(cromos, lunes) {
   // Los cromos fichados (origen 'fichaje', con la fecha del cambio) nunca son «de la semana»: cuentan como
   // veteranos desde el día del cambio, para que dos amigos no se pasen cromos para tener el mejor equipo.
   const domingo = sumar(lunes, 6);
-  // Igual los reciclados (5 dic, origen 'reciclaje', con la fecha del reciclaje).
-  const traspaso = (c) => c.origen === 'fichaje' || c.origen === 'reciclaje';
+  // Los reciclados (origen 'reciclaje', con la fecha del reciclaje) contaban igual hasta el 15 dic; desde entonces, a
+  // petición del usuario, son cromos de la semana en que se reciclan (como un sobre).
+  const traspaso = (c) => c.origen === 'fichaje';
   const semana = cromosDeSemana(cromos.filter((c) => !traspaso(c)), lunes);
   const deSemana = new Set(semana.map((c) => c.jugador));
   const dia = (c) => String(c.fecha).slice(0, 10);

@@ -20,7 +20,7 @@ const BotonAyuda = (d) => h('button', { class: 'topbar__info', type: 'button', '
     h('li', {}, `1×1: ${d.premios[1].toLowerCase()}. 2×1: ${d.premios[2].toLowerCase()}. 3×1: ${d.premios[3].toLowerCase()}.`),
     h('li', {}, 'Sobrantes son las copias repetidas (te quedas siempre el mejor) y los cromos de consolación, que sí salen del álbum.'),
     h('li', {}, `Como mucho ${d.limite.max} reciclajes por semana, y no desde las ${d.hora} del domingo hasta el lunes.`),
-    h('li', {}, 'Siempre sale un futbolista que no tienes. Lleva el sello «Reciclado» (no suma media) y en el equipo cuenta como veterano.')) }) },
+    h('li', {}, 'Siempre sale un futbolista que no tienes. Lleva el sello «Reciclado» (no suma media) y en el equipo cuenta como cromo de esta semana.')) }) },
   icon('circle-help', { size: 22 }));
 
 export function ReciclajeScreen({ contenedor, onVolver }) {
@@ -49,7 +49,7 @@ export function ReciclajeScreen({ contenedor, onVolver }) {
         h('p', {}, `Entregas ${lista.map((r) => r.cromo.nombre).join(', ')} y te llevas: `, h('strong', {}, `${textoPremio(lista.map((r) => r.cromo.rareza)).toLowerCase()}.`)),
         pierde.length ? h('p', { class: 'reciclaje__aviso' }, icon('triangle-alert', { size: 16 }),
           `${pierde.map((r) => r.cromo.nombre).join(' y ')} ${pierde.length === 1 ? 'sale' : 'salen'} de tu álbum: no tienes otro cromo suyo.`) : null,
-        h('p', { class: 'texto-suave' }, 'Será un jugador que aún no tienes. Lleva el sello «Reciclado» (sin extra de media) y en el equipo cuenta como veterano.'),
+        h('p', { class: 'texto-suave' }, 'Será un jugador que aún no tienes. Lleva el sello «Reciclado» (sin extra de media) y en el equipo cuenta como cromo de esta semana.'),
         h('button', { class: 'btn btn--primario', type: 'button', onclick: async (ev) => {
           const b = ev.currentTarget; b.disabled = true;
           b.replaceChildren(h('span', { class: 'btn__rueda', 'aria-hidden': 'true' }), 'Preparando el sobre…');
