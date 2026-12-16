@@ -7,6 +7,7 @@ import { abrirHoja } from './Hoja.js';
 import { Marca } from './Sello.js';
 import { PlacaEspecial } from './PlacaEspecial.js';
 import { NIVEL_EXTRA, CALIDAD_EXTRA, UMBRAL_RAREZA } from '../logica/atributos.js';
+import { MAX_VETERANOS } from '../logica/equipo.js';
 
 const num = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '+0');
 
