@@ -181,8 +181,10 @@ export function familiaridades(historial = [], lunes, { conActual = true } = {})
       const fila = filas.get(w);
       const t = tactica(fila?.tactica || TACTICA_INICIAL).id;
       const e = entrenamientoLimpio(fila?.entrenamiento, t);
+      // Táctica por liga (16 dic): sube cada táctica que se jugó ese domingo en alguna de sus ligas
+      const usadas = Array.isArray(fila?.porLiga?.usadas) && fila.porLiga.usadas.length ? fila.porLiga.usadas : [t];
       for (const id of Object.keys(f)) {
-        const suma = (id === t ? FAMILIARIDAD.sube : 0) + (id === e.tactica ? intensidadDe(e.intensidad).familiaridad : 0);
+        const suma = (usadas.includes(id) ? FAMILIARIDAD.sube : 0) + (id === e.tactica ? intensidadDe(e.intensidad).familiaridad : 0);
         f[id] = tope(suma ? f[id] + suma : f[id] - FAMILIARIDAD.baja);
       }
     }

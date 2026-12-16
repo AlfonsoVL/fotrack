@@ -3883,3 +3883,18 @@ button.carrera-campo__sitio { cursor: pointer; }
 .pantalla--novedades .novedad h3 { font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; line-height: 1.1; }
 .pantalla--ligas .topbar__titulo { font-size: clamp(1.7rem, 9vw, 2.6rem); font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; line-height: 1; padding-bottom: 6px; position: relative; }
 .pantalla--ligas .topbar__titulo::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: 0; height: 5px; border-radius: 50%; background: linear-gradient(90deg, transparent, var(--c-acento) 30%, #4dff8a 70%, transparent); transform: skewX(-20deg); }
+
+/* ── Táctica por liga (16 dic, maqueta del usuario): chips de liga, candado de la alineación y caja «Solo para…» ── */
+.decisiones-liga { display: flex; flex-direction: column; gap: var(--sp-3); }
+.liga-chips { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; padding: 10px 2px 4px; scrollbar-width: none; }
+.liga-chips::-webkit-scrollbar { display: none; }
+.liga-chip { flex: 1 0 44%; max-width: 70%; scroll-snap-align: start; position: relative; display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 8px 12px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .14); background: var(--c-superficie); color: var(--c-texto); font-family: var(--font-ui); text-align: left; cursor: pointer; }
+.liga-chip.is-activa { background: linear-gradient(180deg, #34e877, #1fb956); border-color: #6dffa3; color: #04210F; box-shadow: 0 0 16px rgba(46, 230, 107, .35); }
+.liga-chip__escudo { flex: none; width: 34px; height: 34px; object-fit: contain; }
+.liga-chip__nombre { min-width: 0; font-weight: var(--fw-black); font-style: italic; text-transform: uppercase; font-size: 15px; line-height: 1.05; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.liga-chip__defecto { position: absolute; bottom: -9px; right: 10px; padding: 1px 8px; border-radius: var(--r-pill); background: #1c2733; border: 1px solid rgba(255, 255, 255, .3); color: var(--c-texto); font-size: 10px; font-weight: var(--fw-bold); text-transform: uppercase; white-space: nowrap; }
+.decisiones-liga__compartida { margin: 0; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--c-texto-suave); font-size: var(--fs-sm); }
+.decisiones-liga__compartida .icon { color: #F2B632; }
+.decisiones-liga__caja { position: relative; display: flex; flex-direction: column; gap: var(--sp-4); padding: 22px 12px 14px; border-radius: 18px; border: 2px solid #F2B632; box-shadow: 0 0 18px rgba(242, 182, 50, .22); }
+.decisiones-liga__etiqueta { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); max-width: 90%; padding: 2px 14px; border-radius: var(--r-pill); background: linear-gradient(180deg, #34e877, #1fb956); color: #04210F; font-family: var(--font-ui); font-weight: var(--fw-black); font-style: italic; text-transform: uppercase; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.decisiones-liga__copiar { align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 6px 4px; background: none; border: 0; color: var(--c-texto); font-family: var(--font-ui); font-weight: var(--fw-bold); text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

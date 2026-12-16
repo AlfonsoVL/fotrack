@@ -570,12 +570,12 @@ const almacen = {
         cuando: ['perdiendo', 'perdiendo', 'empatando', 'ganando'][Math.floor(azarFijo(`planBc|${jugador}|${lunes}`) * 4)], minuto: azarFijo(`planBm|${jugador}|${lunes}`) < 0.5 ? 61 : 76 },
       // Marcaje al hombre de los rivales (6 dic): 4 de cada 10 semanas, su mejor defensor
       marcaje: azarFijo(`marcaje|${jugador}|${lunes}`) < 0.4 ? '*' : null }),
-  guardarEquipo: async (jugador, lunes, formacion, alineacion, tactica, capitan, suplentes = null, cesped = null, roles = null, entrenamiento = null, lanzador = null, planB = null, marcaje = null) => {
-    const t = leer('demo.equipos', {}); t[lunes] = { formacion, alineacion, tactica, capitan, suplentes, cesped, roles, entrenamiento, lanzador, planB, marcaje }; guardar('demo.equipos', t);
+  guardarEquipo: async (jugador, lunes, formacion, alineacion, tactica, capitan, suplentes = null, cesped = null, roles = null, entrenamiento = null, lanzador = null, planB = null, marcaje = null, porLiga = null) => {
+    const t = leer('demo.equipos', {}); t[lunes] = { formacion, alineacion, tactica, capitan, suplentes, cesped, roles, entrenamiento, lanzador, planB, marcaje, porLiga }; guardar('demo.equipos', t);
   },
   // Familiaridad: táctica de cada semana guardada (los rivales, la de su semilla de las últimas 10 semanas)
   tacticasUsadas: async (jugador) => {
-    if (jugador === YO) return Object.entries(leer('demo.equipos', {})).map(([semana, e]) => ({ semana, tactica: e?.tactica || null, entrenamiento: e?.entrenamiento || null }));
+    if (jugador === YO) return Object.entries(leer('demo.equipos', {})).map(([semana, e]) => ({ semana, tactica: e?.tactica || null, entrenamiento: e?.entrenamiento || null, porLiga: e?.porLiga || null }));
     const lunes = lunesDe(hoyMadrid());
     return Array.from({ length: 10 }, (_, k) => sumarDias(lunes, -7 * (k + 1))).map((w) => ({ semana: w, tactica: TACTICAS_DEMO[Math.floor(azarFijo(`${jugador}${w}`) * 4)] }));
   },

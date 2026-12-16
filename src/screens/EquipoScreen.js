@@ -240,6 +240,29 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
 
   const alineacion = () => d.equipo.casillas.map((c) => c.cromo?.jugador || null);
 
+  // ── Táctica por liga (16 dic, a petición del usuario): con 2 o más ligas, táctica, plan B y marcaje de cada una;
+  // la alineación es la misma en todas. Con una sola liga, todo sigue como siempre. ──
+  let ligaSel = null;
+  const ligasSemana = () => (d?.equipo?.porLiga && (d.equipo.ligas || []).length > 1 ? d.equipo.ligas : null);
+  const ligaActual = () => {
+    const ls = ligasSemana();
+    if (!ls) return null;
+    if (!ls.some((l) => l.id === ligaSel)) ligaSel = ls[0].id;
+    return ls.find((l) => l.id === ligaSel);
+  };
+  /** Decisiones que se ven y se tocan: las de la liga elegida o, con una liga, las generales. */
+  const dec = () => {
+    const l = ligaActual();
+    const x = l && d.equipo.porLiga[l.id];
+    return x ? { ...x, liga: l } : { tactica: d.equipo.tactica, planB: d.equipo.planB, marcaje: d.equipo.marcaje, encajes: d.equipo.encajes, liga: null };
+  };
+  async function guardarDec(extra) {
+    const x = dec();
+    if (!x.liga) return guardar(d.equipo.formacion, alineacion(), extra);
+    await guardar(d.equipo.formacion, alineacion(), { tactica: x.tactica, ...extra, liga: x.liga.id });
+    if (d.equipo.porLiga?.[x.liga.id]) Toast(`Guardado para ${x.liga.nombre}`, { icono: 'circle-check' });
+  }
+
   async function guardar(formacion, lista, extra = {}) {
     if (guardando) return;
     guardando = true;
@@ -656,7 +679,8 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         h('dl', {},
           h('div', {}, h('dt', {}, 'Puntuación del equipo'), h('dd', {}, String(e.puntuacion))),
           h('div', {}, h('dt', {}, 'Química'), h('dd', {}, `${e.quimica >= 0 ? '+' : ''}${e.quimica}`)),
-          h('div', {}, h('dt', {}, 'Táctica'), h('dd', {}, tacticaDe(e.tactica).nombre)),
+          ligasSemana() ? ligasSemana().map((l) => h('div', {}, h('dt', {}, `Táctica · ${l.nombre}`), h('dd', {}, tacticaDe(e.porLiga[l.id].tactica).nombre)))
+            : h('div', {}, h('dt', {}, 'Táctica'), h('dd', {}, tacticaDe(e.tactica).nombre)),
           h('div', {}, h('dt', {}, 'Cromos de la semana'), h('dd', {}, String(d.cromosSemana))))),
       h('section', { class: 'nueva-semana' }, Ilustrado('calendar-days', 26),
         h('p', {}, h('strong', {}, '¡Nueva semana!'), h('br'), 'El lunes se abre un nuevo Equipo de la Semana. Consigue nuevos cromos en los retos diarios y vuelve a formar tu equipo.')),
@@ -700,11 +724,11 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
 
   // ── Pestaña Entrenador: el míster, cómo juega y cómo entrena; puntos y habilidades ──
   function SeccionEntrenador() {
-    if (!dc?.creado) return [SinClub(dc || d.entrenador, actualizarClub), d.semana.cerrada ? null : [Tacticas(), PlanB(), Marcaje(), Entrenamiento()]];
+    if (!dc?.creado) return [SinClub(dc || d.entrenador, actualizarClub), d.semana.cerrada ? null : [DecisionesLiga(), Entrenamiento()]];
     return [
       CabeceraEditable(dc, actualizarClub),
       TarjetaMister(dc, actualizarClub),
-      d.semana.cerrada ? null : [Tacticas(), PlanB(), Marcaje(), Entrenamiento(), Cierre()],
+      d.semana.cerrada ? null : [DecisionesLiga(), Entrenamiento(), Cierre()],
       PuntosYHabilidades(dc, actualizarClub, contenedor),
     ];
   }
@@ -765,19 +789,46 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     try { const [e, c] = await Promise.all([api.equipo(), api.entrenador()]); d = { ...e, formacionesSitios: e.formacionesSitios || FORMACIONES_POS }; dc = c; pintar(); } catch { /* se queda lo pintado */ }
   }
 
+  /** Táctica, plan B y marcaje; con 2 o más ligas, con los chips de cada liga encima y «Copiar de…» debajo. */
+  function DecisionesLiga() {
+    const ls = ligasSemana();
+    if (!ls) return [Tacticas(), PlanB(), Marcaje()];
+    const l = ligaActual();
+    const otras = ls.filter((x) => x.id !== l.id);
+    const copiar = async (o) => {
+      const src = d.equipo.porLiga[o.id];
+      await guardar(d.equipo.formacion, alineacion(), { liga: l.id, tactica: src.tactica, planB: src.planB || null, marcaje: src.marcaje || null });
+      Toast(`Copiado de ${o.nombre} a ${l.nombre}`, { icono: 'circle-check' });
+    };
+    const escudo = (x) => (x.escudo ? h('img', { class: 'liga-chip__escudo', src: x.escudo, alt: '', loading: 'lazy' }) : Ilustrado('users', 26, { clase: 'liga-chip__escudo' }));
+    return h('div', { class: 'decisiones-liga' },
+      h('div', { class: 'liga-chips', role: 'tablist', 'aria-label': 'Liga' }, ls.map((x) => h('button', {
+        type: 'button', role: 'tab', 'aria-selected': String(x.id === l.id), class: ['liga-chip', x.id === l.id && 'is-activa'],
+        onclick: () => { if (x.id !== ligaSel) { ligaSel = x.id; pintar(); } },
+      }, escudo(x), h('span', { class: 'liga-chip__nombre' }, x.nombre),
+      d.equipo.porLiga[x.id]?.porDefecto ? h('small', { class: 'liga-chip__defecto' }, 'Por defecto') : null))),
+      h('p', { class: 'decisiones-liga__compartida' }, icon('lock', { size: 16 }), `Alineación compartida en tus ${ls.length} ligas`),
+      h('div', { class: 'decisiones-liga__caja' },
+        h('span', { class: 'decisiones-liga__etiqueta' }, `Solo para ${l.nombre}`),
+        Tacticas(), PlanB(), Marcaje(),
+        otras.map((o) => h('button', { class: 'decisiones-liga__copiar', type: 'button', onclick: () => copiar(o) },
+          icon('copy', { size: 16 }), `Copiar táctica de ${o.nombre}`))));
+  }
+
   function Tacticas() {
-    const actual = d.equipo.tactica;
-    const encajes = d.equipo.encajes || null;
+    const x = dec();
+    const actual = x.tactica;
+    const encajes = x.encajes || null;
     const nivel = (v) => (v >= 70 ? 'alto' : v < 40 ? 'bajo' : 'medio');
     const enc = encajes?.[actual];
-    const variasLigas = (d.rivales || []).filter((r) => r.rival && r.moral).length > 1;
+    const variasLigas = !x.liga && (d.rivales || []).filter((r) => r.rival && r.moral).length > 1;
     return h('section', { class: 'tacticas' },
       h('h3', { class: 'seccion-titulo seccion-titulo--icono' }, IconoPartido('pizarra', { clase: 'seccion-titulo__img' }), 'Táctica de la semana'),
       h('div', { class: 'tacticas__lista', role: 'radiogroup', 'aria-label': 'Táctica de la semana' }, d.tacticas.map((t) => {
         const e = encajes?.[t.id];
         return h('button', {
           type: 'button', role: 'radio', 'aria-checked': String(t.id === actual), class: ['tactica', t.id === actual && 'is-activa', !t.gana && 'tactica--neutral'],
-          onclick: () => { if (t.id !== actual) guardar(d.equipo.formacion, alineacion(), { tactica: t.id }); },
+          onclick: () => { if (t.id !== actual) guardarDec({ tactica: t.id }); },
         }, IconoTactica(t, 28), h('strong', {}, t.nombre), h('span', {}, t.gana ? `Gana a ${tacticaDe(t.gana).nombre}` : 'No gana ni pierde contra nadie'),
         e ? h('span', { class: ['tactica__encaje', `is-${nivel(e.valor)}`], 'aria-label': `Encaje con tu once: ${e.valor} %` },
           h('span', { class: 'tactica__barra' }, h('span', { style: { width: `${e.valor}%` } })), h('b', {}, `${e.valor} %`)) : null,
@@ -789,18 +840,18 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         h('strong', {}, `Encaje ${enc.valor} %`), ` · ${enc.motivo}${enc.extra ? ` · +${enc.extra} por familiaridad` : ''}.`,
         enc.valor < 40 ? ' Con tan poco encaje, la táctica puede salirte mal aunque ganes la pizarra.' : '') : null,
       encajes ? h('p', { class: 'texto-suave tacticas__nota' }, 'El encaje sale de tu once (forma, atributos, química, defensas) y, en la presión alta, de la moral',
-        variasLigas ? ' (aquí, la media de tus ligas; en cada partido cuenta la de esa liga).' : '.',
+        variasLigas ? ' (aquí, la media de tus ligas; en cada partido cuenta la de esa liga).' : x.liga ? ` (la de ${x.liga.nombre}).` : '.',
         ' La familiaridad empieza en 40 en todas (+5 de encaje), sube cada domingo que juegas una táctica (hasta +12 en 3 domingos) y baja si no la usas, sin pasar de 40. Ojo: tus rivales ven la táctica de tu última jornada.') : null);
   }
 
   // ── Plan B (6 dic): si en el 61' o el 76' vas perdiendo, empatando o ganando, pasas a otra táctica ──
   // 13 dic (diseño de Mi equipo): en la pestaña solo el resumen y «Cambiar»; la regla se edita en una hoja.
   function ReglaPlanB(alCambiar) {
-    const actual = d.equipo.tactica;
-    const plan = d.equipo.planB;
-    const encajes = d.equipo.encajes || {};
+    const actual = dec().tactica;
+    const plan = dec().planB;
+    const encajes = dec().encajes || {};
     const otras = d.tacticas.filter((t) => t.id !== actual);
-    const elegir = async (cambio) => { await guardar(d.equipo.formacion, alineacion(), { planB: cambio === null ? null : { ...plan, ...cambio } }); alCambiar(); };
+    const elegir = async (cambio) => { await guardarDec({ planB: cambio === null ? null : { ...plan, ...cambio } }); alCambiar(); };
     const enc = encajes[plan.tactica];
     const opciones = (lista, valor, clave, texto) => h('div', { class: 'plan-b__opciones', role: 'radiogroup' }, lista.map((x) => h('button', {
       type: 'button', role: 'radio', 'aria-checked': String(x.id === valor), class: ['entreno__tactica', x.id === valor && 'is-activa'],
@@ -826,15 +877,16 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
   function abrirPlanB() {
     const cuerpo = h('div');
     let hoja = null;
-    const repintar = () => { if (!d.equipo.planB) { hoja?.cerrar?.(); return; } cuerpo.replaceChildren(ReglaPlanB(repintar)); };
+    const repintar = () => { if (!dec().planB) { hoja?.cerrar?.(); return; } cuerpo.replaceChildren(ReglaPlanB(repintar)); };
     repintar();
-    hoja = abrirHoja({ titulo: 'Plan B', contenido: cuerpo });
+    const l = dec().liga;
+    hoja = abrirHoja({ titulo: l ? `Plan B · ${l.nombre}` : 'Plan B', contenido: cuerpo });
   }
   function PlanB() {
-    const actual = d.equipo.tactica;
-    const plan = d.equipo.planB;
+    const actual = dec().tactica;
+    const plan = dec().planB;
     const porDefecto = () => ({ tactica: actual === 'contra' ? 'presion' : 'contra', cuando: 'perdiendo', minuto: PLAN_B_MINUTOS[0] });
-    const anadir = async () => { await guardar(d.equipo.formacion, alineacion(), { planB: porDefecto() }); if (d.equipo.planB) abrirPlanB(); };
+    const anadir = async () => { await guardarDec({ planB: porDefecto() }); if (dec().planB) abrirPlanB(); };
     return h('section', { class: 'plan-b-fila' },
       h('h3', { class: 'seccion-titulo seccion-titulo--icono' }, IconoPartido('pizarra', { clase: 'seccion-titulo__img' }), 'Plan B'),
       h('div', { class: 'plan-b-fila__cuerpo' },
@@ -854,12 +906,13 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
   }).sort((x, y) => (y.a.defensa ?? 0) - (x.a.defensa ?? 0));
   function abrirMarcaje() {
     const lista = opcionesMarcaje();
-    const elegido = d.equipo.marcaje || null;
+    const elegido = dec().marcaje || null;
+    const l = dec().liga;
     abrirHoja({
-      titulo: 'Marcaje al hombre',
+      titulo: l ? `Marcaje · ${l.nombre}` : 'Marcaje al hombre',
       clase: 'hoja--elegir',
       contenido: ({ cerrar }) => {
-        const elegir = (id) => { cerrar(); if (id !== elegido) guardar(d.equipo.formacion, alineacion(), { marcaje: id }); };
+        const elegir = (id) => { cerrar(); if (id !== elegido) guardarDec({ marcaje: id }); };
         const barra = (nombre, v, destacada = false) => h('span', { class: ['marcador__atributo', destacada && 'is-destacado'] },
           h('small', {}, nombre), h('span', { class: 'marcador__barra', 'aria-hidden': 'true' }, h('i', { style: { width: `${Math.max(0, Math.min(99, v ?? 0))}%` } })), h('b', {}, String(v ?? '–')));
         const fila = (o) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(o.id === elegido), class: ['candidato', 'marcador', o.id === elegido && 'is-elegido'], onclick: () => elegir(o.id) },
@@ -884,8 +937,9 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     });
   }
   function Marcaje() {
-    const o = opcionesMarcaje().find((x) => x.id === d.equipo.marcaje) || null;
-    const pistas = (d.rivales || []).filter((r) => r.ultimaEstrella);
+    const o = opcionesMarcaje().find((x) => x.id === dec().marcaje) || null;
+    const l = dec().liga;
+    const pistas = (d.rivales || []).filter((r) => r.ultimaEstrella && (!l || String(r.ligaId) === l.id));
     return h('section', { class: 'marcaje' },
       h('h3', { class: 'seccion-titulo seccion-titulo--icono' }, IconoPartido('marcaje', { clase: 'seccion-titulo__img' }), 'Marcaje al hombre'),
       h('p', { class: 'texto-suave' }, 'Elige quién se pega a la estrella del rival. No sabrás su once hasta el domingo: si no tiene una estrella clara, tu marcador juega libre y no pierdes nada.'),
