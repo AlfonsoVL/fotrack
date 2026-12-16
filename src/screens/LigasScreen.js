@@ -18,7 +18,7 @@ import { BotonReglasLiga, TarjetaReglasLiga } from '../components/ReglasLiga.js'
 import { FilaPartido, FilaPrevia, abrirPartido, escudoDe } from '../components/Partido.js';
 import { abrirEquipoLiga } from '../components/FichaEquipoLiga.js';
 import { jornadaVista as yaVista, marcarVista } from './DirectoScreen.js';
-import { directoDe, horaDe } from '../logica/equipo.js';
+import { directoDe, horaDe, semanaActual } from '../logica/equipo.js';
 import { leer, guardar } from '../lib/storage.js';
 import { abrirSorteo } from '../components/SorteoCopa.js';
 
@@ -335,16 +335,16 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
     ? d.calendario.map((c) => (c.jugada ? { ...(d.jornadas.find((j) => j.numero === c.numero) || c), jugada: true } : c))
     : d.jornadas.map((j) => ({ ...j, jugada: true })));
 
-  /** Jornada que se abre al entrar: la última jugada si fue hace 3 días o menos; si no, la próxima por jugar. */
+  /**
+   * Jornada que se abre al entrar: la jugada este domingo hasta que acaba el día; desde el lunes (hora de Madrid), la
+   * próxima por jugar (16 dic, a petición del usuario: antes la jugada seguía 3 días y medio).
+   */
   function jornadaInicial() {
     const lista = listaJornadas();
     const siguiente = lista.findIndex((j) => !j.jugada);
     if (siguiente < 0) return Math.max(0, lista.length - 1);
     const anterior = lista[siguiente - 1];
-    if (anterior) {
-      const domingo = Date.parse(`${anterior.semana}T19:00:00Z`) + 6 * 86400000;
-      if (Date.now() - domingo < 3.5 * 86400000) return siguiente - 1;
-    }
+    if (anterior?.semana && anterior.semana >= semanaActual(new Date(Date.now())).lunes) return siguiente - 1;
     return siguiente;
   }
 
