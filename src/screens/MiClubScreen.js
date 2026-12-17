@@ -27,7 +27,7 @@ export function abrirFormClub(ent, onGuardado) {
   const datos = { nombre: ent?.nombre || '', club: ent?.club || '', colores: [...(ent?.colores || ['#d6202a', '#ffffff'])], patron: ent?.patron || 'liso' };
   let imagen; // undefined = sin cambios · null = quitarla · data URL = nueva
   abrirHoja({
-    titulo: ent?.creado ? 'Editar mi club' : 'Crea tu club',
+    titulo: ent?.creado ? (ent.nombre ? 'Editar mi club' : 'Tu club') : 'Crea tu club',
     clase: 'hoja--club',
     contenido: ({ cerrar }) => {
       const vista = h('div', { class: 'form-club__escudo' });
@@ -65,8 +65,9 @@ export function abrirFormClub(ent, onGuardado) {
         try { let r = await api.guardarEntrenador(datos); if (imagen !== undefined) r = await api.escudoClub(imagen); cerrar(); Toast(ent?.creado ? 'Club actualizado.' : `¡Bienvenido al banquillo, míster ${r.nombre}!`); onGuardado?.(r); } catch (err) { aviso.textContent = err?.message || 'No se ha podido guardar.'; }
       } },
       vista,
-      texto('nombre', 'Nombre del entrenador', 'Alfonso'),
-      texto('club', 'Nombre del club', 'Atlético Sant Boi'),
+      ent?.creado && !ent.nombre ? h('p', { class: 'texto-suave' }, 'Tu club ya juega en tus ligas con este nombre. Solo falta el nombre de tu míster; si quieres, cambia también los colores o sube tu escudo.') : null,
+      texto('nombre', 'Nombre del entrenador', 'Cómo te llamarán en el banquillo'),
+      texto('club', 'Nombre del club', 'Rayo de mi pueblo'),
       h('div', { class: 'form__campo' }, h('span', {}, 'Color principal'), muestras(0)),
       h('div', { class: 'form__campo' }, h('span', {}, 'Color secundario'), muestras(1)),
       h('div', { class: 'form__campo' }, h('span', {}, 'Diseño'), patrones),
@@ -82,8 +83,8 @@ export function abrirFormClub(ent, onGuardado) {
 /** Cabecera con el escudo propio y el míster (se usa también en el equipo de la semana). */
 export function CabeceraClub(ent, { onEditar = null, onAbrir = null } = {}) {
   const cuerpo = [Escudo(escudoPropio(ent), { tamano: 'md' }),
-    h('span', { class: 'cabecera-club__datos' }, h('strong', {}, ent.club), h('span', {}, `Míster ${ent.nombre}`)),
-    (ent.avatar || ent.avatarDefecto) && onAbrir ? RetratoMister(ent.avatar || ent.avatarDefecto, { escudo: escudoDeEntrenador(ent), nombre: ent.nombre, tamano: 'md', etiqueta: `Míster ${ent.nombre}` }) : null, // en Entrenador ya sale en TarjetaMister
+    h('span', { class: 'cabecera-club__datos' }, h('strong', {}, ent.club), h('span', {}, ent.nombre ? `Míster ${ent.nombre}` : 'Ponle nombre a tu míster')),
+    (ent.avatar || ent.avatarDefecto) && onAbrir ? RetratoMister(ent.avatar || ent.avatarDefecto, { escudo: escudoDeEntrenador(ent), nombre: ent.nombre, tamano: 'md', etiqueta: ent.nombre ? `Míster ${ent.nombre}` : 'Tu míster' }) : null, // en Entrenador ya sale en TarjetaMister
     ent.puntos?.disponibles ? h('span', { class: 'cabecera-club__puntos', title: 'Puntos de habilidad por gastar' }, icon('star', { size: 14, fill: true }), h('b', {}, String(ent.puntos.disponibles)), h('small', {}, ent.puntos.disponibles === 1 ? 'punto' : 'puntos')) : null];
   if (onAbrir) return h('a', { class: 'cabecera-club', href: '#/equipo/entrenador', onclick: (e) => { e.preventDefault(); onAbrir(); } }, cuerpo, icon('chevron-right', { size: 20 }));
   return h('div', { class: 'cabecera-club' }, cuerpo,
@@ -132,10 +133,10 @@ export function CabeceraEditable(dc, actualizar) {
 export function TarjetaMister(dc, actualizar) {
   const editar = () => abrirEditorAvatar(dc, (r) => actualizar(r));
   return h('section', { class: ['tarjeta-mister', !dc.avatar && 'is-vacia'] },
-    dc.avatar || dc.avatarDefecto ? RetratoMister(dc.avatar || dc.avatarDefecto, { escudo: escudoDeEntrenador(dc), nombre: dc.nombre, tamano: 'lg', etiqueta: `Míster ${dc.nombre}` })
+    dc.avatar || dc.avatarDefecto ? RetratoMister(dc.avatar || dc.avatarDefecto, { escudo: escudoDeEntrenador(dc), nombre: dc.nombre, tamano: 'lg', etiqueta: dc.nombre ? `Míster ${dc.nombre}` : 'Tu míster' })
       : h('span', { class: 'tarjeta-mister__hueco', 'aria-hidden': 'true' }, icon('user', { size: 40 })),
     h('span', { class: 'tarjeta-mister__texto' },
-      h('strong', {}, dc.avatar ? `Míster ${dc.nombre}` : 'Ponle cara a tu míster'),
+      h('strong', {}, dc.avatar && dc.nombre ? `Míster ${dc.nombre}` : 'Ponle cara a tu míster'),
       h('small', {}, dc.avatar ? 'Así te ven en la clasificación de tus ligas.' : dc.avatarDefecto ? 'De momento llevas uno por defecto con tu escudo. Elige piel, cara, peinado, barba y ropa.' : 'Elige piel, cara, peinado, barba y la ropa con los colores que quieras.')),
     h('button', { class: ['btn', 'btn--compacto', dc.avatar ? 'btn--secundario' : 'btn--primario'], type: 'button', onclick: editar },
       icon(dc.avatar ? 'pencil' : 'plus', { size: 16 }), dc.avatar ? 'Cambiar' : 'Crear'));
