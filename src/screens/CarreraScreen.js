@@ -51,6 +51,9 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   let d = null;
   let vivo = null; // directo del partido del club
   let sondeo = null;
+  let pestanaLiga = null; // pestaña de la liga (Clasificación · Jornada · Calendario)
+  let jornadaVista = null; // jornada elegida en la pestaña Jornada (null = la actual)
+  let sondeoLiga = null;
   const narrados = new Set(); // partidos (por su inicio) en los que ya habló el narrador
   let enVivo = null; // inicio del partido que se está viendo en directo
   const finalizados = new Set(); // partidos en los que ya sonó el final (solo si se estaba viendo en directo)
@@ -1006,8 +1009,8 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
 
   // ── Liga (fase 2) ──
   const eq = (id) => d.liga.equipos[id] || { nombre: id, escudo: null };
-  async function verPartido(numero) {
-    try { const p = await api.carreraPartido(numero); abrirPartido(p, { carrera: true, jornada: numero, titulo: 'Ficha del partido', subtitulo: `Jornada ${numero} · ${fechaPartido(p.fecha)} · Final` }); }
+  async function verPartido(numero, indice = null) {
+    try { const p = await api.carreraPartido(numero, indice); abrirPartido(p, { carrera: true, jornada: numero, titulo: 'Ficha del partido', subtitulo: `Jornada ${numero} · ${fechaPartido(p.fecha)} · Final` }); }
     catch (e) { Toast(e?.message || 'No se ha podido abrir el partido.', { tipo: 'error' }); }
   }
   async function guardarPlan(cambios, aviso = 'Alineación guardada.') {
@@ -1232,7 +1235,19 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('p', {}, `Jornada ${l.enJuego.numero}: se está jugando. Entra para decidir tus momentos clave.`)) : null,
       prox && m ? ProximoPartido(prox, m, l) : null,
       l.ultimo ? UltimoPartido(l.ultimo) : null,
-      h('section', { class: 'carrera-caja carrera-clasificacion' },
+      PestanasLiga(l, prox, mio, tabla),
+      AlineacionCaja(editable));
+  }
+
+  // Pestañas de la liga (17 dic, a petición del usuario: «le falta la pestaña Jornada con todos los partidos, y donde
+  // poder seguir el nuestro»): Clasificación · Jornada · Calendario. La jornada en juego enseña los demás partidos
+  // hasta el minuto en curso y el nuestro lleva a su directo; se recarga sola mientras dura.
+  function PestanasLiga(l, prox, mio, tabla) {
+    if (!pestanaLiga) pestanaLiga = l.enJuego ? 'jornada' : 'clasificacion';
+    vigilarJornada(l);
+    const tab = (id, texto) => h('button', { class: ['tab', pestanaLiga === id && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': String(pestanaLiga === id),
+      onclick: () => { pestanaLiga = id; pintar(); } }, texto);
+    const Clasificacion = () => h('section', { class: 'carrera-caja carrera-clasificacion' },
         h('h3', { class: 'carrera-caja__titulo' }, 'Clasificación', h('span', {}, `${l.division?.nombre || 'Regional'} · ${l.jugadas} de ${l.total}`)),
         h('table', { class: 'carrera-tabla' },
           h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Equipo'), h('th', {}, 'PJ'), h('th', {}, 'DG'), h('th', {}, 'PTS'))),
@@ -1241,9 +1256,8 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
             h('td', {}, String(x.pj)), h('td', {}, x.dg > 0 ? `+${x.dg}` : String(x.dg)), h('td', {}, h('strong', {}, String(x.pts))))))),
         l.division && (l.division.ascienden || l.division.descienden) ? h('p', { class: 'carrera-zonas' },
           l.division.ascienden ? h('span', { class: 'is-asciende' }, `Los ${l.division.ascienden} primeros suben`) : null,
-          l.division.descienden ? h('span', { class: 'is-desciende' }, `Los ${l.division.descienden} últimos bajan`) : null) : null),
-      AlineacionCaja(editable),
-      h('section', { class: 'carrera-caja' },
+          l.division.descienden ? h('span', { class: 'is-desciende' }, `Los ${l.division.descienden} últimos bajan`) : null) : null);
+    const Calendario = () => h('section', { class: 'carrera-caja' },
         h('h3', { class: 'carrera-caja__titulo' }, 'Calendario'),
         h('ul', { class: 'carrera-calendario' }, l.calendario.map((j) => {
           const p = j.partidos.find((x) => x.local === 'club' || x.visitante === 'club'); const mm = mio(p);
@@ -1253,7 +1267,66 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
             h('span', { class: 'carrera-calendario__rival' }, Escudo(eq(mm.rival).escudo, { tamano: 'sm' }), h('span', {}, `${mm.casa ? '' : '@ '}${eq(mm.rival).nombre}`)),
             res ? h('strong', { class: ['carrera-calendario__res', `is-${letra}`] }, `${res[0]}-${res[1]}`) : j.enJuego ? h('span', { class: 'chip-vivo' }, 'VIVO') : h('small', { class: 'texto-suave' }, '21:00')];
           return h('li', { class: prox?.numero === j.numero ? 'is-proxima' : null }, j.jugada ? h('button', { type: 'button', onclick: () => verPartido(j.numero) }, ...fila) : h('div', {}, ...fila));
-        }))));
+        })));
+    return h('div', { class: 'carrera-pestanas' },
+      h('div', { class: 'tabs tabs--3 carrera-tabs', role: 'tablist', 'aria-label': 'Liga' }, tab('clasificacion', 'Clasificación'), tab('jornada', 'Jornada'), tab('calendario', 'Calendario')),
+      pestanaLiga === 'jornada' ? JornadaLiga(l, prox) : pestanaLiga === 'calendario' ? Calendario() : Clasificacion());
+  }
+  /** La jornada que se abre: la que se juega, la última si fue hace menos de 3 días, o la próxima. */
+  function jornadaPorDefecto(l, prox) {
+    if (l.enJuego) return l.enJuego.numero;
+    if (l.ultimo && Date.now() - Date.parse(`${l.ultimo.fecha}T23:00:00Z`) < 3 * 86400000) return l.ultimo.numero;
+    return prox?.numero || l.ultimo?.numero || 1;
+  }
+  function JornadaLiga(l, prox) {
+    const n = Math.min(l.total, Math.max(1, jornadaVista || jornadaPorDefecto(l, prox)));
+    const j = l.calendario.find((x) => x.numero === n);
+    if (!j) return h('p', { class: 'carrera-vacio' }, 'Sin jornada.');
+    const ir = (k) => { jornadaVista = k; pintar(); };
+    const esMio = (p) => p.local === 'club' || p.visitante === 'club';
+    const partidos = [...j.partidos].sort((a, b) => Number(esMio(b)) - Number(esMio(a)));
+    const lado = (id, cls) => h('span', { class: ['carrera-jornada__equipo', cls] }, Escudo(eq(id).escudo, { tamano: 'sm' }), h('span', {}, eq(id).nombre));
+    const fila = (p) => {
+      const mioP = esMio(p);
+      let centro; let accion = null;
+      if (j.jugada) {
+        centro = h('strong', { class: 'carrera-jornada__marcador' }, `${p.golesLocal} - ${p.golesVisitante}`);
+        accion = () => verPartido(j.numero, p.indice ?? null);
+      } else if (j.enJuego && mioP) {
+        centro = h('span', { class: 'carrera-jornada__vivo' }, h('span', { class: 'chip-vivo' }, 'EN DIRECTO'), h('small', {}, 'Seguir'));
+      } else if (j.enJuego) {
+        centro = h('span', { class: 'carrera-jornada__vivo' }, h('strong', { class: 'carrera-jornada__marcador' }, `${p.golesLocal ?? 0} - ${p.golesVisitante ?? 0}`),
+          h('small', { class: 'carrera-jornada__minuto' }, `${l.enJuego?.minuto ?? 0}'`));
+      } else centro = h('small', { class: 'carrera-jornada__hora' }, '21:00');
+      const hijos = [mioP ? h('span', { class: 'carrera-jornada__etiqueta' }, 'Nuestro partido') : null, lado(p.local, 'is-local'), centro, lado(p.visitante, 'is-visitante')];
+      const cls = ['carrera-jornada__partido', mioP && 'is-mio'];
+      if (j.enJuego && mioP) return h('li', {}, h('a', { class: cls, href: '#/carrera/directo' }, ...hijos));
+      // Antes de empezar, el nuestro lleva a «Tu partido» (momentos clave, entrenamiento): el directo abre a las 21:00
+      if (!j.jugada && mioP && prox?.numero === j.numero) return h('li', {}, h('a', { class: cls, href: '#/carrera/partido' }, ...hijos));
+      return h('li', {}, accion ? h('button', { class: cls, type: 'button', onclick: accion, 'aria-label': `Ver el partido ${eq(p.local).nombre} - ${eq(p.visitante).nombre}` }, ...hijos) : h('div', { class: cls }, ...hijos));
+    };
+    const estado = j.jugada ? 'Jugada' : j.enJuego ? `En juego · minuto ${l.enJuego?.minuto ?? 0}` : prox?.numero === j.numero ? 'Próxima' : 'Por jugar';
+    return h('section', { class: 'carrera-caja carrera-jornada' },
+      h('div', { class: 'carrera-jornada__cabecera' },
+        h('button', { class: 'icono-btn', type: 'button', disabled: n <= 1, onclick: () => ir(n - 1), 'aria-label': 'Jornada anterior' }, icon('chevron-left', { size: 20 })),
+        h('div', { class: 'carrera-jornada__titulo' }, h('strong', {}, `Jornada ${n}`), h('small', {}, `${fechaPartido(j.fecha)} · 21:00 · ${estado}`)),
+        h('button', { class: 'icono-btn', type: 'button', disabled: n >= l.total, onclick: () => ir(n + 1), 'aria-label': 'Jornada siguiente' }, icon('chevron-right', { size: 20 }))),
+      h('ul', { class: 'carrera-jornada__lista' }, partidos.map(fila)),
+      j.enJuego ? h('a', { class: 'btn btn--primario carrera-jornada__seguir', href: '#/carrera/directo' }, icon('radio', { size: 18 }), 'Seguir nuestro partido')
+        : j.jugada ? h('p', { class: 'texto-suave carrera-jornada__nota' }, 'Toca un partido para ver su ficha.')
+          : prox?.numero === j.numero ? h('a', { class: 'btn btn--secundario carrera-jornada__seguir', href: '#/carrera/partido' }, icon('target', { size: 18 }), 'Preparar nuestro partido')
+            : h('p', { class: 'texto-suave carrera-jornada__nota' }, 'Todos los partidos de la jornada se juegan a la vez, a las 21:00. Mientras dure, aquí verás cómo van.'),
+      jornadaVista && jornadaVista !== jornadaPorDefecto(l, prox) ? h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => ir(null) }, 'Volver a la jornada actual') : null);
+  }
+  /** Mientras se juega la jornada y se mira la pestaña, recarga la liga cada 15 s (marcadores de los demás y el final). */
+  function vigilarJornada(l) {
+    const hace = vista === 'club' && pestanaLiga === 'jornada' && l.enJuego;
+    if (!hace) { if (sondeoLiga) { clearInterval(sondeoLiga); sondeoLiga = null; } return; }
+    if (sondeoLiga) return;
+    sondeoLiga = setInterval(async () => {
+      if (!document.body.contains(contenedor) || window.location.hash !== '#/carrera') { clearInterval(sondeoLiga); sondeoLiga = null; return; }
+      try { d = await api.carrera(); pintar(); } catch { /* el siguiente sondeo lo vuelve a intentar */ }
+    }, 15000);
   }
 
   function MiFutbolista() {

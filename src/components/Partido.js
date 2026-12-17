@@ -331,6 +331,8 @@ function FichaCarrera(p, subtitulo) {
   const pm = { ...p, mio };
   const [a, b] = mio === 'local' ? [p.golesLocal, p.golesVisitante] : [p.golesVisitante, p.golesLocal];
   const res = a > b ? ['Ganado', 'v'] : a < b ? ['Perdido', 'd'] : ['Empate', 'e'];
+  // Partido entre dos rivales (pestaña Jornada, 17 dic): sin Ganado/Perdido, que es desde el club
+  const ajeno = p.amistoso == null && !p.mio && p.local && p.visitante && p.local !== 'club' && p.visitante !== 'club';
   const goleadores = (lado) => h('ul', { class: 'fc-marcador__goleadores' },
     p.goles.filter((g) => g.equipo === lado).map((g) => h('li', {}, `${g.autor.split(' ').slice(-1)[0]} ${g.minuto}'`)));
   const plan = (lado) => { const e = p.equipos[lado]; const t = tacticaDe(p.tacticas?.[lado] || e.tactica);
@@ -345,7 +347,7 @@ function FichaCarrera(p, subtitulo) {
       h('div', { class: 'fc-marcador__equipo' }, escudoDe(l, 'lg'), h('strong', {}, l.nombre), goleadores('local')),
       h('div', { class: 'fc-marcador__centro' },
         h('span', { class: 'fc-marcador__goles', 'aria-label': `${p.golesLocal} a ${p.golesVisitante}` }, `${p.golesLocal} - ${p.golesVisitante}`),
-        h('span', { class: ['fc-marcador__res', `is-${res[1]}`] }, res[0])),
+        ajeno ? null : h('span', { class: ['fc-marcador__res', `is-${res[1]}`] }, res[0])),
       h('div', { class: 'fc-marcador__equipo' }, escudoDe(v, 'lg'), h('strong', {}, v.nombre), goleadores('visitante'))),
     h('p', { class: 'fc-planes' }, plan('local'), h('i', { 'aria-hidden': 'true' }), plan('visitante')),
     Condiciones(p),

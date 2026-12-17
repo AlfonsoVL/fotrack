@@ -829,10 +829,19 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const fechas = fechasTemporada(club.inicio, JORNADAS_CARRERA);
     const ids = Object.keys(nombres);
     const jugadas = new Set(jornadas.map((j) => j.numero));
-    const resumen = (p) => ({ local: p.local, visitante: p.visitante, golesLocal: p.golesLocal, golesVisitante: p.golesVisitante });
+    const resumen = (p, indice) => ({ local: p.local, visitante: p.visitante, golesLocal: p.golesLocal, golesVisitante: p.golesVisitante, indice });
+    // Jornada en juego (pestaña Jornada, 17 dic): los partidos de los rivales se ven hasta el minuto en curso; el del
+    // club, sin marcador (se sigue en su directo, que es donde se deciden los momentos)
+    const minutoVivo = enJuego ? minutoDirecto(instanteMadrid(enJuego.fecha), reloj().getTime(), DIRECTO_CARRERA_MS) ?? 0 : null;
+    const enVivo = (p, indice) => {
+      if (p.local === 'club' || p.visitante === 'club') return { local: p.local, visitante: p.visitante, indice };
+      const x = partidoHasta(p, null, Math.min(90, minutoVivo), false);
+      return { local: p.local, visitante: p.visitante, golesLocal: x.golesLocal, golesVisitante: x.golesVisitante, indice, vivo: true };
+    };
     const calendario = fechas.map((fecha, k) => {
       const j = jornadas.find((x) => x.numero === k + 1);
-      const cruces = j ? j.partidos.map(resumen) : emparejar(ids, k).partidos.map(([a, b]) => ({ local: a, visitante: b }));
+      const cruces = j ? j.partidos.map(resumen) : enJuego?.numero === k + 1 ? enJuego.partidos.map(enVivo)
+        : emparejar(ids, k).partidos.map(([a, b]) => ({ local: a, visitante: b }));
       return { numero: k + 1, fecha, hora: instanteMadrid(fecha), jugada: jugadas.has(k + 1), enJuego: enJuego?.numero === k + 1, partidos: cruces };
     });
     const proxima = calendario.find((c) => !c.jugada) || null;
@@ -847,7 +856,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       division: { numero: club.division || DIVISION_INICIAL, nombre: DIVISIONES[club.division || DIVISION_INICIAL], ascienden: club.division > 1 ? ASCIENDEN : 0,
         descienden: (club.division || DIVISION_INICIAL) < DIVISION_INICIAL ? DESCIENDEN : 0, proxima: divisionesClub(club).proxima, proximaNombre: DIVISIONES[divisionesClub(club).proxima] },
       proxima: proxima ? { ...proxima, mio: mio(proxima), cerrada } : null,
-      enJuego: enJuego ? { numero: enJuego.numero, fecha: enJuego.fecha, termina: instanteMadrid(enJuego.fecha) + DIRECTO_CARRERA_MS } : null,
+      enJuego: enJuego ? { numero: enJuego.numero, fecha: enJuego.fecha, termina: instanteMadrid(enJuego.fecha) + DIRECTO_CARRERA_MS, minuto: Math.min(90, minutoVivo) } : null,
       ultimo: (() => { const j = jornadas[jornadas.length - 1]; const p = j && mio(calendario[j.numero - 1]); return p ? { numero: j.numero, fecha: j.fecha, ...p } : null; })(),
       alineacion,
       palmares: club.palmares || [],
