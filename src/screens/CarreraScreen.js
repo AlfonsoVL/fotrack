@@ -486,9 +486,9 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         : dec.baja ? h('p', { class: 'form__aviso' }, `No juegas este partido: ${MOTIVO_BAJA[dec.baja]}. Vuelves en el siguiente.`) : null,
       h('p', { class: 'carrera-amarillas' }, h('span', { class: 'tarjeta tarjeta--amarilla' }), `${dec.amarillas} de ${dec.ciclo} amarillas`,
         h('small', { class: 'texto-suave' }, ` · con la ${dec.ciclo}.ª te pierdes un partido`)),
-      dec.enJuego ? h('a', { class: 'btn btn--primario carrera-vivo__boton', href: '#/carrera/directo' }, h('span', { class: 'chip-vivo' }, 'EN DIRECTO'), 'Ver el partido y decidir')
-        : vista === 'partido' && cal && pj ? h('div', { class: 'carrera-tupartido__avisar' },
-          h('small', { class: 'texto-suave' }, 'Dos minutos antes de las 21:00 esta pantalla salta sola al directo, con la cuenta atrás.'),
+      dec.enJuego ? h('a', { class: 'btn btn--primario carrera-vivo__boton', href: '#/carrera/directo' }, h('span', { class: 'chip-vivo' }, 'EN DIRECTO'), 'Ver el partido y decidir') : null,
+      vista === 'partido' && cal && pj ? h('div', { class: 'carrera-tupartido__avisar' },
+          dec.enJuego ? null : h('small', { class: 'texto-suave' }, 'Dos minutos antes de las 21:00 esta pantalla salta sola al directo, con la cuenta atrás.'),
           BotonWhatsApp({ numero: dec.numero, fecha: cal.fecha, local: eq(pj.local).nombre, visitante: eq(pj.visitante).nombre, division: d.liga?.division?.nombre })) : null,
       h('div', { class: 'form__campo' }, h('span', {}, 'Tus momentos clave'),
         h('small', { class: 'texto-suave' }, 'Puedes decidirlos ya o en el directo, hasta su minuto. Si no, decide tu estilo.'),
