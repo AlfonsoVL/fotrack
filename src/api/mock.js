@@ -582,6 +582,7 @@ const almacen = {
   favorita: async () => leer('demo.favorita', null),
   guardarFavorita: async (jugador, datos) => { guardar('demo.favorita', { ...datos, guardada: new Date().toISOString() }); },
   ligasDe: async (jugador) => ligasDemo().filter((l) => l.miembros.some((m) => m.jugador === jugador)),
+  ligasJugando: async () => ligasDemo().filter((l) => l.estado === 'jugando'),
   ligaPorCodigo: async (codigo) => ligasDemo().find((l) => l.codigo === codigo) || null,
   liga: async (id) => ligasDemo().find((l) => l.id === id) || null,
   crearLiga: async (jugador, nombre, codigo, equipo) => {

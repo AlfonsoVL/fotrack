@@ -24,7 +24,7 @@
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista, coleccion } from './album.js';
 import { descansoDe,
   FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, candidatosBanquillo, semanaActual, limiteDe, HORA_LIMITE, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, MAX_VETERANOS_DESCANSO, calcularEquipo, alinearAutomatico, candidatos, rolesLimpios,
-  lunesDe, semanasEntre, semanaAnterior, directoDe, directoJornadaDe, partidoEnJornada, turnoPartido, horaDe, MAX_PARTIDOS_JORNADA, ESCALONADO_DESDE, cierreDe, DURACION_DIRECTO, limiteCopaDe, directoCopaDe, aporteQuimica,
+  lunesDe, semanasEntre, semanaAnterior, directoDe, directoJornadaDe, partidoEnJornada, turnoPartido, horaDe, MAX_PARTIDOS_JORNADA, ESCALONADO_DESDE, TURNOS_LIGAS_DESDE, turnosSinChoques, cierreDe, DURACION_DIRECTO, limiteCopaDe, directoCopaDe, aporteQuimica,
   usosVeteranos, limitarUsosVeteranos,
 } from './equipo.js';
 import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada, lanzadorAuto, valorBalonParado } from './liga.js';
@@ -304,6 +304,44 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     cacheDescanso.set(clave, r);
     return r;
   }
+  /**
+   * Orden de los partidos de la jornada sin choques entre ligas (17 dic, a petición del usuario): quien juega en
+   * varias ligas no tiene dos partidos a la misma hora. Las ligas en juego se ordenan por id; la primera sigue con el
+   * orden de siempre (`turnoPartido`) y cada una de las siguientes coloca sus partidos en los turnos libres sin que
+   * ninguno de sus dos equipos juegue a esa hora en otra liga ya colocada (los más difíciles primero y, entre los
+   * turnos posibles, el más cercano al de siempre). Si no hay forma, el que menos choques tenga. Todas las ligas
+   * empiezan a las 20:00 y llevan el mismo hueco, así que el turno n es la misma hora en todas. La jornada guarda
+   * sus `turnos` al jugarse (`tiempoPartido` usa los guardados); antes, desde el lunes, se calculan aquí.
+   */
+  const cacheTurnos = new Map();
+  async function turnosSemana(lunes) {
+    const c = cacheTurnos.get(lunes);
+    if (c && Date.now() - c.t < 60000) return c.v;
+    const v = new Map();
+    if (lunes >= TURNOS_LIGAS_DESDE && almacen.ligasJugando) {
+      const ligas = (await almacen.ligasJugando()).filter((l) => l.inicio && l.total)
+        .sort((a, b) => (Number(a.id) - Number(b.id)) || String(a.id).localeCompare(String(b.id)));
+      const lista = [];
+      for (const l of ligas) {
+        const k = semanasEntre(l.inicio, lunes);
+        if (k < 0 || k >= l.total) continue;
+        const presentes = (await almacen.miembros(l.id)).filter((m) => String(m.unido).slice(0, 10) <= domingoDe(lunes)).map((m) => m.jugador);
+        if (presentes.length < 2) continue;
+        const { partidos } = emparejar(presentes, k);
+        lista.push({ id: String(l.id), partidos, base: partidos.map((_, i) => turnoPartido(i, partidos.length, k + 1)) });
+      }
+      for (const [id, t] of turnosSinChoques(lista)) v.set(id, t);
+    }
+    if (cacheTurnos.size > 60) cacheTurnos.clear();
+    cacheTurnos.set(lunes, { t: Date.now(), v });
+    return v;
+  }
+  /** Turno del partido `i` (orden de `emparejar`) de la liga en la jornada k + 1, sin choques con sus otras ligas. */
+  async function turnoEnLiga(liga, lunes, i, n, k) {
+    const t = (await turnosSemana(lunes)).get(String(liga.id));
+    return t && t.length === n ? t[i] : turnoPartido(i, n, k + 1);
+  }
+
   /** Plantilla de la semana con el máximo de veteranos que toca (`veteranos.max`, ver `maxVeteranosDe`). */
   async function plantillaDe(jugador, todos, lunes) {
     const plantilla = plantillaSemana(todos, lunes);
@@ -944,11 +982,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
    * rival, en casa o fuera y, si ya se jugó, el marcador desde tu lado. Las por jugar, con los cruces de
    * `calendarioTemporada` (los mismos que al jugarlas). La jornada en directo cuenta como por jugar (antispoiler).
    */
-  function miCalendario(liga, miembros, jornadas, jugador) {
+  async function miCalendario(liga, miembros, jornadas, jugador) {
     const deEsta = jornadas.filter((j) => temporadaDe(j) === (liga.temporada || 1));
     const nombre = (x) => miembros.find((m) => m.jugador === x)?.equipo || 'Rival';
     const escudo = (x) => miembros.find((m) => m.jugador === x)?.escudo || null;
-    return calendarioTemporada(liga, miembros, deEsta, jugador).map((c) => {
+    return (await calendarioTemporada(liga, miembros, deEsta, jugador)).map((c) => {
       const domingo = domingoDe(c.semana);
       if (c.jugada) {
         const j = deEsta.find((x) => x.numero === c.numero);
@@ -982,11 +1020,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (presentes.length < 2) continue;
       const { partidos } = emparejar(presentes.map((m) => m.jugador), k);
       const par = partidos.find((p) => p.includes(jugador));
-      const calendario = miCalendario(l, miembros, jornadas, jugador);
+      const calendario = await miCalendario(l, miembros, jornadas, jugador);
       if (!par) { out.push({ liga: l.nombre, ligaId: l.id, ligaEscudo: urlImagen(l.escudoImg), rival: null, descansa: true, sancionados: [], clima: climaPorId(climaDe(l.id, lunes)), calendario, jornada: k + 1 }); continue; }
       const rival = par[0] === jugador ? par[1] : par[0];
       // Hora de tu partido (13 dic: los partidos de la jornada se juegan uno detrás de otro)
-      const hora = horaDe(partidoEnJornada(lunes, turnoPartido(partidos.indexOf(par), partidos.length, k + 1)).inicio);
+      const hora = horaDe(partidoEnJornada(lunes, await turnoEnLiga(l, lunes, partidos.indexOf(par), partidos.length, k)).inicio);
       // Expulsados en la última jornada de esta liga: se pierden la de este domingo
       const ultimaJornada = [...jornadas].filter((j) => j.semana < lunes).sort((x, y) => y.semana.localeCompare(x.semana))[0];
       const sancionados = [...sancionadosDe(ultimaJornada, jugador).values()];
@@ -1035,7 +1073,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
    * (el detalle va en `jornadas`); las que faltan llevan los cruces con nombre y escudo. Se reparten igual que
    * al jugarlas (`emparejar` con los equipos que ya estaban ese domingo); si entra alguien, se recolocan.
    */
-  function calendarioTemporada(liga, miembros, deEsta, jugador) {
+  async function calendarioTemporada(liga, miembros, deEsta, jugador) {
     if (liga.estado !== 'jugando' || !liga.inicio) return [];
     const jugadas = new Set(deEsta.map((j) => j.numero));
     const datos = Object.fromEntries(miembros.map((m) => [m.jugador, { nombre: m.equipo, escudo: m.escudo || null }]));
@@ -1045,10 +1083,12 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (jugadas.has(k + 1)) { out.push({ numero: k + 1, semana: w, jugada: true }); continue; }
       const presentes = miembros.filter((m) => String(m.unido).slice(0, 10) <= domingoDe(w));
       const { partidos, descansa } = emparejar(presentes.map((m) => m.jugador), k);
+      const tw = (await turnosSemana(w)).get(String(liga.id));
+      const turnosW = tw && tw.length === partidos.length ? tw : null;
       out.push({
         numero: k + 1, semana: w, jugada: false,
         partidos: partidos.map(([a, b], i) => {
-          const t = partidoEnJornada(w, turnoPartido(i, partidos.length, k + 1));
+          const t = partidoEnJornada(w, turnosW ? turnosW[i] : turnoPartido(i, partidos.length, k + 1));
           return { equipos: { local: datos[a], visitante: datos[b] }, mio: a === jugador ? 'local' : b === jugador ? 'visitante' : null, turno: t.turno, inicio: t.inicio,
             claves: { local: refMiembro(liga.id, a), visitante: refMiembro(liga.id, b) } }; // 13 dic: puesto bajo el nombre
         }).sort((x, y) => x.turno - y.turno),
@@ -1216,7 +1256,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         const previos = [...fichas[a].sanciones.map((x) => ({ ...x, equipo: 'local' })), ...fichas[b].sanciones.map((x) => ({ ...x, equipo: 'visitante' }))];
         resultados.push({ ...p, hechos: [...previos, ...p.hechos], equipos: { local: vista(fichas[a]), visitante: vista(fichas[b]) } });
       }
-      const datos = { semana: w, temporada: liga.temporada, numero: k + 1, total: liga.total, partidos: resultados, descansa };
+      const turnos = await Promise.all(partidos.map((_, i) => turnoEnLiga(liga, w, i, partidos.length, k)));
+      const datos = { semana: w, temporada: liga.temporada, numero: k + 1, total: liga.total, partidos: resultados, descansa, turnos };
       await almacen.guardarJornada(liga.id, w, datos);
       jugadas.push(datos);
     }
@@ -1601,7 +1642,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const arbitros = arbitrosJornada(liga.id, w, partidos);
     for (const [i, [a, b]] of partidos.entries()) {
       const mio = a === jugador ? 'local' : b === jugador ? 'visitante' : null;
-      const hora = partidoEnJornada(w, turnoPartido(i, partidos.length, k + 1), ahora); // partidos escalonados (13 dic)
+      const hora = partidoEnJornada(w, await turnoEnLiga(liga, w, i, partidos.length, k), ahora); // partidos escalonados (13 dic), sin choques entre ligas (17 dic)
       // Las alineaciones de todos los partidos (6 dic, a petición del usuario: ya no se pueden tocar); la táctica, al empezar
       const [ol, ov] = [await once(a), await once(b)];
       const equipos = { local: ol.vista, visitante: ov.vista };
@@ -1705,7 +1746,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
 
   /** Hora y estado del partido `i` de la jornada guardada `j` (partidos escalonados, 13 dic). */
   function tiempoPartido(j, i, ahora = reloj()) {
-    return partidoEnJornada(j.semana, turnoPartido(i, j.partidos?.length || 1, j.numero || 1), ahora);
+    // Desde el 17 dic la jornada guarda sus turnos (sin choques entre ligas); las de antes, la rotación de siempre
+    return partidoEnJornada(j.semana, Array.isArray(j.turnos) && j.turnos.length === (j.partidos?.length || 0) ? j.turnos[i] : turnoPartido(i, j.partidos?.length || 1, j.numero || 1), ahora);
   }
   /**
    * Un partido de la jornada tal como va (`t` de `tiempoPartido`): por empezar, sin nada del partido (ni la táctica ni
@@ -2635,7 +2677,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           const { partidos } = emparejar(presentes.map((m) => m.jugador), k);
           const nombre = (x) => presentes.find((m) => m.jugador === x)?.equipo || 'Equipo';
           for (const [i, [a, b]] of partidos.entries()) {
-            const t = partidoEnJornada(lunes, turnoPartido(i, partidos.length, k + 1), ahora);
+            const t = partidoEnJornada(lunes, await turnoEnLiga(l, lunes, i, partidos.length, k), ahora);
             const hora = horaDe(t.inicio);
             const url = `/#/directo/${l.id}/vivo/${encodeURIComponent(nombre(a))}`;
             for (const x of [a, b]) {
@@ -2989,7 +3031,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         moral: hMoral ? vistaMoral(hMoral) : null,
         charla: hMoral ? charlaDe(liga, hMoral) : null,
         copa: vistaCopa(liga, copa, miembros, jugador),
-        calendario: calendarioTemporada(liga, miembros, deEsta, jugador).map((c) => (directo && c.numero === directo.numero ? { ...c, directo: true } : c)),
+        calendario: (await calendarioTemporada(liga, miembros, deEsta, jugador)).map((c) => (directo && c.numero === directo.numero ? { ...c, directo: true } : c)),
         // De 19:00 a 20:00: la jornada de hoy en previa (alineaciones cerradas, aún sin jugar)
         previa: !directo && s.cerrada && !s.jugada && liga.estado === 'jugando' && liga.inicio && liga.inicio <= s.lunes && semanasEntre(liga.inicio, s.lunes) < liga.total
           ? { numero: semanasEntre(liga.inicio, s.lunes) + 1, inicio: directoDe(s.lunes, reloj()).inicio, ahora: reloj().getTime() } : null,
