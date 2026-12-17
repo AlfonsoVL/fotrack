@@ -125,12 +125,42 @@ export function limiteDe(lunes) { return new Date(cierreDe(lunes).getTime() - CO
 // rota cada jornada (`turnoPartido`) para que no abra siempre el mismo equipo. La jornada no cuenta (clasificación,
 // temporada…) hasta que acaba el último partido.
 export const ESCALONADO_DESDE = '2026-12-07';
+// Sin choques entre ligas (17 dic): quien juega en varias ligas no tiene dos partidos a la misma hora (`turnosSemana` en servicio.js)
+export const TURNOS_LIGAS_DESDE = '2026-12-14';
 export const PAUSA_PARTIDOS = 60;
 export const HUECO_PARTIDO = DURACION_DIRECTO + PAUSA_PARTIDOS;
 export const MAX_PARTIDOS_JORNADA = 10; // 20 equipos
 /** Turno (0 = el primero) del partido `i` de `n` de la jornada `numero`: rota una posición cada jornada. */
 export function turnoPartido(i, n, numero = 1) { return n > 0 ? (i + Math.max(0, numero - 1)) % n : 0; }
 /** Instante (ms) en que empieza el partido con ese turno en la jornada de la semana `lunes`. */
+/**
+ * Turnos sin choques entre ligas (17 dic): `ligas` = [{id, partidos: [[a, b]…], base: [turno de siempre…]}] en el
+ * orden en que se colocan. La primera se queda con `base`; en cada una de las siguientes, los partidos con equipos que
+ * ya juegan en otra liga van primero y cogen, de los turnos libres, el que no choca (o el que menos) más cercano al
+ * suyo de siempre. Devuelve Map id -> turnos (por el índice de cada partido).
+ */
+export function turnosSinChoques(ligas) {
+  const ocupado = new Map();
+  const out = new Map();
+  for (const { id, partidos, base } of ligas) {
+    const choques = (i, t) => partidos[i].filter((x) => ocupado.get(x)?.has(t)).length;
+    const atado = (i) => partidos[i].reduce((s, x) => s + (ocupado.get(x)?.size || 0), 0);
+    const libres = new Set(base);
+    const turnos = new Array(partidos.length);
+    for (const i of [...base.keys()].sort((a, b) => (atado(b) - atado(a)) || (base[a] - base[b]))) {
+      let mejor = null;
+      for (const t of libres) {
+        const nota = [choques(i, t), Math.abs(t - base[i]), t];
+        if (!mejor || nota[0] < mejor.n[0] || (nota[0] === mejor.n[0] && (nota[1] < mejor.n[1] || (nota[1] === mejor.n[1] && nota[2] < mejor.n[2])))) mejor = { n: nota, t };
+      }
+      turnos[i] = mejor.t;
+      libres.delete(mejor.t);
+    }
+    partidos.forEach((par, i) => par.forEach((x) => { if (!ocupado.has(x)) ocupado.set(x, new Set()); ocupado.get(x).add(turnos[i]); }));
+    out.set(id, turnos);
+  }
+  return out;
+}
 export function inicioPartidoDe(lunes, turno = 0) {
   const c = cierreDe(lunes).getTime();
   return lunes >= ESCALONADO_DESDE ? c + Math.max(0, turno) * (HUECO_PARTIDO * 1000 + descansoDe(lunes)) : c;
