@@ -161,7 +161,9 @@ export const AFICION = { peso: 0.1, media: 0.4, final: 0.08 };
 // especiales cuentan la mitad; su equipo genera ×0,97 (con menos eficacia, proporcionalmente menos). Al marcador:
 // remata ×0,5, hace ×1,8 faltas con +0,04 de intensidad (más tarjetas) y se cansa 1 punto más en los tramos 46-60 y
 // 76-90. Si cambian al marcador por uno de su línea, el que entra sigue el marcaje; si sale el marcado (o hay roja), se acaba.
-export const MARCAJE = { tiro: 0.55, especiales: 0.5, rival: 0.97, tiroMarcador: 0.5, faltas: 1.8, intensidad: 0.04, desgaste: 1, destaca: 3 };
+// Desde el 17 dic (Cruyff hizo tres a Nazo tras quitar el míster a Van Dijk en el 63' para arriesgar): el míster no quita
+// al marcador en un cambio de dibujo, y un marcado sin habilidad especial no hace más de 2 goles de jugada mientras le marcan.
+export const MARCAJE = { tiro: 0.55, especiales: 0.5, rival: 0.97, tiroMarcador: 0.5, faltas: 1.8, intensidad: 0.04, desgaste: 1, destaca: 3, maxGolesSinEspecial: 2 };
 export const eficaciaMarcaje = (j) => Math.min(1, Math.max(0.2, ((j?.atributos?.defensa ?? 60) - 40) / 50));
 const conEficacia = (f, e) => 1 - (1 - f) * e;
 // Lesiones (6 dic, a petición del usuario): al final de cada tramo. Por cada entrada dura o temeraria que recibe un
@@ -405,6 +407,9 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       const p = pareja(t, (tit, s, gana) => {
         if (tit.sitio === 'POR') return null;
         const d = LINEA[s.pos] - LINEA[tit.sitio];
+        // El que marca al hombre no sale por un cambio de dibujo (17 dic): el marcaje se acabaría. Por uno de su línea, sí
+        // (el que entra sigue el marcaje).
+        if (d !== 0 && marcando(tit, t)) return null;
         if (sube) return d > 0 ? 10 * d + tit.desgaste : d === 0 && (s.ataque || 0) > (tit.ataque || 0) && gana >= 0 ? tit.desgaste : null;
         if (baja) return d < 0 ? -10 * d + tit.desgaste + 3 * tit.amarillas : null;
         return d === 0 && gana >= -8 ? tit.desgaste + 4 * tit.amarillas + (tit.media || 60) / 20 : null; // descanso
@@ -516,7 +521,13 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     const nGoles = poisson(lambda * BALON_PARADO.jugada, r);
     for (let i = 0; i < nGoles; i += 1) {
       if (levantaPie(t, rival)) continue;
-      const autor = elegir(tiradores, peso);
+      let autor = elegir(tiradores, peso);
+      // Hat-trick con marcaje al hombre (17 dic): mientras le marcan, sin habilidad especial no pasa de dos goles de jugada;
+      // el tercero lo marca otro (el gol no se pierde: se lo quitan a él, no al equipo)
+      if (autor && marcado(autor, t) && !(autor.esp || []).length
+        && goles.filter((g) => g.equipo === t.lado && g.autor === autor.nombre).length >= MARCAJE.maxGolesSinEspecial) {
+        autor = elegir(tiradores.filter((j) => j !== autor), peso) || autor;
+      }
       t.goles += 1;
       goles.push({ minuto: autor ? minutoDe([[t.lado, autor.nombre]], desde, hasta) : minutoLibre(desde, hasta), equipo: t.lado, autor: autor?.nombre || 'un canterano', id: autor?.id || null });
     }
