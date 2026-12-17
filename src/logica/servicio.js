@@ -36,7 +36,7 @@ import { validarImagen, urlImagen } from './imagen.js';
 import { avatarEntrenadorLimpio, avatarPorDefecto } from './avatarEntrenador.js';
 import {
   HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias,
-  puntosEntrenador, proximoPunto, familiaridades, entrenamientoLimpio, planBLimpio, formaEntrenamiento, cansancioEntrenamiento, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, encajeTactico,
+  puntosEntrenador, proximoPunto, familiaridades, entrenamientoLimpio, planBLimpio, formaEntrenamiento, cansancioEntrenamiento, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, COLORES_CLUB, PATRONES_CLUB, encajeTactico,
 } from './manager.js';
 import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLimpio, arbitroDe, arbitrosJornada } from './condiciones.js';
 import { JUGADOR_SEMANA_DESDE, FORMA_CRECIDO, jugadorDeLaSemana, galonesDe } from './notas.js';
@@ -83,6 +83,18 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return cat;
   };
 
+  // El club existe con su nombre (17 dic): quien entró en una liga sin crearlo ya tiene el club con el nombre de su
+  // equipo y el míster sin nombre (`sinMister`) hasta que lo ponga en «Editar mi club».
+  const tieneClub = (e) => !!(e && String(e.club || '').trim());
+  /** Al crear una liga o entrar en una sin club, el equipo pasa a ser su club (colores fijos por el nombre). */
+  async function clubDesdeEquipo(jugador, equipo) {
+    if (await almacen.entrenador(jugador)) return;
+    let h = 0; for (const ch of equipo) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const a = COLORES_CLUB[h % COLORES_CLUB.length]; let b = COLORES_CLUB[(h >>> 4) % COLORES_CLUB.length];
+    if (b === a) b = a === '#ffffff' ? '#111111' : '#ffffff';
+    const p = perfilLimpio({ club: equipo, colores: [a, b], patron: PATRONES_CLUB[(h >>> 8) % PATRONES_CLUB.length] });
+    await almacen.guardarEntrenador(jugador, { ...p, nombre: '', habilidades: {}, estadio: null, estadioNombre: null });
+  }
   /**
    * Entrenador con sus habilidades y puntos. Los puntos de liga (victorias y títulos) solo se cuentan con
    * `conLigas` (leen las jornadas de todas sus ligas); en la simulación no hacen falta y así no hay ciclos.
@@ -94,10 +106,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const p = puntosEntrenador(lista, semanaAhora().hoy, conLigas ? await puntosDeLiga(jugador) : {});
     const gastados = costeHabilidades(habilidades);
     return {
-      creado: !!(e && e.nombre && e.club),
+      creado: tieneClub(e), sinMister: tieneClub(e) && !e.nombre,
       nombre: e?.nombre || '', club: e?.club || '', colores: e?.colores || null, patron: e?.patron || 'liso', escudoUrl: urlImagen(e?.escudoImg), avatar: avatarEntrenadorLimpio(e?.avatar),
       // 6 dic: quien no ha montado a su míster lleva uno por defecto (traje con la corbata de su color y su escudo)
-      avatarDefecto: e?.nombre && e?.club ? avatarPorDefecto(`${e.nombre}|${e.club}`, e.colores) : null,
+      avatarDefecto: tieneClub(e) ? avatarPorDefecto(`${e.nombre || ''}|${e.club}`, e.colores) : null,
       siglas: siglasDe(e?.club), habilidades,
       estadio: estadioDe(e?.estadio).id, estadioElegido: !!e?.estadio, estadioNombre: nombreEstadioLimpio(e?.estadioNombre),
       puntos: { ganados: p.ganados, gastados, disponibles: Math.max(0, p.ganados - gastados), racha: p.racha, faltan: p.faltan,
@@ -237,15 +249,15 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   // La plantilla de una semana son sus cromos más, como veteranos, los de semanas anteriores (máximo MAX_VETERANOS alineados).
   // En las ligas, el equipo de quien ha creado su club es su club: nombre y escudo (el nombre guardado en
   // liga_miembros queda de reserva para quien no lo ha creado). Así «Mi equipo» y la liga siempre coinciden.
-  const clubDe = async (jugador) => { const e = await almacen.entrenador(jugador); return e && e.nombre && e.club ? e.club : ''; };
+  const clubDe = async (jugador) => { const e = await almacen.entrenador(jugador); return tieneClub(e) ? e.club : ''; };
   async function miembrosDe(ligaId) {
     const miembros = await almacen.miembros(ligaId);
     return Promise.all(miembros.map(async (m) => {
       const e = await almacen.entrenador(m.jugador);
       // Estadio (6 dic, ficha pública del equipo): nombre y medidas, públicos (salen en la previa y en el partido)
       const estadio = { nombre: nombreEstadioLimpio(e?.estadioNombre) || `Estadio de ${(e && e.club) || m.equipo}`, medidas: estadioDe(e?.estadio).id };
-      if (!(e && e.nombre && e.club)) return { ...m, escudo: null, mister: null, misterAvatar: null, estadio };
-      return { ...m, estadio, equipo: e.club, mister: e.nombre, misterAvatar: avatarEntrenadorLimpio(e.avatar) || avatarPorDefecto(`${e.nombre}|${e.club}`, e.colores), escudo: { siglas: siglasDe(e.club), colores: e.colores, patron: e.patron || 'liso', nombre: e.club, url: urlImagen(e.escudoImg) } };
+      if (!tieneClub(e)) return { ...m, escudo: null, mister: null, misterAvatar: null, estadio };
+      return { ...m, estadio, equipo: e.club, mister: e.nombre || null, misterAvatar: e.nombre ? avatarEntrenadorLimpio(e.avatar) || avatarPorDefecto(`${e.nombre}|${e.club}`, e.colores) : null, escudo: { siglas: siglasDe(e.club), colores: e.colores, patron: e.patron || 'liso', nombre: e.club, url: urlImagen(e.escudoImg) } };
     }));
   }
 
@@ -1949,7 +1961,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     /** Avatar del míster (5 dic): piezas del retrato elegidas por el jugador (logica/avatarEntrenador.js). */
     async guardarAvatar(jugador, { avatar }) {
       const e = await almacen.entrenador(jugador);
-      if (!(e && e.nombre && e.club)) throw new ErrorServicio('Primero crea tu club', 'vacio');
+      if (!tieneClub(e)) throw new ErrorServicio('Primero crea tu club', 'vacio');
       const a = avatarEntrenadorLimpio(avatar);
       if (!a) throw new ErrorServicio('Avatar no válido');
       await almacen.guardarAvatar(jugador, a);
@@ -1958,7 +1970,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     /** Escudo del club con imagen subida (data URL ya preparada en el navegador) o null para volver al dibujado. */
     async escudoClub(jugador, { imagen }) {
       const e = await almacen.entrenador(jugador);
-      if (!(e && e.nombre && e.club)) throw new ErrorServicio('Primero crea tu club', 'vacio');
+      if (!tieneClub(e)) throw new ErrorServicio('Primero crea tu club', 'vacio');
       await almacen.guardarEscudoClub(jugador, imagen == null ? null : await guardarImagenValida(jugador, imagen));
       return vistaEntrenador(jugador);
     },
@@ -1977,7 +1989,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
      */
     async guardarEstadio(jugador, { estadio, nombre }) {
       const e = await almacen.entrenador(jugador);
-      if (!(e && e.nombre && e.club)) throw new ErrorServicio('Primero crea tu club', 'vacio');
+      if (!tieneClub(e)) throw new ErrorServicio('Primero crea tu club', 'vacio');
       // El nombre (4 dic) se cambia cuando quieras: no cambia nada del partido
       if (nombre !== undefined) {
         await almacen.guardarEntrenador(jugador, { ...perfilLimpio(e), habilidades: habilidadesLimpias(e.habilidades), estadio: e.estadio || null, estadioNombre: nombreEstadioLimpio(nombre) || null });
@@ -2838,7 +2850,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (e.length < 2) throw new ErrorServicio('Ponle un nombre a tu equipo', 'vacio');
       for (let i = 0; i < 5; i += 1) {
         const codigo = codigoLiga();
-        if (!(await almacen.ligaPorCodigo(codigo))) return almacen.crearLiga(jugador, n, codigo, e);
+        if (!(await almacen.ligaPorCodigo(codigo))) { const l = await almacen.crearLiga(jugador, n, codigo, e); await clubDesdeEquipo(jugador, e); return l; }
       }
       throw new ErrorServicio('No se ha podido crear la liga, inténtalo otra vez');
     },
@@ -2867,6 +2879,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         sinJugar = !deEsta.length;
       }
       await almacen.unirse(liga.id, jugador, e, ventaja);
+      await clubDesdeEquipo(jugador, e);
       // Si aún no se ha jugado ninguna jornada (6 dic, Villalobos: entró un equipo el domingo de la primera), la
       // temporada se recalcula con los equipos de ahora para que haya ida y vuelta completa.
       if (sinJugar) await almacen.actualizarLiga(liga.id, { total: jornadasDeTemporada(miembros.length + 1) });
