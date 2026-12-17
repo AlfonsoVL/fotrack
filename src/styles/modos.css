@@ -3921,3 +3921,11 @@ button.carrera-jornada__partido, a.carrera-jornada__partido { cursor: pointer; }
 .carrera-jornada__hora { color: var(--c-texto-suave); }
 .carrera-jornada__nota { margin: 0; font-size: var(--fs-xs); text-align: center; }
 .carrera-jornada__seguir { justify-content: center; }
+
+/* Modo carrera · cuenta atrás de la liga e invitación por WhatsApp (17 dic) */
+.pantalla--carrera .carrera-whatsapp { display: flex; align-items: center; justify-content: center; gap: var(--esp-2, 8px); width: 100%; margin-top: var(--esp-2, 8px); border-color: #25d366; color: #25d366; }
+.pantalla--carrera .carrera-tupartido__avisar { display: grid; gap: var(--esp-1, 4px); margin: var(--esp-2, 8px) 0; }
+.pantalla--carrera .carrera-previa__cruce { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--esp-2, 8px); margin: var(--esp-2, 8px) 0; text-align: center; }
+.pantalla--carrera .carrera-previa__cruce span { display: grid; gap: 2px; }
+.pantalla--carrera .carrera-previa__cruce small { color: var(--texto-suave, #9fb0c3); }
+.pantalla--carrera .carrera-previa__cruce b { color: var(--cd, #f5c542); font-style: italic; font-size: 1.3rem; }

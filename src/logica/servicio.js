@@ -487,6 +487,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   // empiezan ESPERA_AMISTOSO_MS después de que el capitán los convoque y se juegan igual que la liga (momentos con cuenta
   // atrás, órdenes del capitán), con sus decisiones en carrera_decisiones con temporada 0 y número = el del amistoso.
   const ESPERA_AMISTOSO_MS = 2 * 60000;
+  const PREVIA_DIRECTO_MS = 2 * 60000; // la liga: el directo abre con cuenta atrás 2 min antes de las 21:00
   const amistosoVivo = (club) => { const a = (club.amistosos || [])[0]; return a && a.pend && !a.partido ? a : null; };
   // Cada humano lleva sus fichas de habilidad (trofeos de temporada) para que el motor sepa qué habilidades tiene activas
   const humanosCarrera = (club, futbolistas) => futbolistas.map((f) => { const ref = refMiembro(`c${club.id}`, f.jugador);
@@ -2844,6 +2845,33 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         return cd.futbolistas.filter((f) => f.jugador === jugador || vistos.some((v) => v.jugador === f.jugador && v.hace != null && v.hace < CONECTADO_S))
           .map((f) => refMiembro(`c${cd.club.id}`, f.jugador));
       };
+      // Cuenta atrás de la liga (17 dic, a petición del usuario): desde PREVIA_DIRECTO_MS antes de las 21:00 el directo ya
+      // existe con `antes`, los dos equipos y una previa (puestos, clima y la situación para la intro del narrador);
+      // nada del partido, que no se simula hasta las 21:00
+      if (!j && al.club.estado === 'jugando') {
+        const l = vistaLigaCarrera(al.club, cd.futbolistas, al, jugador);
+        const pr = l?.proxima; const m = pr?.mio; const ahora = reloj().getTime();
+        if (pr && m && ahora >= pr.hora - PREVIA_DIRECTO_MS && ahora < pr.hora) {
+          const fila = (id) => l.clasificacion.find((x) => x.id === id);
+          const eq = (id) => ({ ...l.equipos[id], puesto: fila(id)?.pj ? fila(id).posicion : null, puntos: fila(id)?.pts || 0 });
+          const fl = fila(m.local); const fv = fila(m.visitante); const n = l.clasificacion.length;
+          const situacion = pr.numero === 1 ? 'estreno' : pr.numero === JORNADAS_CARRERA ? 'final'
+            : [fl, fv].every((x) => x?.posicion <= 3) ? 'cumbre'
+              : [fl?.posicion, fv?.posicion].sort((a, b) => a - b).join() === `1,${n}` ? 'liderColista'
+                : [fl, fv].every((x) => x?.posicion > n - 3) ? 'fondo'
+                  : Math.abs((fl?.pts || 0) - (fv?.pts || 0)) <= 1 ? 'igualados' : 'normal';
+          return {
+            directo: { numero: pr.numero, fecha: pr.fecha, antes: true, inicio: pr.hora, duracion: DIRECTO_CARRERA_MS, minuto: 0, ahora,
+              lado: m.local === 'club' ? 'local' : 'visitante', campo: [], banquillo: [], cambiosQuedan: 0,
+              partido: { local: m.local, visitante: m.visitante, equipos: { local: eq(m.local), visitante: eq(m.visitante) }, golesLocal: 0, golesVisitante: 0, goles: [], hechos: [],
+                condiciones: { clima: climaDe(`c${al.club.id}`, pr.fecha) } },
+              previa: { jornada: pr.numero, total: JORNADAS_CARRERA, division: l.division.nombre, intro: { situacion }, condiciones: { clima: climaDe(`c${al.club.id}`, pr.fecha) } } },
+            decisiones: await decisionesCarrera(al.club, cd.futbolistas, al, jugador),
+            soyCapitan: cd.club.capitan === jugador,
+            conectados: await conectados(),
+          };
+        }
+      }
       if ((!j || !pend) && am) {
         const minuto = minutoDirecto(am.inicio, reloj().getTime(), DIRECTO_CARRERA_MS);
         const con = await conectados();
