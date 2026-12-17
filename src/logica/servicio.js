@@ -50,7 +50,7 @@ import { EQUIPOS_LIGA as EQUIPOS_LIGA_C, JORNADAS as JORNADAS_CARRERA, FORMACION
   primeraFecha, fechasTemporada, instanteMadrid, sumarDias, escudoDe as escudoCarrera, CIERRE_MINUTOS, riesgoFisico,
   DIVISIONES, ASCIENDEN, DESCIENDEN, DIVISION_INICIAL, divisionesClub, divisionSiguiente, movimientoDivision, TACTICAS_CARRERA } from './carreraLiga.js';
 import { TIPOS as TIPOS_MOMENTO, ORDENES, ENERGIAS, ENTRENAMIENTOS, momentosJornada, momentosExtra, todosMomentos, extrasPorConectados, EXTRA as EXTRA_MOMENTOS, resolverMomento, escalasMomentos, escalaDe, factorGolesMotor, bajasCarrera,
-  amarillasCarrera, estiloValido, opcionValida, minutoDirecto, horaMinuto, CICLO_AMARILLAS, tipoDe } from './carreraMomentos.js';
+  amarillasCarrera, estiloValido, opcionValida, minutoDirecto, horaMinuto, CICLO_AMARILLAS, tipoDe, formaCarrera } from './carreraMomentos.js';
 import { estadisticasCarrera, lideresCarrera, premiosTemporada, trofeosDe } from './carreraEstadisticas.js';
 import { habilidadesDe, validarElegidas, fichasDe, TROFEOS_FICHA } from './carreraHabilidades.js';
 import { PAISES, NIVELES_SELECCION, VENTANAS, JORNADAS_EVALUADAS, MIN_PARTIDOS, FACTOR_ENTRENO, EXPERIENCIA_ESPECIALIDAD, paisDe, ventanaDe, proximaVentana,
@@ -775,6 +775,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return {
       numero, fecha: fechas[numero - 1], inicio, enJuego: !!al.enJuego, minuto,
       baja: bajas.get(yo.ref) || null,
+      forma: { base: formaCarrera(semillaCarrera(club), numero, yo.ref, 'normal'), total: formaCarrera(semillaCarrera(club), numero, yo.ref, yo.entrenamiento) },
       amarillas: (amarillasCarrera(partidosClubDe(al.jornadas)).get(yo.ref) || 0) % CICLO_AMARILLAS, ciclo: CICLO_AMARILLAS,
       estilo: estiloValido(yo.posicion, yo.estilo), energia: yo.energia || 'normal', entrenamiento: yo.entrenamiento || 'normal',
       entreno: (() => {
@@ -943,8 +944,12 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const puntos = puntosCarrera(await almacen.retosDeJugadores([jugador], desde, hoy));
     const orden = (f) => POSICIONES.indexOf(f.posicion);
     // Habilidades especiales activas de cada compañero (8 dic): solo los efectos, para su ficha
+    // Forma de la semana (17 dic, a petición del usuario): la base (−2 a +2) de la próxima jornada y el total con su entrenamiento
+    const numForma = club.estado === 'jugando' && club.inicio ? (al.enJuego?.numero || (al.jornadas.length < JORNADAS_CARRERA ? al.jornadas.length + 1 : null)) : null;
+    const formaVista = (f) => { if (!numForma) return null; const ref = refMiembro(`c${club.id}`, f.jugador);
+      return { base: formaCarrera(semillaCarrera(club), numForma, ref, 'normal'), total: formaCarrera(semillaCarrera(club), numForma, ref, f.entrenamiento), numero: numForma }; };
     const vista = (f) => ({ ...futbolistaVista({ ...f, ref: refMiembro(`c${club.id}`, f.jugador) }, { yo: f.jugador === jugador, capitan: f.jugador === club.capitan }),
-      habilidades: habilidadesCarrera(club, f).activas.map((x) => x.efecto) });
+      habilidades: habilidadesCarrera(club, f).activas.map((x) => x.efecto), formaSemana: formaVista(f) });
     const liga = vistaLigaCarrera(club, futbolistas, al, jugador);
     return {
       club: {
