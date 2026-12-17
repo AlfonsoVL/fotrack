@@ -1301,6 +1301,8 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       const hijos = [mioP ? h('span', { class: 'carrera-jornada__etiqueta' }, 'Nuestro partido') : null, lado(p.local, 'is-local'), centro, lado(p.visitante, 'is-visitante')];
       const cls = ['carrera-jornada__partido', mioP && 'is-mio'];
       if (j.enJuego && mioP) return h('li', {}, h('a', { class: cls, href: '#/carrera/directo' }, ...hijos));
+      // Antes de empezar, el nuestro lleva a «Tu partido» (momentos clave, entrenamiento): el directo abre a las 21:00
+      if (!j.jugada && mioP && prox?.numero === j.numero) return h('li', {}, h('a', { class: cls, href: '#/carrera/partido' }, ...hijos));
       return h('li', {}, accion ? h('button', { class: cls, type: 'button', onclick: accion, 'aria-label': `Ver el partido ${eq(p.local).nombre} - ${eq(p.visitante).nombre}` }, ...hijos) : h('div', { class: cls }, ...hijos));
     };
     const estado = j.jugada ? 'Jugada' : j.enJuego ? `En juego · minuto ${l.enJuego?.minuto ?? 0}` : prox?.numero === j.numero ? 'Próxima' : 'Por jugar';
@@ -1312,7 +1314,8 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       h('ul', { class: 'carrera-jornada__lista' }, partidos.map(fila)),
       j.enJuego ? h('a', { class: 'btn btn--primario carrera-jornada__seguir', href: '#/carrera/directo' }, icon('radio', { size: 18 }), 'Seguir nuestro partido')
         : j.jugada ? h('p', { class: 'texto-suave carrera-jornada__nota' }, 'Toca un partido para ver su ficha.')
-          : h('p', { class: 'texto-suave carrera-jornada__nota' }, 'Todos los partidos de la jornada se juegan a la vez, a las 21:00. Mientras dure, aquí verás cómo van.'),
+          : prox?.numero === j.numero ? h('a', { class: 'btn btn--secundario carrera-jornada__seguir', href: '#/carrera/partido' }, icon('target', { size: 18 }), 'Preparar nuestro partido')
+            : h('p', { class: 'texto-suave carrera-jornada__nota' }, 'Todos los partidos de la jornada se juegan a la vez, a las 21:00. Mientras dure, aquí verás cómo van.'),
       jornadaVista && jornadaVista !== jornadaPorDefecto(l, prox) ? h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => ir(null) }, 'Volver a la jornada actual') : null);
   }
   /** Mientras se juega la jornada y se mira la pestaña, recarga la liga cada 15 s (marcadores de los demás y el final). */
