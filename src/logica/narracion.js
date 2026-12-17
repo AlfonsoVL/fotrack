@@ -51,14 +51,16 @@ const JUGADA_TACTICA = {
   presion: { robo: 4, regate: 2, centro: 1, fuera_juego: 1, llegada: 2, salida: 1 },
   contra: { contra: 4, fuera_juego: 3, regate: 2, pase: 1, salida: 1 },
   autobus: { contra: 2, centro: 2, fuera_juego: 2, salida: 1 },
+  directo: { largo: 4, fuera_juego: 3, centro: 2, regate: 1, salida: 2 }, // 17 dic: balón largo a los de arriba
   equilibrada: { pase: 2, centro: 2, regate: 2, fuera_juego: 2, contra: 1, robo: 1, llegada: 1, salida: 1 },
 };
 // Quién la protagoniza (del equipo que ataca) y quién la corta (del que defiende)
 const AUTOR_JUGADA = {
   pase: { MC: 4, DEF: 1, DEL: 1 }, centro: { DEF: 2, MC: 2, DEL: 1 }, regate: { DEL: 3, MC: 2, DEF: 0.5 },
   fuera_juego: { DEL: 5, MC: 1 }, contra: { DEL: 3, MC: 2 }, robo: { MC: 3, DEL: 2, DEF: 1 }, llegada: { MC: 3, DEL: 2, DEF: 0.5 },
+  largo: { DEF: 3, MC: 2 },
 };
-const CORTA_JUGADA = { pase: { DEF: 3, MC: 2 }, centro: { DEF: 4, MC: 1 }, regate: { DEF: 3, MC: 2 }, contra: { DEF: 3, MC: 2 }, robo: { MC: 3, DEF: 2, DEL: 1 }, llegada: { DEF: 4, MC: 1 } };
+const CORTA_JUGADA = { pase: { DEF: 3, MC: 2 }, centro: { DEF: 4, MC: 1 }, regate: { DEF: 3, MC: 2 }, contra: { DEF: 3, MC: 2 }, robo: { MC: 3, DEF: 2, DEL: 1 }, llegada: { DEF: 4, MC: 1 }, largo: { DEF: 4, MC: 1 } };
 const otro = (lado) => (lado === 'local' ? 'visitante' : 'local');
 const sitioDe = (j) => j.sitio || j.pos;
 
@@ -166,9 +168,9 @@ export function narrarJugadas({ goles, hechos, estadisticas, equipos }, semilla)
     }
     const autor = elegir(enCampo(lado, minuto).filter((j) => sitioDe(j) !== 'POR'), AUTOR_JUGADA[clase]);
     const corta = CORTA_JUGADA[clase] ? elegir(enCampo(otro(lado), minuto).filter((j) => sitioDe(j) !== 'POR'), CORTA_JUGADA[clase]) : null;
-    const companero = ['pase', 'centro', 'robo'].includes(clase) ? elegir(enCampo(lado, minuto).filter((j) => sitioDe(j) !== 'POR' && j !== autor), { DEL: 4, MC: 2, DEF: 0.5 }) : null;
+    const companero = ['pase', 'centro', 'robo', 'largo'].includes(clase) ? elegir(enCampo(lado, minuto).filter((j) => sitioDe(j) !== 'POR' && j !== autor), { DEL: 4, MC: 2, DEF: 0.5 }) : null;
     return { minuto, equipo: lado, tipo: 'jugada', clase, autor: autor?.nombre || 'un jugador',
-      ...(corta ? { defensor: corta.nombre } : {}), ...(['pase', 'centro', 'robo'].includes(clase) ? { sobre: companero?.nombre || 'un compañero' } : {}) };
+      ...(corta ? { defensor: corta.nombre } : {}), ...(['pase', 'centro', 'robo', 'largo'].includes(clase) ? { sobre: companero?.nombre || 'un compañero' } : {}) };
   };
   const base = JUGADAS_BASE[0] + Math.floor(r() * (JUGADAS_BASE[1] - JUGADAS_BASE[0] + 1));
   for (let k = 0; k < base; k += 1) nuevos.push(jugada(minutoLibre()));

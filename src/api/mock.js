@@ -493,6 +493,8 @@ function azarFijo(texto) {
   return (h >>> 0) / 4294967296;
 }
 const TACTICAS_DEMO = ['presion', 'posesion', 'autobus', 'contra'];
+// Los rivales de la demo juegan directo una de cada ocho semanas (17 dic); el resto, una del círculo
+const tacticaDemo = (jugador, lunes) => (azarFijo(`directo|${jugador}|${lunes}`) < 0.125 ? 'directo' : TACTICAS_DEMO[Math.floor(azarFijo(`${jugador}${lunes}`) * 4)]);
 const MISTERS_DEMO = { 'bot-1': ['Paco Ríos', ['#1d4fa3', '#ffffff'], 'rayas'], 'bot-2': ['Lolo Vidal', ['#0f8a3c', '#f2c200'], 'liso'], 'bot-3': ['Toni Ferrer', ['#d6202a', '#ffffff'], 'banda'] };
 function entrenadorRival(id) {
   const nombreEquipo = RIVALES.find(([x]) => x === id)?.[1] || 'Rival';
@@ -563,7 +565,7 @@ const almacen = {
   guardarEscudoLiga: async (ligaId, clave) => { const ligas = ligasDemo(); const l = ligas.find((x) => x.id === ligaId); if (l) { l.escudoImg = clave; guardar('demo.ligas', ligas); } },
   equipoGuardado: async (jugador, lunes) => (jugador === YO
     ? leer('demo.equipos', {})[lunes] || null
-    : { formacion: '2-3-1', alineacion: [], tactica: TACTICAS_DEMO[Math.floor(azarFijo(`${jugador}${lunes}`) * 4)], capitan: null,
+    : { formacion: '2-3-1', alineacion: [], tactica: tacticaDemo(jugador, lunes), capitan: null,
       cesped: { altura: ['corto', 'normal', 'alto'][Math.floor(azarFijo(`altura|${jugador}|${lunes}`) * 1e6) % 3], riego: ['regado', 'normal', 'seco'][Math.floor(azarFijo(`riego|${jugador}|${lunes}`) * 1e6) % 3] },
       // Plan B de los rivales (6 dic): la mitad de las semanas, por semilla
       planB: azarFijo(`planB|${jugador}|${lunes}`) < 0.5 ? null : { tactica: TACTICAS_DEMO[Math.floor(azarFijo(`planBt|${jugador}|${lunes}`) * 4)],
@@ -577,7 +579,7 @@ const almacen = {
   tacticasUsadas: async (jugador) => {
     if (jugador === YO) return Object.entries(leer('demo.equipos', {})).map(([semana, e]) => ({ semana, tactica: e?.tactica || null, entrenamiento: e?.entrenamiento || null, porLiga: e?.porLiga || null }));
     const lunes = lunesDe(hoyMadrid());
-    return Array.from({ length: 10 }, (_, k) => sumarDias(lunes, -7 * (k + 1))).map((w) => ({ semana: w, tactica: TACTICAS_DEMO[Math.floor(azarFijo(`${jugador}${w}`) * 4)] }));
+    return Array.from({ length: 10 }, (_, k) => sumarDias(lunes, -7 * (k + 1))).map((w) => ({ semana: w, tactica: tacticaDemo(jugador, w) }));
   },
   favorita: async () => leer('demo.favorita', null),
   guardarFavorita: async (jugador, datos) => { guardar('demo.favorita', { ...datos, guardada: new Date().toISOString() }); },

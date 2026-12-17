@@ -235,6 +235,22 @@ const SALE_MAL = {
   contra: ['esperó para salir a la contra, pero arriba no había pólvora', 'esperó su momento a la contra, pero no tenía con quién correr'],
 };
 const PIZARRA = {
+  // Juego directo (17 dic): fuera del círculo; la frase depende de su encaje (la delantera)
+  directo: [
+    '{E} jugó directo, buscando a sus delanteros con balones largos.',
+    '{E} se saltó el centro del campo y mandó el balón arriba siempre que pudo.',
+    'Pelotazo y a correr: {E} apostó por el juego directo.',
+  ],
+  directoBien: [
+    '{E} jugó directo y arriba lo ganaba todo: sus delanteros convirtieron cada balón largo en peligro.',
+    'Los balones largos de {E} encontraron siempre a alguien: con esa delantera, el juego directo era un arma.',
+    '{E} mandó el balón arriba una y otra vez, y sus delanteros los peleaban todos.',
+  ],
+  directoMal: [
+    '{E} jugó directo, pero arriba no había nadie para ganar esos balones largos.',
+    'Los pelotazos de {E} morían en la defensa rival: faltaba delantera para jugar así.',
+    '{E} buscó a sus delanteros con balones largos, pero no los aguantaban.',
+  ],
   equilibrada: [
     '{E} salió con un planteamiento equilibrado: sin ganar ni perder la pizarra.',
     '{E} apostó por el equilibrio y la pizarra quedó en tablas.',
@@ -416,7 +432,11 @@ function lineaPizarra(local, visitante, una, r) {
   const ve = ventajaTactica(tl.id, tv.id);
   const mal = (e) => { const l = SALE_MAL[tactica(e.tactica).id]; return l ? l[Math.floor(r() * l.length)] : null; };
   const out = [];
-  if (ve === 0) {
+  const dir = tl.id === 'directo' && tv.id !== 'directo' ? local : tv.id === 'directo' && tl.id !== 'directo' ? visitante : null;
+  if (dir) {
+    const enc = dir.encaje ?? 50;
+    out.push(una(enc >= 65 ? PIZARRA.directoBien : enc < 40 ? PIZARRA.directoMal : PIZARRA.directo, { E: dir.nombre }));
+  } else if (ve === 0) {
     const eq = tl.id === 'equilibrada' ? local : tv.id === 'equilibrada' ? visitante : null;
     if (eq && tl.id !== tv.id) out.push(una(PIZARRA.equilibrada, { E: eq.nombre }));
     else if (tl.id === tv.id) out.push(una(PIZARRA.iguales, { T: tl.con }));

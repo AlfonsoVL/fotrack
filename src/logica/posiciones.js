@@ -43,6 +43,7 @@ export const AYUDA_TACTICA = {
   posesion: { 'MC>DEL': 3, 'DEL>MC': 2, 'MC>DEF': 1 }, // la pelota la mueve cualquiera que sepa tocarla
   contraataque: { 'MC>DEL': 2, 'DEL>MC': 3 }, // un delantero rápido de llegador, un medio que pisa área
   presion: { 'DEL>MC': 2, 'MC>DEF': 2 }, // piernas e intensidad por todo el campo
+  directo: { 'MC>DEL': 2 }, // juego directo (17 dic): un medio con llegada arriba, a por los balones largos
   equilibrada: {},
 };
 export const FUERA_MAX = 3; // fuera de su sitio, como mucho su media − 3

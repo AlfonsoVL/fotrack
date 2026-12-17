@@ -23,7 +23,7 @@ import { AvisosPush } from '../components/AvisosPush.js';
 import { abrirAjustes } from '../components/Ajustes.js';
 import { abrirPartido, eventosDe, filaHecho, estadioYClima } from '../components/Partido.js';
 import { PLAN_B_CUANDO, PLAN_B_MINUTOS } from '../logica/manager.js';
-import { TACTICAS } from '../logica/manager.js';
+import { TACTICAS_CARRERA as TACTICAS } from '../logica/carreraLiga.js';
 import {
   POSICIONES, NOMBRE_POSICION, PIES, NOMBRE_PIE, ATRIBUTOS, NOMBRE_ATRIBUTO, ICONO_ATRIBUTO, TEXTO_ATRIBUTO, PESOS, MAX_PLANTILLA,
   ROPA_FUTBOLISTA, avatarFutbolistaPorDefecto, SECUNDARIAS, LINEA, SEGUNDA, mediaEnSitio,

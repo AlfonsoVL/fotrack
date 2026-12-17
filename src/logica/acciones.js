@@ -53,6 +53,7 @@ export function describirAcciones({ goles, hechos, eq }, semilla) {
       contra: (mia === 'contra' ? 3 : 0.4) + (suya === 'presion' ? 2 : 0) + (tieneEsp(j, 'velocidad') ? 2.5 : 0) + (mia === 'autobus' ? 1.5 : 0),
       robo: (mia === 'presion' ? 3 : 0.3) + (equipoTiene(g.equipo, 'recuperador') ? 1.5 : 0),
       toque: (mia === 'posesion' ? 3 : 0.5) + (equipoTiene(g.equipo, 'vision') ? 1.5 : 0) + (suya === 'autobus' ? 1 : 0),
+      largo: mia === 'directo' && j.sitio === 'DEL' ? 3 : 0, // juego directo (17 dic)
       centro: 0.8 + (equipoTiene(g.equipo, 'centro') ? 2 : 0) + (j.rol === 'referencia' ? 0.5 : 0),
       cabeza: (j.sitio === 'DEF' || j.sitio === 'DEL' ? 0.7 : 0.2) + (tieneEsp(j, 'cabeza') ? 3 : 0),
       regate: (j.sitio === 'DEL' ? 0.6 : 0.2) + (tieneEsp(j, 'regate') ? 4 : 0) + (tieneEsp(j, 'proteccion') ? 1 : 0),
@@ -119,6 +120,7 @@ const GOL = {
   contra: ['¡Gol de {A} a la contra! Salida en tromba y definición perfecta ({M})', '¡{A} culmina un contragolpe de manual! ({M})', '¡Gol de {A}! Robo, tres pases y para dentro ({M})', '¡{A} se va solo al espacio y no perdona! ({M})'],
   robo: ['¡Gol de {A} tras un robo en campo rival! ({M})', '¡La presión da premio: {A} roba y marca! ({M})', '¡{A} aprovecha la pérdida del rival y la mete! ({M})', '¡Gol de {A}! Presión arriba, error del rival y a la red ({M})'],
   toque: ['¡Gol de {A} tras una jugada de veinte pases! ({M})', '¡Golazo de {A}! Combinación de tiralíneas ({M})', '¡{A} remata una jugada colectiva de manual! ({M})', '¡Gol de {A}! El balón circula hasta encontrar el hueco ({M})'],
+  largo: ['¡Gol de {A}! Balón largo, control orientado y para dentro ({M})', '¡{A} caza un pelotazo a la espalda de la defensa y marca! ({M})', '¡Un balón largo desde atrás y {A} no perdona! ({M})', '¡{A} gana el duelo en el aire tras un envío largo y la mete! ({M})'],
   centro: ['¡Gol de {A}, que remata un centro medido! ({M})', '¡{A} empuja un centro desde la banda! ({M})', '¡Centro al corazón del área y {A} no falla! ({M})'],
   cabeza: ['¡Gol de cabeza de {A}! ({M})', '¡{A} se eleva más que nadie y la pone en la escuadra! ({M})', '¡Testarazo de {A} imparable! ({M})', '¡{A} gana el salto y marca de cabeza! ({M})'],
   regate: ['¡Golazo de {A}! Se deshace de dos defensas y define ({M})', '¡{A} regatea hasta al portero y marca! ({M})', '¡Gol de {A} tras una jugada individual de fantasía! ({M})', '¡{A} encara, recorta y la cruza! ({M})'],
@@ -247,6 +249,7 @@ const JUGADA = {
   contra: ['Contraataque de {A}: tres contra dos, pero {D} corta la jugada', '¡Salida rápida! {A} corre todo el campo y {D} llega justo a tiempo', '{A} lanza la contra, pero el último pase no llega', 'Transición rapidísima con {A}, que se queda sin compañeros'],
   robo: ['{A} roba arriba y busca a {B}, pero {D} recupera', 'Presión de {A} y balón recuperado en campo rival', '{A} le pisa los talones al rival y le roba la cartera; {B} no llega al pase', 'Recuperación de {A} en tres cuartos: la jugada muere en {D}'],
   llegada: ['{A} llega desde atrás y {D} le cierra en el último momento', 'Llegada de {A} al área: se le escapa el control', '{A} pide el balón en el área, pero {D} se lo impide', 'Aparece {A} por sorpresa… y {D} despeja'],
+  largo: ['Balón largo de {A} buscando a {B}: {D} gana el salto', '{A} se salta el centro del campo con un pelotazo para {B}, pero {D} lo controla', 'Envío largo de {A}; {B} la baja con el pecho, pero {D} le roba la cartera', '{A} busca la carrera de {B} a la espalda de la defensa: se le va larga', 'Pelotazo de {A}: {B} pelea el balón con {D}, que se lo lleva'],
   salida: ['Sale {A} de su área y se anticipa a {B}', '{A} sale a por el balón largo y gana a {B}', '{A}, atento, atrapa el balón antes de que llegue {B}', 'Buena salida de {A} ante {B}: el peligro se acaba'],
 };
 const rellenar = (f, v) => f.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');

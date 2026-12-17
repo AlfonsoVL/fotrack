@@ -61,6 +61,20 @@ export function factorPizarra(ventaja, encaje = 0.5) {
   return 0.95 + 0.1 * e;
 }
 
+/**
+ * Juego directo (17 dic, a petición del usuario: una táctica para quien tiene una delantera de mucha media). No gana ni
+ * pierde la pizarra: sus ocasiones van de ×0,90 (encaje 0) a ×1,15 (encaje 100), ×1,05 contra la presión (se la salta
+ * con un balón largo) y ×0,90 contra el autobús (no hay espacio a la espalda); a cambio pierde el balón antes y el rival
+ * genera un 6 % más. Simulado (3.000 partidos por cruce contra un rival típico con cada táctica): con dos delanteros de
+ * 95 iguala a la mejor táctica de ese once (1,43 puntos por partido), con uno de 92 se queda en 1,37 y con uno de 86, 1,26.
+ */
+export const JUEGO_DIRECTO = { base: 0.9, sube: 0.25, presion: 1.05, autobus: 0.9, rival: 1.06 };
+export function factorDirecto(encaje = 50, tacticaRival = null) {
+  const e = Math.max(0, Math.min(1, (encaje ?? 50) / 100));
+  const t = tactica(tacticaRival).id;
+  return (JUEGO_DIRECTO.base + JUEGO_DIRECTO.sube * e) * (t === 'presion' ? JUEGO_DIRECTO.presion : t === 'autobus' ? JUEGO_DIRECTO.autobus : 1);
+}
+
 // Roles de la pizarra (4 dic): cuánto remata cada rol (sobre el peso de su posición), quién hace más faltas
 // y quién se cansa antes. El lateral que sube deja hueco: un 2 % más de ocasiones para el rival por cada uno.
 const ROL_TIRO = { referencia: 1.25, falso9: 0.7, llegador: 1.5, pivote: 0.5, lateral: 1.6 };
@@ -89,7 +103,8 @@ export function topeMister(fL, fV) {
 export function factorOcasiones(e, rival, condiciones = null) {
   const h = e.habilidades || {}; const hr = rival.habilidades || {};
   const v = ventajaTactica(e.tactica, rival.tactica);
-  let f = factorPizarra(v, (e.encaje ?? 50) / 100);
+  let f = tactica(e.tactica).id === 'directo' ? factorDirecto(e.encaje, rival.tactica) : factorPizarra(v, (e.encaje ?? 50) / 100);
+  if (tactica(rival.tactica).id === 'directo') f *= JUEGO_DIRECTO.rival;
   f *= Math.sqrt(tactica(e.tactica).ritmo * tactica(rival.tactica).ritmo);
   f *= factorMoral(e.moral);
   f *= 1 + 0.05 * (h.ataque || 0);

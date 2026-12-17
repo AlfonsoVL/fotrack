@@ -5,7 +5,7 @@ import { cumplePlanB, planBLimpio } from '../src/logica/manager.js';
 import { arbitroDe } from '../src/logica/condiciones.js';
 const ATR = { POR: { ataque: 15, creacion: 45, defensa: 55, porteria: 90 }, DEF: { ataque: 55, creacion: 65, defensa: 90, porteria: 10 }, MC: { ataque: 75, creacion: 90, defensa: 70, porteria: 10 }, DEL: { ataque: 92, creacion: 75, defensa: 40, porteria: 10 } };
 const FORM = [['POR', 'DEF', 'DEF', 'MC', 'MC', 'MC', 'DEL'], ['POR', 'DEF', 'DEF', 'DEF', 'MC', 'MC', 'DEL'], ['POR', 'DEF', 'DEF', 'MC', 'MC', 'DEL', 'DEL']];
-const TAC = ['presion', 'posesion', 'autobus', 'contra', 'equilibrada'];
+const TAC = ['presion', 'posesion', 'autobus', 'contra', 'equilibrada', 'directo'];
 const CUANDO = ['perdiendo', 'empatando', 'ganando'];
 let s0 = 12345; const rnd = () => { s0 = (s0 * 1103515245 + 12345) % 2147483648; return s0 / 2147483648; };
 const pick = (l) => l[Math.floor(rnd() * l.length)];

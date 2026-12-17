@@ -36,6 +36,9 @@ export const TACTICAS = [
   { id: 'autobus', nombre: 'Autobús', con: 'el autobús', icono: 'bus', gana: 'contra', ritmo: 0.78, descripcion: 'Todos atrás. Deja sin espacios al que vive de la contra.' },
   { id: 'contra', nombre: 'Contraataque', con: 'el contraataque', icono: 'zap', gana: 'presion', ritmo: 1.04, descripcion: 'Esperar y salir rápido. Castiga a los que presionan.' },
   // Fuera del círculo (4 dic): no gana ni pierde contra ninguna; su encaje sale de la media del once. La opción segura.
+  // Juego directo (17 dic, a petición del usuario: una táctica para quien tiene una delantera de mucha media). Fuera del
+  // círculo, como la equilibrada: no gana ni pierde la pizarra; su efecto va en factorOcasiones (liga.js, JUEGO_DIRECTO).
+  { id: 'directo', nombre: 'Juego directo', con: 'el juego directo', icono: 'crosshair', gana: null, ritmo: 1.08, descripcion: 'Balón largo a los de arriba. Rinde según tu delantera: va bien contra la presión y mal contra el autobús, y te pueden robar más.' },
   { id: 'equilibrada', nombre: 'Equilibrada', con: 'el planteamiento equilibrado', icono: 'scale', gana: null, ritmo: 1, descripcion: 'Ni arriesgas ni te pillan: no gana ni pierde la pizarra contra nadie. Rinde según el nivel de tu once.' },
 ];
 /** Las cuatro del círculo piedra-papel-tijera (sin la equilibrada). */
@@ -59,6 +62,8 @@ export function ventajaTactica(a, b) {
 //  · Contraataque: ataque de los delanteros (45 %), el mejor pasador entre medios y delanteros (30 %) y jugadores por
 //    detrás del balón (25 %: un delantero = todo, dos = 0,6, tres = 0,2; 13 dic: todos defienden, roban y salen).
 //  · Autobús: defensa de los defensas (50 %), el portero (25 %) y jugar con tres atrás (25 %).
+//  · Juego directo (17 dic): ataque de los delanteros (50 %), su media (25 %) y cuántos hay arriba (25 %: tres = todo,
+//    dos = 0,7, uno = 0,3). El falso 9 no cuenta como delantero (baja a recibir).
 // Un jugador fuera de su sitio cuenta con 10 puntos menos en el encaje (su media en ese sitio sale de logica/posiciones.js);
 // los canteranos, con 55 en todo + 2 por nivel de cantera.
 const entre = (x, a, b) => Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -82,6 +87,7 @@ export function encajeTactico(jugadores = [], { quimica = 0, moral = 50, cantera
   const o = (l, alt) => (l.length ? l : alt);
   const campo = de('DEF', 'MC', 'DEL');
   const delanteros = de('DEL').length; // presión y contraataque (13 dic)
+  const arriba = de('DEL').filter((j) => j.rol !== 'falso9'); // juego directo (17 dic)
   const factores = {
     presion: [
       [0.35, entre(promedio(lista.map((j) => j.forma)), -2, 2), 'el equipo llega en forma', 'el equipo no llega en forma'],
@@ -102,6 +108,11 @@ export function encajeTactico(jugadores = [], { quimica = 0, moral = 50, cantera
       [0.5, entre(promedio(o(zagueros, o(de('DEF'), campo)).map((j) => j.defensa)), 80, 99), 'tu defensa es sólida', 'tu defensa hace aguas'],
       [0.25, entre(Math.max(0, ...de('POR').map((j) => j.porteria)), 80, 99), 'el portero da seguridad', 'el portero no da seguridad'],
       [0.25, zagueros.length >= 3 ? 1 : zagueros.length === 2 ? 0.5 : 0, 'juegas con tres atrás', 'con dos defensas cuesta encerrarse'],
+    ],
+    directo: [
+      [0.5, entre(promedio(o(arriba, o(de('MC'), campo)).map((j) => j.ataque)), 86, 99), 'tus delanteros tienen gol', 'arriba falta pegada'],
+      [0.25, entre(promedio(o(arriba, o(de('MC'), campo)).map((j) => j.media)), 85, 97), 'tienes delanteros de mucho nivel', 'tus delanteros no tienen nivel para ganar balones largos'],
+      [0.25, arriba.length >= 3 ? 1 : arriba.length === 2 ? 0.7 : 0.3, 'tienes varios arriba para recibir', 'con un solo delantero los balones largos no llegan a nadie'],
     ],
     equilibrada: [
       [1, entre(promedio(lista.map((j) => j.media)), 72, 92), 'el once tiene nivel para todo', 'al once le falta nivel'],
