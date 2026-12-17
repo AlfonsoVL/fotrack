@@ -16,7 +16,7 @@ import { RetratoMister, abrirEditorAvatar } from '../components/AvatarEntrenador
 import { SubirEscudo } from '../components/SubirEscudo.js';
 import { compartir } from '../lib/share.js';
 import { prepararAudio } from '../lib/sonidos.js';
-import { prepararNarrador, narrar, narrarGol, jugadaMarcador, ocasionDe, narrarOcasion } from '../lib/narrador.js';
+import { prepararNarrador, narrar, narrarGol, jugadaMarcador, ocasionDe, narrarOcasion, narrarIntro } from '../lib/narrador.js';
 import { COLORES_CLUB, PATRONES_CLUB, siglasDe } from '../logica/manager.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
 import { AvisosPush } from '../components/AvisosPush.js';
@@ -59,6 +59,12 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   const finalizados = new Set(); // partidos en los que ya sonó el final (solo si se estaba viendo en directo)
   const golesVistos = new Map(); // inicio del partido → goles ya vistos (el narrador canta solo los nuevos)
   const ocasionesVistas = new Map(); // inicio del partido → paradas y palos ya vistos (14 dic)
+  // Cuenta atrás de la liga (17 dic): el directo abre 2 min antes; un reloj por segundo y la intro del narrador a falta de 12 s
+  const PREVIA_DIRECTO_MS = 2 * 60000;
+  const INTRO_ANTES = 12000;
+  let tic = null;
+  let aDirecto = null; // temporizador de «Tu partido» → directo al empezar la cuenta atrás
+  const introducidos = new Set();
 
   async function cargar() {
     if (!d) render(contenedor, h('div', { class: 'pantalla' }, TopBar({ titulo: 'Modo carrera', onVolver }), LoadingState('Abriendo el vestuario…')));
@@ -66,6 +72,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       d = await api.carrera();
       pintar();
       if (vista === 'directo' && d.club) { prepararAudio(); prepararNarrador(); cargarDirecto(); }
+      if (vista === 'partido' && d.club) programarDirecto();
       // Invitación: si aún no juegas en ningún club, abre directamente «Unirme» con el código
       if (codigo && !d.club) { const c = codigo; codigo = null; window.history.replaceState(null, '', '#/carrera'); abrirUnirse(c); }
       else if (codigo && d.club) { codigo = null; window.history.replaceState(null, '', '#/carrera'); Toast('Ya juegas en un club de la carrera: solo se puede estar en uno.'); }
@@ -440,6 +447,26 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         })),
       !m.cerrado && !m.opcion ? h('small', { class: 'texto-suave' }, `Si no eliges, tu estilo: ${estilo.nombre}.`) : null);
   }
+  // Dos minutos antes del partido, «Tu partido» salta sola al directo, que abre con la cuenta atrás (17 dic)
+  function programarDirecto() {
+    clearTimeout(aDirecto);
+    const dec = d.decisiones;
+    if (!dec || dec.enJuego || !dec.inicio) return;
+    const falta = dec.inicio - PREVIA_DIRECTO_MS - Date.now() + 1500; // margen por si el reloj del móvil va algo adelantado
+    if (dec.inicio - Date.now() <= 0 || falta > 2 * 3600000) return;
+    aDirecto = setTimeout(() => {
+      if (document.body.contains(contenedor) && window.location.hash.startsWith('#/carrera/partido')) window.location.hash = '#/carrera/directo';
+    }, Math.max(0, falta));
+  }
+  // Invitación por WhatsApp al partido (17 dic, a petición del usuario): datos del partido y «Te esperamos»
+  function textoInvitacion({ numero, fecha, local, visitante, division }) {
+    const url = `${window.location.origin}/#/carrera/directo`;
+    return `⚽ ¡Partido de ${d.club.nombre}!\n${local} - ${visitante}\nJornada ${numero} de ${JORNADAS}${division ? ` · ${division}` : ''}\n📅 ${fechaPartido(fecha)} · 21:00\nEntra al directo, decide tus jugadas y anima al equipo: ${url}\n¡Te esperamos!`;
+  }
+  function BotonWhatsApp(datos) {
+    return h('a', { class: 'btn btn--secundario carrera-whatsapp', href: `https://wa.me/?text=${encodeURIComponent(textoInvitacion(datos))}`, target: '_blank', rel: 'noopener' },
+      icon('share-2', { size: 20 }), 'Compartir en WhatsApp');
+  }
   function TuPartido() {
     const dec = d.decisiones; if (!dec) return null;
     const t = TIPOS_MOMENTO[dec.momentos[0]?.tipo] || null;
@@ -460,6 +487,9 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       h('p', { class: 'carrera-amarillas' }, h('span', { class: 'tarjeta tarjeta--amarilla' }), `${dec.amarillas} de ${dec.ciclo} amarillas`,
         h('small', { class: 'texto-suave' }, ` · con la ${dec.ciclo}.ª te pierdes un partido`)),
       dec.enJuego ? h('a', { class: 'btn btn--primario carrera-vivo__boton', href: '#/carrera/directo' }, h('span', { class: 'chip-vivo' }, 'EN DIRECTO'), 'Ver el partido y decidir') : null,
+      vista === 'partido' && cal && pj ? h('div', { class: 'carrera-tupartido__avisar' },
+          dec.enJuego ? null : h('small', { class: 'texto-suave' }, 'Dos minutos antes de las 21:00 esta pantalla salta sola al directo, con la cuenta atrás.'),
+          BotonWhatsApp({ numero: dec.numero, fecha: cal.fecha, local: eq(pj.local).nombre, visitante: eq(pj.visitante).nombre, division: d.liga?.division?.nombre })) : null,
       h('div', { class: 'form__campo' }, h('span', {}, 'Tus momentos clave'),
         h('small', { class: 'texto-suave' }, 'Puedes decidirlos ya o en el directo, hasta su minuto. Si no, decide tu estilo.'),
         ...dec.momentos.map((m) => TarjetaMomento(m, dec))),
@@ -768,6 +798,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     try {
       vivo = await api.carreraDirecto();
       vozInicio(vivo.directo);
+      relojCuentaAtras(vivo.directo);
       if (vivo.decisiones && !vivo.directo?.amistoso) d = { ...d, decisiones: vivo.decisiones };
       pintar();
       if (!vivo.directo) { pararSondeo(); return; }
@@ -800,7 +831,23 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     narrados.add(dv.inicio);
     narrar('inicio');
   }
-  function pararSondeo() { if (sondeo) clearInterval(sondeo); sondeo = null; }
+  function pararSondeo() { if (sondeo) clearInterval(sondeo); sondeo = null; clearInterval(tic); tic = null; }
+  // Cuenta atrás (liga y amistoso): el reloj corre cada segundo, la intro del narrador suena a falta de 12 s (solo liga,
+  // que trae previa) y al llegar a cero se pide el directo sin esperar al sondeo
+  function relojCuentaAtras(dv) {
+    clearInterval(tic); tic = null;
+    if (!dv?.antes) return;
+    const desfase = Date.now() - dv.ahora;
+    const paso = () => {
+      if (!document.body.contains(contenedor) || !window.location.hash.startsWith('#/carrera/directo')) { clearInterval(tic); tic = null; return; }
+      const ms = dv.inicio - (Date.now() - desfase);
+      const el = contenedor.querySelector('.carrera-empieza');
+      if (el) el.textContent = `Empieza en ${reloj(Math.max(0, Math.ceil(ms / 1000)))}`;
+      if (dv.previa && !introducidos.has(dv.inicio) && ms <= INTRO_ANTES && ms > 3000) { introducidos.add(dv.inicio); narrarIntro(dv.previa); }
+      if (ms <= 0) { clearInterval(tic); tic = null; setTimeout(cargarDirecto, 400); }
+    };
+    tic = setInterval(paso, 1000); paso();
+  }
   function abrirOrden(o) {
     const dv = vivo.directo; const l = d.liga;
     const orden = { tactica: o.orden?.tactica || '', sale: o.orden?.cambio?.sale || '', entra: o.orden?.cambio?.entra || '' };
@@ -889,7 +936,8 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           h('div', { class: 'carrera-mini-est__barra' }, h('i', { style: { width: `${(x / tot) * 100}%` } }), h('i', { style: { width: `${(y / tot) * 100}%` } })));
       })) : null,
       Conectados(),
-      dv.amistoso ? TutorialDirecto(dv, dec) : null,
+      dv.antes && dv.previa ? PreviaLiga(dv) : null,
+      dv.amistoso || dv.antes ? TutorialDirecto(dv, dec) : null,
       ...proximos.map((m) => TarjetaMomento(m, dec, { enDirecto: true, segundos: segHasta(m.minuto) })),
       ...ordenes.map((o) => h('section', { class: 'carrera-caja carrera-orden is-orden' },
         h('h3', { class: 'carrera-orden__titulo' }, h('span', { class: 'carrera-capitan' }, 'C'), h('span', {}, o.tramo === 3 ? 'Orden del descanso' : `Orden del ${o.minuto}'`), h('b', { class: 'carrera-reloj' }, reloj(segHasta(o.minuto)))),
@@ -915,6 +963,19 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       h('p', { class: 'texto-suave' }, n > 1 ? 'Los de color están viendo el partido contigo ahora mismo.' : 'Ahora mismo solo estás tú mirando el partido.'));
   }
 
+  // Cuenta atrás de la liga (17 dic): jornada, puestos y el botón para avisar por WhatsApp
+  function PreviaLiga(dv) {
+    const p = dv.partido; const pv = dv.previa;
+    const linea = (e) => e.puesto ? `${e.puesto}.º · ${e.puntos} ${e.puntos === 1 ? 'punto' : 'puntos'}` : 'Se estrena';
+    return h('section', { class: 'carrera-caja carrera-previa' },
+      h('h3', { class: 'carrera-caja__titulo' }, icon('clock', { size: 20 }), `Jornada ${pv.jornada} de ${pv.total}`, h('span', {}, pv.division || '')),
+      h('div', { class: 'carrera-previa__cruce' },
+        h('span', {}, h('strong', {}, p.equipos.local.nombre), h('small', {}, linea(p.equipos.local))),
+        h('b', {}, 'VS'),
+        h('span', {}, h('strong', {}, p.equipos.visitante.nombre), h('small', {}, linea(p.equipos.visitante)))),
+      h('p', { class: 'texto-suave' }, 'Quedan dos minutos: avisa al resto para que no se pierdan sus momentos clave. Puedes decidirlos ya, abajo.'),
+      BotonWhatsApp({ numero: pv.jornada, fecha: dv.fecha, local: p.equipos.local.nombre, visitante: p.equipos.visitante.nombre, division: pv.division }));
+  }
   // Amistoso en directo como tutorial (8 dic): qué va a pasar y cuándo, según el momento del partido
   function TutorialDirecto(dv, dec) {
     const mios = (dec?.momentos || []).filter((m) => m.minuto != null).map((m) => `${m.minuto}'`).join(' y ');
@@ -922,7 +983,8 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       ['clock', 'El partido dura 5 minutos', 'Cada minuto de juego son unos 3 segundos. Todos veis lo mismo a la vez.'],
       ['target', mios ? `Tus momentos clave: ${mios}` : 'Tus momentos clave', 'Unos 17 segundos antes sale «¡Tu momento!» con una cuenta atrás. Elige una opción; si no, decide tu estilo. También puedes decidirlos ya, abajo.'],
       dec?.ordenes ? ['clipboard-list', 'Eres el capitán', 'Antes del descanso y del minuto 75 sale la orden del capitán: cambia la táctica o haz un cambio.'] : ['users', 'El capitán manda', 'Antes del descanso y del 75\' él puede cambiar la táctica o hacer un cambio.'],
-      ['shield', 'Es de práctica', 'No cuenta para nada: ni puntos, ni tarjetas, ni lesiones. El jueves a las 21:00, igual pero de verdad.'],
+      dv.amistoso ? ['shield', 'Es de práctica', 'No cuenta para nada: ni puntos, ni tarjetas, ni lesiones. El jueves a las 21:00, igual pero de verdad.']
+        : ['trophy', 'Es de liga', 'Cuenta para la clasificación, las tarjetas y las lesiones.'],
     ];
     return h('details', { class: 'carrera-caja carrera-tutorial', open: dv.antes || null },
       h('summary', {}, icon('circle-help', { size: 20 }), 'Así funciona el directo'),
