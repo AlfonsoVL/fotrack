@@ -6,6 +6,13 @@
 
 export const NOVEDADES = [
   {
+    fecha: '2026-12-17',
+    cambios: [
+      { id: '2026-12-17-juego-directo', icono: 'crosshair', titulo: 'Táctica nueva: juego directo',
+        texto: '¿Tienes una delantera de lujo? En Mi equipo › Entrenador ya puedes jugar directo: balones largos a los de arriba. Cuanto mejores sean tus delanteros (y cuantos más pongas), más rinde. Va bien contra la presión alta y mal contra el autobús, y el rival tendrá algo más de balón. No gana ni pierde la pizarra contra nadie.' },
+    ],
+  },
+  {
     fecha: '2026-12-13',
     cambios: [
       { id: '2026-12-13-escalonados', icono: 'clock', titulo: 'Los partidos de la jornada, uno detrás de otro',

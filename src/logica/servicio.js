@@ -48,7 +48,7 @@ import { DUELO_DESDE, tablaDuelo, ganadoresDuelo, quinielaLimpia, resultadoQuini
 import { metricasLiga } from './logrosLiga.js';
 import { EQUIPOS_LIGA as EQUIPOS_LIGA_C, JORNADAS as JORNADAS_CARRERA, FORMACIONES_11, ROLES_11, formacion11, rolValido, alinear, fichaClub, fichaRival, generarRivales,
   primeraFecha, fechasTemporada, instanteMadrid, sumarDias, escudoDe as escudoCarrera, CIERRE_MINUTOS, riesgoFisico,
-  DIVISIONES, ASCIENDEN, DESCIENDEN, DIVISION_INICIAL, divisionesClub, divisionSiguiente, movimientoDivision } from './carreraLiga.js';
+  DIVISIONES, ASCIENDEN, DESCIENDEN, DIVISION_INICIAL, divisionesClub, divisionSiguiente, movimientoDivision, TACTICAS_CARRERA } from './carreraLiga.js';
 import { TIPOS as TIPOS_MOMENTO, ORDENES, ENERGIAS, ENTRENAMIENTOS, momentosJornada, momentosExtra, todosMomentos, extrasPorConectados, EXTRA as EXTRA_MOMENTOS, resolverMomento, escalasMomentos, escalaDe, factorGolesMotor, bajasCarrera,
   amarillasCarrera, estiloValido, opcionValida, minutoDirecto, horaMinuto, CICLO_AMARILLAS, tipoDe } from './carreraMomentos.js';
 import { estadisticasCarrera, lideresCarrera, premiosTemporada, trofeosDe } from './carreraEstadisticas.js';
@@ -2730,9 +2730,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const limpios = sitios.map((_, i) => { const r = p0[i]; if (!r || !refs.has(r) || vistos.has(r)) return null; vistos.add(r); return r; });
       const r0 = Array.isArray(roles) ? roles : (cambiaFormacion ? [] : antes.roles || []);
       const rolesL = sitios.map((st, i) => rolValido(st.d, r0[i]));
-      const tac = TACTICAS.some((t) => t.id === tactica) ? tactica : (antes.tactica || 'equilibrada');
+      const tac = TACTICAS_CARRERA.some((t) => t.id === tactica) ? tactica : (antes.tactica || 'equilibrada');
       const lanz = lanzador === undefined ? (antes.lanzador || null) : (lanzador && refs.has(lanzador) ? lanzador : null);
-      const pb = planB === undefined ? (antes.planB || null) : planBLimpio(planB, tac);
+      const pb0 = planB === undefined ? (antes.planB || null) : planBLimpio(planB, tac);
+      const pb = pb0 && TACTICAS_CARRERA.some((t) => t.id === pb0.tactica) ? pb0 : null;
       await almacen.actualizarCarreraClub(club.id, { plan: { formacion: f, tactica: tac, puestos: limpios, roles: rolesL, lanzador: lanz, planB: pb } });
       return vistaCarrera(jugador);
     },
@@ -2787,7 +2788,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (cd.club.capitan !== jugador) throw new ErrorServicio('Las órdenes las da el capitán', 'limite', 403);
       const ordenDe = () => {
         const orden = {};
-        if (tactica && TACTICAS.some((t) => t.id === tactica)) orden.tactica = tactica;
+        if (tactica && TACTICAS_CARRERA.some((t) => t.id === tactica)) orden.tactica = tactica;
         if (cambio?.sale && cambio?.entra) orden.cambio = { sale: String(cambio.sale).slice(0, 40), entra: String(cambio.entra).slice(0, 40) };
         return orden;
       };
@@ -2810,7 +2811,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (!dec || dec.numero !== Number(numero) || !o) throw new ErrorServicio('No hay partido para esa orden', 'limite', 409);
       if (o.cerrado) throw new ErrorServicio('Llegas tarde: ese momento del partido ya pasó', 'limite', 409);
       const orden = {};
-      if (tactica && TACTICAS.some((t) => t.id === tactica)) orden.tactica = tactica;
+      if (tactica && TACTICAS_CARRERA.some((t) => t.id === tactica)) orden.tactica = tactica;
       if (cambio?.sale && cambio?.entra) orden.cambio = { sale: String(cambio.sale).slice(0, 40), entra: String(cambio.entra).slice(0, 40) };
       const fila = (await almacen.carreraDecisiones(cd.club.id, cd.club.temporada, dec.numero)).find((d) => d.jugador === jugador)?.datos || {};
       const ordenes = { ...(fila.ordenes || {}) };

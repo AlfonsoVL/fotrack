@@ -33,7 +33,7 @@ export const CLIMAS = [
   { id: 'lluvia', nombre: 'Lluvia', icono: 'cloud-rain', texto: 'El balón resbala: peor para la posesión, mejor para el contraataque.', tactica: { posesion: 0.95, contra: 1.05 }, ritmo: 1, cansancio: 0 },
   { id: 'calor', nombre: 'Calor', icono: 'thermometer-sun', texto: 'Todos se cansan antes desde el descanso: sufre la presión alta y cuenta más el banquillo.', tactica: { presion: 0.95 }, ritmo: 1, cansancio: 1 },
   { id: 'frio', nombre: 'Frío', icono: 'snowflake', texto: 'Partido trabado: menos goles y mejor para el autobús.', tactica: { autobus: 1.05 }, ritmo: 0.92, cansancio: 0 },
-  { id: 'viento', nombre: 'Viento', icono: 'wind', texto: 'Cuesta jugar al pie: algo menos de goles, peor para la posesión y mejor para el autobús.', tactica: { autobus: 1.05, posesion: 0.97 }, ritmo: 0.95, cansancio: 0 },
+  { id: 'viento', nombre: 'Viento', icono: 'wind', texto: 'Cuesta jugar al pie y el balón largo se va: algo menos de goles, peor para la posesión y el juego directo, mejor para el autobús.', tactica: { autobus: 1.05, posesion: 0.97, directo: 0.95 }, ritmo: 0.95, cansancio: 0 },
 ];
 const porId = (lista, id, def) => lista.find((x) => x.id === id) || lista.find((x) => x.id === def);
 export const estadioDe = (id) => porId(ESTADIOS, id, 'normal');

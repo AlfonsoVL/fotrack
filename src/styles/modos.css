@@ -1458,7 +1458,6 @@ button.carta:active { transform: scale(0.97); }
 .habilidad .btn--mejorar { flex: none; width: auto; align-self: center; min-height: 36px; padding: 6px 12px; gap: 4px; font-size: var(--fs-sm); }
 
 /* ── Táctica equilibrada y familiaridad (4 dic) ── */
-.tactica--neutral { grid-column: 1 / -1; }
 .tactica .tactica__familiaridad { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: var(--fs-2xs); font-weight: var(--fw-semibold); color: #ffd34d; }
 
 /* ── Entrenamiento de la semana (4 dic) ── */
@@ -3647,7 +3646,7 @@ button.carrera-campo__sitio { cursor: pointer; }
 .pantalla--equipo-entrenador .cabecera-club__puntos { flex: none; display: grid; grid-template-columns: auto auto; align-items: center; justify-items: center; column-gap: 3px; padding: 4px 10px; border-radius: 10px; background: linear-gradient(180deg, #3a2a05, #1f1702); color: #F2B632; border: 1px solid #F2B632; line-height: 1; }
 .pantalla--equipo-entrenador .cabecera-club__puntos b { font-size: 1.4rem; }
 .pantalla--equipo-entrenador .cabecera-club__puntos small { grid-column: 1 / -1; margin: 0; }
-/* tácticas: 2×2 y la equilibrada a lo ancho */
+/* tácticas: 2×2 y debajo las dos de fuera del círculo (juego directo y equilibrada; 17 dic) */
 .pantalla--equipo .tacticas__lista { grid-template-columns: 1fr 1fr; }
 .pantalla--equipo .tactica { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; align-items: center; border-radius: 14px; }
 .pantalla--equipo .tactica > .icono-tactica { grid-row: span 2; width: 40px !important; height: 40px !important; }
@@ -3657,7 +3656,6 @@ button.carrera-campo__sitio { cursor: pointer; }
 .pantalla--equipo .tactica.is-activa { border: 2px solid var(--c-acento); box-shadow: 0 0 16px rgba(46, 230, 107, .3); position: relative; }
 .pantalla--equipo .tactica.is-activa::after { content: '✓'; position: absolute; top: -9px; right: -7px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--c-acento); color: #04210F; font-weight: 900; font-size: 14px; }
 .pantalla--equipo .tactica .tactica__familiaridad { justify-content: center; white-space: nowrap; font-size: 10px; padding: 3px 6px; border-radius: var(--r-pill); background: rgba(46, 230, 107, .16); color: var(--c-acento); }
-.pantalla--equipo .tactica--neutral { grid-column: 1 / -1; }
 .pantalla--equipo .tacticas__encaje { display: block; line-height: 1.35; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(46, 230, 107, .5); background: rgba(46, 230, 107, .08); }
 .pantalla--equipo .tacticas__encaje.is-bajo { border-color: rgba(239, 59, 74, .55); background: rgba(239, 59, 74, .08); }
 .tacticas__encaje-icono { color: var(--c-acento); vertical-align: -4px; margin-right: 6px; }

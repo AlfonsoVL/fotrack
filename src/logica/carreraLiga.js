@@ -4,7 +4,10 @@
 
 import { ESPECIAL_DE as ESPECIAL_DE_H, UMBRAL_ESPECIAL as UMBRAL_H, habilidadesDe, espMotor, pesoAtributo } from './carreraHabilidades.js';
 import { DEMARCACIONES, LINEA, NOMBRE_POSICION, atributosDe, mediaEnSitio, encajeSitio } from './carrera.js';
-import { TACTICAS } from './manager.js';
+import { TACTICAS as TODAS_TACTICAS } from './manager.js';
+// El juego directo (17 dic) es de la liga de cromos: en la carrera el encaje es fijo y no tendría sentido.
+export const TACTICAS_CARRERA = TODAS_TACTICAS.filter((t) => t.id !== 'directo');
+const TACTICAS = TACTICAS_CARRERA;
 import { energiaDe, riesgoLesion, formaCarrera } from './carreraMomentos.js';
 import { MEDIA_TOCADO } from './carreraEntreno.js';
 import { urlImagen } from './imagen.js';

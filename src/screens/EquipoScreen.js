@@ -829,7 +829,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         return h('button', {
           type: 'button', role: 'radio', 'aria-checked': String(t.id === actual), class: ['tactica', t.id === actual && 'is-activa', !t.gana && 'tactica--neutral'],
           onclick: () => { if (t.id !== actual) guardarDec({ tactica: t.id }); },
-        }, IconoTactica(t, 28), h('strong', {}, t.nombre), h('span', {}, t.gana ? `Gana a ${tacticaDe(t.gana).nombre}` : 'No gana ni pierde contra nadie'),
+        }, IconoTactica(t, 28), h('strong', {}, t.nombre), h('span', {}, t.gana ? `Gana a ${tacticaDe(t.gana).nombre}` : t.id === 'directo' ? 'Bien contra presión, mal contra autobús' : 'No gana ni pierde contra nadie'),
         e ? h('span', { class: ['tactica__encaje', `is-${nivel(e.valor)}`], 'aria-label': `Encaje con tu once: ${e.valor} %` },
           h('span', { class: 'tactica__barra' }, h('span', { style: { width: `${e.valor}%` } })), h('b', {}, `${e.valor} %`)) : null,
         e?.familiaridad > FAMILIARIDAD.base ? h('span', { class: 'tactica__familiaridad', title: 'Familiaridad: sube cada domingo que la juegas' },
