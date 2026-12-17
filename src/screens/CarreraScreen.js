@@ -47,6 +47,16 @@ const fechaPartido = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-ES
 const tacticaNombre = (id) => TACTICAS.find((t) => t.id === id)?.nombre || 'Equilibrada';
 const retrato = (f, escudo, tamano = 'md') => RetratoMister(f.avatar || avatarFutbolistaPorDefecto(f.nombre, escudo?.colores), { escudo, nombre: f.nombre, tamano, etiqueta: `Cara de ${f.nombre}` });
 
+// Forma de la semana (17 dic): colores de rojo a verde y un nombre para cada valor
+const signo = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+const claseForma = (n) => (n <= -2 ? 'muy-mala' : n === -1 ? 'mala' : n === 0 ? 'normal' : n === 1 ? 'buena' : n === 2 ? 'muy-buena' : 'top');
+const NOMBRE_FORMA = { 'muy-mala': 'Muy mala', mala: 'Mala', normal: 'Normal', buena: 'Buena', 'muy-buena': 'Muy buena', top: 'En racha' };
+function ChapaForma(n, { corta = false, grande = false } = {}) {
+  const c = claseForma(n);
+  return h('span', { class: ['chapa-forma', `forma--${c}`, grande && 'chapa-forma--grande'], title: `Forma de la semana: ${signo(n)} (${NOMBRE_FORMA[c].toLowerCase()})` },
+    h('b', {}, signo(n)), corta ? null : h('span', {}, NOMBRE_FORMA[c]));
+}
+
 export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVolver, onRuta }) {
   let d = null;
   let vivo = null; // directo del partido del club
@@ -370,6 +380,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
             retrato(f, c.escudo, 'sm'),
             h('span', { class: 'carrera-jugador__nombre' }, f.bandera ? h('span', { class: 'carrera-jugador__bandera', title: 'Su selección' }, f.bandera) : null, f.nombre, f.soyYo ? h('small', {}, ' (tú)') : null, f.capitan ? h('span', { class: 'carrera-capitan' }, 'C') : null),
             h('span', { class: 'carrera-jugador__pos' }, chipPos(f.posicion), f.secundaria ? h('small', {}, f.secundaria) : null),
+            f.formaSemana ? ChapaForma(f.formaSemana.total, { corta: true }) : null,
             h('strong', { class: 'carrera-jugador__media' }, String(f.media)))))
             : h('p', { class: 'texto-suave carrera-linea__vacia' }, 'Nadie todavía: lo cubrirá un jugador automático.')))));
   }
@@ -394,6 +405,8 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           h('p', { class: 'texto-suave' }, `${f.bandera || ''} ${PAISES.find((x) => x.id === f.pais)?.nombre || ''} · ${NOMBRE_PIE[f.pie] || f.pie}`)),
         h('span', { class: 'carrera-ficha-jugador__media' }, h('b', {}, String(f.media)), h('small', {}, 'media'))),
       h('p', { class: ['carrera-ficha-jugador__ahora', baja && 'is-baja'] }, icon(baja ? 'triangle-alert' : 'shirt', { size: 18 }), ahora),
+      f.formaSemana ? h('p', { class: 'carrera-ficha-jugador__forma' }, 'Forma esta semana ', ChapaForma(f.formaSemana.total),
+        h('small', { class: 'texto-suave' }, ' · se suma a su media en el partido')) : null,
       h('div', { class: 'form__campo' }, h('span', {}, 'Cuánto rinde en cada puesto'),
         h('ul', { class: 'carrera-rinde' }, POSICIONES.map((p) => {
           const e = p === f.posicion ? 'principal' : p === f.secundaria ? 'secundaria' : 'fuera';
@@ -467,6 +480,21 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     return h('a', { class: 'btn btn--secundario carrera-whatsapp', href: `https://wa.me/?text=${encodeURIComponent(textoInvitacion(datos))}`, target: '_blank', rel: 'noopener' },
       icon('share-2', { size: 20 }), 'Compartir en WhatsApp');
   }
+  // Forma de la semana (17 dic, a petición del usuario): número y color, para elegir el entrenamiento según cómo llegas
+  function FormaSemana(dec) {
+    const { base, total } = dec.forma;
+    const pct = (v) => `${((Math.max(-2, Math.min(2, v)) + 2) / 4) * 100}%`;
+    return h('div', { class: 'form__campo carrera-forma' },
+      h('span', {}, 'Tu forma esta semana'),
+      h('div', { class: 'carrera-forma__fila' }, ChapaForma(base, { grande: true }),
+        h('div', { class: 'carrera-forma__barra', role: 'img', 'aria-label': `Forma ${signo(base)} en una escala de −2 a +2` },
+          h('span', { class: ['carrera-forma__marca', `forma--${claseForma(base)}`], style: `left:${pct(base)}` }),
+          h('span', { class: 'carrera-forma__escala' }, h('small', {}, '−2'), h('small', {}, '0'), h('small', {}, '+2')))),
+      h('small', { class: 'texto-suave' }, total === base ? 'Se suma a tu media en el partido. El entrenamiento con el equipo la cambia:'
+        : `Con tu entrenamiento llegas con ${signo(total)}. Se suma a tu media en el partido.`),
+      total < 0 ? h('p', { class: 'form__aviso carrera-forma__aviso' }, 'Con la forma en negativo, el riesgo de lesión sube un 30 %.') : null);
+  }
+
   function TuPartido() {
     const dec = d.decisiones; if (!dec) return null;
     const t = TIPOS_MOMENTO[dec.momentos[0]?.tipo] || null;
@@ -497,8 +525,14 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         grupo(t.opciones, dec.estilo, (x) => preferir({ estilo: x }, 'Estilo guardado.'), dec.preferenciasCerradas)) : null,
       h('div', { class: 'form__campo' }, h('span', {}, 'Energía del partido'),
         grupo(d.opciones.energias, dec.energia, (x) => preferir({ energia: x }, 'Energía guardada.'), dec.preferenciasCerradas), ayuda(d.opciones.energias, dec.energia)),
+      dec.forma ? FormaSemana(dec) : null,
       h('div', { class: 'form__campo' }, h('span', {}, 'Entrenamiento con el equipo'),
-        grupo(d.opciones.entrenamientos, dec.entrenamiento, (x) => preferir({ entrenamiento: x }, 'Entrenamiento guardado.'), dec.preferenciasCerradas), ayuda(d.opciones.entrenamientos, dec.entrenamiento)),
+        dec.forma ? h('div', { class: 'opciones carrera-form__opciones' }, d.opciones.entrenamientos.map((o) => {
+          const total = dec.forma.base + (o.forma || 0);
+          return h('button', { type: 'button', class: ['opcion', 'carrera-forma__opcion', dec.entrenamiento === o.id && 'is-activa'], disabled: dec.preferenciasCerradas && dec.entrenamiento !== o.id,
+            onclick: () => preferir({ entrenamiento: o.id }, 'Entrenamiento guardado.') }, h('span', {}, o.nombre), h('small', {}, 'forma ', ChapaForma(total, { corta: true })));
+        })) : grupo(d.opciones.entrenamientos, dec.entrenamiento, (x) => preferir({ entrenamiento: x }, 'Entrenamiento guardado.'), dec.preferenciasCerradas),
+        ayuda(d.opciones.entrenamientos, dec.entrenamiento)),
       Entreno(dec),
       dec.preferenciasCerradas ? h('p', { class: 'texto-suave' }, 'Estilo, energía y entrenamiento quedan fijos desde una hora antes hasta que acaba el partido.') : null);
   }
