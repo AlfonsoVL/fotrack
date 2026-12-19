@@ -16,6 +16,9 @@ Marcar cada punto al probarlo. Si uno falla, apuntar debajo la pantalla, la acci
 
 Usan `xmin::text` y `datos::text`; es lo que más riesgo tiene.
 
+> **Revisado el 19 dic (otra sesión de Claude):** las consultas nuevas de `jornadas`, `carreraJornadas`, `copa`, `carreraClub`, `entrenadores` y la huella del catálogo se ejecutaron contra Neon (producción, solo lectura) con parámetros literales: devuelven lo esperado y, con una clave conocida, `t` sale null (el JSON no viaja). La lógica de `grandes()`/`fundir()` se probó con una base simulada: filas nuevas, cambiadas, borradas, mutar lo devuelto sin contaminar la memoria y el reintento cuando la base dice «ya la tienes» y no está. `vite build` sin errores. No se pudo llamar a Neon desde el contenedor con el driver (host bloqueado), así que falta la prueba en la preview de abajo.
+> Tamaños medidos ese día: jornadas de Villalobos 86 KB y de la otra liga 29 KB por lectura; jsonb del club de carrera 98 KB y su jornada 65 KB. Antes viajaban en cada sondeo del directo (cada 3-4 s y por jugador): esa es la transferencia que se ahorra, mientras la función siga «caliente».
+
 - [ ] **Liga › Clasificación**: carga, con los puntos y partidos jugados de siempre (`jornadas`).
 - [ ] **Liga › Jornadas**: se ven las jornadas jugadas y se abre la ficha de un partido con su cronología y alineaciones.
 - [ ] **Repetición de una jornada** (`#/directo/<liga>/<n>`): carga y avanza.
