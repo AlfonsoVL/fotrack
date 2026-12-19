@@ -164,6 +164,7 @@ export const CAMBIOS_MISTER = {
   arriesgar: { propio: 1.15, rival: 1.12 },
   cerrar: { propio: 0.82, rival: 0.88 },
   cansancio: { desde: 5, porPunto: 0.12, tope: 0.9 },
+  fundido: 12, // desgaste desde el que sale por cansancio también quien ha marcado o asistido
   amonestado: 0.5,
 };
 // Afición (6 dic, a petición del usuario): los espectadores de la previa empujan al local. Con la ocupación o (0-1),
@@ -413,6 +414,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     if (menos > 0 && p) p += 0.2;
     return p > 0 ? { tipo: 'cerrar', p: p + defensa } : null;
   }
+  const decisivo = (t, tit) => goles.some((g) => g.equipo === t.lado && (g.autor === tit.nombre || g.asistencia === tit.nombre));
   function cambiar(t, rival, tramo, desde, hasta) {
     if (!quedanCambios(t)) return;
     const plan = planMister(t, rival, tramo);
@@ -438,10 +440,12 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     }
     // Cansancio (o un titular sin chispa): cuanto más desgaste, más probable
     while (quedanCambios(t)) {
-      const p = pareja(t, (tit, s, gana) => (gana >= 1 ? tit.desgaste + gana / 10 : null));
+      // Quien ha marcado o ha dado un gol no sale por cansancio salvo que esté fundido de verdad (19 dic, aviso del
+      // usuario: marcó, fue el mejor del partido y le cambiaron «porque no estaba fino»), y nunca por «sin chispa».
+      const p = pareja(t, (tit, s, gana) => (gana >= 1 && !(decisivo(t, tit) && tit.desgaste < CAMBIOS_MISTER.fundido) ? tit.desgaste + gana / 10 : null));
       if (!p) return;
       const c = CAMBIOS_MISTER.cansancio;
-      const sinChispa = (p.tit.forma || 0) < 0 && p.n >= 3;
+      const sinChispa = (p.tit.forma || 0) < 0 && p.n >= 3 && !decisivo(t, p.tit);
       const prob = Math.min(c.tope, Math.max(sinChispa ? 0.35 : 0, c.porPunto * (p.tit.desgaste - c.desde)));
       if (r() >= prob) return;
       hacerCambio(t, p.tit, p.s, p.tit.amarillas && p.tit.desgaste >= 6 ? 'amonestado y cansado' : sinChispa ? 'sin chispa' : 'cansado', desde, hasta);

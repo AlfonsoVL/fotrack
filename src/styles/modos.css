@@ -3568,7 +3568,9 @@ button.carrera-campo__sitio { cursor: pointer; }
 .fc-mejores__nota { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #2EE66B; color: #04210F; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 1rem; }
 .fc-mejores strong { padding: 2px 10px; border-radius: 6px; background: #1C3D5A; font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; font-size: .9rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fc-mejores__mvp { position: absolute; bottom: -9px; padding: 1px 12px; background: #F2B632; color: #2a1d00; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: .8rem; clip-path: polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%); }
-.ficha-carrera .alineado__nota { position: absolute; top: -10px; right: -14px; z-index: 2; padding: 0 5px; border-radius: 99px; background: #1C3D5A; color: #F3F7FB; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: .72rem; line-height: 1.5; }
+/* La nota pisa la esquina de arriba a la derecha del círculo (19 dic): antes quedaba fuera de la ficha y en los jugadores
+   de la banda derecha se cortaba con el borde del campo */
+.ficha-carrera .alineado__nota { position: absolute; top: -7px; left: calc(50% + 5px); z-index: 2; white-space: nowrap; box-shadow: 0 0 0 1.5px rgb(4 20 34 / .85); padding: 0 5px; border-radius: 99px; background: #1C3D5A; color: #F3F7FB; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: .72rem; line-height: 1.5; }
 .ficha-carrera .alineado__nota.is-buena { background: #2EE66B; color: #04210F; }
 .ficha-carrera .alineado__nota.is-mala { background: #EF3B4A; color: #fff; }
 .ficha-carrera .alineado { overflow: visible; }
