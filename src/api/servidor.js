@@ -11,7 +11,23 @@ export const configurado = (() => {
   try { return import.meta.env?.VITE_API === '1'; } catch { return false; }
 })();
 
+// Acciones que solo leen. Cualquier otra puede cambiar lo que devuelve `avisos` (puntos, sobres, propuestas…), así que
+// antes y después de ella se avisa a quien guarde respuestas (`alEscribir`; lo usa index.js con los avisos).
+const LECTURAS = new Set(['sesion', 'hoy', 'estadisticas', 'cromos', 'logros', 'album', 'coleccion', 'pagina', 'cromo', 'repetidos',
+  'equipo', 'candidatos', 'ligas', 'liga', 'entrenador', 'fichajes', 'avisos', 'directo', 'premios', 'jugador_semana', 'reciclaje',
+  'carrera', 'carrera_directo', 'carrera_partido', 'carrera_invitacion', 'push_clave', 'push_estado']);
+let trasEscribir = () => {};
+export const alEscribir = (f) => { trasEscribir = f; };
+
 async function llamar(accion, datos = {}) {
+  if (!LECTURAS.has(accion)) {
+    trasEscribir();
+    try { return await pedir(accion, datos); } finally { trasEscribir(); }
+  }
+  return pedir(accion, datos);
+}
+
+async function pedir(accion, datos = {}) {
   let r;
   try {
     r = await fetch(`/api/juego/${accion}`, {

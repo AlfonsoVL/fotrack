@@ -102,6 +102,13 @@ export const almacen = {
     const [x] = await db().query('select nombre, club, colores, patron, habilidades, estadio, estadio_nombre as "estadioNombre", escudo_img as "escudoImg", avatar from futrack.entrenadores where jugador_id = $1', [jugador]);
     return x || null;
   },
+  /** Los entrenadores de varios jugadores en una consulta: Map(jugador → entrenador), con el mismo contenido que `entrenador`. */
+  async entrenadores(jugadores) {
+    if (!jugadores.length) return new Map();
+    const filas = await db().query(`select jugador_id::text as jugador, nombre, club, colores, patron, habilidades, estadio, estadio_nombre as "estadioNombre", escudo_img as "escudoImg", avatar
+      from futrack.entrenadores where jugador_id = any($1::uuid[])`, [jugadores]);
+    return new Map(filas.map(({ jugador, ...e }) => [jugador, e]));
+  },
   async guardarEntrenador(jugador, d) {
     await db().query(`insert into futrack.entrenadores (jugador_id, nombre, club, colores, patron, habilidades, estadio, estadio_nombre) values ($1, $2, $3, $4::jsonb, $5, $6::jsonb, $7, $8)
       on conflict (jugador_id) do update set nombre = excluded.nombre, club = excluded.club, colores = excluded.colores,

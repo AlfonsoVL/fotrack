@@ -452,6 +452,8 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
 
   async function sondear() {
     if (!vivo()) { parar(); return; }
+    // Con la pestaña oculta no se pregunta (19 dic): al volver, el siguiente sondeo trae el partido al minuto que toca
+    if (document.hidden) { sondeo = setTimeout(sondear, SONDEO); return; }
     try {
       const n = await pedir(numero);
       desfase = n.ahora - Date.now();

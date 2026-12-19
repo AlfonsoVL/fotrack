@@ -45,7 +45,8 @@ self.addEventListener('fetch', (e) => {
     e.respondWith((async () => {
       try {
         const res = await fetch(req);
-        if (res.ok) (await caches.open(CACHE_APP)).put('/', res.clone());
+        // Solo la portada se guarda como copia sin conexión (19 dic): /p/… es una página para compartir que redirige
+        if (res.ok && u.pathname === '/') (await caches.open(CACHE_APP)).put('/', res.clone());
         return res;
       } catch {
         return (await caches.match('/')) || Response.error();

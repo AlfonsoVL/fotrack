@@ -376,6 +376,8 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
     if (espera == null) return;
     sondeo = setTimeout(async () => {
       if (!contenedor.isConnected || !window.location.hash.startsWith(`#/liga/${encodeURIComponent(id)}`)) return;
+      // Con la pestaña oculta no se pregunta (19 dic); se vuelve a mirar en 5 s por si ya se ve
+      if (document.hidden) { sondeo = setTimeout(() => { if (d?.directo || d?.previa) sondear(); }, 5000); return; }
       try {
         const n = await api.liga(id);
         const terminado = d.directo && !n.directo;

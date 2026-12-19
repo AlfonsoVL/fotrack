@@ -828,7 +828,10 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   }
 
   // ── Directo del partido del club ──
+  let pidiendoDirecto = false; // un sondeo no pisa a otro si la red va lenta
   async function cargarDirecto() {
+    if (pidiendoDirecto) return;
+    pidiendoDirecto = true;
     try {
       vivo = await api.carreraDirecto();
       vozInicio(vivo.directo);
@@ -836,8 +839,8 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       if (vivo.decisiones && !vivo.directo?.amistoso) d = { ...d, decisiones: vivo.decisiones };
       pintar();
       if (!vivo.directo) { pararSondeo(); return; }
-      if (!sondeo) sondeo = setInterval(() => { if (!document.body.contains(contenedor) || !window.location.hash.startsWith('#/carrera/directo')) { pararSondeo(); return; } cargarDirecto(); }, 3000);
-    } catch (e) { Toast(e?.message || 'Se ha cortado la conexión.', { tipo: 'error' }); }
+      if (!sondeo) sondeo = setInterval(() => { if (!document.body.contains(contenedor) || !window.location.hash.startsWith('#/carrera/directo')) { pararSondeo(); return; } if (!document.hidden) cargarDirecto(); }, 3000); // con la pestaña oculta no se pregunta (ni cuenta como conectado)
+    } catch (e) { Toast(e?.message || 'Se ha cortado la conexión.', { tipo: 'error' }); } finally { pidiendoDirecto = false; }
   }
   // Voz del narrador (13 dic): al arrancar, una vez por partido (su `inicio`) si se ve empezar (hasta el 2'), en cada gol nuevo y al final
   function vozInicio(dv) {
@@ -1421,6 +1424,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     if (sondeoLiga) return;
     sondeoLiga = setInterval(async () => {
       if (!document.body.contains(contenedor) || window.location.hash !== '#/carrera') { clearInterval(sondeoLiga); sondeoLiga = null; return; }
+      if (document.hidden) return; // con la pestaña oculta no se pregunta
       try { d = await api.carrera(); pintar(); } catch { /* el siguiente sondeo lo vuelve a intentar */ }
     }, 15000);
   }
