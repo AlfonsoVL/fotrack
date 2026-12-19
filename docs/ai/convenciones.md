@@ -60,7 +60,7 @@ No hay tests automáticos ni acceso a Neon desde el entorno de desarrollo. Lo qu
 
 - **La demo es el banco de pruebas del servicio**: `src/api/mock.js` ejecuta el mismo `servicio.js`. Desde Node basta simular `window.localStorage` y `window.location`, importar `mock.js` y llamar a las acciones (crear liga, empezar temporada, poner `location.search = '?simular=domingo'` y pedir `liga`, `avisos`, `directo`…). Cubre toda la lógica de ligas, copa y carrera; **no** cubre el SQL de `api/_futrack.js` ni las funciones de Postgres.
 - **En el navegador**: `npm run dev` arranca en demo; `?simular=domingo|directo|previa|todos|error|sin_reto|limite|lento` fuerza estados.
-- **El motor**: scripts de `tools/*.mjs`.
+- **El motor**: scripts de `tools/*.mjs`. Los dos generales: `node tools/temporada_completa.mjs` (temporada entera de liga con copa y de carrera con el servicio real, reloj y azar fijos; imprime una huella: si coincide con la de `main` —`git worktree add /tmp/main main` y pasarle esa ruta—, el cambio no ha alterado ningún resultado) y `node tools/equilibrio_motores.mjs` (reparto 1X2, goles, tarjetas, diferencias de nivel y tabla de tácticas en 7 contra 7; 300 temporadas de 11 contra 11).
 - **El SQL**: solo en Neon (MCP), con el truco del `do $$ … raise exception … $$` para no dejar datos, o en un preview de Vercel.
 
 ## Git y despliegue
