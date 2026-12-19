@@ -30,7 +30,9 @@ const tieneEsp = (j, efecto) => (j?.esp || []).some(([e]) => e === efecto);
  */
 export function describirAcciones({ goles, hechos, eq }, semilla) {
   const r = azar(hash(`${semilla}|acciones`));
-  const jugador = (lado, nombre) => (eq[lado]?.campo || []).find((j) => j.nombre === nombre);
+  // El que acabó en el campo o, si le cambiaron, el titular (con su posición como sitio)
+  const jugador = (lado, nombre) => (eq[lado]?.campo || []).find((j) => j.nombre === nombre)
+    || ((eq[lado]?.e?.jugadores || []).filter((j) => j && j.nombre === nombre).map((j) => ({ ...j, sitio: j.pos }))[0]);
   const otro = (lado) => (lado === 'local' ? 'visitante' : 'local');
   // Con el plan B puesto (6 dic), desde su minuto cuenta la táctica nueva
   const tac = (lado, minuto = 0) => { const p = eq[lado]?.planB; return tactica(p && minuto >= p.minuto ? p.a : eq[lado]?.e?.tactica).id; };
@@ -63,7 +65,8 @@ export function describirAcciones({ goles, hechos, eq }, semilla) {
       falso9: j.rol === 'falso9' ? 3 : 0,
       lateral: j.rol === 'lateral' ? 3 : 0,
       rechace: 0.8,
-      error: tarde && desgaste(otro(g.equipo)) - desgaste(g.equipo) >= 1.5 ? 3 : tarde ? 0.4 : 0.15,
+      // Solo si el rival está de verdad más cansado y ya tarde (19 dic: salía «la defensa, ya sin piernas» en el minuto 20)
+      error: tarde && desgaste(otro(g.equipo)) - desgaste(g.equipo) >= 1.5 ? 3 : tarde && desgaste(otro(g.equipo)) - desgaste(g.equipo) >= 0.5 ? 0.4 : 0,
       decisivo: g.minuto >= 80 && tieneEsp(j, 'decisivo') ? 4 : 0,
       liderazgo: tarde && tieneEsp(j, 'liderazgo') ? 2 : 0,
     };
@@ -91,8 +94,8 @@ export function describirAcciones({ goles, hechos, eq }, semilla) {
       h.como = sortear({
         normal: 1.5,
         contra: suya === 'contra' || equipoTiene(otro(h.equipo), 'velocidad') ? 2.5 : 0.3,
-        presion: mia === 'presion' ? 2.5 : 0,
-        cansado: h.minuto >= 65 && (j.desgaste || 0) >= 5 ? 3 : 0,
+        presion: mia === 'presion' && j.sitio !== 'POR' ? 2.5 : 0,
+        cansado: h.minuto >= 65 && (j.desgaste || 0) >= 5 && !j.entro ? 3 : 0, // el que ha entrado del banquillo no está «sin piernas»
         nervios: h.minuto >= 70 && mios < suyos ? 3 : 0,
         regate: equipoTiene(otro(h.equipo), 'regate') ? 1.5 : 0,
         marcaje: h.marca ? 4 : 0, // 6 dic: el que marca al hombre se gana la tarjeta persiguiendo a su par
@@ -198,6 +201,8 @@ const CAMBIO = {
   amonestado: ['Fuera {S} antes de que vea la segunda: entra {E}', 'Entra {E} por {S}, que tiene amarilla', 'El míster no se la juega con {S}, amonestado: entra {E}', 'Sin jugársela: {S}, con tarjeta, deja su sitio a {E}'],
   portero: ['Sin portero, el míster sacrifica a {S}: entra {E} a la portería', 'Cambio obligado por la roja: {E} bajo palos, se va {S}', 'Entra {E}, el portero suplente, por {S}'],
   lesion: ['Cambio obligado: {E} entra por el lesionado {S}', 'Entra {E} por {S}, que se retira lesionado', '{S} no puede seguir: entra {E}', 'Por la lesión de {S}, al campo {E}'],
+  // Lesión sin más suplentes que el portero: entra a jugar de campo antes que quedarse con uno menos (19 dic)
+  lesionPortero: ['No quedan más cambios: el portero suplente {E} entra a jugar de campo por el lesionado {S}', 'Se lesiona {S} y solo queda un portero en el banquillo: {E} sale a jugar de campo', '{S} no puede seguir y el míster tira de lo que hay: {E}, portero, entra de jugador de campo'],
   otro: ['Entra {E} por {S}', 'Cambio: sale {S}, entra {E}'],
 };
 
@@ -262,7 +267,7 @@ function listaDe(x) {
     case 'parada': case 'palo': case 'fuera': return [`${x.tipo}|${x.como || 'normal'}`, FALLO[x.tipo][x.como] || FALLO[x.tipo].normal];
     case 'amarilla': return [`amarilla|${x.como || 'normal'}`, TARJETA[x.como] || TARJETA.normal];
     case 'roja': return x.motivo === 'segunda amarilla' ? ['segunda', SEGUNDA] : [`roja|${x.como || 'normal'}`, ROJA[x.como] || ROJA.normal];
-    case 'cambio': return [`cambio|${x.motivo}`, CAMBIO[x.motivo] || CAMBIO.otro];
+    case 'cambio': return x.deCampo ? ['cambio|lesionPortero', CAMBIO.lesionPortero] : [`cambio|${x.motivo}`, CAMBIO[x.motivo] || CAMBIO.otro];
     case 'tactica': return ['tactica', TACTICA];
     case 'guantes': return ['guantes', GUANTES];
     case 'lesion': return x.sinCambio ? ['lesion|sin', LESION.sin] : [`lesion|${x.causa}`, LESION[x.causa] || LESION.muscular];

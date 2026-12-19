@@ -569,6 +569,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         ...resolverMomento(m, opcion, { semilla: pend.semilla, atributos: j.carrera || j.atributos, mediaRival, escala: escalaDe(escalas, m.tipo), nombre: j.nombre,
           companeros: comps.map((x) => x.nombre), cabezaRemate: remata?.carrera?.cabeza ?? null }) };
     });
+    // Citas (19 dic): quién tiene un momento por jugar y cuándo, sin el límite del directo, para que el míster automático no
+    // le cambie antes (y para que lo jugado hasta un minuto no dependa de hasta dónde se mira)
+    mia.citas = momentos.map((m) => ({ nombre: enFicha(m.ref).nombre, minuto: m.minuto }));
     // Órdenes del capitán (descanso y 75'): solo las que llegaron antes de su minuto
     const capitan = decisiones.find((d) => d.jugador === club.capitan)?.datos?.ordenes || {};
     mia.ordenes = {};
