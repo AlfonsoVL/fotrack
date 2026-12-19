@@ -3953,3 +3953,20 @@ button.carrera-jornada__partido, a.carrera-jornada__partido { cursor: pointer; }
 .carrera-jugador:has(> .chapa-forma) { grid-template-columns: 40px 1fr auto auto 36px; }
 .carrera-jugador .chapa-forma { font-size: .72rem; }
 .carrera-ficha-jugador__forma { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin: .2rem 0 .6rem; }
+
+/* ── Directo de carrera: bloques plegables (19 dic, a petición del usuario) ──
+   Con el partido en juego mandan el marcador y «Lo que está pasando»; lo demás va debajo, cerrado hasta que se toca. */
+.carrera-plegable { padding: 0; }
+.carrera-plegable > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 var(--sp-4); cursor: pointer; list-style: none; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); text-transform: uppercase; color: var(--c-texto); }
+.carrera-plegable > summary::-webkit-details-marker { display: none; }
+.carrera-plegable > summary > span { flex: 1; min-width: 0; }
+.carrera-plegable__dato { font-style: normal; font-size: var(--fs-sm); color: var(--c-texto-suave); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--c-borde); }
+.carrera-plegable__flecha { display: inline-flex; color: var(--c-texto-suave); transition: transform .2s ease; }
+.carrera-plegable[open] > summary .carrera-plegable__flecha { transform: rotate(180deg); }
+.carrera-plegable__cuerpo { display: grid; gap: var(--sp-3); padding: 0 var(--sp-4) var(--sp-4); }
+.carrera-tutorial > .carrera-tutorial__pasos { margin-top: 10px; }
+.carrera-tutorial__pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.carrera-tutorial__pasos li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; color: #2EE66B; }
+.carrera-tutorial__pasos li strong { display: block; color: var(--c-texto); font-family: var(--font-ui); text-transform: uppercase; }
+.carrera-tutorial__pasos li small { color: var(--c-texto-suave); }
+@media (prefers-reduced-motion: reduce) { .carrera-plegable__flecha { transition: none; } }
