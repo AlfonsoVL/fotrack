@@ -46,6 +46,30 @@ async function grandes(grupo, consulta) {
   return fundir(grupo, await consulta([])) || [];
 }
 
+// ── Listas que se piden muchas veces y cambian poco (20 dic) ──
+// Los cromos de un jugador, los entrenadores y miembros de una liga, sus charlas y los retos de la semana para el duelo
+// se piden en casi cada petición (avisos, equipo, liga, directo…) y suman la mayor parte de lo que aún salía de Neon con
+// la función caliente. Cada consulta lleva su huella (número de filas y suma de `xmin` de las filas que lee): si coincide
+// con la que hay en memoria, la base no manda la lista y se usa la guardada. Siempre es lo que hay en la base en ese
+// momento (si cambia una fila, cambia su xmin; si se borra o se añade, cambia la cuenta).
+const FIRMADAS = new Map(); // clave → { f, t }
+const MAX_FIRMADAS = 500;
+/** Huella de las filas de `tabla` (con alias `alias`) que cumplen `donde`. */
+const huella = (desde, donde, alias) => `select count(*) || ':' || coalesce(sum(${alias}.xmin::text::bigint), 0) from ${desde} where ${donde}`;
+/** Devuelve las filas de `datos` (una consulta que usa `params`), sin bajarlas si la huella no ha cambiado. */
+async function firmadas(clave, firma, datos, params) {
+  const previa = FIRMADAS.get(clave);
+  const n = params.length + 1;
+  const consulta = (conocida) => db().query(`with h as (select (${firma}) as f)
+    select h.f, case when h.f = $${n} then null else (select coalesce(json_agg(d), '[]'::json)::text from (${datos}) d) end as t from h`, [...params, conocida]);
+  let [x] = await consulta(previa?.f ?? null);
+  if (x.t == null && !previa) [x] = await consulta(null); // no debería pasar
+  const t = x.t ?? previa.t;
+  if (FIRMADAS.size >= MAX_FIRMADAS && !FIRMADAS.has(clave)) FIRMADAS.clear();
+  FIRMADAS.set(clave, { f: x.f, t });
+  return JSON.parse(t);
+}
+
 // Huella del catálogo: número de filas y suma de versiones de sus tablas. Si no cambia, no se vuelve a bajar.
 const FIRMA_CATALOGO = `select
   (select count(*) || ':' || coalesce(sum(xmin::text::bigint), 0) from futrack.futbolistas) || '|' ||
@@ -91,12 +115,12 @@ const instante = (col) => `to_char(${col} at time zone 'UTC', 'YYYY-MM-DD"T"HH24
 export const almacen = {
   catalogo,
   async cromos(jugador) {
-    return (await db().query(`select c.id::text, c.futbolista_id as jugador, c.rareza, c.a_la_primera as "aLaPrimera",
+    return firmadas(`cromos|${jugador}`, huella('futrack.cromos c', 'c.jugador_id = $1', 'c'), `select c.id::text, c.futbolista_id as jugador, c.rareza, c.a_la_primera as "aLaPrimera",
         case when c.origen in ('fichaje', 'reciclaje') then to_char((c.fichado_at at time zone 'Europe/Madrid')::date, 'YYYY-MM-DD') else to_char(r.fecha, 'YYYY-MM-DD') end as fecha,
         c.origen, c.calidad as "calidadFija", r.nivel, ${instante('c.creado_at')} as creado,
         case when c.origen <> 'reto' then null else
         (select count(*)::int from futrack.partidas pa join futrack.intentos i on i.partida_id = pa.id where pa.reto_id = c.reto_id and pa.jugador_id = c.jugador_id) end as intentos
-      from futrack.cromos c join futrack.retos r on r.id = c.reto_id where c.jugador_id = $1 order by c.id`, [jugador]));
+      from futrack.cromos c join futrack.retos r on r.id = c.reto_id where c.jugador_id = $1 order by c.id`, [jugador]);
   },
   async entrenador(jugador) {
     const [x] = await db().query('select nombre, club, colores, patron, habilidades, estadio, estadio_nombre as "estadioNombre", escudo_img as "escudoImg", avatar from futrack.entrenadores where jugador_id = $1', [jugador]);
@@ -105,8 +129,10 @@ export const almacen = {
   /** Los entrenadores de varios jugadores en una consulta: Map(jugador → entrenador), con el mismo contenido que `entrenador`. */
   async entrenadores(jugadores) {
     if (!jugadores.length) return new Map();
-    const filas = await db().query(`select jugador_id::text as jugador, nombre, club, colores, patron, habilidades, estadio, estadio_nombre as "estadioNombre", escudo_img as "escudoImg", avatar
-      from futrack.entrenadores where jugador_id = any($1::uuid[])`, [jugadores]);
+    const lista = [...new Set(jugadores)].sort();
+    const filas = await firmadas(`entrenadores|${lista.join(',')}`, huella('futrack.entrenadores e', 'e.jugador_id = any($1::uuid[])', 'e'),
+      `select jugador_id::text as jugador, nombre, club, colores, patron, habilidades, estadio, estadio_nombre as "estadioNombre", escudo_img as "escudoImg", avatar
+      from futrack.entrenadores where jugador_id = any($1::uuid[])`, [lista]);
     return new Map(filas.map(({ jugador, ...e }) => [jugador, e]));
   },
   async guardarEntrenador(jugador, d) {
@@ -394,7 +420,8 @@ export const almacen = {
     await db().query('delete from futrack.liga_miembros where liga_id = $1 and jugador_id = $2', [ligaId, jugador]);
   },
   async miembros(ligaId) {
-    return db().query(`select jugador_id::text as jugador, equipo, ${fecha('unido_at')} as unido, ventaja from futrack.liga_miembros where liga_id = $1 order by unido_at`, [ligaId]);
+    return firmadas(`miembros|${ligaId}`, huella('futrack.liga_miembros m', 'm.liga_id = $1', 'm'),
+      `select jugador_id::text as jugador, equipo, ${fecha('unido_at')} as unido, ventaja from futrack.liga_miembros where liga_id = $1 order by unido_at`, [ligaId]);
   },
   async actualizarLiga(id, c) {
     await db().query(`update futrack.ligas set estado = coalesce($2, estado), temporada = coalesce($3, temporada), inicio = coalesce($4::date, inicio),
@@ -410,7 +437,8 @@ export const almacen = {
       from futrack.jornadas where liga_id = $1 order by semana`, [ligaId, ya]));
   },
   async charlas(ligaId) {
-    return db().query(`select jugador_id::text as jugador, to_char(semana, 'YYYY-MM-DD') as semana, opcion, efecto, reaccion
+    return firmadas(`charlas|${ligaId}`, huella('futrack.charlas c', 'c.liga_id = $1', 'c'),
+      `select jugador_id::text as jugador, to_char(semana, 'YYYY-MM-DD') as semana, opcion, efecto, reaccion
       from futrack.charlas where liga_id = $1`, [ligaId]);
   },
   async guardarCharla(ligaId, jugador, semana, { opcion, efecto, reaccion }) {
@@ -422,10 +450,12 @@ export const almacen = {
   /** Retos terminados de varios jugadores entre dos fechas: [{ jugador, fecha, nivel, estado, intentos }]. */
   async retosDeJugadores(jugadores, desde, hasta) {
     if (!jugadores.length) return [];
-    return db().query(`select p.jugador_id as jugador, to_char(r.fecha, 'YYYY-MM-DD') as fecha, r.nivel, p.estado,
+    const lista = [...new Set(jugadores)].sort();
+    const donde = `p.jugador_id = any($1::uuid[]) and r.fecha between $2 and $3 and p.estado in ('ganado', 'perdido')`;
+    return firmadas(`retos|${desde}|${hasta}|${lista.join(',')}`, huella('futrack.partidas p join futrack.retos r on r.id = p.reto_id', donde, 'p'),
+      `select p.jugador_id as jugador, to_char(r.fecha, 'YYYY-MM-DD') as fecha, r.nivel, p.estado,
         (select count(*)::int from futrack.intentos i where i.partida_id = p.id) as intentos
-      from futrack.partidas p join futrack.retos r on r.id = p.reto_id
-      where p.jugador_id = any($1::uuid[]) and r.fecha between $2 and $3 and p.estado in ('ganado', 'perdido')`, [jugadores, desde, hasta]);
+      from futrack.partidas p join futrack.retos r on r.id = p.reto_id where ${donde}`, [lista, desde, hasta]);
   },
   /** Quinielas con marcador de una liga (todas las semanas): para los sobres de cada jornada (6 dic). */
   async quinielasLiga(ligaId) {

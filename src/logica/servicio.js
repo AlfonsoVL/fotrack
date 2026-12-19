@@ -493,7 +493,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   const MAX_AMISTOSOS_DIA = 3;
   const NIVELES_AMISTOSO = ['flojo', 'medio', 'fuerte'];
   const DIRECTO_CARRERA_MS = DURACION_DIRECTO * 1000; // hasta que acaba el partido no se ve el resultado (fase 3: directo)
-  const CONECTADO_S = 15; // conectado al directo de la carrera = ha sondeado (cada 3 s) hace menos de 15 s
+  const CONECTADO_S = 15; // conectado al directo de la carrera = ha sondeado (cada 6 s) hace menos de 15 s
   // Amistosos en directo (8 dic, a petición del usuario: «que sean como los partidos de liga, a modo de práctica y tutorial»):
   // empiezan ESPERA_AMISTOSO_MS después de que el capitán los convoque y se juegan igual que la liga (momentos con cuenta
   // atrás, órdenes del capitán), con sus decisiones en carrera_decisiones con temporada 0 y número = el del amistoso.

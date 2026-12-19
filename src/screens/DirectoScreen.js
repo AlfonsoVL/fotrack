@@ -27,7 +27,7 @@ import { prepararNarrador, jugadaMarcador, ocasionDe, narrarOcasion, narrarIntro
 import { compartir } from '../lib/share.js';
 import { Toast } from '../components/Toast.js';
 
-const SONDEO = 4000;
+const SONDEO = 8000; // 20 dic: antes 4000; cada pregunta baja datos de Neon y el reloj corre en el móvil
 const MS_MINUTO = (DURACION_DIRECTO * 1000) / 90;
 const INTRO_ANTES = 12000; // la intro hablada del narrador suena a falta de 12 s para el pitido
 
