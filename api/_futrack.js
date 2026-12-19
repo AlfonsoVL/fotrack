@@ -8,10 +8,56 @@ import { avatarDe, clubPrincipal } from '../src/logica/avatar.js';
 
 let cache = null;
 let cacheHasta = 0;
+let cacheFirma = null;
+
+// ── Menos transferencia desde Neon (19 dic) ──
+// El plan gratuito cuenta los bytes que salen de la base. Lo que más pesaba era volver a bajar en cada petición JSON
+// grandes que casi nunca cambian (las jornadas enteras de la liga, varias veces por petición, y el directo pregunta cada
+// 3-4 s). Ahora cada fila grande se guarda en la memoria de la función con su versión (`xmin`, que Postgres cambia en
+// cada escritura de la fila) y la consulta solo devuelve el JSON de las filas cuya versión no se conoce: el resultado es
+// siempre el de la base en ese momento, pero lo que no ha cambiado no viaja. Se guarda el texto y se interpreta en cada
+// llamada, así cada una recibe objetos nuevos (como antes) y puede modificarlos.
+const GRANDES = new Map(); // grupo → Map(clave de fila → { v, t })
+const MAX_GRUPOS = 300;
+/** Las filas que ya están en memoria, como «clave:versión» (se mandan a la consulta para que no las devuelva). */
+function conocidas(grupo) {
+  const g = GRANDES.get(grupo);
+  return g ? [...g].map(([k, x]) => `${k}:${x.v}`) : [];
+}
+/** `filas`: [{ k, v, t }] con `t` null en las que ya se conocían. Devuelve los JSON en el orden de la consulta (null si falta alguna). */
+function fundir(grupo, filas) {
+  const antes = GRANDES.get(grupo) || new Map();
+  const ahora = new Map();
+  for (const f of filas) {
+    const k = String(f.k);
+    if (f.t != null) ahora.set(k, { v: f.v, t: f.t });
+    else if (antes.get(k)?.v === f.v) ahora.set(k, antes.get(k));
+    else return null; // no debería pasar: la base dijo «ya la tienes» y no está
+  }
+  if (GRANDES.size >= MAX_GRUPOS && !GRANDES.has(grupo)) GRANDES.clear();
+  GRANDES.set(grupo, ahora);
+  return [...ahora.values()].map((x) => JSON.parse(x.t));
+}
+/** Lee filas grandes: `consulta(conocidas)` devuelve [{ k, v, t }]; si algo no cuadra, se repite pidiéndolo todo. */
+async function grandes(grupo, consulta) {
+  const r = fundir(grupo, await consulta(conocidas(grupo)));
+  if (r) return r;
+  GRANDES.delete(grupo);
+  return fundir(grupo, await consulta([])) || [];
+}
+
+// Huella del catálogo: número de filas y suma de versiones de sus tablas. Si no cambia, no se vuelve a bajar.
+const FIRMA_CATALOGO = `select
+  (select count(*) || ':' || coalesce(sum(xmin::text::bigint), 0) from futrack.futbolistas) || '|' ||
+  (select count(*) || ':' || coalesce(sum(xmin::text::bigint), 0) from futrack.trayectorias) || '|' ||
+  (select count(*) || ':' || coalesce(sum(xmin::text::bigint), 0) from futrack.clubes) || '|' ||
+  (select count(distinct futbolista_id) from futrack.retos) as f`;
 
 async function catalogo() {
   if (cache && Date.now() < cacheHasta) return cache;
   const sql = db();
+  const [{ f: firma }] = await sql.query(FIRMA_CATALOGO);
+  if (cache && firma === cacheFirma) { cacheHasta = Date.now() + 5 * 60 * 1000; return cache; }
   const [futbolistas, tramos, clubes] = await Promise.all([
     sql.query('select id, nombre, posicion, nivel, pais, bandera, nacimiento, seleccion_pais, seleccion_partidos, ataque, creacion, defensa, porteria, media, avatar from futrack.futbolistas f where f.verificado or exists (select 1 from futrack.retos r where r.futbolista_id = f.id)'),
     sql.query(`select t.futbolista_id, t.club_id, t.desde, t.hasta, t.cedido from futrack.trayectorias t join futrack.futbolistas f on f.id = t.futbolista_id
@@ -34,6 +80,7 @@ async function catalogo() {
   for (const t of tramos) f[t.futbolista_id]?.trayectoria.push({ club: t.club_id, desde: t.desde, hasta: t.hasta, cedido: t.cedido });
   const c = Object.fromEntries(clubes.map((x) => [x.id, { nombre: x.nombre, siglas: x.siglas, colores: x.color3 ? [x.color1, x.color2, x.color3] : [x.color1, x.color2], camiseta: x.camiseta || null, patron: x.patron, url: x.escudo_url, pais: x.pais }]));
   cache = { futbolistas: f, clubes: c };
+  cacheFirma = firma;
   cacheHasta = Date.now() + 5 * 60 * 1000;
   return cache;
 }
@@ -159,9 +206,20 @@ export const almacen = {
   async carreraClub(id) {
     const n = Number.parseInt(id, 10);
     if (!Number.isFinite(n)) return null;
-    const [club] = await db().query(`select id, codigo, nombre, colores, patron, escudo_img as "escudoImg", capitan::text as capitan, estado, temporada, to_char(inicio, 'YYYY-MM-DD') as inicio, plan, rivales, palmares, amistosos
-      from futrack.carrera_clubes where id = $1`, [n]);
+    // plan, rivales, palmarés y amistosos (con sus partidos) pesan y casi nunca cambian: solo viajan si la fila ha cambiado
+    let club = null;
+    const [g] = await grandes(`club|${n}`, async (ya) => {
+      const [x] = await db().query(`select id, codigo, nombre, colores, patron, escudo_img as "escudoImg", capitan::text as capitan, estado, temporada, to_char(inicio, 'YYYY-MM-DD') as inicio,
+          xmin::text as v, case when ('c:' || xmin::text) = any($2::text[]) then null
+            else jsonb_build_object('plan', plan, 'rivales', rivales, 'palmares', palmares, 'amistosos', amistosos)::text end as t
+        from futrack.carrera_clubes where id = $1`, [n, ya]);
+      if (!x) return [];
+      const { v, t, ...resto } = x;
+      club = resto;
+      return [{ k: 'c', v, t }];
+    });
     if (!club) return null;
+    Object.assign(club, g);
     const futbolistas = await db().query(`select jugador_id::text as jugador, nombre, posicion, secundaria, pais, pie, avatar, mejoras, gastados, estilo, energia, entrenamiento, entreno, especiales, reparto, ${instante('unido_at')} as unido
       from futrack.carrera_futbolistas where club_id = $1 order by unido_at`, [n]);
     return { club, futbolistas };
@@ -202,8 +260,9 @@ export const almacen = {
         f.reparto ? JSON.stringify(f.reparto) : null, f.mejoras ? JSON.stringify(f.mejoras) : null]);
   },
   async carreraJornadas(clubId, temporada) {
-    const filas = await db().query('select datos from futrack.carrera_jornadas where club_id = $1 and temporada = $2 order by numero', [clubId, temporada]);
-    return filas.map((f) => f.datos);
+    return grandes(`carrera|${clubId}|${temporada}`, (ya) => db().query(`select numero::text as k, xmin::text as v,
+        case when (numero::text || ':' || xmin::text) = any($3::text[]) then null else datos::text end as t
+      from futrack.carrera_jornadas where club_id = $1 and temporada = $2 order by numero`, [clubId, temporada, ya]));
   },
   /** Guarda la jornada si no estaba: true si la ha insertado esta llamada (para aplicar el entrenamiento una sola vez). */
   async guardarCarreraJornada(clubId, temporada, numero, fecha, datos) {
@@ -339,7 +398,9 @@ export const almacen = {
     await db().query('update futrack.liga_miembros set ventaja = null where liga_id = $1', [id]);
   },
   async jornadas(ligaId) {
-    return (await db().query('select datos from futrack.jornadas where liga_id = $1 order by semana', [ligaId])).map((x) => x.datos);
+    return grandes(`jornadas|${ligaId}`, (ya) => db().query(`select semana::text as k, xmin::text as v,
+        case when (semana::text || ':' || xmin::text) = any($2::text[]) then null else datos::text end as t
+      from futrack.jornadas where liga_id = $1 order by semana`, [ligaId, ya]));
   },
   async charlas(ligaId) {
     return db().query(`select jugador_id::text as jugador, to_char(semana, 'YYYY-MM-DD') as semana, opcion, efecto, reaccion
@@ -398,8 +459,10 @@ export const almacen = {
   },
   // Copa de la liga (migración 046)
   async copa(ligaId, temporada) {
-    const [x] = await db().query('select datos from futrack.copas where liga_id = $1 and temporada = $2', [ligaId, temporada]);
-    return x?.datos || null;
+    const [x] = await grandes(`copa|${ligaId}|${temporada}`, (ya) => db().query(`select 'c' as k, xmin::text as v,
+        case when ('c:' || xmin::text) = any($3::text[]) then null else datos::text end as t
+      from futrack.copas where liga_id = $1 and temporada = $2`, [ligaId, temporada, ya]));
+    return x || null;
   },
   async guardarCopa(ligaId, temporada, datos) {
     await db().query(`insert into futrack.copas (liga_id, temporada, datos) values ($1, $2, $3::jsonb)

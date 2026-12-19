@@ -2,6 +2,9 @@
 // imagen: no dice de quién es y nunca cambia, así que el navegador la guarda un año (privada: nunca en la CDN).
 import { db, mismoOrigen } from '../_comun.js';
 
+// La imagen de una clave no cambia nunca: se guarda en la memoria de la función para no volver a bajarla de la base
+const MEMORIA = new Map();
+
 export default async function handler(req, res) {
   const fin = (estado) => { res.statusCode = estado; res.setHeader('Cache-Control', 'private, no-store'); res.end(); };
   if (req.method !== 'GET' && req.method !== 'HEAD') return fin(405);
@@ -9,9 +12,15 @@ export default async function handler(req, res) {
   const clave = String(req.query?.clave || '');
   if (!/^[a-f0-9]{32}$/.test(clave)) return fin(404);
   try {
-    const [x] = await db().query('select tipo, datos from futrack.imagenes where clave = $1', [clave]);
-    if (!x) return fin(404);
-    const datos = Buffer.from(x.datos, 'base64');
+    let x = MEMORIA.get(clave);
+    if (!x) {
+      const [fila] = await db().query('select tipo, datos from futrack.imagenes where clave = $1', [clave]);
+      if (!fila) return fin(404);
+      x = { tipo: fila.tipo, datos: Buffer.from(fila.datos, 'base64') };
+      if (MEMORIA.size >= 300) MEMORIA.clear();
+      MEMORIA.set(clave, x);
+    }
+    const { datos } = x;
     res.statusCode = 200;
     res.setHeader('Content-Type', x.tipo === 'webp' ? 'image/webp' : 'image/png');
     res.setHeader('Content-Length', String(datos.length));
