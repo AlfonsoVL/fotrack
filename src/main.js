@@ -164,8 +164,9 @@ async function enrutar() {
 
 /** Propuestas de fichaje sin contestar: globo en «Ligas» (y en el inicio, un aviso). */
 let avisos = { fichajes: 0 };
-async function refrescarAvisos() {
-  try { avisos = (await api.avisos()) || avisos; } catch { /* sin avisos: nada que marcar */ }
+/** Con evento (`futrack:avisos`: algo ha cambiado) se piden de nuevo; tras un cambio de pantalla vale la respuesta reciente. */
+async function refrescarAvisos(ev) {
+  try { avisos = (await api.avisos({ forzar: !!ev })) || avisos; } catch { /* sin avisos: nada que marcar */ }
   nav.aviso('ligas', avisos.fichajes || 0);
   // Puntos de habilidad por gastar: globo en «Mi equipo»; y si has ganado uno nuevo, aviso de celebración
   const ent = avisos.entrenador;

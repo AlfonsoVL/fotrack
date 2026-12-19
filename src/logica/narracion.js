@@ -87,11 +87,14 @@ export function narrarJugadas({ goles, hechos, estadisticas, equipos }, semilla)
     return [...titulares, ...entrados].filter((j) => j.nombre && (sale.get(j.nombre) ?? 999) > minuto && (!entra.has(j.nombre) || entra.get(j.nombre) <= minuto));
   };
   const elegir = (lista, pesos) => {
-    const p = Object.fromEntries(lista.map((j, i) => [i, pesos[sitioDe(j)] ?? 1]));
+    // Una posición que no está en la tabla no protagoniza esa jugada (19 dic: valía 1 y salían fueras de juego y contras
+    // de los defensas); si no queda nadie, cualquiera
+    const con = lista.some((j) => (pesos[sitioDe(j)] ?? 0) > 0);
+    const p = Object.fromEntries(lista.map((j, i) => [i, con ? pesos[sitioDe(j)] ?? 0 : 1]));
     const k = sortear(p, r);
     return k == null ? null : lista[Number(k)];
   };
-  const porteroDe = (lado, minuto) => enCampo(lado, minuto).find((j) => sitioDe(j) === 'POR')?.nombre || 'el portero';
+  const porteroDe = (lado, minuto) => enCampo(lado, minuto).find((j) => sitioDe(j) === 'POR')?.nombre || null;
   const ocupados = new Set([...goles, ...hechos].map((x) => `${x.minuto}`));
   const minutoLibre = () => {
     for (let i = 0; i < 20; i += 1) { const m = 1 + Math.floor(r() * 90); if (!ocupados.has(`${m}`)) { ocupados.add(`${m}`); return m; } }
@@ -111,7 +114,7 @@ export function narrarJugadas({ goles, hechos, estadisticas, equipos }, semilla)
       const defensor = fin === 'despeje' ? elegir(enCampo(otro(lado), minuto).filter((j) => sitioDe(j) !== 'POR'), { DEF: 4, MC: 1.5, DEL: 0.5 }) : null;
       nuevos.push({ minuto, equipo: lado, tipo: 'corner', resultado: fin, autor: lanzador?.nombre || 'un compañero',
         ...(rematador ? { rematador: rematador.nombre } : {}), ...(defensor ? { defensor: defensor.nombre } : {}),
-        ...(fin === 'blocaje' ? { portero: porteroDe(otro(lado), minuto) } : {}) });
+        ...(fin === 'blocaje' ? { portero: porteroDe(otro(lado), minuto) || 'el portero' } : {}) });
     }
   }
 
@@ -132,7 +135,7 @@ export function narrarJugadas({ goles, hechos, estadisticas, equipos }, semilla)
     const n = Math.min(FALTAS_NARRADAS, Math.round(sueltas * 0.2));
     for (let k = 0; k < n; k += 1) {
       const minuto = minutoLibre();
-      const comete = elegir(enCampo(lado, minuto), PESO_FALTA);
+      const comete = elegir(enCampo(lado, minuto).filter((j) => sitioDe(j) !== 'POR'), PESO_FALTA); // el portero no hace faltas en la medular
       const recibe = elegir(enCampo(otro(lado), minuto).filter((j) => sitioDe(j) !== 'POR'), PESO_RECIBE);
       const peligrosa = r() < 0.3;
       nuevos.push({ minuto, equipo: lado, tipo: 'falta', zona: peligrosa ? 'frontal' : sortear({ medio: 3, banda: 2 }, r), autor: comete?.nombre || 'un jugador', sobre: recibe?.nombre || null });
@@ -161,7 +164,8 @@ export function narrarJugadas({ goles, hechos, estadisticas, equipos }, semilla)
   const pos = (estadisticas?.posesion?.[0] ?? 50) / 100;
   const jugada = (minuto) => {
     const lado = r() < pos ? 'local' : 'visitante';
-    const clase = sortear(JUGADA_TACTICA[tacticas[lado]] || JUGADA_TACTICA.equilibrada, r);
+    let clase = sortear(JUGADA_TACTICA[tacticas[lado]] || JUGADA_TACTICA.equilibrada, r);
+    if (clase === 'salida' && !porteroDe(otro(lado), minuto)) clase = 'centro'; // sin portero a la vista (expulsado, lesionado), otra jugada
     if (clase === 'salida') {
       const ataca = elegir(enCampo(lado, minuto).filter((j) => sitioDe(j) !== 'POR'), { DEL: 4, MC: 2 });
       return { minuto, equipo: otro(lado), tipo: 'jugada', clase, autor: porteroDe(otro(lado), minuto), sobre: ataca?.nombre || null };

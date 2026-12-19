@@ -184,6 +184,15 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const s = semanaAhora();
     const quinielas = await almacen.quinielasDe(jugador);
     const ahora = reloj();
+    // Los premios que ya tiene no se vuelven a apuntar (19 dic: antes, una escritura por premio en cada consulta de avisos)
+    const antes = await almacen.premios(jugador);
+    const dados = new Set(antes.map((p) => `${p.tipo}|${p.clave}`));
+    let nuevos = 0;
+    const dar = async (tipo, clave, datos) => {
+      if (dados.has(`${tipo}|${clave}`)) return;
+      dados.add(`${tipo}|${clave}`); nuevos += 1;
+      await almacen.darPremio(jugador, tipo, clave, datos);
+    };
     for (const l of await almacen.ligasDe(jugador)) {
       const miembros = await miembrosDe(l.id);
       if (!miembros.some((m) => m.jugador === jugador)) continue;
@@ -191,20 +200,20 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         if (w < DUELO_DESDE) continue;
         const tabla = await dueloDe(l.id, miembros, w);
         const yo = ganadoresDuelo(tabla).find((f) => f.jugador === jugador);
-        if (yo) await almacen.darPremio(jugador, 'duelo', `${l.id}|${w}`, { liga: l.nombre, semana: w, puntos: yo.puntos, empate: ganadoresDuelo(tabla).length > 1 });
+        if (yo) await dar('duelo', `${l.id}|${w}`, { liga: l.nombre, semana: w, puntos: yo.puntos, empate: ganadoresDuelo(tabla).length > 1 });
       }
       const jornadas = (await almacen.jornadas(l.id)).filter((j) => directoJornadaDe(j, ahora).terminado);
       // Sobre de rescate (4 dic): 2 jornadas jugadas seguidas último de la liga (rescate.js)
       for (const t of new Set(jornadas.map(temporadaDe))) {
         for (const r of rescatesTemporada(jornadas.filter((j) => temporadaDe(j) === t)).filter((x) => x.jugador === jugador)) {
-          await almacen.darPremio(jugador, 'rescate', `${l.id}|${t}|${r.numero}`, { liga: l.nombre, semana: r.semana, numero: r.numero, temporada: t });
+          await dar('rescate', `${l.id}|${t}|${r.numero}`, { liga: l.nombre, semana: r.semana, numero: r.numero, temporada: t });
         }
       }
       // Campeón de copa (6 dic): un sobre con cromo de oro asegurado, cuando acaba el directo de la final
       const copa = l.temporada ? await almacen.copa?.(l.id, l.temporada) : null;
       const rf = copa?.rondas?.[copa.rondas.length - 1];
       if (copa?.campeon === jugador && rf?.partidos && directoCopaDe(rf.semana, ahora, duracionRonda(rf)).terminado) {
-        await almacen.darPremio(jugador, 'copa', `${l.id}|${l.temporada}`, { liga: l.nombre, temporada: l.temporada, rareza: 'oro' });
+        await dar('copa', `${l.id}|${l.temporada}`, { liga: l.nombre, temporada: l.temporada, rareza: 'oro' });
       }
       const mias = quinielas.filter((q) => String(q.liga) === String(l.id) && q.mios != null);
       if (!mias.length) continue;
@@ -213,10 +222,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         if (!p) continue;
         const mios = p.local === jugador ? p.golesLocal : p.golesVisitante;
         const suyos = p.local === jugador ? p.golesVisitante : p.golesLocal;
-        if (resultadoQuiniela(q, mios, suyos)?.exacto) await almacen.darPremio(jugador, 'quiniela', `${l.id}|${q.semana}`, { liga: l.nombre, semana: q.semana, marcador: `${mios}-${suyos}` });
+        if (resultadoQuiniela(q, mios, suyos)?.exacto) await dar('quiniela', `${l.id}|${q.semana}`, { liga: l.nombre, semana: q.semana, marcador: `${mios}-${suyos}` });
       }
     }
-    return almacen.premios(jugador);
+    return nuevos ? almacen.premios(jugador) : antes;
   }
   const vistaEntrenador = async (jugador) => {
     const ent = await entrenadorDe(jugador, null, { conLigas: true });
@@ -252,8 +261,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   const clubDe = async (jugador) => { const e = await almacen.entrenador(jugador); return tieneClub(e) ? e.club : ''; };
   async function miembrosDe(ligaId) {
     const miembros = await almacen.miembros(ligaId);
+    // Los entrenadores de todos, en una consulta si el almacén sabe (19 dic: antes, una por miembro en cada lectura de la liga)
+    const todos = almacen.entrenadores ? await almacen.entrenadores(miembros.map((m) => m.jugador)) : null;
     return Promise.all(miembros.map(async (m) => {
-      const e = await almacen.entrenador(m.jugador);
+      const e = todos ? todos.get(m.jugador) || null : await almacen.entrenador(m.jugador);
       // Estadio (6 dic, ficha pública del equipo): nombre y medidas, públicos (salen en la previa y en el partido)
       const estadio = { nombre: nombreEstadioLimpio(e?.estadioNombre) || `Estadio de ${(e && e.club) || m.equipo}`, medidas: estadioDe(e?.estadio).id };
       if (!tieneClub(e)) return { ...m, escudo: null, mister: null, misterAvatar: null, estadio };
@@ -558,6 +569,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         ...resolverMomento(m, opcion, { semilla: pend.semilla, atributos: j.carrera || j.atributos, mediaRival, escala: escalaDe(escalas, m.tipo), nombre: j.nombre,
           companeros: comps.map((x) => x.nombre), cabezaRemate: remata?.carrera?.cabeza ?? null }) };
     });
+    // Citas (19 dic): quién tiene un momento por jugar y cuándo, sin el límite del directo, para que el míster automático no
+    // le cambie antes (y para que lo jugado hasta un minuto no dependa de hasta dónde se mira)
+    mia.citas = momentos.map((m) => ({ nombre: enFicha(m.ref).nombre, minuto: m.minuto }));
     // Órdenes del capitán (descanso y 75'): solo las que llegaron antes de su minuto
     const capitan = decisiones.find((d) => d.jugador === club.capitan)?.datos?.ordenes || {};
     mia.ordenes = {};
@@ -1214,7 +1228,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     let liga = ligaIn;
     const jugadas = await almacen.jornadas(liga.id);
     if (liga.estado !== 'jugando' || !liga.inicio) return { liga, jornadas: jugadas.sort((a, b) => a.semana.localeCompare(b.semana)), copa: liga.temporada ? await almacen.copa?.(liga.id, liga.temporada) || null : null };
-    const catalogo = await almacen.catalogo();
+    // El catálogo solo hace falta si hay algo que simular (19 dic): en una función recién arrancada son cientos de KB
+    let cat = null;
+    const catalogoDe = async () => { cat = cat || await almacen.catalogo(); return cat; };
     const ahora = semanaAhora();
     const hechas = new Set(jugadas.map((j) => j.semana));
     const ultima = ahora.jugada ? ahora.lunes : semanaAnterior(ahora.lunes);
@@ -1224,7 +1240,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     let copa = await almacen.copa?.(liga.id, liga.temporada) || null;
     const copaHasta = async (w) => {
       copa = copa || await sortearCopa(liga, miembros, jugadas, w);
-      if (copa) copa = await rondasCopa(liga, copa, jugadas, miembros, catalogo, w);
+      if (copa) copa = await rondasCopa(liga, copa, jugadas, miembros, catalogoDe, w);
     };
     for (let k = 0; k < liga.total; k += 1) {
       const w = sumarSemanas(liga.inicio, k);
@@ -1240,7 +1256,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       charlas = charlas || await charlasDe(liga.id);
       for (const m of presentes) {
         // Solo cuentan los cromos que ya tenía a las 19:00 (los del domingo antes de esa hora, sí)
-        const { equipo, entrenador, cesped } = await equipoDe(m.jugador, w, catalogo, limiteDe(w), liga.id);
+        const { equipo, entrenador, cesped } = await equipoDe(m.jugador, w, await catalogoDe(), limiteDe(w), liga.id);
         const ficha = fichaPartido(m, equipo, entrenador);
         ficha.cansancio = cansancioEntrenamiento(equipo.entrenamiento); // entrenamiento intenso: se cansan antes
         ficha.estadio = entrenador.estadio; ficha.estadioNombre = entrenador.estadioNombre; ficha.cesped = cesped; // cuentan cuando juega en casa
@@ -1344,14 +1360,14 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return copa;
   }
   /** Juega las rondas de copa ya cerradas (desde las 19:00 del miércoles) hasta la semana `hasta`. */
-  async function rondasCopa(liga, copa, jugadas, miembros, catalogo, hasta) {
+  async function rondasCopa(liga, copa, jugadas, miembros, catalogoDe, hasta) {
     const ahora = reloj();
     for (let i = 0; i < copa.rondas.length; i += 1) {
       const r = copa.rondas[i];
       if (r.partidos) continue;
       if (r.semana > hasta || ahora.getTime() < limiteCopaDe(r.semana).getTime()) break;
       if (i > 0 && !copa.rondas[i - 1].partidos) break;
-      r.partidos = await jugarRondaCopa(liga, copa, i, jugadas, miembros, catalogo);
+      r.partidos = await jugarRondaCopa(liga, copa, i, jugadas, miembros, await catalogoDe());
       if (i === copa.rondas.length - 1) {
         copa.campeon = ganadorDe(r.partidos[0]);
         // Al palmarés de la liga (la pantalla solo lo enseña cuando ha terminado el directo de la final)

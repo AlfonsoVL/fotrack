@@ -21,6 +21,7 @@ export async function llamar(funcion, params = []) {
 }
 
 const COOKIE = 'ft_sesion';
+const SESIONES = new Map(); // token → { id, hasta }
 const DOS_ANIOS = 60 * 60 * 24 * 730;
 
 function leerCookie(req) {
@@ -36,7 +37,14 @@ export async function jugador(req, res) {
     token = randomBytes(32).toString('base64url');
     res.setHeader('Set-Cookie', `${COOKIE}=${token}; Path=/; Max-Age=${DOS_ANIOS}; HttpOnly; Secure; SameSite=Lax`);
   }
+  // Un token siempre es del mismo jugador: se recuerda en la memoria de la función (19 dic) para no preguntar a la base
+  // en cada petición (los directos preguntan cada 3-4 s). Cada media hora se vuelve a preguntar, y así `visto_at` sigue al día.
+  const ahora = Date.now();
+  const s = SESIONES.get(token);
+  if (s && s.hasta > ahora) return s.id;
   const filas = await db().query('select futrack.sesion($1) as id', [token]);
+  if (SESIONES.size >= 5000) SESIONES.clear();
+  SESIONES.set(token, { id: filas[0].id, hasta: ahora + 30 * 60 * 1000 });
   return filas[0].id;
 }
 

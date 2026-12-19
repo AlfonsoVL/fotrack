@@ -2,22 +2,19 @@
 // club en la temporada. Partido a partido, nota (la de la liga de cromos más lo de los momentos clave), goles,
 // asistencias, tarjetas, lesiones, MVP y momentos ganados o perdidos. Función pura.
 
-import { notasPartido } from './notas.js';
+import { notasCompletas, NOTA_MOMENTO, balanceMomento } from './notas.js';
 import { paisDe } from './carreraSeleccion.js';
 
 const nombrePais = (id) => paisDe(id).nombre;
-import { DEFENSIVOS } from './carreraMomentos.js';
 
-export const NOTA_MOMENTO = { ganado: 0.5, perdido: -0.5, asistencia: 0.7 };
 const r1 = (x) => Math.round(x * 10) / 10;
 
-/** ¿Cómo le fue en un momento? 'ganado' | 'perdido' | 'neutro'. */
-export function balanceMomento(tipo, resultado) {
-  if (resultado === 'gol' || resultado === 'atajada') return 'ganado';
-  if (resultado === 'gol_rival') return 'perdido';
-  if (DEFENSIVOS.has(tipo) && (resultado === 'nada' || resultado === 'amarilla')) return 'ganado'; // cortó la jugada
-  return 'neutro';
-}
+/**
+ * Notas de un lado de un partido del modo carrera: LA nota del modo (19 dic), con momentos clave y asistencias, igual
+ * en la ficha (mejores del partido y alineación), las estadísticas, «Tu temporada», la selección y los premios.
+ */
+export const notasCarrera = (p, lado) => notasCompletas(p, lado);
+export { NOTA_MOMENTO, balanceMomento };
 
 /**
  * partidos = [{ jornada, local, visitante, goles, hechos, equipos, mvp, … }] (los del club, terminados);
@@ -33,7 +30,7 @@ export function estadisticasCarrera(partidos, humanos) {
     const eq = p.equipos?.[lado]; if (!eq) continue;
     const refDe = (id) => (typeof id === 'string' && id.startsWith('h:') ? id.slice(2) : null);
     const porNombre = new Map([...(eq.jugadores || []), ...(eq.suplentes || [])].filter((j) => j.ref).map((j) => [j.nombre, j.ref]));
-    const notas = new Map(notasPartido(p, lado).map((n) => [refDe(n.id), n]));
+    const notas = new Map(notasCarrera(p, lado).map((n) => [n.ref, n]));
     const titulares = new Set((eq.jugadores || []).map((j) => j.ref).filter(Boolean));
     const hechos = p.hechos || [];
     const nuestros = p.goles.filter((g) => g.equipo === lado).length; const suyos = p.goles.length - nuestros;
@@ -49,7 +46,7 @@ export function estadisticasCarrera(partidos, humanos) {
       const mis = [...p.goles, ...hechos].filter((x) => x.momento?.ref === ref);
       let gan = 0; let per = 0;
       for (const m of mis) { const b = balanceMomento(m.momento.tipo, m.momento.resultado); if (b === 'ganado') gan += 1; if (b === 'perdido') per += 1; }
-      const nota = r1(Math.max(1, Math.min(10, n.nota + gan * NOTA_MOMENTO.ganado + per * NOTA_MOMENTO.perdido + asist * NOTA_MOMENTO.asistencia)));
+      const nota = n.nota; // la misma que enseña la ficha del partido (notasCarrera)
       Object.assign(t, { pj: t.pj + 1, titular: t.titular + (titulares.has(ref) ? 1 : 0), goles: t.goles + goles, asistencias: t.asistencias + asist,
         amarillas: t.amarillas + am, rojas: t.rojas + ro, lesiones: t.lesiones + les, mvp: t.mvp + mvp, ganados: t.ganados + gan, perdidos: t.perdidos + per, momentos: t.momentos + mis.length });
       t.notas.push(nota);

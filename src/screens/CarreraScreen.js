@@ -61,6 +61,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   let d = null;
   let vivo = null; // directo del partido del club
   let sondeo = null;
+  const abiertos = new Set(); // bloques plegables del directo que el jugador ha abierto (se conserva entre repintados)
   let pestanaLiga = null; // pestaña de la liga (Clasificación · Jornada · Calendario)
   let jornadaVista = null; // jornada elegida en la pestaña Jornada (null = la actual)
   let sondeoLiga = null;
@@ -828,7 +829,10 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   }
 
   // ── Directo del partido del club ──
+  let pidiendoDirecto = false; // un sondeo no pisa a otro si la red va lenta
   async function cargarDirecto() {
+    if (pidiendoDirecto) return;
+    pidiendoDirecto = true;
     try {
       vivo = await api.carreraDirecto();
       vozInicio(vivo.directo);
@@ -836,8 +840,8 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       if (vivo.decisiones && !vivo.directo?.amistoso) d = { ...d, decisiones: vivo.decisiones };
       pintar();
       if (!vivo.directo) { pararSondeo(); return; }
-      if (!sondeo) sondeo = setInterval(() => { if (!document.body.contains(contenedor) || !window.location.hash.startsWith('#/carrera/directo')) { pararSondeo(); return; } cargarDirecto(); }, 3000);
-    } catch (e) { Toast(e?.message || 'Se ha cortado la conexión.', { tipo: 'error' }); }
+      if (!sondeo) sondeo = setInterval(() => { if (!document.body.contains(contenedor) || !window.location.hash.startsWith('#/carrera/directo')) { pararSondeo(); return; } if (!document.hidden) cargarDirecto(); }, 3000); // con la pestaña oculta no se pregunta (ni cuenta como conectado)
+    } catch (e) { Toast(e?.message || 'Se ha cortado la conexión.', { tipo: 'error' }); } finally { pidiendoDirecto = false; }
   }
   // Voz del narrador (13 dic): al arrancar, una vez por partido (su `inicio`) si se ve empezar (hasta el 2'), en cada gol nuevo y al final
   function vozInicio(dv) {
@@ -963,15 +967,14 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
             ...p.goles.map((g) => h('em', { class: 'carrera-marcador__marca', style: { left: `${(g.minuto / 90) * 100}%` }, title: `${g.minuto}'` }))),
           h('b', {}, `${Math.round((Math.min(90, dv.minuto) / 90) * 100)} %`)),
         p.goles.length ? h('div', { class: 'carrera-marcador__minutos', 'aria-hidden': 'true' }, p.goles.map((g) => h('small', { style: { left: `${(g.minuto / 90) * 100}%` } }, `${g.minuto}'`))) : null),
-      // Mini estadísticas en vivo (12 dic)
-      p.estadisticas && !dv.antes ? h('section', { class: 'carrera-mini-est' }, [['Posesión', 'posesion', ' %'], ['Tiros', 'tiros', ''], ['Córners', 'corners', '']].filter(([, k]) => p.estadisticas[k]).map(([t, k, suf]) => {
-        const [x, y] = p.estadisticas[k]; const tot = Math.max(1, x + y);
-        return h('div', { class: 'carrera-mini-est__caja' }, h('span', {}, t), h('p', {}, h('b', {}, `${x}${suf}`), h('b', {}, `${y}${suf}`)),
-          h('div', { class: 'carrera-mini-est__barra' }, h('i', { style: { width: `${(x / tot) * 100}%` } }), h('i', { style: { width: `${(y / tot) * 100}%` } })));
-      })) : null,
-      Conectados(),
-      dv.antes && dv.previa ? PreviaLiga(dv) : null,
-      dv.amistoso || dv.antes ? TutorialDirecto(dv, dec) : null,
+      // Empezado el partido (19 dic, a petición del usuario): bajo el marcador, solo lo que pide una decisión ya (tu momento,
+      // la orden del capitán) y «Lo que está pasando»; después tus momentos y las estadísticas, a la vista, y al final la ayuda y los conectados, plegados.
+      ...(dv.antes ? [
+        dv.previa ? PreviaLiga(dv) : null,
+        TutorialDirecto(dv, dec),
+        dec ? h('section', { class: 'carrera-caja' }, h('h3', { class: 'carrera-caja__titulo' }, 'Tus momentos'), ...dec.momentos.map((m) => TarjetaMomento(m, dec))) : null,
+        Conectados(),
+      ] : [
       ...proximos.map((m) => TarjetaMomento(m, dec, { enDirecto: true, segundos: segHasta(m.minuto) })),
       ...ordenes.map((o) => h('section', { class: 'carrera-caja carrera-orden is-orden' },
         h('h3', { class: 'carrera-orden__titulo' }, h('span', { class: 'carrera-capitan' }, 'C'), h('span', {}, o.tramo === 3 ? 'Orden del descanso' : `Orden del ${o.minuto}'`), h('b', { class: 'carrera-reloj' }, reloj(segHasta(o.minuto)))),
@@ -980,21 +983,42 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('p', { class: 'texto-suave', hidden: !o.orden }, 'Orden dada: puedes cambiarla hasta su minuto.'),
         h('button', { class: 'btn btn--primario', type: 'button', onclick: () => abrirOrden(o) }, o.orden ? 'Cambiar la orden' : 'Dar la orden'))),
       h('section', { class: 'carrera-caja carrera-pasando' }, h('h3', { class: 'carrera-caja__titulo' }, icon('radio', { size: 20 }), 'Lo que está pasando'),
-        eventos.length ? h('ol', { class: 'cronologia cronologia--directo' }, eventos.map((x) => filaHecho(p, x))) : h('p', { class: 'texto-suave' }, dv.antes ? 'Aún no ha empezado.' : 'Empieza el partido…')),
-      dec ? h('section', { class: 'carrera-caja' }, h('h3', { class: 'carrera-caja__titulo' }, 'Tus momentos'), ...dec.momentos.map((m) => TarjetaMomento(m, dec))) : null);
+        eventos.length ? h('ol', { class: 'cronologia cronologia--directo' }, eventos.map((x) => filaHecho(p, x))) : h('p', { class: 'texto-suave' }, 'Empieza el partido…')),
+      dec?.momentos?.length ? h('section', { class: 'carrera-caja' }, h('h3', { class: 'carrera-caja__titulo' }, 'Tus momentos'), ...dec.momentos.map((m) => TarjetaMomento(m, dec))) : null,
+      p.estadisticas ? h('section', { class: 'carrera-mini-est' }, [['Posesión', 'posesion', ' %'], ['Tiros', 'tiros', ''], ['Córners', 'corners', '']].filter(([, k]) => p.estadisticas[k]).map(([t, k, suf]) => {
+        const [x, y] = p.estadisticas[k]; const tot = Math.max(1, x + y);
+        return h('div', { class: 'carrera-mini-est__caja' }, h('span', {}, t), h('p', {}, h('b', {}, `${x}${suf}`), h('b', {}, `${y}${suf}`)),
+          h('div', { class: 'carrera-mini-est__barra' }, h('i', { style: { width: `${(x / tot) * 100}%` } }), h('i', { style: { width: `${(y / tot) * 100}%` } })));
+      })) : null,
+      TutorialDirecto(dv, dec),
+      Conectados(true),
+      ]));
+  }
+
+  /** Bloque plegable del directo, cerrado hasta que el jugador lo abre; recuerda cómo lo dejó aunque la pantalla se repinte. */
+  function Plegable(id, icono, titulo, dato, ...contenido) {
+    return h('details', { class: 'carrera-caja carrera-plegable', open: abiertos.has(id),
+      ontoggle: (e) => { if (e.currentTarget.open) abiertos.add(id); else abiertos.delete(id); } },
+      h('summary', {}, icon(icono, { size: 20 }), h('span', {}, titulo), dato ? h('b', { class: 'carrera-plegable__dato' }, dato) : null,
+        h('i', { class: 'carrera-plegable__flecha', 'aria-hidden': 'true' }, icon('chevron-down', { size: 20 }))),
+      h('div', { class: 'carrera-plegable__cuerpo' }, ...contenido));
   }
 
   // Quién de la plantilla está mirando el directo ahora (13 dic, a petición del usuario): conectados primero
-  function Conectados() {
+  function Conectados(plegado = false) {
     const on = new Set(vivo.conectados || []);
     const lista = [...d.plantilla].sort((a, b) => Number(on.has(b.ref)) - Number(on.has(a.ref)) || Number(!!b.soyYo) - Number(!!a.soyYo));
     const n = lista.filter((f) => on.has(f.ref)).length;
-    return h('section', { class: 'carrera-caja carrera-conectados' },
-      h('h3', { class: 'carrera-caja__titulo' }, icon('wifi', { size: 20 }), 'Conectados', h('b', { class: 'carrera-conectados__cuenta' }, `${n} de ${lista.length}`)),
+    const cuerpo = [
       h('ul', { class: 'carrera-conectados__lista' }, lista.map((f) => h('li', { class: ['carrera-conectados__jugador', on.has(f.ref) ? 'is-on' : 'is-off'], title: on.has(f.ref) ? 'Mirando el partido' : 'No está conectado' },
         h('span', { class: 'carrera-conectados__cara' }, caraRedonda(f), h('i', { 'aria-hidden': 'true' })),
         h('small', {}, h('span', { class: 'carrera-conectados__nombre' }, f.soyYo ? 'Tú' : f.nombre), f.capitan ? h('span', { class: 'carrera-capitan' }, 'C') : null)))),
-      h('p', { class: 'texto-suave' }, n > 1 ? 'Los de color están viendo el partido contigo ahora mismo.' : 'Ahora mismo solo estás tú mirando el partido.'));
+      h('p', { class: 'texto-suave' }, n > 1 ? 'Los de color están viendo el partido contigo ahora mismo.' : 'Ahora mismo solo estás tú mirando el partido.')];
+    // Con el partido en juego va abajo del todo y plegado (19 dic): antes del pitido, a la vista
+    if (plegado) return Plegable('conectados', 'wifi', 'Conectados', `${n} de ${lista.length}`, ...cuerpo);
+    return h('section', { class: 'carrera-caja carrera-conectados' },
+      h('h3', { class: 'carrera-caja__titulo' }, icon('wifi', { size: 20 }), 'Conectados', h('b', { class: 'carrera-conectados__cuenta' }, `${n} de ${lista.length}`)),
+      ...cuerpo);
   }
 
   // Cuenta atrás de la liga (17 dic): jornada, puestos y el botón para avisar por WhatsApp
@@ -1020,9 +1044,11 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       dv.amistoso ? ['shield', 'Es de práctica', 'No cuenta para nada: ni puntos, ni tarjetas, ni lesiones. El jueves a las 21:00, igual pero de verdad.']
         : ['trophy', 'Es de liga', 'Cuenta para la clasificación, las tarjetas y las lesiones.'],
     ];
-    return h('details', { class: 'carrera-caja carrera-tutorial', open: dv.antes || null },
+    const lista = h('ol', { class: 'carrera-tutorial__pasos' }, pasos.map(([ic, t, x]) => h('li', {}, icon(ic, { size: 22 }), h('span', {}, h('strong', {}, t), h('small', {}, x)))));
+    if (!dv.antes) return Plegable('ayuda', 'circle-help', 'Así funciona el directo', null, lista); // en juego, plegado
+    return h('details', { class: 'carrera-caja carrera-tutorial', open: true },
       h('summary', {}, icon('circle-help', { size: 20 }), 'Así funciona el directo'),
-      h('ol', {}, pasos.map(([ic, t, x]) => h('li', {}, icon(ic, { size: 22 }), h('span', {}, h('strong', {}, t), h('small', {}, x))))));
+      lista);
   }
   // ── Amistosos de pretemporada (7 dic, a petición del usuario) ──
   const NOMBRE_NIVEL_RIVAL = { flojo: 'Flojo', medio: 'Medio', fuerte: 'Fuerte' };
@@ -1421,6 +1447,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     if (sondeoLiga) return;
     sondeoLiga = setInterval(async () => {
       if (!document.body.contains(contenedor) || window.location.hash !== '#/carrera') { clearInterval(sondeoLiga); sondeoLiga = null; return; }
+      if (document.hidden) return; // con la pestaña oculta no se pregunta
       try { d = await api.carrera(); pintar(); } catch { /* el siguiente sondeo lo vuelve a intentar */ }
     }, 15000);
   }

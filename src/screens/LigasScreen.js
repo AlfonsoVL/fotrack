@@ -125,7 +125,7 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
       // Modo carrera (7 dic, rama `carrera`): cada uno es un futbolista de un club de amigos
       h('a', { class: 'tarjeta-fichajes tarjeta-carrera', href: '#/carrera' },
         h('span', { class: 'tarjeta-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado(null, 40, { dibujo: 'trayectoria' })),
-        h('span', {}, h('strong', {}, 'Modo carrera', h('span', { class: 'chip-nuevo' }, 'Nuevo')), h('small', {}, 'Sé un futbolista del club de tus amigos y mejóralo con los retos')),
+        h('span', {}, h('strong', {}, 'Modo carrera'), h('small', {}, 'Sé un futbolista del club de tus amigos y mejóralo con los retos')),
         icon('chevron-right', { size: 22 })),
       ligas.length ? h('a', { class: 'tarjeta-fichajes', href: '#/fichajes' },
         h('span', { class: 'tarjeta-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado('handshake', 26)),
@@ -376,6 +376,8 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
     if (espera == null) return;
     sondeo = setTimeout(async () => {
       if (!contenedor.isConnected || !window.location.hash.startsWith(`#/liga/${encodeURIComponent(id)}`)) return;
+      // Con la pestaña oculta no se pregunta (19 dic); se vuelve a mirar en 5 s por si ya se ve
+      if (document.hidden) { sondeo = setTimeout(() => { if (d?.directo || d?.previa) sondear(); }, 5000); return; }
       try {
         const n = await api.liga(id);
         const terminado = d.directo && !n.directo;

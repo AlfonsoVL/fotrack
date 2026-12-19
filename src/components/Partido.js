@@ -14,6 +14,7 @@ import { EscudoEquipo } from './EscudoEquipo.js';
 import { tactica as tacticaDe } from '../logica/manager.js';
 import { FORMACIONES, FORMACION_INICIAL, zonasDe, ROLES } from '../logica/equipo.js';
 import { notasPartido } from '../logica/notas.js';
+import { notasCarrera } from '../logica/carreraEstadisticas.js';
 import { RetratoMister } from './AvatarEntrenador.js';
 import { avatarFutbolistaPorDefecto } from '../logica/carrera.js';
 
@@ -242,7 +243,7 @@ export function Alineaciones(p, { compacta = false, conNotas = false } = {}) {
   const tab = (l) => h('button', { class: ['tab', lado === l && 'is-activa'], type: 'button', role: 'tab', 'aria-selected': lado === l ? 'true' : 'false', onclick: () => { lado = l; recordar(p, 'lado', l); pintar(); } },
     p.equipos[l].nombre);
   const pintar = () => {
-    caja.replaceChildren(h('div', { class: 'tabs tabs--2', role: 'tablist' }, tab('local'), tab('visitante')), Alineacion(p, lado, { conBanquillo: !compacta, notas: conNotas ? Object.fromEntries(notasPartido(p, lado).map((n) => [n.nombre, n.nota])) : null }));
+    caja.replaceChildren(h('div', { class: 'tabs tabs--2', role: 'tablist' }, tab('local'), tab('visitante')), Alineacion(p, lado, { conBanquillo: !compacta, notas: conNotas ? Object.fromEntries(notasCarrera(p, lado).map((n) => [n.nombre, n.nota])) : null }));
     if (compacta) { const b = BanquilloDe(p, lado); banca.replaceChildren(...(b ? [b] : [])); }
   };
   pintar();
@@ -337,7 +338,7 @@ function FichaCarrera(p, subtitulo) {
     p.goles.filter((g) => g.equipo === lado).map((g) => h('li', {}, `${g.autor.split(' ').slice(-1)[0]} ${g.minuto}'`)));
   const plan = (lado) => { const e = p.equipos[lado]; const t = tacticaDe(p.tacticas?.[lado] || e.tactica);
     return h('span', {}, IconoTactica(t, 22), h('b', {}, `${e.formacion ? `${e.formacion} · ` : ''}${t.nombre}`)); };
-  const notas = notasPartido(pm, mio).slice(0, 3);
+  const notas = notasCarrera(pm, mio).slice(0, 3); // la misma nota que las estadísticas del club
   const mvpNombre = p.mvp?.nombre;
   const caraDe = (n) => { const j = [...(p.equipos[mio].jugadores || []), ...(p.equipos[mio].suplentes || [])].find((x) => x && x.nombre === n.nombre);
     return RetratoMister(j?.avatar || avatarFutbolistaPorDefecto(n.nombre, p.equipos[mio].escudo?.colores), { escudo: p.equipos[mio].escudo, nombre: n.nombre, tamano: 'md', etiqueta: `Cara de ${n.nombre}` }); };

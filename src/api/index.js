@@ -112,7 +112,24 @@ export const pushBaja = (endpoint) => a().pushBaja({ endpoint });
 export const pushEstado = (endpoint) => a().pushEstado({ endpoint });
 export const pushTipos = (endpoint, tipos) => a().pushTipos({ endpoint, tipos });
 export const fichajes = () => a().fichajes();
-export const avisos = () => a().avisos();
+// Avisos (19 dic): los piden el enrutador en cada cambio de pantalla y, además, el inicio y Mis ligas. En el servidor es de
+// las acciones más caras, así que la respuesta vale VIDA_AVISOS para todos: quien la pide dentro de ese tiempo recibe la
+// misma (o la petición que ya está en marcha). `forzar` (evento `futrack:avisos`: algo ha cambiado) y cualquier escritura
+// en el servidor (`olvidarAvisos`, desde servidor.js) la descartan. En la demo no se guarda nada.
+const VIDA_AVISOS = 20000;
+let avisosPromesa = null;
+let avisosHora = 0;
+export const olvidarAvisos = () => { avisosPromesa = null; };
+servidor.alEscribir(olvidarAvisos);
+export function avisos({ forzar = false } = {}) {
+  if (a().nombre === 'mock') return a().avisos();
+  if (!forzar && avisosPromesa && Date.now() - avisosHora < VIDA_AVISOS) return avisosPromesa;
+  const p = a().avisos();
+  avisosPromesa = p;
+  avisosHora = Date.now();
+  p.catch(() => { if (avisosPromesa === p) avisosPromesa = null; });
+  return p;
+}
 export const traspasoCrear = () => a().traspasoCrear();
 export const traspasoCanjear = (codigo) => a().traspasoCanjear(codigo);
 export const directo = (id, numero = null, { previa = false, copa = false } = {}) => a().directo({ id, ...(numero ? { numero } : {}), ...(previa ? { previa: true } : {}), ...(copa ? { copa: true } : {}) });

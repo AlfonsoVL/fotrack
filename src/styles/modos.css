@@ -13,8 +13,10 @@
   text-decoration: none; color: var(--c-texto-tenue); font-family: var(--font-ui); font-weight: var(--fw-semibold); font-size: var(--fs-xs);
 }
 .nav__item.is-activo { color: var(--c-acento); background: var(--c-acento-suave); }
-body:not(.en-reto) .pie { padding-bottom: calc(var(--nav-alto) + var(--sp-6) + env(safe-area-inset-bottom)); }
-body.en-reto .nav { display: none; }
+.pie { padding-bottom: calc(var(--nav-alto) + var(--sp-6) + env(safe-area-inset-bottom)); }
+/* En el reto la barra también se ve (19 dic, a petición del usuario; antes se ocultaba). Solo se quita mientras se
+   escribe en el buscador: con el teclado abierto quitaría sitio a la lista de nombres. */
+body.en-reto:has(.buscador:focus-within) .nav { display: none; }
 
 .texto-suave { color: var(--c-texto-suave); font-size: var(--fs-sm); }
 .texto-centro { text-align: center; }
@@ -3568,7 +3570,9 @@ button.carrera-campo__sitio { cursor: pointer; }
 .fc-mejores__nota { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #2EE66B; color: #04210F; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 1rem; }
 .fc-mejores strong { padding: 2px 10px; border-radius: 6px; background: #1C3D5A; font-family: var(--font-ui); font-weight: var(--fw-black); text-transform: uppercase; font-size: .9rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fc-mejores__mvp { position: absolute; bottom: -9px; padding: 1px 12px; background: #F2B632; color: #2a1d00; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: .8rem; clip-path: polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%); }
-.ficha-carrera .alineado__nota { position: absolute; top: -10px; right: -14px; z-index: 2; padding: 0 5px; border-radius: 99px; background: #1C3D5A; color: #F3F7FB; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: .72rem; line-height: 1.5; }
+/* La nota pisa la esquina de arriba a la derecha del círculo (19 dic): antes quedaba fuera de la ficha y en los jugadores
+   de la banda derecha se cortaba con el borde del campo */
+.ficha-carrera .alineado__nota { position: absolute; top: -7px; left: calc(50% + 5px); z-index: 2; white-space: nowrap; box-shadow: 0 0 0 1.5px rgb(4 20 34 / .85); padding: 0 5px; border-radius: 99px; background: #1C3D5A; color: #F3F7FB; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: .72rem; line-height: 1.5; }
 .ficha-carrera .alineado__nota.is-buena { background: #2EE66B; color: #04210F; }
 .ficha-carrera .alineado__nota.is-mala { background: #EF3B4A; color: #fff; }
 .ficha-carrera .alineado { overflow: visible; }
@@ -3953,3 +3957,20 @@ button.carrera-jornada__partido, a.carrera-jornada__partido { cursor: pointer; }
 .carrera-jugador:has(> .chapa-forma) { grid-template-columns: 40px 1fr auto auto 36px; }
 .carrera-jugador .chapa-forma { font-size: .72rem; }
 .carrera-ficha-jugador__forma { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin: .2rem 0 .6rem; }
+
+/* ── Directo de carrera: bloques plegables (19 dic, a petición del usuario) ──
+   Con el partido en juego mandan el marcador y «Lo que está pasando»; lo demás va debajo, cerrado hasta que se toca. */
+.carrera-plegable { padding: 0; }
+.carrera-plegable > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 var(--sp-4); cursor: pointer; list-style: none; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); text-transform: uppercase; color: var(--c-texto); }
+.carrera-plegable > summary::-webkit-details-marker { display: none; }
+.carrera-plegable > summary > span { flex: 1; min-width: 0; }
+.carrera-plegable__dato { font-style: normal; font-size: var(--fs-sm); color: var(--c-texto-suave); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--c-borde); }
+.carrera-plegable__flecha { display: inline-flex; color: var(--c-texto-suave); transition: transform .2s ease; }
+.carrera-plegable[open] > summary .carrera-plegable__flecha { transform: rotate(180deg); }
+.carrera-plegable__cuerpo { display: grid; gap: var(--sp-3); padding: 0 var(--sp-4) var(--sp-4); }
+.carrera-tutorial > .carrera-tutorial__pasos { margin-top: 10px; }
+.carrera-tutorial__pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.carrera-tutorial__pasos li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; color: #2EE66B; }
+.carrera-tutorial__pasos li strong { display: block; color: var(--c-texto); font-family: var(--font-ui); text-transform: uppercase; }
+.carrera-tutorial__pasos li small { color: var(--c-texto-suave); }
+@media (prefers-reduced-motion: reduce) { .carrera-plegable__flecha { transition: none; } }

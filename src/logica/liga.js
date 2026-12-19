@@ -9,6 +9,7 @@ import { mediaFuera } from './posiciones.js';
 import { tactica, ventajaTactica, cumplePlanB } from './manager.js';
 import { factorMoral } from './moral.js';
 import { cronicaPartido } from './cronica.js';
+import { elegirMvp } from './notas.js';
 import { describirAcciones } from './acciones.js';
 import { narrarJugadas } from './narracion.js';
 import { factorCondiciones, cansancioClima, lineaCondiciones, condicionesLimpias, estiloArbitro } from './condiciones.js';
@@ -164,6 +165,7 @@ export const CAMBIOS_MISTER = {
   arriesgar: { propio: 1.15, rival: 1.12 },
   cerrar: { propio: 0.82, rival: 0.88 },
   cansancio: { desde: 5, porPunto: 0.12, tope: 0.9 },
+  fundido: 12, // desgaste desde el que sale por cansancio también quien ha marcado o asistido
   amonestado: 0.5,
 };
 // Afición (6 dic, a petición del usuario): los espectadores de la previa empujan al local. Con la ocupación o (0-1),
@@ -413,6 +415,10 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     if (menos > 0 && p) p += 0.2;
     return p > 0 ? { tipo: 'cerrar', p: p + defensa } : null;
   }
+  const decisivo = (t, tit) => goles.some((g) => g.equipo === t.lado && (g.autor === tit.nombre || g.asistencia === tit.nombre));
+  // A quién no toca el míster por su cuenta (19 dic): al que aún tiene un momento clave por jugar (modo carrera: se
+  // quedaba sin él sin explicación) y, salvo amonestado, al que ha entrado desde el banquillo («no estaba fino» a los 15').
+  const citado = (t, tit, desde) => (t.e.citas || []).some((c) => c.nombre === tit.nombre && c.minuto >= desde);
   function cambiar(t, rival, tramo, desde, hasta) {
     if (!quedanCambios(t)) return;
     const plan = planMister(t, rival, tramo);
@@ -420,7 +426,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       const sube = plan.tipo === 'arriesgar' || plan.tipo === 'a por el partido';
       const baja = plan.tipo === 'cerrar' || plan.tipo === 'amarrar';
       const p = pareja(t, (tit, s, gana) => {
-        if (tit.sitio === 'POR') return null;
+        if (tit.sitio === 'POR' || tit.entro || citado(t, tit, desde)) return null;
         const d = LINEA[s.pos] - LINEA[tit.sitio];
         // El que marca al hombre no sale por un cambio de dibujo (17 dic): el marcaje se acabaría. Por uno de su línea, sí
         // (el que entra sigue el marcaje).
@@ -429,19 +435,22 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
         if (baja) return d < 0 ? -10 * d + tit.desgaste + 3 * tit.amarillas : null;
         return d === 0 && gana >= -8 ? tit.desgaste + 4 * tit.amarillas + (tit.media || 60) / 20 : null; // descanso
       });
-      if (p) hacerCambio(t, p.tit, p.s, plan.tipo, desde, hasta, sube || baja);
+      if (p) hacerCambio(t, p.tit, p.s, plan.tipo, desde, desde + 1, sube || baja); // pegado a la decisión: el motivo cuadra con el marcador de ese minuto
     }
     // Amonestado: si no va perdiendo, se le protege antes de que vea la segunda
     if (quedanCambios(t) && t.goles >= rival.goles) {
-      const p = pareja(t, (tit, s, gana) => (tit.amarillas && gana >= -6 && LINEA[s.pos] === LINEA[tit.sitio] ? tit.desgaste + gana : null));
+      const p = pareja(t, (tit, s, gana) => (tit.amarillas && !citado(t, tit, desde) && gana >= -6 && LINEA[s.pos] === LINEA[tit.sitio] ? tit.desgaste + gana : null));
       if (p && r() < Math.min(1, CAMBIOS_MISTER.amonestado * (tramo === 5 ? 1 : 0.6) * arb.protege)) hacerCambio(t, p.tit, p.s, p.tit.desgaste >= 6 ? 'amonestado y cansado' : 'amonestado', desde, hasta);
     }
     // Cansancio (o un titular sin chispa): cuanto más desgaste, más probable
+    // (al portero no se le cambia por cansancio ni por «no estar fino», 19 dic: solo por lesión, roja o amonestado)
     while (quedanCambios(t)) {
-      const p = pareja(t, (tit, s, gana) => (gana >= 1 ? tit.desgaste + gana / 10 : null));
+      // Quien ha marcado o ha dado un gol no sale por cansancio salvo que esté fundido de verdad (19 dic, aviso del
+      // usuario: marcó, fue el mejor del partido y le cambiaron «porque no estaba fino»), y nunca por «sin chispa».
+      const p = pareja(t, (tit, s, gana) => (gana >= 1 && tit.sitio !== 'POR' && !tit.entro && !citado(t, tit, desde) && !(decisivo(t, tit) && tit.desgaste < CAMBIOS_MISTER.fundido) ? tit.desgaste + gana / 10 : null));
       if (!p) return;
       const c = CAMBIOS_MISTER.cansancio;
-      const sinChispa = (p.tit.forma || 0) < 0 && p.n >= 3;
+      const sinChispa = (p.tit.forma || 0) < 0 && p.n >= 3 && !decisivo(t, p.tit);
       const prob = Math.min(c.tope, Math.max(sinChispa ? 0.35 : 0, c.porPunto * (p.tit.desgaste - c.desde)));
       if (r() >= prob) return;
       hacerCambio(t, p.tit, p.s, p.tit.amarillas && p.tit.desgaste >= 6 ? 'amonestado y cansado' : sinChispa ? 'sin chispa' : 'cansado', desde, hasta);
@@ -492,9 +501,15 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       const s = quedanCambios(t) ? [...t.banquillo]
         .sort((a, b) => linea(b) - linea(a) || util(b) - util(a) || valorEnSitio(b, j.sitio, j.rol, t.e.tactica) - valorEnSitio(a, j.sitio, j.rol, t.e.tactica))[0] : null;
       // Sin cambios: la lesión va después del último cambio del míster (que los gastó al empezar el tramo)
-      const cuando = s ? minuto : Math.max(minuto, ...hechos.filter((h) => h.tipo === 'cambio' && h.equipo === t.lado).map((h) => h.minuto));
+      // (igual si entra el portero de jugador de campo: que no parezca que quedaba otro suplente)
+      const porDeCampo = !!s && s.pos === 'POR' && j.sitio !== 'POR';
+      const cuando = s && !porDeCampo ? minuto : Math.max(minuto, ...hechos.filter((h) => h.tipo === 'cambio' && h.equipo === t.lado).map((h) => h.minuto));
       hechos.push({ minuto: cuando, equipo: t.lado, tipo: 'lesion', autor: j.nombre, id: j.id || null, causa: c.causa, ...(s ? {} : { sinCambio: true }) });
-      if (s) hacerCambio(t, j, s, 'lesion', minuto, minuto);
+      if (s) {
+        hacerCambio(t, j, s, 'lesion', cuando, cuando);
+        // El portero suplente de jugador de campo (era el único que quedaba): la narración lo cuenta (19 dic)
+        if (porDeCampo) { const c = hechos.find((h) => h.tipo === 'cambio' && h.equipo === t.lado && h.entra === s.nombre); if (c) c.deCampo = true; }
+      }
       else { j.lesionado = true; t.bajas += 1; }
     }
   }
@@ -722,14 +737,14 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   hechos.sort((a, b) => a.minuto - b.minuto);
   const golesL = L.goles; const golesV = V.goles;
   const ganador = golesL > golesV ? L : golesV > golesL ? V : null;
-  const cuenta = {};
-  const expulsadoEn = (lado, nombre) => hechos.some((h) => h.tipo === 'roja' && h.equipo === lado && h.autor === nombre);
-  for (const g of goles) if ((!ganador || g.equipo === ganador.lado) && !expulsadoEn(g.equipo, g.autor)) cuenta[g.autor] = (cuenta[g.autor] || 0) + 1;
-  const masGoles = Object.entries(cuenta).sort((a, b) => b[1] - a[1])[0]?.[0];
-  const equipoMvp = ganador || L;
-  const jugaron = [...(equipoMvp.e.jugadores || []), ...equipoMvp.campo.filter((j) => j.entro)];
-  const mejorMedia = [...jugaron].filter((j) => !hechos.some((h) => h.tipo === 'roja' && h.autor === j.nombre)).sort((a, b) => (b.media || 0) - (a.media || 0))[0];
-  const mvp0 = masGoles ? jugaron.find((j) => j.nombre === masGoles) || { nombre: masGoles } : mejorMedia || null;
+  // MVP (19 dic, a petición del usuario): la mejor nota del ganador (en un empate, de los dos equipos), no siempre el
+  // máximo goleador: cuentan también asistencias, momentos clave, paradas, portería a cero… (elegirMvp en notas.js).
+  // Antes, en un empate salía el goleador de cualquiera de los dos pero siempre como del local.
+  const elegido = elegirMvp({ equipos: { local: { jugadores: local.jugadores, suplentes: local.suplentes }, visitante: { jugadores: visitante.jugadores, suplentes: visitante.suplentes } }, goles, hechos },
+    ganador ? ganador.lado : null);
+  const equipoMvp = elegido?.equipo === 'visitante' ? V : elegido ? L : (ganador || L);
+  const jugaron = [...(equipoMvp.e.jugadores || []), ...equipoMvp.campo.filter((j) => j.entro), ...(equipoMvp.e.suplentes || [])]; // el suplente que entró y luego se lesionó ya no está en el campo
+  const mvp0 = elegido ? jugaron.find((j) => j && j.nombre === elegido.nombre) || { nombre: elegido.nombre } : null;
   const limpiar = ({ valor, inicial, desgaste, amarillas, sitio, entro, expulsado, lesionado, marca, ...resto }) => resto; // eslint-disable-line no-unused-vars
   const mvp = mvp0 ? { ...limpiar(mvp0), equipo: equipoMvp.lado } : null;
   const pesoPosesion = { posesion: 8, presion: 3, contra: -5, autobus: -8 };
