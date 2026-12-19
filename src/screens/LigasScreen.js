@@ -125,7 +125,7 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
       // Modo carrera (7 dic, rama `carrera`): cada uno es un futbolista de un club de amigos
       h('a', { class: 'tarjeta-fichajes tarjeta-carrera', href: '#/carrera' },
         h('span', { class: 'tarjeta-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado(null, 40, { dibujo: 'trayectoria' })),
-        h('span', {}, h('strong', {}, 'Modo carrera', h('span', { class: 'chip-nuevo' }, 'Nuevo')), h('small', {}, 'Sé un futbolista del club de tus amigos y mejóralo con los retos')),
+        h('span', {}, h('strong', {}, 'Modo carrera'), h('small', {}, 'Sé un futbolista del club de tus amigos y mejóralo con los retos')),
         icon('chevron-right', { size: 22 })),
       ligas.length ? h('a', { class: 'tarjeta-fichajes', href: '#/fichajes' },
         h('span', { class: 'tarjeta-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado('handshake', 26)),
