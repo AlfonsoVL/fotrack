@@ -12,6 +12,7 @@ Mapa técnico de Futrack para quien llegue nuevo al código (persona o agente). 
 | [base-de-datos.md](base-de-datos.md) | Neon: tablas, relaciones, funciones de Postgres, índices y migraciones. |
 | [rendimiento.md](rendimiento.md) | Revisión de rendimiento del 19 dic 2026: qué se arregló, qué queda y cómo medirlo. |
 | [convenciones.md](convenciones.md) | Reglas que no se rompen y recetas para los cambios más comunes. |
+| [pendiente.md](pendiente.md) | Lista de lo que falta por probar en la preview de la rama `bbdd` (temporal). |
 
 ## Lo imprescindible en diez líneas
 
