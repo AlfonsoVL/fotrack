@@ -24,7 +24,8 @@ const GRANDES = new Set(['barcelona', 'real-madrid', 'atletico', 'milan', 'inter
 // el «sello» del nivel donde se consiguió el cromo suma a la media (los buenos suelen ser más fáciles de adivinar).
 // `consuelo` (4 dic): sello del cromo de consolación por fallar un reto (bronce de 76-80 → 70-74, nunca mejor que el peor
 // cromo de un acierto en Fácil, 74). No es un nivel de reto: no está en NOMBRE_NIVEL.
-export const NIVEL_EXTRA = { facil: 0, normal: 2, dificil: 4, leyenda: 6, consuelo: -6, reciclaje: 0 };
+// Leyenda +8 desde el 19 dic (antes +6; a petición del usuario: Fácil y Normal daban a menudo mejor cromo, y más fácil)
+export const NIVEL_EXTRA = { facil: 0, normal: 2, dificil: 4, leyenda: 8, consuelo: -6, reciclaje: 0 };
 export const SELLO_CONSUELO = { nombre: 'Consolación', icono: 'heart', extra: NIVEL_EXTRA.consuelo, mediaMin: 76, mediaMax: 80 };
 // `reciclaje` (5 dic): sello del cromo que sale al reciclar repetidos (logica/reciclaje.js). Sin extra: nunca vale más que uno acertado.
 export const SELLO_RECICLAJE = { nombre: 'Reciclado', icono: 'recycle', extra: NIVEL_EXTRA.reciclaje };
