@@ -25,7 +25,7 @@ const veces = (n, uno, varios) => (n === 1 ? uno : `${n} ${varios}`);
  * Juegan los titulares y los suplentes que entraron. Devuelve [{ id, nombre, pos, rareza, nota, goles, motivo: [] }],
  * de mejor a peor nota.
  */
-export function notasPartido(p, lado) {
+export function notasPartido(p, lado, { todos = false, sinMvp = false } = {}) {
   const eq = p?.equipos?.[lado];
   if (!eq) return [];
   const rival = lado === 'local' ? 'visitante' : 'local';
@@ -34,28 +34,35 @@ export function notasPartido(p, lado) {
   const gana = golesMios.length > golesRival;
   const hechos = p.hechos || [];
   const entraron = new Set(hechos.filter((h) => h.tipo === 'cambio' && h.equipo === lado && h.id).map((h) => h.id));
-  const jugaron = [
+  const entraronNombre = new Set(hechos.filter((h) => h.tipo === 'cambio' && h.equipo === lado).map((h) => h.entra));
+  // `todos` (para elegir el MVP): también los que no tienen id (canteranos, compañeros automáticos), por su nombre
+  const jugaron = todos ? [
+    ...(eq.jugadores || []).filter((j) => j && j.nombre),
+    ...(eq.suplentes || []).filter((j) => j && j.nombre && entraronNombre.has(j.nombre)),
+  ] : [
     ...(eq.jugadores || []).filter((j) => j.id && !j.cantera),
     ...(eq.suplentes || []).filter((j) => j.id && entraron.has(j.id)),
   ];
   const vistos = new Set();
   const out = [];
   for (const j of jugaron) {
-    if (vistos.has(j.id)) continue;
-    vistos.add(j.id);
+    const clave = j.id || `n:${j.nombre}`;
+    if (vistos.has(clave)) continue;
+    vistos.add(clave);
+    const es = (x) => (j.id ? x.id === j.id : !x.id && x.autor === j.nombre); // suyo: por id o, sin id, por nombre
     const pos = j.pos || j.posNatural || 'MC';
     const motivo = [];
     let nota = NOTA_BASE;
-    const goles = golesMios.filter((g) => g.id === j.id).length;
+    const goles = golesMios.filter((g) => es(g)).length;
     if (goles) {
       nota += goles * (GOL_POR_POS[pos] || 1);
       motivo.push(`${veces(goles, 'un gol', 'goles')}${pos !== 'DEL' ? ` siendo ${NOMBRE_POS[pos] || pos}` : ''}`);
-      const deFalta = golesMios.filter((g) => g.id === j.id && g.jugada === 'falta').length;
+      const deFalta = golesMios.filter((g) => es(g) && g.jugada === 'falta').length;
       if (deFalta) motivo.push(deFalta === 1 ? 'uno de falta directa' : `${deFalta} de falta directa`);
     }
-    const fallados = hechos.filter((h) => h.tipo === 'penalti' && h.equipo === lado && h.id === j.id).length;
+    const fallados = hechos.filter((h) => h.tipo === 'penalti' && h.equipo === lado && es(h)).length;
     if (fallados) { nota += fallados * NOTA.penaltiFallado; motivo.push(veces(fallados, 'falló un penalti', 'penaltis fallados')); }
-    const mvp = p.mvp?.id === j.id && p.mvp?.equipo === lado;
+    const mvp = !sinMvp && !!j.id && p.mvp?.id === j.id && p.mvp?.equipo === lado;
     if (mvp) { nota += NOTA.mvp; motivo.push('MVP'); }
     const aCero = golesRival === 0 && (pos === 'POR' || pos === 'DEF');
     if (aCero) { nota += NOTA.porteriaACero; motivo.push('portería a cero'); }
@@ -66,7 +73,7 @@ export function notasPartido(p, lado) {
       if (penaltis) { nota += penaltis * NOTA.paradaPenalti; motivo.push(veces(penaltis, 'paró un penalti', 'penaltis parados')); }
     }
     // Marcaje al hombre (6 dic): anular a su par (sin gol y como mucho un tiro) suma
-    const marca = hechos.find((h) => h.tipo === 'marcaje' && !h.libre && h.equipo === lado && h.id === j.id);
+    const marca = hechos.find((h) => h.tipo === 'marcaje' && !h.libre && h.equipo === lado && es(h));
     if (marca) {
       const susGoles = (p.goles || []).filter((g) => g.equipo === rival && g.autor === marca.objetivo).length;
       const susTiros = hechos.filter((h) => h.equipo === rival && h.autor === marca.objetivo && ['parada', 'palo', 'fuera', 'penalti', 'falta_directa'].includes(h.tipo)).length;
@@ -75,10 +82,10 @@ export function notasPartido(p, lado) {
     if (gana) { nota += NOTA.victoria; motivo.push('victoria'); }
     const plus = PLUS_RAREZA[j.rareza];
     if (plus && (goles || mvp || aCero)) { nota += plus; motivo.push(`cromo de ${j.rareza}`); }
-    const amarillas = hechos.filter((h) => h.tipo === 'amarilla' && h.equipo === lado && h.id === j.id).length;
+    const amarillas = hechos.filter((h) => h.tipo === 'amarilla' && h.equipo === lado && es(h)).length;
     if (amarillas) { nota += amarillas * NOTA.amarilla; motivo.push(veces(amarillas, 'amarilla', 'amarillas')); }
-    if (hechos.some((h) => h.tipo === 'roja' && h.equipo === lado && h.id === j.id)) { nota += NOTA.roja; motivo.push('expulsado'); }
-    out.push({ id: j.id, nombre: j.nombre, pos, rareza: j.rareza || null, nota: redondea(Math.max(1, nota)), goles, motivo });
+    if (hechos.some((h) => h.tipo === 'roja' && h.equipo === lado && es(h))) { nota += NOTA.roja; motivo.push('expulsado'); }
+    out.push({ id: j.id || null, nombre: j.nombre, pos, rareza: j.rareza || null, nota: redondea(Math.max(1, nota)), goles, motivo });
   }
   return out.sort(compararNotas);
 }
@@ -116,3 +123,50 @@ export function galonesDe(filas) {
 
 /** Texto de la nota con coma decimal (10,2). */
 export const textoNota = (n) => (Number.isInteger(n) ? String(n) : String(n).replace('.', ','));
+
+// ── Momentos clave y asistencias (modo carrera) ────────────────────────────────────────────────────────────────
+export const NOTA_MOMENTO = { ganado: 0.5, perdido: -0.5, asistencia: 0.7 };
+// = DEFENSIVOS de carreraMomentos.js (no se importa: haría un ciclo con liga.js, que usa este archivo para el MVP)
+const MOMENTOS_DEFENSIVOS = new Set(['corte', 'salida']);
+/** ¿Cómo le fue en un momento? 'ganado' | 'perdido' | 'neutro'. */
+export function balanceMomento(tipo, resultado) {
+  if (resultado === 'gol' || resultado === 'atajada') return 'ganado';
+  if (resultado === 'gol_rival') return 'perdido';
+  if (MOMENTOS_DEFENSIVOS.has(tipo) && (resultado === 'nada' || resultado === 'amarilla')) return 'ganado'; // cortó la jugada
+  return 'neutro';
+}
+const refDe = (id) => (typeof id === 'string' && id.startsWith('h:') ? id.slice(2) : null);
+/**
+ * La nota completa de un lado: la de `notasPartido` más momentos clave (±0,5) y asistencias (+0,7), entre 1 y 10 en el
+ * modo carrera (sin momentos ni asistencias, la de siempre). Cada nota lleva `base`, `ref`, `asistencias`, `ganados` y
+ * `perdidos`. La usan el modo carrera (ficha, estadísticas…) y el motor para elegir el MVP.
+ */
+export function notasCompletas(p, lado, opciones) {
+  const todo = [...(p.goles || []), ...(p.hechos || [])];
+  return notasPartido(p, lado, opciones).map((n) => {
+    const ref = refDe(n.id);
+    const asistencias = (p.goles || []).filter((g) => g.equipo === lado && g.asistencia && g.asistencia === n.nombre).length;
+    let ganados = 0; let perdidos = 0;
+    if (ref) for (const m of todo.filter((x) => x.momento?.ref === ref)) { const b = balanceMomento(m.momento.tipo, m.momento.resultado); if (b === 'ganado') ganados += 1; if (b === 'perdido') perdidos += 1; }
+    const extra = ganados * NOTA_MOMENTO.ganado + perdidos * NOTA_MOMENTO.perdido + asistencias * NOTA_MOMENTO.asistencia;
+    const nota = extra ? redondea(Math.max(1, Math.min(10, n.nota + extra))) : n.nota;
+    return { ...n, base: n.nota, nota, ref, asistencias, ganados, perdidos };
+  }).sort((a, b) => b.nota - a.nota || compararNotas(a, b));
+}
+/**
+ * MVP de un partido (19 dic, a petición del usuario: «que no se lo lleve siempre el que marca más goles»): la mejor
+ * nota —sin contar el punto del propio MVP— del equipo ganador o, en un empate, de los dos. Cuentan todos los que
+ * jugaron menos los expulsados. A igual nota, más goles; luego más media. → { nombre, equipo } o null.
+ */
+export function elegirMvp(p, ganador = null) {
+  const cands = [];
+  for (const lado of ganador ? [ganador] : ['local', 'visitante']) {
+    const medias = new Map([...(p.equipos?.[lado]?.jugadores || []), ...(p.equipos?.[lado]?.suplentes || [])].filter(Boolean).map((j) => [j.nombre, j.media || 0]));
+    for (const n of notasCompletas(p, lado, { todos: true, sinMvp: true })) {
+      if ((p.hechos || []).some((h) => h.tipo === 'roja' && h.equipo === lado && h.autor === n.nombre)) continue;
+      cands.push({ nombre: n.nombre, equipo: lado, nota: n.nota, goles: n.goles, media: medias.get(n.nombre) || 0 });
+    }
+  }
+  cands.sort((a, b) => b.nota - a.nota || b.goles - a.goles || b.media - a.media || (a.equipo === b.equipo ? 0 : a.equipo === 'local' ? -1 : 1) || String(a.nombre).localeCompare(String(b.nombre)));
+  return cands[0] ? { nombre: cands[0].nombre, equipo: cands[0].equipo } : null;
+}

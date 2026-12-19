@@ -2,42 +2,19 @@
 // club en la temporada. Partido a partido, nota (la de la liga de cromos más lo de los momentos clave), goles,
 // asistencias, tarjetas, lesiones, MVP y momentos ganados o perdidos. Función pura.
 
-import { notasPartido } from './notas.js';
+import { notasCompletas, NOTA_MOMENTO, balanceMomento } from './notas.js';
 import { paisDe } from './carreraSeleccion.js';
 
 const nombrePais = (id) => paisDe(id).nombre;
-import { DEFENSIVOS } from './carreraMomentos.js';
 
-export const NOTA_MOMENTO = { ganado: 0.5, perdido: -0.5, asistencia: 0.7 };
 const r1 = (x) => Math.round(x * 10) / 10;
 
-/** ¿Cómo le fue en un momento? 'ganado' | 'perdido' | 'neutro'. */
-export function balanceMomento(tipo, resultado) {
-  if (resultado === 'gol' || resultado === 'atajada') return 'ganado';
-  if (resultado === 'gol_rival') return 'perdido';
-  if (DEFENSIVOS.has(tipo) && (resultado === 'nada' || resultado === 'amarilla')) return 'ganado'; // cortó la jugada
-  return 'neutro';
-}
-
 /**
- * Notas de un lado de un partido del modo carrera: la de `notasPartido` más los momentos clave (±0,5) y las
- * asistencias (+0,7), entre 1 y 10 y de mejor a peor. Es LA nota del modo carrera (19 dic, aviso del usuario: la
- * ficha del partido enseñaba la nota sin momentos ni asistencias y las estadísticas, con ellos): la usan la ficha
- * (mejores del partido y alineación), las estadísticas, «Tu temporada», la selección y los premios.
- * Cada nota lleva además `ref`, `asistencias`, `ganados` y `perdidos`.
+ * Notas de un lado de un partido del modo carrera: LA nota del modo (19 dic), con momentos clave y asistencias, igual
+ * en la ficha (mejores del partido y alineación), las estadísticas, «Tu temporada», la selección y los premios.
  */
-export function notasCarrera(p, lado) {
-  const refDe = (id) => (typeof id === 'string' && id.startsWith('h:') ? id.slice(2) : null);
-  const todo = [...(p.goles || []), ...(p.hechos || [])];
-  return notasPartido(p, lado).map((n) => {
-    const ref = refDe(n.id);
-    const asistencias = (p.goles || []).filter((g) => g.equipo === lado && g.asistencia && g.asistencia === n.nombre).length;
-    let ganados = 0; let perdidos = 0;
-    if (ref) for (const m of todo.filter((x) => x.momento?.ref === ref)) { const b = balanceMomento(m.momento.tipo, m.momento.resultado); if (b === 'ganado') ganados += 1; if (b === 'perdido') perdidos += 1; }
-    const nota = r1(Math.max(1, Math.min(10, n.nota + ganados * NOTA_MOMENTO.ganado + perdidos * NOTA_MOMENTO.perdido + asistencias * NOTA_MOMENTO.asistencia)));
-    return { ...n, base: n.nota, nota, ref, asistencias, ganados, perdidos };
-  }).sort((a, b) => b.nota - a.nota);
-}
+export const notasCarrera = (p, lado) => notasCompletas(p, lado);
+export { NOTA_MOMENTO, balanceMomento };
 
 /**
  * partidos = [{ jornada, local, visitante, goles, hechos, equipos, mvp, … }] (los del club, terminados);

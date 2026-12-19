@@ -9,6 +9,7 @@ import { mediaFuera } from './posiciones.js';
 import { tactica, ventajaTactica, cumplePlanB } from './manager.js';
 import { factorMoral } from './moral.js';
 import { cronicaPartido } from './cronica.js';
+import { elegirMvp } from './notas.js';
 import { describirAcciones } from './acciones.js';
 import { narrarJugadas } from './narracion.js';
 import { factorCondiciones, cansancioClima, lineaCondiciones, condicionesLimpias, estiloArbitro } from './condiciones.js';
@@ -736,21 +737,14 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   hechos.sort((a, b) => a.minuto - b.minuto);
   const golesL = L.goles; const golesV = V.goles;
   const ganador = golesL > golesV ? L : golesV > golesL ? V : null;
-  const cuenta = {};
-  const expulsadoEn = (lado, nombre) => hechos.some((h) => h.tipo === 'roja' && h.equipo === lado && h.autor === nombre);
-  // Por equipo y nombre (19 dic): en un empate el máximo goleador puede ser del visitante (antes el MVP salía con su
-  // nombre pero como del local, sin id: nadie cobraba el MVP en la nota) y los dos equipos pueden tener al mismo futbolista
-  for (const g of goles) if ((!ganador || g.equipo === ganador.lado) && !expulsadoEn(g.equipo, g.autor)) cuenta[`${g.equipo}|${g.autor}`] = (cuenta[`${g.equipo}|${g.autor}`] || 0) + 1;
-  const mejorCuenta = Object.entries(cuenta).sort((a, b) => b[1] - a[1])[0]?.[0];
-  const masGoles = mejorCuenta ? mejorCuenta.slice(mejorCuenta.indexOf('|') + 1) : null;
-  // Sin ganador: el equipo del máximo goleador; en un 0-0, el del portero que más paró (a igualdad, el local)
-  const equipoMvp = ganador || (mejorCuenta ? (mejorCuenta.startsWith('local|') ? L : V) : L.paradas > V.paradas ? V : L); // t.paradas = tiros de t que paró el portero rival
-  const jugaron = [...(equipoMvp.e.jugadores || []), ...equipoMvp.campo.filter((j) => j.entro)];
-  const sinRoja = [...jugaron].filter((j) => !hechos.some((h) => h.tipo === 'roja' && h.equipo === equipoMvp.lado && h.autor === j.nombre));
-  const mejorMedia = [...sinRoja].filter((j) => !hechos.some((h) => h.tipo === 'cambio' && h.equipo === equipoMvp.lado && h.sale === j.nombre && h.motivo === 'sin chispa')).sort((a, b) => (b.media || 0) - (a.media || 0))[0];
-  // Empate a cero: el portero, si paró algo (él fue el mejor)
-  const porteroCero = !goles.length && (equipoMvp === L ? V : L).paradas > 0 ? sinRoja.find((j) => (j.sitio || j.pos) === 'POR') : null;
-  const mvp0 = masGoles ? jugaron.find((j) => j.nombre === masGoles) || { nombre: masGoles } : porteroCero || mejorMedia || null;
+  // MVP (19 dic, a petición del usuario): la mejor nota del ganador (en un empate, de los dos equipos), no siempre el
+  // máximo goleador: cuentan también asistencias, momentos clave, paradas, portería a cero… (elegirMvp en notas.js).
+  // Antes, en un empate salía el goleador de cualquiera de los dos pero siempre como del local.
+  const elegido = elegirMvp({ equipos: { local: { jugadores: local.jugadores, suplentes: local.suplentes }, visitante: { jugadores: visitante.jugadores, suplentes: visitante.suplentes } }, goles, hechos },
+    ganador ? ganador.lado : null);
+  const equipoMvp = elegido?.equipo === 'visitante' ? V : elegido ? L : (ganador || L);
+  const jugaron = [...(equipoMvp.e.jugadores || []), ...equipoMvp.campo.filter((j) => j.entro), ...(equipoMvp.e.suplentes || [])]; // el suplente que entró y luego se lesionó ya no está en el campo
+  const mvp0 = elegido ? jugaron.find((j) => j && j.nombre === elegido.nombre) || { nombre: elegido.nombre } : null;
   const limpiar = ({ valor, inicial, desgaste, amarillas, sitio, entro, expulsado, lesionado, marca, ...resto }) => resto; // eslint-disable-line no-unused-vars
   const mvp = mvp0 ? { ...limpiar(mvp0), equipo: equipoMvp.lado } : null;
   const pesoPosesion = { posesion: 8, presion: 3, contra: -5, autobus: -8 };

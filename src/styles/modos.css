@@ -13,8 +13,10 @@
   text-decoration: none; color: var(--c-texto-tenue); font-family: var(--font-ui); font-weight: var(--fw-semibold); font-size: var(--fs-xs);
 }
 .nav__item.is-activo { color: var(--c-acento); background: var(--c-acento-suave); }
-body:not(.en-reto) .pie { padding-bottom: calc(var(--nav-alto) + var(--sp-6) + env(safe-area-inset-bottom)); }
-body.en-reto .nav { display: none; }
+.pie { padding-bottom: calc(var(--nav-alto) + var(--sp-6) + env(safe-area-inset-bottom)); }
+/* En el reto la barra también se ve (19 dic, a petición del usuario; antes se ocultaba). Solo se quita mientras se
+   escribe en el buscador: con el teclado abierto quitaría sitio a la lista de nombres. */
+body.en-reto:has(.buscador:focus-within) .nav { display: none; }
 
 .texto-suave { color: var(--c-texto-suave); font-size: var(--fs-sm); }
 .texto-centro { text-align: center; }
