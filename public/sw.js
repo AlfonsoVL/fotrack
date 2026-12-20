@@ -2,10 +2,10 @@
 // Solo guarda la interfaz (HTML, JS, CSS, tipografías, iconos). NUNCA guarda nada del juego:
 // las llamadas a /api/ van siempre a la red, para no servir retos de otro día
 // ni saltarse la comprobación del servidor (regla anti-spoiler).
-const VERSION = 'v23';
+const VERSION = 'v24';
 const CACHE_APP = `futrack-app-${VERSION}`;
 const CACHE_FUENTES = `futrack-fuentes-${VERSION}`;
-const PRECARGA = ['/', '/manifest.webmanifest?v=1', '/icons/icon-192.png?v=1', '/icons/icon-512.png?v=1'];
+const PRECARGA = ['/', '/manifest.webmanifest?v=2', '/icons/icon-192.png?v=2', '/icons/icon-512.png?v=2', '/icons/carga.webp?v=2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
@@ -85,7 +85,7 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { titulo: 'Futrack', cuerpo: e.data?.text() || '' }; }
   e.waitUntil(self.registration.showNotification(d.titulo || 'Futrack', {
-    body: d.cuerpo || '', icon: '/icons/icon-192.png?v=1', badge: '/icons/icon-192.png?v=1',
+    body: d.cuerpo || '', icon: '/icons/icon-192.png?v=2', badge: '/icons/icon-192.png?v=2',
     tag: d.etiqueta || undefined, renotify: !!d.etiqueta, data: { url: d.url || '/' },
   }));
 });
