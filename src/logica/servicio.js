@@ -1043,7 +1043,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         const rival = enCasa ? p.visitante : p.local;
         const [mios, suyos] = enCasa ? [p.golesLocal, p.golesVisitante] : [p.golesVisitante, p.golesLocal];
         return { numero: c.numero, fecha: domingo, jugada: true, enCasa, rival: p.equipos?.[enCasa ? 'visitante' : 'local']?.nombre || nombre(rival),
-          escudo: p.equipos?.[enCasa ? 'visitante' : 'local']?.escudo || escudo(rival), mios, suyos, letra: mios > suyos ? 'G' : mios < suyos ? 'P' : 'E' };
+          escudo: escudo(rival) || p.equipos?.[enCasa ? 'visitante' : 'local']?.escudo || null, mios, suyos, letra: mios > suyos ? 'G' : mios < suyos ? 'P' : 'E' };
       }
       const p = (c.partidos || []).find((x) => x.mio);
       if (!p) return { numero: c.numero, fecha: domingo, jugada: false, descansa: true };
@@ -1768,6 +1768,14 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
    * Un partido visto hasta el minuto `minuto` del directo: goles, hechos y estadísticas hasta ese minuto; sin MVP
    * ni crónica hasta el final. Con `completo`, el partido entero (repetición). Sin los ids de los jugadores (usuarios).
    */
+  /** Escudo actual de cada equipo en un partido ya guardado (20 dic: antes salía el que tenía el equipo al jugarlo, y el escudo
+   *  subido después no llegaba a las jornadas anteriores). `escudos` = { jugador: escudo } de los miembros de hoy. */
+  function conEscudosActuales(p, escudos) {
+    if (!p?.equipos) return p;
+    const lado = (l, j) => (p.equipos[l] ? { ...p.equipos[l], escudo: escudos[j] || p.equipos[l].escudo || null } : p.equipos[l]);
+    return { ...p, equipos: { ...p.equipos, local: lado('local', p.local), visitante: lado('visitante', p.visitante) } };
+  }
+
   function partidoHasta(p, jugador, minuto, completo) {
     const base = { ...p, mio: p.local === jugador ? 'local' : p.visitante === jugador ? 'visitante' : null, local: undefined, visitante: undefined };
     if (completo) return base;
@@ -2273,8 +2281,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           if (l0) {
             const { jornadas } = await ponerAlDia(l0);
             const j = jornadas.find((x) => x.semana === u.semana);
-            const p = (j?.partidos || []).find((x) => x.local === jugador || x.visitante === jugador);
-            if (p) {
+            const p0 = (j?.partidos || []).find((x) => x.local === jugador || x.visitante === jugador);
+            if (p0) {
+              const p = conEscudosActuales(p0, Object.fromEntries((await miembrosDe(l0.id)).map((m) => [m.jugador, m.escudo])));
               const eq = (lado) => ({ nombre: p.equipos?.[lado]?.nombre || null, escudo: p.equipos?.[lado]?.escudo || null });
               u.partido = { jornada: j.numero || null, local: eq('local'), visitante: eq('visitante'),
                 golesLocal: p.golesLocal, golesVisitante: p.golesVisitante, mio: p.local === jugador ? 'local' : 'visitante' };
@@ -2320,6 +2329,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const ahora = reloj();
       const d = directoJornadaDe(j, ahora);
       const nombres = Object.fromEntries(miembros.map((m) => [m.jugador, m.equipo]));
+      const escudosHoy = Object.fromEntries(miembros.map((m) => [m.jugador, m.escudo]));
       const minuto = d.terminado ? 90 : d.minuto;
       // Partidos escalonados (13 dic): cada uno con su hora, su estado y su minuto; los que aún no han empezado no
       // enseñan nada del partido (ni la táctica) y los terminados, ya enteros, aunque la jornada siga.
@@ -2337,7 +2347,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         inicio: d.inicio, fin: d.fin, descanso: descansoDe(j.semana), ahora: ahora.getTime(), enCurso: d.enCurso, terminado: d.terminado, minuto,
         descansa: j.descansa ? nombres[j.descansa] || null : null,
         partidos: (await Promise.all(j.partidos.map(async (p, i) => ({
-          ...partidoDeJornada(p, jugador, d.terminado ? { ...tiempos[i], estado: 'final', minuto: 90 } : tiempos[i]),
+          ...partidoDeJornada(conEscudosActuales(p, escudosHoy), jugador, d.terminado ? { ...tiempos[i], estado: 'final', minuto: 90 } : tiempos[i]),
           claves: { local: refMiembro(liga.id, p.local), visitante: refMiembro(liga.id, p.visitante) }, // para compartirlo (/p/…)
           // La previa (estadio, público, crónica previa, místers) solo al entrar, no en cada sondeo
           ...(conPrevia ? { previa: await previaDe(liga, miembros, jornadas, j.semana, p.local, p.visitante,
@@ -3076,9 +3086,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         descansa: j.descansa ? nombres[j.descansa] || null : null,
         descansaClave: j.descansa ? refMiembro(liga.id, j.descansa) : null,
         // `claves`: referencia opaca de cada equipo (6 dic, ficha pública del equipo al tocarlo en la clasificación)
-        partidos: j.partidos.map((p, i) => ({ ...p, mio: p.local === jugador ? 'local' : p.visitante === jugador ? 'visitante' : null,
+        partidos: j.partidos.map((p0, i) => { const p = conEscudosActuales(p0, escudos); return ({ ...p, mio: p.local === jugador ? 'local' : p.visitante === jugador ? 'visitante' : null,
           claves: { local: refMiembro(liga.id, p.local), visitante: refMiembro(liga.id, p.visitante) }, local: undefined, visitante: undefined,
-          turno: tiempoPartido(j, i).turno, inicio: tiempoPartido(j, i).inicio })).sort((x, y) => x.turno - y.turno),
+          turno: tiempoPartido(j, i).turno, inicio: tiempoPartido(j, i).inicio }); }).sort((x, y) => x.turno - y.turno),
       });
       const s = semanaAhora();
       const proxima = liga.estado === 'jugando' && liga.inicio ? sumarSemanas(liga.inicio, deEsta.length) : null;
@@ -3151,8 +3161,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
             const hasta = t.estado === 'final' ? 90 : t.estado === 'vivo' ? t.minuto : -1;
             const goles = (p.goles || []).filter((g) => g.minuto <= hasta);
             const gl = goles.filter((g) => g.equipo === 'local').length;
-            return { equipos: { local: { nombre: p.equipos.local.nombre, escudo: p.equipos.local.escudo },
-              visitante: { nombre: p.equipos.visitante.nombre, escudo: p.equipos.visitante.escudo } },
+            return { equipos: { local: { nombre: p.equipos.local.nombre, escudo: escudos[p.local] || p.equipos.local.escudo },
+              visitante: { nombre: p.equipos.visitante.nombre, escudo: escudos[p.visitante] || p.equipos.visitante.escudo } },
             mio: p.local === jugador ? 'local' : p.visitante === jugador ? 'visitante' : null, golesLocal: gl, golesVisitante: goles.length - gl,
             turno: t.turno, inicio: t.inicio, estado: t.estado, minuto: t.minuto, claves: { local: refMiembro(liga.id, p.local), visitante: refMiembro(liga.id, p.visitante) } };
           }).sort((x, y) => x.turno - y.turno),
