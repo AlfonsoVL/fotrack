@@ -458,7 +458,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     return hoja;
   }
 
-  // ── Banquillo: dos suplentes que entran solos en el partido (simularPartido) o si un titular está sancionado ──
+  // ── Banquillo: tres suplentes (dos hasta el 20 dic) que entran solos en el partido (simularPartido) o si un titular está sancionado ──
   const suplentesActuales = () => (d.equipo.banquillo || []).map((b) => b?.cromo?.jugador || null);
   // ── Vestuario (4 dic, antes en cada liga): moral de tu equipo en cada liga y la charla tras el partido ──
   function Vestuario() {
@@ -545,17 +545,17 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
   }
 
   function Banquillo() {
-    const banca = d.equipo.banquillo || [null, null];
+    const banca = d.equipo.banquillo || [null, null, null];
     const sitio = (b, i) => h('button', { class: ['banquillo__sitio', b && 'is-ocupado'], type: 'button', onclick: () => elegirSuplente(i),
       'aria-label': b ? `Suplente ${i + 1}: ${b.cromo.nombre}, ${b.pos}, media ${b.media}. Cambiar` : `Suplente ${i + 1}: vacío. Elegir` },
     b ? [Cromo(b.cromo, { tamano: 'mini' }), h('span', { class: 'banquillo__datos' }, h('strong', {}, b.cromo.nombre),
-      h('span', {}, `${b.pos} · Media ${b.media}${b.forma ? ` · forma ${b.forma > 0 ? '+' : ''}${b.forma}` : ''}`))]
+      h('span', {}, `${b.pos} · ${b.media}${b.forma ? ` · ${b.forma > 0 ? '+' : ''}${b.forma}` : ''}`))]
       : h('span', { class: 'banquillo__vacio' }, icon('plus', { size: 20 }), 'Elegir suplente'));
     return h('section', { class: 'banquillo' },
       h('h3', { class: 'seccion-titulo' }, 'Banquillo'),
       h('div', { class: 'banquillo__sitios' }, banca.map(sitio)),
       h('p', { class: 'banquillo__nota' }, d.equipo.banquilloAuto
-        ? 'Elegidos solos: el mejor defensivo y el mejor del medio o el ataque que no juegan. '
+        ? 'Elegidos solos: el mejor defensivo, el mejor medio y el mejor delantero que no juegan. '
         : '', 'No suman a la puntuación. En el partido entran solos si un titular baja de rendimiento y el suplente está mejor, o desde el principio si un titular está sancionado.'));
   }
   async function elegirSuplente(i) {
@@ -602,7 +602,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const e = d.equipo;
     if (!f) return false;
     const mismo = (a = [], b = []) => a.length === b.length && a.every((x, i) => (x || null) === (b[i] || null));
-    return f.formacion === e.formacion && mismo(f.alineacion, alineacion()) && mismo(f.suplentes || [null, null], suplentesActuales())
+    return f.formacion === e.formacion && mismo(f.alineacion, alineacion()) && mismo(f.suplentes || [], suplentesActuales().slice(0, (f.suplentes || []).length)) // una favorita de antes del 20 dic guarda 2 suplentes: el 3.º se pone solo
       && (f.capitan || null) === (e.capitan || null) && f.tactica === e.tactica;
   };
   const favoritaActual = () => favoritas().find(igualQue) || null;

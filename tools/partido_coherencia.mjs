@@ -14,8 +14,8 @@ let s0 = 777; const rnd = () => { s0 = (s0 * 1103515245 + 12345) % 2147483648; r
 const pick = (l) => l[Math.floor(rnd() * l.length)];
 const j = (l, i, p, m) => ({ id: `${l}${i}`, nombre: `${l} ${p}${i}`, pos: p, ...ATR[p], media: m, forma: Math.floor(rnd() * 9) - 4, rareza: pick(['bronce', 'plata', 'oro']), atributos: { ...ATR[p] } });
 function equipo(l, once) {
-  const base = 76 + Math.floor(rnd() * 20); const f = pick(once ? F11 : F7); const n = once ? 5 : Math.floor(rnd() * 3);
-  const sup = once ? ['POR', 'DEF', 'MC', 'MC', 'DEL'] : ['DEF', 'DEL'].slice(0, n);
+  const base = 76 + Math.floor(rnd() * 20); const f = pick(once ? F11 : F7); const n = once ? 5 : Math.floor(rnd() * 4);
+  const sup = once ? ['POR', 'DEF', 'MC', 'MC', 'DEL'] : ['DEF', 'MC', 'DEL'].slice(0, n);
   return { id: l, nombre: l === 'L' ? 'Locales' : 'Visitantes', puntuacion: base + 5 + Math.floor(rnd() * 10), formacion: once ? '4-4-2' : '2-3-1', tactica: pick(TAC),
     habilidades: { ataque: Math.floor(rnd() * 6), defensa: Math.floor(rnd() * 6) }, encaje: Math.floor(rnd() * 100), moral: Math.floor(rnd() * 100), cansancio: rnd() < 0.2 ? 1 : 0,
     marcaje: rnd() < 0.3 ? `${l}${1 + Math.floor(rnd() * 6)}` : null,

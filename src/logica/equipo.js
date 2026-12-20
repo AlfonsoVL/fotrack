@@ -488,7 +488,7 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
   const titulares = casillas.map((c) => c.cromo?.jugador || null);
   const auto = !Array.isArray(opciones.suplentes);
   const banquillo = calcularBanquillo(catalogo, cromosSemana, titulares,
-    auto ? banquilloAutomatico(catalogo, cromosSemana, titulares, opciones) : opciones.suplentes, opciones);
+    auto ? banquilloAutomatico(catalogo, cromosSemana, titulares, opciones) : completarBanquillo(catalogo, cromosSemana, titulares, opciones.suplentes, opciones), opciones);
   return {
     formacion, roles, casillas, vinculos, relaciones, refuerzo, quimica, liderazgo, media, aporte: aporteQuimica(quimica), puntuacion: media + aporteQuimica(quimica), banquillo, banquilloAuto: auto,
     canteranos: casillas.filter((c) => !c.cromo).length, capitan: capitan ? capitan.cromo.jugador : null,
@@ -497,11 +497,13 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
 }
 
 // ── Banquillo (3 dic) ──
-// Dos suplentes de la plantilla de la semana (los veteranos cuentan para el máximo de MAX_VETERANOS junto
-// con los titulares). No suman media ni química: entran solos en el partido si un titular baja de rendimiento
+// Tres suplentes de la plantilla de la semana (dos hasta el 20 dic; a petición del usuario, para que pueda haber casi uno
+// por línea; los veteranos cuentan para el máximo de MAX_VETERANOS junto con los titulares). No suman media ni química: entran solos en el partido si un titular baja de rendimiento
 // y el suplente rinde más (simularPartido), o antes de empezar si un titular está sancionado.
-export const MAX_SUPLENTES = 2;
+export const MAX_SUPLENTES = 3;
 const DEFENSIVOS = ['POR', 'DEF'];
+// Lo que busca el banquillo automático en cada sitio, por orden: un defensivo, un medio y un delantero (si no hay, el mejor que quede)
+const LINEAS_BANQUILLO = [(pos) => DEFENSIVOS.includes(pos), (pos) => pos === 'MC', (pos) => pos === 'DEL'];
 
 /** Banquillo a partir de los ids pedidos: [{ indice, cromo, pos, media, forma, veterano } | null] × MAX_SUPLENTES. */
 export function calcularBanquillo(catalogo, cromosSemana, alineacion = [], suplentes = [], opciones = {}) {
@@ -525,8 +527,9 @@ export function calcularBanquillo(catalogo, cromosSemana, alineacion = [], suple
   return out;
 }
 
-/** Banquillo automático (si no se ha elegido): el mejor defensivo (POR/DEF) y el mejor del medio o el ataque que sobren. */
-export function banquilloAutomatico(catalogo, cromosSemana, alineacion = [], opciones = {}) {
+/** Banquillo automático (si no se ha elegido): el mejor defensivo (POR/DEF), el mejor medio y el mejor delantero que sobren
+ * (si falta alguno de esa línea, el mejor que quede). `lineas` = qué buscar en cada sitio (por defecto, las tres). */
+export function banquilloAutomatico(catalogo, cromosSemana, alineacion = [], opciones = {}, lineas = LINEAS_BANQUILLO) {
   const mejor = mejoresCromos(cromosSemana);
   const formaDe = opciones.forma || (() => 0);
   const veteranos = opciones.veteranos || new Set();
@@ -543,7 +546,21 @@ export function banquilloAutomatico(catalogo, cromosSemana, alineacion = [], opc
     usados.add(x.id); if (x.veterano) nVeteranos += 1;
     return x.id;
   };
-  return [coger((d) => DEFENSIVOS.includes(d.pos)), coger((d) => !DEFENSIVOS.includes(d.pos))];
+  return lineas.map((linea) => coger((d) => linea(d.pos)));
+}
+
+/** Banquillo guardado con menos sitios de los que hay ahora (los de antes del 20 dic, con 2, y las favoritas de entonces):
+ * los sitios que faltan (no los que se dejaron vacíos a propósito, que van como null) se rellenan como el automático,
+ * buscando primero las líneas que aún no están en el banquillo. */
+export function completarBanquillo(catalogo, cromosSemana, alineacion = [], suplentes = [], opciones = {}) {
+  const pedidos = suplentes.slice(0, MAX_SUPLENTES);
+  if (pedidos.length >= MAX_SUPLENTES) return pedidos;
+  const pos = (id) => POS_CORTA[catalogo.futbolistas[id]?.posicion];
+  const hay = pedidos.filter(Boolean).map(pos);
+  const faltan = LINEAS_BANQUILLO.filter((linea) => !hay.some((p) => p && linea(p)));
+  while (faltan.length < MAX_SUPLENTES - pedidos.length) faltan.push(() => true);
+  const extra = banquilloAutomatico(catalogo, cromosSemana, [...alineacion, ...pedidos.filter(Boolean)], opciones, faltan.slice(0, MAX_SUPLENTES - pedidos.length));
+  return [...pedidos, ...extra];
 }
 
 /** Cromos que se pueden sentar en el sitio `indice` del banquillo: los que no son titulares, de cualquier posición. */
