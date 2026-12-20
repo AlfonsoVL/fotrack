@@ -3,7 +3,7 @@
 // peinado y color de pelo, barba, prenda y sus tres colores, y si lleva el escudo del club en el pecho.
 // Se guarda en `entrenadores.avatar` (jsonb). Funciones puras: sirven en el servidor, la demo y el editor.
 
-import { COLORES_PELO } from './avatar.js';
+import { COLORES_PELO, TENIDOS } from './avatar.js';
 import { COLORES_CLUB } from './manager.js';
 
 export const PIEL_ENTRENADOR = [0, 1, 2, 3, 4, 5];
@@ -16,8 +16,9 @@ export const NOMBRE_PEINADO = {
   flequillo: 'Flequillo', rizado: 'Rizado', 'media-melena': 'Media melena', melena: 'Melena', mullet: 'Mullet', mono: 'Moño', coleta: 'Coleta',
   afro: 'Afro', rastas: 'Rastas', trenzas: 'Trenzas', cresta: 'Cresta',
 };
-export const COLORES_PELO_ENTRENADOR = Object.keys(COLORES_PELO); // negro, castaño oscuro, castaño, rubio, pelirrojo, canoso
-export const NOMBRE_COLOR_PELO = { negro: 'Negro', 'castano-oscuro': 'Castaño oscuro', castano: 'Castaño', rubio: 'Rubio', pelirrojo: 'Pelirrojo', canoso: 'Canoso' };
+export const COLORES_PELO_ENTRENADOR = Object.keys(COLORES_PELO); // los naturales y los teñidos (TENIDOS)
+export const NOMBRE_COLOR_PELO = { negro: 'Negro', 'castano-oscuro': 'Castaño oscuro', castano: 'Castaño', rubio: 'Rubio', pelirrojo: 'Pelirrojo', canoso: 'Canoso',
+  platino: 'Rubio platino', ceniza: 'Rubio ceniza', caoba: 'Caoba', azul: 'Teñido azul', rosa: 'Teñido rosa' };
 export const BARBAS_ENTRENADOR = ['ninguna', 'sombra', 'perilla', 'corta', 'poblada', 'larga', 'frondosa', 'bigote'];
 export const NOMBRE_BARBA = { ninguna: 'Afeitado', sombra: 'Sombra', perilla: 'Perilla', corta: 'Barba corta', poblada: 'Barba poblada', larga: 'Barba larga', frondosa: 'Barba frondosa', bigote: 'Bigote' };
 // Prendas: traje y abrigo (dibujados para el míster con tools/prendas_mister.py) y modelos de camiseta del retrato con
@@ -55,7 +56,7 @@ export function avatarAlAzar(azar = Math.random, colores = null) {
   const c1 = de(COLORES_ROPA); let c2 = de(COLORES_ROPA);
   if (c2 === c1) c2 = c1 === '#ffffff' ? '#111111' : '#ffffff';
   return {
-    piel: de(PIEL_ENTRENADOR), cara: de(CARAS_ENTRENADOR), pelo: de(PEINADOS_ENTRENADOR), colorPelo: de(COLORES_PELO_ENTRENADOR),
+    piel: de(PIEL_ENTRENADOR), cara: de(CARAS_ENTRENADOR), pelo: de(PEINADOS_ENTRENADOR), colorPelo: azar() < 0.1 ? de(TENIDOS) : de(COLORES_PELO_ENTRENADOR.filter((c) => !TENIDOS.includes(c))),
     barba: de(BARBAS_ENTRENADOR), ropa: de(ROPA_ENTRENADOR), colores: colores?.length ? [colores[0], colores[1], colores[1]] : [c1, c2, c2], escudo: true, iniciales: null,
   };
 }

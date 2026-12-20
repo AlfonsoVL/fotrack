@@ -10,7 +10,11 @@ export const PIELES = [
 export const COLORES_PELO = {
   negro: ['#17191e', '#555b65'], 'castano-oscuro': ['#34251f', '#75523f'], castano: ['#70452e', '#b17b50'],
   rubio: ['#c49a43', '#f0d47a'], pelirrojo: ['#9b4e2d', '#d98552'], canoso: ['#9da4aa', '#e0e4e7'],
+  // Teñidos (20 dic): solo se eligen a mano (editor del míster y del futbolista, o futbolistas.avatar)
+  platino: ['#d9cfae', '#fbf6e4'], ceniza: ['#a99a78', '#ddd2b4'], caoba: ['#6e2a24', '#b4574a'],
+  azul: ['#28509e', '#7aa2e8'], rosa: ['#c2557f', '#f29cbd'],
 };
+export const TENIDOS = ['platino', 'ceniza', 'caoba', 'azul', 'rosa'];
 export const PEINADOS = ['rapado', 'corto', 'tupe', 'rizado', 'afro', 'largo-coleta', 'melena', 'cresta', 'calvo', 'trenzas',
   'entradas', 'semicalvo', 'engominado', 'media-melena', 'mullet', 'rastas', 'mono', 'flequillo'];
 // Peinados que solo tiene el retrato ilustrado: en el avatar SVG (reserva) se usa el más parecido
