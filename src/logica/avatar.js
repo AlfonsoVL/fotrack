@@ -16,9 +16,12 @@ export const COLORES_PELO = {
 };
 export const TENIDOS = ['platino', 'ceniza', 'caoba', 'azul', 'rosa'];
 export const PEINADOS = ['rapado', 'corto', 'tupe', 'rizado', 'afro', 'largo-coleta', 'melena', 'cresta', 'calvo', 'trenzas',
-  'entradas', 'semicalvo', 'engominado', 'media-melena', 'mullet', 'rastas', 'mono', 'flequillo'];
+  'entradas', 'semicalvo', 'engominado', 'media-melena', 'mullet', 'rastas', 'mono', 'flequillo',
+  // Peinados míticos (20 dic): solo a mano en futbolistas.avatar, nunca por defecto
+  'media-luna', 'afro-xl', 'coletita', 'melena-rizada', 'melena-lisa', 'cresta-alta', 'rizos-80', 'trenzas-pegadas', 'pinchos', 'cortinilla', 'mono-alto', 'rapado-raya'];
 // Peinados que solo tiene el retrato ilustrado: en el avatar SVG (reserva) se usa el más parecido
-const PELO_SVG = { entradas: 'corto', semicalvo: 'calvo', engominado: 'corto', 'media-melena': 'melena', mullet: 'melena', rastas: 'trenzas', mono: 'largo-coleta', flequillo: 'corto' };
+const PELO_SVG = { entradas: 'corto', semicalvo: 'calvo', engominado: 'corto', 'media-melena': 'melena', mullet: 'melena', rastas: 'trenzas', mono: 'largo-coleta', flequillo: 'corto',
+  'media-luna': 'rapado', 'afro-xl': 'afro', 'coletita': 'corto', 'melena-rizada': 'melena', 'melena-lisa': 'melena', 'cresta-alta': 'cresta', 'rizos-80': 'rizado', 'trenzas-pegadas': 'trenzas', 'pinchos': 'tupe', 'cortinilla': 'corto', 'mono-alto': 'largo-coleta', 'rapado-raya': 'rapado' };
 export const BARBAS = ['ninguna', 'sombra', 'perilla', 'corta', 'poblada', 'bigote', 'larga', 'frondosa'];
 const PATRON_CAMISETA = { liso: 'lisa', rayas: 'rayas', mitad: 'mitad', banda: 'banda', franja: 'franja', cuadros: 'cuadros' };
 // Retrato ilustrado (components/Retrato.js): modelo de camiseta según el patrón del club y peinados sin pieza propia
