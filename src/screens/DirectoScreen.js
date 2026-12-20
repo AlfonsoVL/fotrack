@@ -3,7 +3,8 @@
 // alineaciones, con la cuenta atrás; al llegar a cero, «¡Comienza el partido!» y empieza el directo.
 // El domingo a las 20:00 la jornada se juega en 5 minutos reales (DURACION_DIRECTO, 3,3 s por minuto de partido),
 // igual para todos. En directo el servidor solo manda lo que ha pasado hasta el minuto en curso: se pregunta cada
-// SONDEO ms y el reloj corre en el móvil entre medias. Terminada, se puede ver la repetición entera (×1, ×2, ×4) o
+// SONDEO ms y el reloj corre en el móvil entre medias (desde el 20 dic manda unos minutos por delante, que el móvil
+// enseña al llegar su minuto, y el partido entero cerca del final). Terminada, se puede ver la repetición entera (×1, ×2, ×4) o
 // saltar al final. Cuando alguien ve el final, la jornada queda vista (jornadaVista) y la liga ya no la tapa.
 // Partidos escalonados (13 dic, desde la jornada del 13 dic): cada partido de la jornada empieza cuando ha acabado el
 // anterior (20:00, 20:06…; `inicio` de cada partido). El reloj de cada uno corre desde su `inicio`; el que aún no ha
@@ -123,13 +124,14 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     if (modo === 'previa') return 'espera';
     const t = ahoraSrv(); const i = inicioDe(p);
     if (t < i) return 'espera';
-    return p.estado === 'final' ? 'final' : 'vivo';
+    // 20 dic: con el partido entero ya recibido (`completo`), el final llega con el reloj, no con el siguiente sondeo
+    return p.estado === 'final' || (p.completo && p.fin && t >= p.fin) ? 'final' : 'vivo';
   }
   /** Minuto de un partido (cada uno con su reloj). */
   function minutoDe(p) {
     if (modo === 'final') return dur();
     if (modo === 'repeticion') return Math.min(dur(), Math.floor(minutoRepe));
-    if (p?.estado === 'final' && modo === 'directo') return dur();
+    if (modo === 'directo' && p && estadoDe(p) === 'final') return dur();
     return minutoTranscurrido(ahoraSrv() - inicioDe(p), d?.descanso || 0, dur());
   }
   /** Minuto que se enseña ahora (el del partido que se ve). */
@@ -137,7 +139,10 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   /** Partidos tal como van en el minuto en curso. */
   function partidosAhora() {
     const m = minutoActual();
-    return d.partidos.map((p) => (modo === 'directo' || modo === 'final' ? p : hastaMinuto(p, m)));
+    if (modo === 'final') return d.partidos;
+    // En directo el servidor manda unos minutos por delante (20 dic): cada partido se recorta a su minuto
+    if (modo === 'directo') return d.partidos.map((p) => (estadoDe(p) === 'final' ? p : { ...hastaMinuto(p, minutoDe(p)), mvp: null, resumen: null }));
+    return d.partidos.map((p) => hastaMinuto(p, m));
   }
 
   // Rótulos del directo (6 dic, diseño del usuario): INICIO, GOL y FINAL cruzando la pantalla, con pitido y red
@@ -276,7 +281,9 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       }
     }
     // Partido de la jornada que aún no ha empezado: su previa con la cuenta atrás (partidos escalonados)
-    if (modo === 'directo' && estadoDe(p) === 'espera') { pintarPrevia(); quizaIntro(p); for (const [pp, x] of nuevos.slice(-1)) celebrar(pp, x); return; }
+    // Si caen varios goles a la vez, el del partido que se ve
+    const celebrarNuevos = () => { const deEste = nuevos.filter(([q]) => q === p); for (const [pp, x] of (deEste.length ? deEste : nuevos).slice(-1)) celebrar(pp, x); };
+    if (modo === 'directo' && estadoDe(p) === 'espera') { pintarPrevia(); quizaIntro(p); celebrarNuevos(); return; }
     const acabado = modo === 'final' || estadoDe(p) === 'final';
     // Partidos escalonados: el que viene después de este (el que aún no ha acabado y empieza más tarde)
     const siguiente = modo === 'directo'
@@ -311,7 +318,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       Estadisticas(p),
       Alineaciones(p)));
     animarCambios();
-    for (const [pp, x] of nuevos.slice(-1)) celebrar(pp, x);
+    celebrarNuevos();
   }
 
   // Las barras (estadísticas y la del partido) se deslizan desde su valor anterior y la cifra que cambia
@@ -461,10 +468,10 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       const previas = new Map(d.partidos.map((p) => [`${p.equipos.local.nombre}|${p.equipos.visitante.nombre}`, p.previa]));
       for (const p of n.partidos) p.previa ||= previas.get(`${p.equipos.local.nombre}|${p.equipos.visitante.nombre}`);
       // El partido que se mira acaba de terminar (el servidor ya lo da entero): FINAL
-      const antesFinal = d.partidos[elegido]?.estado === 'final';
+      const antesFinal = d.partidos[elegido] && estadoDe(d.partidos[elegido]) === 'final';
       d = n;
-      if (d.terminado) { alFinal(!antesFinal); return; }
-      if (!antesFinal && d.partidos[elegido]?.estado === 'final') rotuloFinal();
+      if (d.terminado) { pintar(); alFinal(!antesFinal); return; }
+      if (!antesFinal && d.partidos[elegido] && estadoDe(d.partidos[elegido]) === 'final') rotuloFinal();
       pintar();
     } catch { /* un fallo pasajero: se vuelve a intentar */ }
     sondeo = setTimeout(sondear, SONDEO);
@@ -473,7 +480,8 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   function empezarDirecto() {
     modo = 'directo';
     // Al entrar a mitad no se celebran los goles que ya habían caído
-    for (const p of d.partidos) for (const x of eventosDe(p)) vistos.add(claveEvento(p, x));
+    // (solo hasta el minuto de cada uno: lo que el servidor manda por delante se celebra al llegar)
+    for (const p of partidosAhora()) for (const x of eventosDe(p)) vistos.add(claveEvento(p, x));
     pintar();
     if (estadoDe(actual()) === 'vivo' && minutoActual() <= 1) rotuloInicio(); // recién empezado (si vienes de la previa, ya salió)
     ultimoTic = Date.now();
@@ -485,6 +493,8 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       if (!vivo()) { parar(); return; }
       const ahora = d.partidos.map(estadoDe);
       ahora.forEach((e, i) => {
+        // Acaba el partido que se ve (con el reloj, ya entero): FINAL
+        if (estados[i] === 'vivo' && e === 'final' && i === elegido) rotuloFinal();
         if (estados[i] !== 'espera' || e !== 'vivo') return;
         if (seguir && i !== elegido) { elegido = i; fijarHash(); }
         if (i === elegido) rotuloInicio();

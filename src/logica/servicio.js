@@ -75,6 +75,11 @@ const limpio = (t, max = 24) => String(t || '').replace(/\s+/g, ' ').trim().slic
 // Alineaciones favoritas (20 dic): varias por jugador, con nombre. Se guardan en la misma fila de siempre como
 // { lista: [...] }; una fila vieja (una sola favorita, sin id ni nombre) se lee como la primera de la lista.
 export const MAX_FAVORITAS = 5;
+/**
+ * Minutos de partido que el directo manda por delante del minuto en curso (20 dic). El móvil pregunta cada 8 s (unos
+ * 2,4 minutos de partido) y enseña lo recibido al llegar su minuto: 5 minutos (unos 17 s) cubren un sondeo y un fallo.
+ */
+export const ADELANTO_DIRECTO = 5;
 export const MAX_NOMBRE_FAVORITA = 24;
 export function listaFavoritas(datos, guardada = null) {
   if (!datos) return [];
@@ -1505,10 +1510,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const minuto = d.terminado ? duracion : d.minuto;
     const partidos = [];
     for (const p of jugados) {
-      const x = partidoHasta(p, jugador, Math.min(90, minuto), d.terminado);
+      // Unos minutos por delante (ADELANTO_DIRECTO, 20 dic): el móvil los enseña al llegar su minuto
+      const x = partidoHasta(p, jugador, Math.min(90, minuto + ADELANTO_DIRECTO), d.terminado);
       if (!d.terminado) {
         // En la prórroga, sus goles hasta el minuto; los penaltis y el ganador, al final
-        const goles = (p.goles || []).filter((g) => g.minuto <= minuto);
+        const goles = (p.goles || []).filter((g) => g.minuto <= minuto + ADELANTO_DIRECTO);
         const gl = goles.filter((g) => g.equipo === 'local').length;
         Object.assign(x, { goles, golesLocal: gl, golesVisitante: goles.length - gl, penaltis: undefined, ganador: undefined,
           prorroga: minuto >= 90 && p.prorroga ? true : undefined, duracion: minuto >= 90 ? p.duracion : 90 });
@@ -1812,8 +1818,15 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
    */
   function partidoDeJornada(p, jugador, t) {
     const hora = { turno: t.turno, inicio: t.inicio, fin: t.fin, estado: t.estado, minuto: t.minuto };
-    if (t.estado === 'final') return { ...partidoHasta(p, jugador, 90, true), ...hora };
-    if (t.estado === 'vivo') return { ...partidoHasta(p, jugador, t.minuto, false), ...hora };
+    if (t.estado === 'final') return { ...partidoHasta(p, jugador, 90, true), ...hora, completo: true };
+    // En juego (20 dic): unos minutos por delante (ADELANTO_DIRECTO), que el móvil enseña al llegar su minuto; así,
+    // aunque se pregunte cada 8 s, cada gol sale en su minuto y con su celebración. Cerca del final, el partido entero
+    // (`completo`), para que el pitido llegue con el marcador ya visto y no de golpe con el siguiente sondeo.
+    if (t.estado === 'vivo') {
+      const hasta = t.minuto + ADELANTO_DIRECTO;
+      return hasta >= 90 ? { ...partidoHasta(p, jugador, 90, true), ...hora, completo: true }
+        : { ...partidoHasta(p, jugador, hasta, false), ...hora, hasta };
+    }
     const x = partidoHasta(p, jugador, -1, false);
     const sinTactica = (e) => (e ? { ...e, tactica: undefined, encaje: undefined, moral: undefined, puntuacion: undefined } : e);
     return { ...x, ...hora, tacticas: undefined, cambios: undefined, estadisticas: null,
