@@ -8,13 +8,15 @@ import { COLORES_CLUB } from './manager.js';
 
 export const PIEL_ENTRENADOR = [0, 1, 2, 3, 4, 5];
 export const CARAS_ENTRENADOR = ['a', 'b', 'c', 'd', 'e', 'f'];
-// Peinados del retrato (17 piezas) más «calvo» (sin pieza de pelo)
+// Peinados del retrato (29 piezas: 17 y los 12 «míticos» del 20 dic) más «calvo» (sin pieza de pelo)
 export const PEINADOS_ENTRENADOR = ['corto', 'engominado', 'entradas', 'semicalvo', 'calvo', 'rapado', 'tupe', 'flequillo', 'rizado', 'media-melena',
-  'melena', 'mullet', 'mono', 'coleta', 'afro', 'rastas', 'trenzas', 'cresta'];
+  'melena', 'mullet', 'mono', 'coleta', 'afro', 'rastas', 'trenzas', 'cresta',
+  'media-luna', 'afro-xl', 'coletita', 'melena-rizada', 'melena-lisa', 'cresta-alta', 'rizos-80', 'trenzas-pegadas', 'pinchos', 'cortinilla', 'mono-alto', 'rapado-raya'];
 export const NOMBRE_PEINADO = {
   corto: 'Corto', engominado: 'Engominado', entradas: 'Con entradas', semicalvo: 'Semicalvo', calvo: 'Calvo', rapado: 'Rapado', tupe: 'Tupé',
   flequillo: 'Flequillo', rizado: 'Rizado', 'media-melena': 'Media melena', melena: 'Melena', mullet: 'Mullet', mono: 'Moño', coleta: 'Coleta',
   afro: 'Afro', rastas: 'Rastas', trenzas: 'Trenzas', cresta: 'Cresta',
+  'media-luna': 'Media luna', 'afro-xl': 'Afro gigante', 'coletita': 'Coletita', 'melena-rizada': 'Melena rizada', 'melena-lisa': 'Melena lisa', 'cresta-alta': 'Cresta alta', 'rizos-80': 'Rizos ochenteros', 'trenzas-pegadas': 'Trenzas pegadas', 'pinchos': 'Pinchos', 'cortinilla': 'Cortinilla', 'mono-alto': 'Moño alto', 'rapado-raya': 'Rapado con raya',
 };
 export const COLORES_PELO_ENTRENADOR = Object.keys(COLORES_PELO); // los naturales y los teñidos (TENIDOS)
 export const NOMBRE_COLOR_PELO = { negro: 'Negro', 'castano-oscuro': 'Castaño oscuro', castano: 'Castaño', rubio: 'Rubio', pelirrojo: 'Pelirrojo', canoso: 'Canoso',
