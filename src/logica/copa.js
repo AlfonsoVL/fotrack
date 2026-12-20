@@ -59,14 +59,15 @@ export function planCopa(liga, equipos) {
 
 // Equipos invitados: nombres de pueblo inventados (nada real) y jugadores con apellidos corrientes
 // Parodias de clubes reales (6 dic, nombres elegidos por el usuario) con los colores oficiales del club que parodian
-// en un escudo genérico (nada de escudos reales). Si una liga necesitara más de seis, se repiten con «B».
+// en un escudo genérico (nada de escudos reales); desde el 20 dic cinco llevan el escudo ilustrado del usuario (`url`, en
+// `public/copa/escudos/`); el Sporting de la Siesta sigue con el genérico. Si una liga necesitara más de seis, se repiten con «B».
 export const INVITADOS = [
-  { nombre: 'ArseAnal', escudo: { siglas: 'ARS', colores: ['#DB0007', '#FFFFFF'], patron: 'liso' } },
-  { nombre: 'AC Milanesas', escudo: { siglas: 'ACM', colores: ['#000000', '#FB090B'], patron: 'rayas' } },
+  { nombre: 'ArseAnal', escudo: { siglas: 'ARS', colores: ['#DB0007', '#FFFFFF'], patron: 'liso', url: '/copa/escudos/arseanal.webp' } },
+  { nombre: 'AC Milanesas', escudo: { siglas: 'ACM', colores: ['#000000', '#FB090B'], patron: 'rayas', url: '/copa/escudos/ac-milanesas.webp' } },
   { nombre: 'Sporting de la Siesta', escudo: { siglas: 'SDS', colores: ['#FFFFFF', '#008057'], patron: 'aros' } },
-  { nombre: 'Boca Seca', escudo: { siglas: 'BS', colores: ['#103F79', '#F3B229'], patron: 'franja' } },
-  { nombre: 'París Sin Germán', escudo: { siglas: 'PSG', colores: ['#004170', '#DA291C'], patron: 'centro' } },
-  { nombre: 'Librepool', escudo: { siglas: 'LFC', colores: ['#C8102E', '#F6EB61'], patron: 'liso' } },
+  { nombre: 'Boca Seca', escudo: { siglas: 'BS', colores: ['#103F79', '#F3B229'], patron: 'franja', url: '/copa/escudos/boca-seca.webp' } },
+  { nombre: 'París Sin Germán', escudo: { siglas: 'PSG', colores: ['#004170', '#DA291C'], patron: 'centro', url: '/copa/escudos/paris-sin-german.webp' } },
+  { nombre: 'Librepool', escudo: { siglas: 'LFC', colores: ['#C8102E', '#F6EB61'], patron: 'liso', url: '/copa/escudos/librepool.webp' } },
 ];
 
 /** Los `n` invitados de una copa (siempre los mismos para la misma semilla: también antes del sorteo). */
