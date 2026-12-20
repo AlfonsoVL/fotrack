@@ -60,8 +60,12 @@ const huella = (desde, donde, alias) => `select count(*) || ':' || coalesce(sum(
 async function firmadas(clave, firma, datos, params) {
   const previa = FIRMADAS.get(clave);
   const n = params.length + 1;
-  const consulta = (conocida) => db().query(`with h as (select (${firma}) as f)
-    select h.f, case when h.f = $${n} then null else (select coalesce(json_agg(d), '[]'::json)::text from (${datos}) d) end as t from h`, [...params, conocida]);
+  // sin `firma`, la huella es el md5 de la propia lista (para tablas con columnas que cambian a menudo y no se leen aquí)
+  const consulta = (conocida) => db().query(firma
+    ? `with h as (select (${firma}) as f)
+      select h.f, case when h.f = $${n} then null else (select coalesce(json_agg(d), '[]'::json)::text from (${datos}) d) end as t from h`
+    : `with h as (select coalesce(json_agg(d), '[]'::json)::text as t from (${datos}) d)
+      select md5(h.t) as f, case when md5(h.t) = $${n} then null else h.t end as t from h`, [...params, conocida]);
   let [x] = await consulta(previa?.f ?? null);
   if (x.t == null && !previa) [x] = await consulta(null); // no debería pasar
   const t = x.t ?? previa.t;
@@ -253,7 +257,8 @@ export const almacen = {
     });
     if (!club) return null;
     Object.assign(club, g);
-    const futbolistas = await db().query(`select jugador_id::text as jugador, nombre, posicion, secundaria, pais, pie, avatar, mejoras, gastados, estilo, energia, entrenamiento, entreno, especiales, reparto, ${instante('unido_at')} as unido
+    // visto_at cambia cada pocos segundos en el directo (y no se lee aquí): la huella es el md5 de la lista
+    const futbolistas = await firmadas(`carreraFutbolistas|${n}`, null, `select jugador_id::text as jugador, nombre, posicion, secundaria, pais, pie, avatar, mejoras, gastados, estilo, energia, entrenamiento, entreno, especiales, reparto, ${instante('unido_at')} as unido
       from futrack.carrera_futbolistas where club_id = $1 order by unido_at`, [n]);
     return { club, futbolistas };
   },
