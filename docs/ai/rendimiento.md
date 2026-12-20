@@ -41,6 +41,13 @@ Motivo: el plan gratuito de Neon (5 GB de salida al mes) iba por el 80 % en 20 d
 
 Efecto secundario a tener en cuenta: con la pestaña oculta el directo no avanza ni suena el narrador; al volver, se pone al minuto que toca. Y quien tiene el directo de carrera en segundo plano deja de contar como «conectado» (antes podía recibir un momento extra sin estar mirando).
 
+### Segunda tanda (20 dic)
+
+`node tools/medir_transferencia.mjs` contra una rama de pruebas de Neon (nunca producción) dice qué consultas pesan con la función caliente. Con eso:
+- `firmadas` en `api/_futrack.js`: listas que se piden en casi cada petición (cromos, entrenadores, miembros, charlas, retos del duelo y la plantilla de carrera) solo viajan si su huella ha cambiado. La huella es filas + suma de `xmin`, o el md5 de la lista cuando la tabla tiene columnas que cambian a menudo y no se leen (`visto_at` de la carrera).
+- Sondeo del directo: 8 s en la liga (antes 4) y 6 s en carrera (antes 3).
+- Resultado en caliente, mismas 90 llamadas de 7 jugadores reales: de 1,94 MB a 0,14 MB.
+
 ## Pendiente, por prioridad
 
 Nada de esto se ha tocado. Están ordenados por lo que ahorran frente al riesgo.
