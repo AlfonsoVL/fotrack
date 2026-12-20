@@ -22,10 +22,20 @@ export const NOMBRE_COLOR_PELO = { negro: 'Negro', 'castano-oscuro': 'Castaño o
 export const BARBAS_ENTRENADOR = ['ninguna', 'sombra', 'perilla', 'corta', 'poblada', 'larga', 'frondosa', 'bigote'];
 export const NOMBRE_BARBA = { ninguna: 'Afeitado', sombra: 'Sombra', perilla: 'Perilla', corta: 'Barba corta', poblada: 'Barba poblada', larga: 'Barba larga', frondosa: 'Barba frondosa', bigote: 'Bigote' };
 // Accesorios (20 dic, ilustraciones del usuario, tools/preparar_accesorios.py): como mucho uno de cada grupo.
-// Cinta, diadema y gorra llevan los colores del club; gafas y pendiente, los suyos.
-export const ACCESORIOS = { cabeza: ['cinta', 'diadema', 'gorra'], gafas: ['gafas-pasta', 'gafas-finas', 'gafas-sol'], oreja: ['pendiente'] };
-export const NOMBRE_ACCESORIO = { cinta: 'Cinta', diadema: 'Diadema', gorra: 'Gorra', 'gafas-pasta': 'Gafas de pasta', 'gafas-finas': 'Gafas doradas',
-  'gafas-sol': 'Gafas de sol', pendiente: 'Pendientes' };
+// Lo de la cabeza que es de tela (cinta, diadema, gorras, gorro, boina, sombrero, bandana) lleva los colores del club; lo demás, los suyos.
+export const ACCESORIOS = {
+  gafas: ['gafas-pasta', 'gafas-finas', 'gafas-sol', 'gafas-redondas', 'gafas-deporte'],
+  cabeza: ['cinta', 'diadema', 'venda', 'gorra', 'gorra-atras', 'gorro', 'boina', 'sombrero', 'bandana'],
+  oreja: ['pendiente', 'aro'],
+  cara: ['tirita', 'piercing', 'cicatriz', 'pecas'],
+  cuello: ['cadena', 'tatuaje'],
+  complemento: ['pinganillo', 'lapiz'],
+};
+export const NOMBRE_GRUPO_ACCESORIO = { gafas: 'Gafas', cabeza: 'En la cabeza', oreja: 'Orejas', cara: 'En la cara', cuello: 'Cuello', complemento: 'Del banquillo' };
+export const NOMBRE_ACCESORIO = { cinta: 'Cinta', diadema: 'Diadema', venda: 'Venda', gorra: 'Gorra', 'gorra-atras': 'Gorra del revés', gorro: 'Gorro de lana',
+  boina: 'Boina', sombrero: 'Sombrero', bandana: 'Bandana', 'gafas-pasta': 'Gafas de pasta', 'gafas-finas': 'Gafas doradas', 'gafas-sol': 'Gafas de sol',
+  'gafas-redondas': 'Gafas redondas', 'gafas-deporte': 'Gafas deportivas', pendiente: 'Pendientes', aro: 'Aros', tirita: 'Tiritas', piercing: 'Piercing',
+  cicatriz: 'Cicatriz', pecas: 'Pecas', cadena: 'Cadena de oro', tatuaje: 'Tatuaje', pinganillo: 'Pinganillo', lapiz: 'Lápiz en la oreja' };
 export const GRUPO_ACCESORIO = Object.fromEntries(Object.entries(ACCESORIOS).flatMap(([g, l]) => l.map((x) => [x, g])));
 /** Lista de accesorios válida: ids conocidos, sin repetir grupo (gana el último). */
 export function accesoriosLimpios(lista) {
@@ -76,7 +86,8 @@ export function avatarAlAzar(azar = Math.random, colores = null) {
   return {
     piel: de(PIEL_ENTRENADOR), cara: de(CARAS_ENTRENADOR), pelo: de(PEINADOS_ENTRENADOR), colorPelo: azar() < 0.1 ? de(TENIDOS) : de(COLORES_PELO_ENTRENADOR.filter((c) => !TENIDOS.includes(c))),
     barba: de(BARBAS_ENTRENADOR), ropa: de(ROPA_ENTRENADOR), colores: colores?.length ? [colores[0], colores[1], colores[1]] : [c1, c2, c2], escudo: true, iniciales: null,
-    accesorios: accesoriosLimpios([azar() < 0.15 && de(ACCESORIOS.cabeza), azar() < 0.25 && de(ACCESORIOS.gafas), azar() < 0.15 && 'pendiente']),
+    accesorios: accesoriosLimpios([azar() < 0.15 && de(ACCESORIOS.cabeza), azar() < 0.25 && de(ACCESORIOS.gafas), azar() < 0.12 && de(ACCESORIOS.oreja),
+      azar() < 0.1 && de(ACCESORIOS.cara), azar() < 0.06 && de(ACCESORIOS.cuello)]),
   };
 }
 

@@ -553,10 +553,10 @@ button.carta:active { transform: scale(0.97); }
 .retrato__tinte { -webkit-mask: var(--mascara) center / 100% 100% no-repeat; mask: var(--mascara) center / 100% 100% no-repeat; }
 .retrato__sombra { mix-blend-mode: multiply; }
 /* Pelo bajo la gorra (accesorios, 20 dic): se esconde lo que quedaría por encima de la gorra */
-.retrato__bajo-gorra { -webkit-mask: url(/jugadores/accesorio-gorra-pelo.png) center / 100% 100% no-repeat; mask: url(/jugadores/accesorio-gorra-pelo.png) center / 100% 100% no-repeat; }
+.retrato__bajo-gorra { -webkit-mask: var(--tapa) center / 100% 100% no-repeat; mask: var(--tapa) center / 100% 100% no-repeat; }
 .retrato__tinte.retrato__bajo-gorra {
-  -webkit-mask: var(--mascara) center / 100% 100% no-repeat, url(/jugadores/accesorio-gorra-pelo.png) center / 100% 100% no-repeat; -webkit-mask-composite: source-in;
-  mask: var(--mascara) center / 100% 100% no-repeat, url(/jugadores/accesorio-gorra-pelo.png) center / 100% 100% no-repeat; mask-composite: intersect;
+  -webkit-mask: var(--mascara) center / 100% 100% no-repeat, var(--tapa) center / 100% 100% no-repeat; -webkit-mask-composite: source-in;
+  mask: var(--mascara) center / 100% 100% no-repeat, var(--tapa) center / 100% 100% no-repeat; mask-composite: intersect;
 }
 .retrato__capa > .retrato__escudo { position: absolute; }
 .retrato .retrato__escudo { inset: auto; height: auto; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
@@ -1635,6 +1635,7 @@ button.carta:active { transform: scale(0.97); }
 .foco-barba .editor-mister__recorte .retrato { transform: scale(2.1); transform-origin: 50% 50%; }
 .foco-ropa .editor-mister__recorte .mister { width: 100%; height: 100%; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .foco-gafas .editor-mister__recorte .retrato { transform: scale(2.2); transform-origin: 50% 27%; }
+.foco-cuello .editor-mister__recorte .retrato { transform: scale(1.7); transform-origin: 50% 78%; }
 .foco-oreja .editor-mister__recorte .retrato { transform: scale(1.5); transform-origin: 50% 40%; }
 .foco-ropa .editor-mister__recorte .retrato { transform: scale(1.5); transform-origin: 50% 98%; }
 .editor-mister__iniciales .campo-texto { max-width: 7em; text-transform: uppercase; letter-spacing: 0.1em; }

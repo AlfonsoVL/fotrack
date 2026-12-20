@@ -46,7 +46,8 @@ const PELO_POR_DEFECTO = ['negro', 'negro', 'castano-oscuro', 'castano-oscuro', 
 const PEINADO_POR_DEFECTO = ['rapado', 'corto', 'corto', 'tupe', 'rizado', 'melena', 'cresta', 'calvo', 'entradas', 'flequillo', 'media-melena', 'mono'];
 const BARBA_POR_DEFECTO = ['ninguna', 'ninguna', 'sombra', 'sombra', 'perilla', 'corta', 'poblada', 'bigote'];
 
-const ACCESORIOS_RETRATO = ['cinta', 'diadema', 'gorra', 'gafas-pasta', 'gafas-finas', 'gafas-sol', 'pendiente'];
+const ACCESORIOS_RETRATO = ['cinta', 'diadema', 'venda', 'gorra', 'gorra-atras', 'gorro', 'boina', 'sombrero', 'bandana', 'gafas-pasta', 'gafas-finas',
+  'gafas-sol', 'gafas-redondas', 'gafas-deporte', 'pendiente', 'aro', 'tirita', 'piercing', 'cicatriz', 'pecas', 'cadena', 'tatuaje', 'pinganillo', 'lapiz'];
 
 /**
  * futbolista = { id, posicion, avatar? }; club = { colores: [c1, c2], patron }

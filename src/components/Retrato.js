@@ -78,18 +78,20 @@ export function Retrato(r, { clase = '' } = {}) {
   }
   if (r.barba && PIEZAS.barbas.includes(r.barba)) capas.push(...ajustarBarba(capa(`barba-${r.barba}`, r.colorPelo), r.cara));
   const acc = (r.accesorios || []).filter((x) => PIEZAS.accesorios && Object.values(PIEZAS.accesorios).some((l) => Array.isArray(l) && l.includes(x)));
-  const gorra = acc.includes('gorra');
+  const tapa = acc.find((x) => PIEZAS.accesorios?.tapaPelo?.includes(x));
   if (r.pelo && PIEZAS.pelos.includes(r.pelo)) {
     const pelo = ajustarPelo(capa(`pelo-${r.pelo}`, r.colorPelo), r.cara);
-    if (gorra) pelo.forEach((el) => el.classList.add('retrato__bajo-gorra')); // lo que asoma por encima de la gorra, fuera
+    if (tapa) pelo.forEach((el) => { el.classList.add('retrato__bajo-gorra'); el.style.setProperty('--tapa', `url(${URL}accesorio-${tapa === 'gorra' ? 'gorra' : tapa}-pelo.png)`); }); // lo que asoma por encima, fuera
     capas.push(...pelo);
   }
   const colAcc = r.coloresAccesorio || [r.colores[0], r.colores[1], '#ffffff'];
-  for (const x of acc) {
+  const debajo = new Set([...(PIEZAS.accesorios?.cara || []), ...(PIEZAS.accesorios?.cuello || [])]); // pecas, tiritas… bajo las gafas
+  for (const x of [...acc.filter((y) => debajo.has(y)), ...acc.filter((y) => !debajo.has(y))]) {
     const capasX = capaAccesorio(x, colAcc, x === 'gorra' ? (r.escudoGorra ?? r.escudo) : null);
-    if (x.startsWith('gafas')) ajustar(capasX, PIEZAS.gafas?.[r.cara]);
-    else if (x === 'pendiente') ajustar(capasX, PIEZAS.orejas?.[r.cara]);
-    else ajustarPelo(capasX, r.cara);
+    const encaje = PIEZAS.accesorios?.encaje || {};
+    if (encaje.gafas?.includes(x)) ajustar(capasX, PIEZAS.gafas?.[r.cara]); // gafas y lo de la cara: por los ojos
+    else if (encaje.orejas?.includes(x)) ajustar(capasX, PIEZAS.orejas?.[r.cara]);
+    else if (!encaje.fijo?.includes(x)) ajustarPelo(capasX, r.cara); // lo de la cabeza, con el cráneo; cuello, quieto
     capas.push(...capasX);
   }
   return h('span', { class: ['retrato', clase], 'aria-hidden': 'true' }, ...capas);

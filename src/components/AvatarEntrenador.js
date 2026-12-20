@@ -14,7 +14,7 @@ import { Toast } from './Toast.js';
 import { PIELES, COLORES_PELO } from '../logica/avatar.js';
 import {
   PIEL_ENTRENADOR, CARAS_ENTRENADOR, PEINADOS_ENTRENADOR, NOMBRE_PEINADO, COLORES_PELO_ENTRENADOR, NOMBRE_COLOR_PELO,
-  BARBAS_ENTRENADOR, NOMBRE_BARBA, ACCESORIOS, NOMBRE_ACCESORIO, GRUPO_ACCESORIO, alternarAccesorio, ROPA_ENTRENADOR, NOMBRE_ROPA, COLORES_ROPA, ZONAS_ROPA, inicialesDe,
+  BARBAS_ENTRENADOR, NOMBRE_BARBA, ACCESORIOS, NOMBRE_ACCESORIO, NOMBRE_GRUPO_ACCESORIO, GRUPO_ACCESORIO, alternarAccesorio, ROPA_ENTRENADOR, NOMBRE_ROPA, COLORES_ROPA, ZONAS_ROPA, inicialesDe,
   avatarPorDefecto, avatarAlAzar, avatarEntrenadorLimpio, retratoEntrenador,
 } from '../logica/avatarEntrenador.js';
 
@@ -138,11 +138,11 @@ export function abrirEditorAvatar(dc, onGuardado, opciones = {}) {
             mini({ accesorios: sin(g) }, { foco, activa: !(a.accesorios || []).some((x) => GRUPO_ACCESORIO[x] === g), etiqueta: nada }),
             ...ACCESORIOS[g].map((x) => mini({ accesorios: alternarAccesorio(sin(g), x) }, { foco, activa: lleva(x), etiqueta: NOMBRE_ACCESORIO[x] })),
           ]));
+          const FOCO = { gafas: 'gafas', cabeza: 'pelo', oreja: 'oreja', cara: 'gafas', cuello: 'cuello', complemento: 'oreja' };
+          const NADA = { gafas: 'Sin gafas', oreja: 'Sin pendientes' };
           return [
-            grupoAcc('gafas', 'Gafas', 'gafas', 'Sin gafas'),
-            grupoAcc('cabeza', 'En la cabeza', 'pelo', 'Nada'),
-            grupoAcc('oreja', 'Orejas', 'oreja', 'Sin pendientes'),
-            h('p', { class: 'texto-suave editor-mister__nota' }, 'La cinta, la diadema y la gorra llevan los colores de tu club.'),
+            ...Object.keys(ACCESORIOS).map((g) => grupoAcc(g, NOMBRE_GRUPO_ACCESORIO[g], FOCO[g], NADA[g] || 'Nada')),
+            h('p', { class: 'texto-suave editor-mister__nota' }, 'Lo que va en la cabeza (cinta, gorras, gorro, boina, sombrero, bandana) lleva los colores de tu club. Puedes llevar una cosa de cada grupo.'),
           ];
         }
         return [
