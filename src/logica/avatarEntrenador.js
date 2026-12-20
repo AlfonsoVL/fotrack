@@ -21,6 +21,24 @@ export const NOMBRE_COLOR_PELO = { negro: 'Negro', 'castano-oscuro': 'Castaño o
   platino: 'Rubio platino', ceniza: 'Rubio ceniza', caoba: 'Caoba', azul: 'Teñido azul', rosa: 'Teñido rosa' };
 export const BARBAS_ENTRENADOR = ['ninguna', 'sombra', 'perilla', 'corta', 'poblada', 'larga', 'frondosa', 'bigote'];
 export const NOMBRE_BARBA = { ninguna: 'Afeitado', sombra: 'Sombra', perilla: 'Perilla', corta: 'Barba corta', poblada: 'Barba poblada', larga: 'Barba larga', frondosa: 'Barba frondosa', bigote: 'Bigote' };
+// Accesorios (20 dic, ilustraciones del usuario, tools/preparar_accesorios.py): como mucho uno de cada grupo.
+// Cinta, diadema y gorra llevan los colores del club; gafas y pendiente, los suyos.
+export const ACCESORIOS = { cabeza: ['cinta', 'diadema', 'gorra'], gafas: ['gafas-pasta', 'gafas-finas', 'gafas-sol'], oreja: ['pendiente'] };
+export const NOMBRE_ACCESORIO = { cinta: 'Cinta', diadema: 'Diadema', gorra: 'Gorra', 'gafas-pasta': 'Gafas de pasta', 'gafas-finas': 'Gafas doradas',
+  'gafas-sol': 'Gafas de sol', pendiente: 'Pendientes' };
+export const GRUPO_ACCESORIO = Object.fromEntries(Object.entries(ACCESORIOS).flatMap(([g, l]) => l.map((x) => [x, g])));
+/** Lista de accesorios válida: ids conocidos, sin repetir grupo (gana el último). */
+export function accesoriosLimpios(lista) {
+  const porGrupo = {};
+  for (const x of Array.isArray(lista) ? lista : []) if (GRUPO_ACCESORIO[x]) porGrupo[GRUPO_ACCESORIO[x]] = x;
+  return Object.keys(ACCESORIOS).map((g) => porGrupo[g]).filter(Boolean);
+}
+/** Pone o quita un accesorio (si ya lo lleva, se lo quita; si no, sustituye al de su grupo). */
+export function alternarAccesorio(lista, x) {
+  const l = accesoriosLimpios(lista);
+  if (l.includes(x)) return l.filter((y) => y !== x);
+  return accesoriosLimpios([...l.filter((y) => GRUPO_ACCESORIO[y] !== GRUPO_ACCESORIO[x]), x]);
+}
 // Prendas: traje y abrigo (dibujados para el míster con tools/prendas_mister.py) y modelos de camiseta del retrato con
 // nombre de banquillo. Zonas de color: traje = chaqueta, camisa, corbata; abrigo = abrigo, bufanda, rayas de la bufanda.
 export const ROPA_ENTRENADOR = ['traje', 'abrigo', 'retro', 'mangas', 'portero', 'lisa', 'v-pecho', 'franja-pecho'];
@@ -58,6 +76,7 @@ export function avatarAlAzar(azar = Math.random, colores = null) {
   return {
     piel: de(PIEL_ENTRENADOR), cara: de(CARAS_ENTRENADOR), pelo: de(PEINADOS_ENTRENADOR), colorPelo: azar() < 0.1 ? de(TENIDOS) : de(COLORES_PELO_ENTRENADOR.filter((c) => !TENIDOS.includes(c))),
     barba: de(BARBAS_ENTRENADOR), ropa: de(ROPA_ENTRENADOR), colores: colores?.length ? [colores[0], colores[1], colores[1]] : [c1, c2, c2], escudo: true, iniciales: null,
+    accesorios: accesoriosLimpios([azar() < 0.15 && de(ACCESORIOS.cabeza), azar() < 0.25 && de(ACCESORIOS.gafas), azar() < 0.15 && 'pendiente']),
   };
 }
 
@@ -77,16 +96,21 @@ export function avatarEntrenadorLimpio(a) {
     escudo: a.escudo !== false,
     // null = las del nombre del míster; '' = sin iniciales
     iniciales: a.iniciales == null ? null : inicialesLimpias(a.iniciales),
+    accesorios: accesoriosLimpios(a.accesorios),
   };
 }
 
-/** Lo que pinta components/Retrato.js: { cara, piel, pelo, colorPelo (hex), barba, camiseta, colores }. El escudo y las
- * iniciales del pecho los pone encima RetratoMister (components/AvatarEntrenador.js). */
-export function retratoEntrenador(a) {
+/** Lo que pinta components/Retrato.js: { cara, piel, pelo, colorPelo (hex), barba, camiseta, colores, accesorios }. El escudo
+ * y las iniciales del pecho los pone encima RetratoMister (components/AvatarEntrenador.js). club = { colores, url } del escudo
+ * del club, para la cinta y la gorra (sin club, los colores de la ropa). */
+export function retratoEntrenador(a, club = null) {
   const x = avatarEntrenadorLimpio(a);
   if (!x) return null;
+  const cc = Array.isArray(club?.colores) ? club.colores.map(color).filter(Boolean) : [];
   return {
     cara: x.cara, piel: x.piel, pelo: x.pelo === 'calvo' ? null : x.pelo, colorPelo: COLORES_PELO[x.colorPelo][0],
     barba: x.barba === 'ninguna' ? null : x.barba, camiseta: x.ropa, colores: x.colores, escudo: null,
+    accesorios: x.accesorios, coloresAccesorio: cc.length ? [cc[0], cc[1] || '#ffffff', '#ffffff'] : [x.colores[0], x.colores[1], '#ffffff'],
+    escudoGorra: club?.url || null,
   };
 }

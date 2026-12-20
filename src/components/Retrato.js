@@ -31,7 +31,33 @@ function ajustarBarba(capas, cara) {
   return capas;
 }
 
-/** r = { cara, piel, pelo, colorPelo, barba, camiseta, colores: [c1, c2, c3], escudo } (de avatarDe) */
+// Accesorios (20 dic): las gafas se encajan por los ojos de cada cara (PIEZAS.gafas), los pendientes por las orejas
+// (PIEZAS.orejas) y lo que va en la cabeza con el cráneo, como el pelo.
+function ajustar(capas, a) {
+  if (!a || (a.escala === 1 && !a.dy && !a.dx)) return capas;
+  const estilo = { 'transform-origin': `50% ${a.origen}%`, transform: `translate(${a.dx || 0}%, ${a.dy}%) scale(${a.escala})` };
+  capas.forEach((el) => Object.entries(estilo).forEach(([k, v]) => el.style.setProperty(k, v)));
+  return capas;
+}
+function capaAccesorio(x, colores, escudo) {
+  const nombre = `accesorio-${x}`;
+  const zonas = PIEZAS.accesorios?.zonas?.[x];
+  if (!zonas) return [img(`${nombre}.png`, 'retrato__accesorio')]; // gafas y pendiente: con su color
+  const capas = [];
+  for (let i = 0; i < zonas; i++) capas.push(tinte(colores[i] || '#ffffff', `${nombre}-${i + 1}.png`));
+  capas.push(img(`${nombre}.png`, 'retrato__sombra'), img(`${nombre}-brillo.png`, 'retrato__brillo'));
+  const panel = PIEZAS.accesorios?.panelGorra;
+  if (x === 'gorra' && escudo && panel) { // el escudo del club en el frontal de la gorra (va en una capa entera para moverlo con ella)
+    const lado = panel.ancho * 0.95;
+    capas.push(h('span', { class: 'retrato__capa' }, h('img', {
+      class: 'retrato__escudo', src: escudo, alt: '', draggable: 'false', decoding: 'async', referrerpolicy: 'no-referrer',
+      style: { left: `${panel.x - lado / 2}%`, top: `${panel.y - lado / 2}%`, width: `${lado}%` }, onerror: (e) => e.target.remove(),
+    })));
+  }
+  return capas;
+}
+
+/** r = { cara, piel, pelo, colorPelo, barba, camiseta, colores: [c1, c2, c3], escudo, accesorios?, coloresAccesorio?, escudoGorra? } (de avatarDe) */
 export function Retrato(r, { clase = '' } = {}) {
   const cam = PIEZAS.camisetas[r.camiseta] ? r.camiseta : 'lisa';
   const nombre = `camiseta-${cam}`;
@@ -51,6 +77,20 @@ export function Retrato(r, { clase = '' } = {}) {
     }));
   }
   if (r.barba && PIEZAS.barbas.includes(r.barba)) capas.push(...ajustarBarba(capa(`barba-${r.barba}`, r.colorPelo), r.cara));
-  if (r.pelo && PIEZAS.pelos.includes(r.pelo)) capas.push(...ajustarPelo(capa(`pelo-${r.pelo}`, r.colorPelo), r.cara));
+  const acc = (r.accesorios || []).filter((x) => PIEZAS.accesorios && Object.values(PIEZAS.accesorios).some((l) => Array.isArray(l) && l.includes(x)));
+  const gorra = acc.includes('gorra');
+  if (r.pelo && PIEZAS.pelos.includes(r.pelo)) {
+    const pelo = ajustarPelo(capa(`pelo-${r.pelo}`, r.colorPelo), r.cara);
+    if (gorra) pelo.forEach((el) => el.classList.add('retrato__bajo-gorra')); // lo que asoma por encima de la gorra, fuera
+    capas.push(...pelo);
+  }
+  const colAcc = r.coloresAccesorio || [r.colores[0], r.colores[1], '#ffffff'];
+  for (const x of acc) {
+    const capasX = capaAccesorio(x, colAcc, x === 'gorra' ? (r.escudoGorra ?? r.escudo) : null);
+    if (x.startsWith('gafas')) ajustar(capasX, PIEZAS.gafas?.[r.cara]);
+    else if (x === 'pendiente') ajustar(capasX, PIEZAS.orejas?.[r.cara]);
+    else ajustarPelo(capasX, r.cara);
+    capas.push(...capasX);
+  }
   return h('span', { class: ['retrato', clase], 'aria-hidden': 'true' }, ...capas);
 }

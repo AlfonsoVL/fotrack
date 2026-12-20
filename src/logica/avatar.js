@@ -46,6 +46,8 @@ const PELO_POR_DEFECTO = ['negro', 'negro', 'castano-oscuro', 'castano-oscuro', 
 const PEINADO_POR_DEFECTO = ['rapado', 'corto', 'corto', 'tupe', 'rizado', 'melena', 'cresta', 'calvo', 'entradas', 'flequillo', 'media-melena', 'mono'];
 const BARBA_POR_DEFECTO = ['ninguna', 'ninguna', 'sombra', 'sombra', 'perilla', 'corta', 'poblada', 'bigote'];
 
+const ACCESORIOS_RETRATO = ['cinta', 'diadema', 'gorra', 'gafas-pasta', 'gafas-finas', 'gafas-sol', 'pendiente'];
+
 /**
  * futbolista = { id, posicion, avatar? }; club = { colores: [c1, c2], patron }
  * Devuelve las piezas y las variables CSS para pintar el avatar.
@@ -82,6 +84,8 @@ export function avatarDe(futbolista, club) {
     camiseta: portero ? 'portero' : retro(a.camiseta || club?.camiseta || CAMISETA_RETRATO[club?.patron] || 'lisa', futbolista.nacimiento),
     colores: portero ? elegir(COLORES_PORTERO, s, 'portero') : [c1, c2, club?.colores?.[2] || c2],
     escudo: club?.url || null,
+    // Accesorios del retrato (20 dic): a mano en futbolistas.avatar.accesorios (y la cinta de siempre, `cinta: true`)
+    accesorios: [...new Set([...(Array.isArray(a.accesorios) ? a.accesorios : []), ...(a.cinta ? ['cinta'] : [])])].filter((x) => ACCESORIOS_RETRATO.includes(x)),
   };
   if (a.cinta) piezas.push('av-cinta-pelo');
   if (futbolista.posicion === 'Portero') piezas.push('av-guantes-portero');
