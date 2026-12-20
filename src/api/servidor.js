@@ -107,6 +107,7 @@ export const directo = (d) => llamar('directo', d);
 export const charla = (d) => llamar('charla', d);
 export const guardarFavorita = (d) => llamar('guardar_favorita', d);
 export const recuperarFavorita = (d) => llamar('recuperar_favorita', d);
+export const editarFavorita = (d) => llamar('editar_favorita', d);
 export const guardarEstadio = (d) => llamar('guardar_estadio', d);
 export const jugadorSemana = () => llamar('jugador_semana');
 export const abrirSobreSemana = (d) => llamar('abrir_sobre_semana', d);

@@ -134,8 +134,10 @@ export const traspasoCrear = () => a().traspasoCrear();
 export const traspasoCanjear = (codigo) => a().traspasoCanjear(codigo);
 export const directo = (id, numero = null, { previa = false, copa = false } = {}) => a().directo({ id, ...(numero ? { numero } : {}), ...(previa ? { previa: true } : {}), ...(copa ? { copa: true } : {}) });
 export const charla = (id, opcion) => a().charla({ id, opcion });
-export const guardarFavorita = () => a().guardarFavorita({});
-export const recuperarFavorita = () => a().recuperarFavorita({});
+export const guardarFavorita = (id = null) => a().guardarFavorita(id ? { id } : {});
+export const recuperarFavorita = (id = null) => a().recuperarFavorita(id ? { id } : {});
+export const renombrarFavorita = (id, nombre) => a().editarFavorita({ id, nombre });
+export const borrarFavorita = (id) => a().editarFavorita({ id, borrar: true });
 export const guardarEstadio = (estadio) => a().guardarEstadio({ estadio });
 export const nombrarEstadio = (nombre) => a().guardarEstadio({ nombre });
 /** Jugador de la semana: { ultimo, pendientes: [semanas], historial, galones }. */

@@ -594,46 +594,100 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     });
   }
 
-  // ── Alineación favorita (4 dic): guardar el equipo tal cual y recuperarlo tras probar cambios ──
-  const igualQueFavorita = () => {
-    const f = d.favorita; const e = d.equipo;
+  // ── Alineaciones favoritas (4 dic; varias con nombre desde el 20 dic): guardar el equipo tal cual y recuperarlo ──
+  const favoritas = () => d.favoritas || [];
+  const cerrado = () => Boolean(d.semana?.cerrada);
+  const maxFavoritas = () => d.maxFavoritas || 5;
+  const igualQue = (f) => {
+    const e = d.equipo;
     if (!f) return false;
     const mismo = (a = [], b = []) => a.length === b.length && a.every((x, i) => (x || null) === (b[i] || null));
     return f.formacion === e.formacion && mismo(f.alineacion, alineacion()) && mismo(f.suplentes || [null, null], suplentesActuales())
       && (f.capitan || null) === (e.capitan || null) && f.tactica === e.tactica;
   };
-  async function guardarFavorita() {
-    try { d.favorita = (await api.guardarFavorita()).favorita; pintar(); Toast('Alineación guardada como favorita.'); } catch (e) { Toast(e?.message || 'No se ha podido guardar.', { tipo: 'error' }); }
+  const favoritaActual = () => favoritas().find(igualQue) || null;
+  const resumenFavorita = (f) => [f.nombre === f.formacion ? null : f.formacion, tacticaDe(f.tactica)?.nombre, f.guardada ? `guardada el ${new Date(f.guardada).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' })}` : null].filter(Boolean).join(' · ');
+  async function guardarFavorita(id = null) {
+    try {
+      const r = await api.guardarFavorita(id);
+      d.favoritas = r.favoritas; pintar();
+      const f = r.favoritas.find((x) => x.id === r.id);
+      Toast(id ? `Favorita «${f?.nombre}» actualizada.` : `Guardada como favorita «${f?.nombre}».`);
+      return true;
+    } catch (e) { Toast(e?.message || 'No se ha podido guardar.', { tipo: 'error' }); return false; }
   }
-  async function recuperarFavorita() {
+  async function recuperarFavorita(f) {
     if (guardando) return;
     guardando = true;
     try {
-      const r = await api.recuperarFavorita();
-      d.equipo = r.equipo; d.favorita = r.favorita; pintar();
-      Toast(r.faltan ? `Favorita recuperada. ${r.faltan === 1 ? 'Un jugador ya no está' : `${r.faltan} jugadores ya no están`} esta semana: en su sitio va la alineación automática.` : 'Alineación favorita recuperada.');
+      const r = await api.recuperarFavorita(f.id);
+      d.equipo = r.equipo; pintar();
+      Toast(r.faltan ? `«${f.nombre}» puesta. ${r.faltan === 1 ? 'Un jugador ya no está' : `${r.faltan} jugadores ya no están`} esta semana: en su sitio va la alineación automática.` : `Alineación «${f.nombre}» puesta.`);
     } catch (e) { Toast(e?.message || 'No se ha podido recuperar.', { tipo: 'error' }); } finally { guardando = false; }
   }
-  function confirmarSustituir() {
-    abrirHoja({
-      titulo: 'Cambiar la favorita',
-      contenido: ({ cerrar }) => h('div', { class: 'confirmar' },
-        h('p', {}, 'Tu favorita se sustituye por la alineación que tienes ahora (formación, once, banquillo, capitán y táctica).'),
-        h('button', { class: 'btn btn--primario', type: 'button', onclick: () => { cerrar(); guardarFavorita(); } }, icon('star', { size: 18 }), 'Guardar esta como favorita'),
-        h('button', { class: 'btn btn--secundario', type: 'button', onclick: cerrar }, 'Mejor no')),
-    });
+  function abrirFavoritas() {
+    const caja = h('div', { class: 'favoritas-hoja' });
+    let editando = null; let borrando = null; let sustituyendo = null;
+    const hoja = abrirHoja({ titulo: 'Tus alineaciones favoritas', clase: 'hoja--favoritas', contenido: caja });
+    const repintar = () => render(caja, Contenido());
+    const accion = async (fn) => { try { d.favoritas = (await fn()).favoritas; pintar(); } catch (e) { Toast(e?.message || 'No se ha podido guardar.', { tipo: 'error' }); } editando = borrando = sustituyendo = null; repintar(); };
+    function Fila(f) {
+      const enCampo = igualQue(f);
+      if (editando === f.id) {
+        const input = h('input', { class: 'campo-texto', type: 'text', value: f.nombre, maxlength: 24, autocomplete: 'off', 'aria-label': 'Nombre de la favorita',
+          onkeydown: (e) => { if (e.key === 'Enter') ok(); if (e.key === 'Escape') { editando = null; repintar(); } } });
+        const ok = () => accion(() => api.renombrarFavorita(f.id, input.value));
+        setTimeout(() => { input.focus(); input.select(); }, 0);
+        return h('li', { class: 'favorita-fila is-editando' }, input,
+          h('div', { class: 'favorita-fila__botones' },
+            h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: ok }, 'Guardar nombre'),
+            h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => { editando = null; repintar(); } }, 'Cancelar')));
+      }
+      const confirmar = borrando === f.id || sustituyendo === f.id;
+      return h('li', { class: ['favorita-fila', enCampo && 'is-actual'] },
+        h('div', { class: 'favorita-fila__cabeza' },
+          icon('star', { size: 18 }),
+          h('span', { class: 'favorita-fila__datos' }, h('strong', {}, f.nombre), h('span', {}, resumenFavorita(f))),
+          enCampo ? h('span', { class: 'favorita-fila__chapa' }, 'En el campo') : null),
+        confirmar
+          ? h('div', { class: 'favorita-fila__confirmar' },
+            h('p', {}, borrando === f.id ? `¿Borrar «${f.nombre}»?` : `«${f.nombre}» se sustituye por la alineación que tienes ahora (formación, once, banquillo, capitán y táctica).`),
+            h('div', { class: 'favorita-fila__botones' },
+              borrando === f.id
+                ? h('button', { class: 'btn btn--peligro btn--compacto', type: 'button', onclick: () => accion(() => api.borrarFavorita(f.id)) }, icon('trash-2', { size: 16 }), 'Borrar')
+                : h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: async () => { await guardarFavorita(f.id); sustituyendo = null; repintar(); } }, icon('star', { size: 16 }), 'Sustituir'),
+              h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => { borrando = sustituyendo = null; repintar(); } }, 'Mejor no')))
+          : h('div', { class: 'favorita-fila__botones' },
+            !enCampo && !cerrado() ? h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: async () => { hoja.cerrar(); await recuperarFavorita(f); } }, icon('rotate-ccw', { size: 16 }), 'Ponerla') : null,
+            !enCampo && !cerrado() ? h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => { sustituyendo = f.id; borrando = null; repintar(); } }, 'Guardar la actual aquí') : null,
+            h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', 'aria-label': `Cambiar el nombre de ${f.nombre}`, onclick: () => { editando = f.id; repintar(); } }, icon('pencil', { size: 16 }), 'Nombre'),
+            h('button', { class: 'btn btn--secundario btn--compacto btn--icono', type: 'button', 'aria-label': `Borrar ${f.nombre}`, onclick: () => { borrando = f.id; sustituyendo = null; repintar(); } }, icon('trash-2', { size: 16 }))));
+    }
+    function Contenido() {
+      const lista = favoritas();
+      const puedeNueva = lista.length < maxFavoritas() && !favoritaActual() && !cerrado();
+      return h('div', {},
+        h('p', { class: 'texto-suave' }, `Guarda hasta ${maxFavoritas()} alineaciones (formación, once, banquillo, capitán y táctica) y ponlas con un toque. Si un jugador ya no está esa semana, entra el de la alineación automática.`),
+        lista.length ? h('ul', { class: 'favoritas-lista' }, lista.map(Fila)) : h('p', {}, 'Todavía no tienes ninguna.'),
+        puedeNueva ? h('button', { class: 'btn btn--primario', type: 'button', onclick: async () => { if (await guardarFavorita()) repintar(); } }, icon('plus', { size: 18 }), 'Guardar la actual como nueva') : null,
+        lista.length >= maxFavoritas() && !favoritaActual() ? h('p', { class: 'texto-suave' }, `Ya tienes ${maxFavoritas()}: para guardar otra, sustituye o borra una.`) : null);
+    }
+    repintar();
   }
   function Favorita() {
-    if (!d.favorita) {
+    const lista = favoritas();
+    if (!lista.length) {
       return h('div', { class: 'favorita' },
-        h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: guardarFavorita }, icon('star', { size: 18 }), 'Guardar como favorita'));
+        h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => guardarFavorita() }, icon('star', { size: 18 }), 'Guardar como favorita'));
     }
-    if (igualQueFavorita()) {
-      return h('div', { class: 'favorita' }, h('span', { class: 'favorita__es' }, icon('star', { size: 16 }), 'Es tu alineación favorita'));
-    }
-    return h('div', { class: 'favorita' },
-      h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: recuperarFavorita }, icon('rotate-ccw', { size: 18 }), 'Recuperar favorita'),
-      h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: confirmarSustituir, 'aria-label': 'Guardar esta alineación como favorita' }, icon('star', { size: 18 }), 'Guardar esta'));
+    const actual = favoritaActual();
+    return h('div', { class: 'favoritas' },
+      h('div', { class: 'favoritas__fichas', role: 'list', 'aria-label': 'Alineaciones favoritas' },
+        lista.map((f) => (f === actual
+          ? h('span', { class: 'favorita-ficha is-actual', role: 'listitem', title: 'Es la alineación que tienes ahora' }, icon('star', { size: 14 }), f.nombre)
+          : h('button', { class: 'favorita-ficha', type: 'button', role: 'listitem', title: `Poner ${f.nombre}`, onclick: () => recuperarFavorita(f) }, icon('rotate-ccw', { size: 14 }), f.nombre))),
+        !actual && lista.length < maxFavoritas() ? h('button', { class: 'favorita-ficha favorita-ficha--nueva', type: 'button', onclick: () => guardarFavorita() }, icon('plus', { size: 14 }), 'Guardar') : null),
+      h('button', { class: 'favoritas__gestionar', type: 'button', onclick: abrirFavoritas, 'aria-label': 'Gestionar las favoritas' }, icon('settings', { size: 18 })));
   }
 
   // ── Césped (4 dic): el local lo prepara cada semana; solo cuenta en tus partidos en casa ──

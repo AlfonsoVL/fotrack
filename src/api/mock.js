@@ -6,7 +6,7 @@ import { JUGADORES, NOMBRES_BUSCADOR } from '../data/jugadores-demo.js';
 import { club } from '../data/clubes.js';
 import { LOGROS } from './logros-catalogo.js';
 import { CLUBES } from '../data/clubes.js';
-import { crearServicio } from '../logica/servicio.js';
+import { crearServicio, listaFavoritas } from '../logica/servicio.js';
 import { lunesDe, cromosDeSemana, elegirSobre, sobresDe, pistasDesdeDe, pistasAbiertas, leyendaDura, SOBRES_LEYENDA_POR_INTENTO, cierreDe } from '../logica/equipo.js';
 import { rarezaJugador, mediaFijada, mediaBase, SELLO_CONSUELO } from '../logica/atributos.js';
 import { copias } from '../logica/fichajes.js';
@@ -581,8 +581,8 @@ const almacen = {
     const lunes = lunesDe(hoyMadrid());
     return Array.from({ length: 10 }, (_, k) => sumarDias(lunes, -7 * (k + 1))).map((w) => ({ semana: w, tactica: tacticaDemo(jugador, w) }));
   },
-  favorita: async () => leer('demo.favorita', null),
-  guardarFavorita: async (jugador, datos) => { guardar('demo.favorita', { ...datos, guardada: new Date().toISOString() }); },
+  favoritas: async () => listaFavoritas(leer('demo.favorita', null)),
+  guardarFavoritas: async (jugador, lista) => { guardar('demo.favorita', { lista }); },
   ligasDe: async (jugador) => ligasDemo().filter((l) => l.miembros.some((m) => m.jugador === jugador)),
   ligasJugando: async () => ligasDemo().filter((l) => l.estado === 'jugando'),
   ligaPorCodigo: async (codigo) => ligasDemo().find((l) => l.codigo === codigo) || null,
@@ -914,6 +914,7 @@ export const directo = conEspera(servicio.directo);
 export const charla = conEspera(servicio.charla);
 export const guardarFavorita = conEspera(servicio.guardarFavorita);
 export const recuperarFavorita = conEspera(servicio.recuperarFavorita);
+export const editarFavorita = conEspera(servicio.editarFavorita);
 export const guardarEstadio = conEspera(servicio.guardarEstadio);
 export const jugadorSemana = conEspera(servicio.jugadorSemana);
 export const abrirSobreSemana = conEspera(servicio.abrirSobreSemana);
