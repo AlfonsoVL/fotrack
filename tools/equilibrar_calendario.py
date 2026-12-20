@@ -141,7 +141,31 @@ victor-valdes|España|Por|plata|barcelona,man-utd,middlesbrough
 xabi-alonso|España|Cen|oro|fc-bayern-munich,liverpool,real-madrid,real-sociedad
 xavi-hernandez|España|Cen|oro|al-sadd,barcelona
 zico|Brasil|Cen|leyenda|flamengo,kashima-antlers,udinese
-zinedine-zidane|Francia|Cen|leyenda|as-cannes,fc-girondins-de-burdeos,juventus,real-madrid"""
+zinedine-zidane|Francia|Cen|leyenda|as-cannes,fc-girondins-de-burdeos,juventus,real-madrid
+kepa-arrizabalaga|España|Por|plata|afc-bournemouth,arsenal,athletic-club,chelsea,real-madrid,sd-ponferradina,valladolid
+diego-lopez|España|Por|plata|cd-lugo,milan,rayo-vallecano,rcd-espanyol-de-barcelona,real-madrid,sevilla,villarreal
+kiko-casilla|España|Por|bronce|cadiz,elche,fc-cartagena,leeds-united-f-c,rcd-espanyol-de-barcelona,real-madrid
+cesar-azpilicueta|España|Def|plata|atletico,atletico-osasuna,chelsea,olympique-de-marsella,sevilla
+nacho|España|Def|plata|al-qadsiah,real-madrid
+raul-albiol|España|Def|plata|getafe,pisa-sc,real-madrid,ssc-napoli,valencia,villarreal
+michel-salgado|España|Def|plata|blackburn-rovers,rc-celta-de-vigo,real-madrid,ud-salamanca
+carlos-marchena|España|Def|bronce|deportivo-de-a-coruna,kerala-blasters,s-l-benfica,sevilla,valencia,villarreal
+casemiro|Brasil|Cen|oro|inter-de-miami,man-utd,porto,real-madrid,sao-paulo-fc
+pedri|España|Cen|oro|barcelona,ud-las-palmas
+lamine-yamal|España|Del|oro|barcelona
+borja-iglesias|España|Del|bronce|bayer-04-leverkusen,betis,rc-celta-de-vigo,rcd-espanyol-de-barcelona,zaragoza
+dino-zoff|Italia|Por|leyenda|juventus,mantova,ssc-napoli,udinese
+oliver-kahn|Alemania|Por|leyenda|fc-bayern-munich,karlsruher-sc
+luis-arconada|España|Por|leyenda|real-sociedad
+paolo-maldini|Italia|Def|leyenda|milan
+alessandro-nesta|Italia|Def|leyenda|cf-montreal,chennaiyin,lazio,milan
+cafu|Brasil|Def|leyenda|as-roma,esporte-clube-juventude,milan,sao-paulo-fc,sociedade-esportiva-palmeiras,zaragoza
+ruud-krol|Países Bajos|Def|leyenda|ajax,as-cannes,ssc-napoli,vancouver-whitecaps-nasl
+andoni-goikoetxea|España|Def|leyenda|athletic-club,atletico
+roy-keane|Irlanda|Cen|leyenda|celtic,cobh-ramblers,man-utd,nottingham-forest
+pavel-nedved|República Checa|Cen|leyenda|dukla-praga,juventus,lazio,sparta-praga
+jean-pierre-papin|Francia|Del|leyenda|club-brujas,en-avant-guingamp,fc-bayern-munich,fc-girondins-de-burdeos,milan,olympique-de-marsella,valenciennes
+alan-shearer|Inglaterra|Del|leyenda|blackburn-rovers,newcastle-united,southampton"""
 
 A = {}
 for line in ATTRS.split('\n'):
@@ -150,7 +174,11 @@ for line in ATTRS.split('\n'):
 
 CAL = json.load(open(sys.argv[1] if len(sys.argv) > 1 else 'tools/datos/calendario_2026_12_05.json'))
 D0 = date(2026, 11, 30)
-LIBRE = (date(2026, 12, 27) - D0).days  # antes de esto no se toca (ventana de 21 días de los sobres)
+# Antes de esto no se toca (ventana de 21 días de los sobres). Segundo argumento opcional: fecha desde la que se
+# puede tocar (20 dic, lote 3: 2027-01-11).
+LIBRE = (date.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 else date(2026, 12, 27)) - D0
+LIBRE = LIBRE.days
+NIVELES = sys.argv[3].split(',') if len(sys.argv) > 3 else ['leyenda', 'facil']
 GAP = 34
 
 
@@ -208,7 +236,7 @@ def contar(nivel, c, desde=7):
 
 random.seed(5)
 salida = {}
-for nivel in ('leyenda', 'facil'):
+for nivel in NIVELES:
     c = CAL[nivel][:]
     antes = contar(nivel, c)
     t = total(nivel, c)

@@ -99,6 +99,25 @@ export const ESPECIALISTAS = {
   'petr-cech': [['parapenaltis', 'Parapenaltis', 'En la final de Múnich 2012 le paró un penalti a Robben en la prórroga y dos en la tanda.']],
   'peter-schmeichel': [['reflejos', 'Mano a mano']],
   'marc-andre-ter-stegen': [['pies', 'Juego de pies']],
+  // ── Lote 3 (20 dic 2026) ──
+  'paolo-maldini': [['muro', 'Anticipación', '902 partidos con el Milan, récord del club, y 8 finales de Copa de Europa.']],
+  'alessandro-nesta': [['recuperador', 'Entradas al corte']],
+  cafu: [['resistencia', 'Recorrido por la banda', 'Récord de Brasil con 142 partidos, 20 de ellos en Mundiales.']],
+  'oliver-kahn': [['reflejos', 'Reflejos', 'Único portero elegido mejor jugador de un Mundial (Balón de Oro de 2002).']],
+  'dino-zoff': [['reflejos', 'Colocación', '1.142 minutos sin encajar con Italia (1972-74), récord en selecciones.']],
+  'edwin-van-der-sar': [['pies', 'Juego de pies'], ['reflejos', 'Imbatibilidad', '1.311 minutos sin encajar en la Premier 2008-09, récord.']],
+  dida: [['parapenaltis', 'Parapenaltis', 'Paró tres penaltis en la tanda de la final de Champions de 2003.']],
+  'lamine-yamal': [['regate', 'Regate', 'El goleador más joven de la historia de la Eurocopa (2024).']],
+  pedri: [['vision', 'Visión de juego']],
+  casemiro: [['recuperador', 'Recuperación']],
+  'gennaro-gattuso': [['recuperador', 'Presión y recuperación']],
+  'paul-scholes': [['disparo', 'Disparo lejano'], ['vision', 'Pase largo']],
+  'alan-shearer': [['remate', 'Definición', '260 goles en la Premier, máximo goleador de la historia de la competición.']],
+  'jean-pierre-papin': [['disparo', 'Voleas', 'Máximo goleador de la liga francesa cinco temporadas seguidas (1988-92).']],
+  'pavel-nedved': [['disparo', 'Disparo con las dos piernas'], ['resistencia', 'Resistencia']],
+  'roy-keane': [['liderazgo', 'Liderazgo', 'Capitán del Manchester United de 1997 a 2005.']],
+  'bruno-fernandes': [['vision', 'Último pase'], ['penalti', 'Penaltis']],
+  'rio-ferdinand': [['muro', 'Anticipación']],
 };
 
 /** Habilidades de un futbolista para enseñar: [{ efecto, nombre, dato, principal, icono, efectoNombre, texto }] o []. */

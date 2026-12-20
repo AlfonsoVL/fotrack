@@ -41,6 +41,11 @@ ORIG = CAL['leyenda']
 N = len(ORIG)
 FIJO = (HOY - D0).days + 1          # índices < FIJO no se tocan
 VENTANA = FIJO + 21                  # índices FIJO..VENTANA-1 se reordenan entre sí
+# Tercer argumento opcional (20 dic, lote 3): fecha desde la que se rehace; los días anteriores quedan como están
+# (sin reordenar la ventana) y desde ahí entran todas las leyendas, también las nuevas.
+LIBRE_DESDE = date.fromisoformat(sys.argv[3]) if len(sys.argv) > 3 else None
+if LIBRE_DESDE:
+    FIJO = VENTANA = (LIBRE_DESDE - D0).days
 
 def RITMO(j):
     a = A[j]
@@ -90,6 +95,8 @@ def blando(c, i, j):
 def ventana(c, rnd):
     """Reordena los días de la ventana con los mismos futbolistas (recocido)."""
     idx = list(range(FIJO, min(VENTANA, N)))
+    if not idx:
+        return c
 
     def coste(c):
         t = 0
