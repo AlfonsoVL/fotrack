@@ -321,7 +321,10 @@ export const siglas = (nombre) => String(nombre || '').toUpperCase().normalize('
 // 12 dic: con el escudo subido (`escudoImg`) también en las fichas del partido (antes solo se veía en Mi club y la tabla)
 // Escudos ilustrados de los rivales (17 dic, del usuario): `public/escudos-carrera/<archivo>.webp`, por nombre del rival.
 // Se añade una línea por cada escudo nuevo; los rivales sin dibujo siguen con el generado con sus colores.
-export const ESCUDOS_RIVALES = { 'Racing de la Siesta': 'racing-de-la-siesta' };
+export const ESCUDOS_RIVALES = {
+  'Racing de la Siesta': 'racing-de-la-siesta', 'Olímpico Caña': 'olimpico-cana', 'Recreativo Sobremesa': 'recreativo-sobremesa',
+  'Inter de Mareo': 'inter-de-mareo', 'CD Siempre Lunes': 'cd-siempre-lunes', 'Sporting Tapas': 'sporting-tapas',
+};
 const escudoRival = (e) => (/^r\d+$/.test(String(e.id || '')) && ESCUDOS_RIVALES[e.nombre] ? `/escudos-carrera/${ESCUDOS_RIVALES[e.nombre]}.webp` : null);
 export const escudoDe = (e) => ({ siglas: siglas(e.nombre), colores: e.colores || ['#d6202a', '#ffffff'], patron: e.patron || 'liso', nombre: e.nombre, url: e.escudoUrl || urlImagen(e.escudoImg) || escudoRival(e) });
 
