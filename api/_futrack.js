@@ -3,7 +3,7 @@
 // llegan los huecos del álbum con posición y época, nunca el nombre de un futbolista sin cromo.
 import { createHash } from 'node:crypto';
 import { db } from './_comun.js';
-import { crearServicio } from '../src/logica/servicio.js';
+import { crearServicio, listaFavoritas } from '../src/logica/servicio.js';
 import { avatarDe, clubPrincipal } from '../src/logica/avatar.js';
 
 let cache = null;
@@ -159,13 +159,14 @@ export const almacen = {
   async tacticasUsadas(jugador) {
     return db().query(`select to_char(semana, 'YYYY-MM-DD') as semana, tactica, entrenamiento, por_liga as "porLiga" from futrack.equipos_semana where jugador_id = $1 order by semana`, [jugador]);
   },
-  async favorita(jugador) {
+  async favoritas(jugador) {
     const [x] = await db().query(`select datos, ${fecha('guardada_at')} as guardada from futrack.alineaciones_favoritas where jugador_id = $1`, [jugador]);
-    return x ? { ...x.datos, guardada: x.guardada } : null;
+    return x ? listaFavoritas(x.datos, x.guardada) : [];
   },
-  async guardarFavorita(jugador, datos) {
+  async guardarFavoritas(jugador, lista) {
+    if (!lista.length) { await db().query('delete from futrack.alineaciones_favoritas where jugador_id = $1', [jugador]); return; }
     await db().query(`insert into futrack.alineaciones_favoritas (jugador_id, datos) values ($1, $2::jsonb)
-      on conflict (jugador_id) do update set datos = excluded.datos, guardada_at = now()`, [jugador, JSON.stringify(datos)]);
+      on conflict (jugador_id) do update set datos = excluded.datos, guardada_at = now()`, [jugador, JSON.stringify({ lista })]);
   },
   async ligasDe(jugador) {
     return db().query(`select l.id, l.codigo, l.nombre, ${fecha('l.creada_at')} as creada, l.creador::text as creador, l.estado, l.temporada, to_char(l.inicio, 'YYYY-MM-DD') as inicio, l.total, l.palmares, l.escudo_img as "escudoImg" from futrack.ligas l

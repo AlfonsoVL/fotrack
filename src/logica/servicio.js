@@ -10,7 +10,7 @@
 //   crearLiga(jugador, nombre, codigo, equipo), actualizarLiga(id, cambios), borrarVentajas(ligaId),
 //   unirse(ligaId, jugador, equipo, ventaja), quitarMiembro(ligaId, jugador), renombrarEquipo(jugador, nombre), miembros(ligaId) → [{ jugador, equipo, unido, ventaja }],
 //   jornadas(ligaId), guardarJornada(ligaId, semana, datos),
-//   favorita(jugador) → { formacion, alineacion, suplentes, capitan, tactica, guardada } | null, guardarFavorita(jugador, datos),
+//   favoritas(jugador) → [{ id, nombre, formacion, alineacion, suplentes, capitan, tactica, roles, guardada }], guardarFavoritas(jugador, lista),
 //   charlas(ligaId) → [{ jugador, semana, opcion, efecto, reaccion }], guardarCharla(ligaId, jugador, semana, { opcion, efecto, reaccion }) → true si se guardó (una por partido),
 //   fichajes: ofertas(jugadores) → [{ id, jugador, futbolista, creada }], oferta(id), ponerOferta(jugador, futbolista),
 //   quitarOferta(jugador, futbolista), propuestas(jugador) → [{ id, de, para, liga, pide, da, estado, creada, resuelta }],
@@ -71,6 +71,24 @@ export class ErrorServicio extends Error {
 }
 
 const limpio = (t, max = 24) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+// Alineaciones favoritas (20 dic): varias por jugador, con nombre. Se guardan en la misma fila de siempre como
+// { lista: [...] }; una fila vieja (una sola favorita, sin id ni nombre) se lee como la primera de la lista.
+export const MAX_FAVORITAS = 5;
+export const MAX_NOMBRE_FAVORITA = 24;
+export function listaFavoritas(datos, guardada = null) {
+  if (!datos) return [];
+  if (Array.isArray(datos.lista)) return datos.lista.filter((f) => f && f.id);
+  if (!datos.formacion) return [];
+  return [{ id: 'f1', nombre: datos.formacion, ...datos, guardada: datos.guardada || guardada }];
+}
+const idFavorita = (lista) => { let n = 1; while (lista.some((f) => f.id === `f${n}`)) n += 1; return `f${n}`; };
+function nombreFavorita(lista, formacion) {
+  const base = formacion || 'Favorita';
+  if (!lista.some((f) => f.nombre === base)) return base;
+  let n = 2; while (lista.some((f) => f.nombre === `${base} (${n})`)) n += 1;
+  return `${base} (${n})`;
+}
 
 export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   const semanaAhora = () => semanaActual(reloj());
@@ -1881,29 +1899,58 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         veteranosAgotados: (plantilla.veteranos.agotados || []).filter((id) => catalogo.futbolistas[id]).map((id) => ({ id, nombre: catalogo.futbolistas[id].nombre, pos: ({ Portero: 'POR', Defensa: 'DEF', Centrocampista: 'MC', Delantero: 'DEL' })[catalogo.futbolistas[id].posicion] || null, ...plantilla.veteranos.usos[id] })), maxVeteranos: equipo.maxVeteranos, descanso: equipo.maxVeteranos > MAX_VETERANOS, mediaCanterano: MEDIA_CANTERANO + 2 * (entrenador.habilidades?.cantera || 0),
         noDisponibles: [], formaciones: Object.keys(FORMACIONES),
         entrenador: await entrenadorDe(jugador, null, { conLigas: true }), tacticas: TACTICAS, rivales,
-        favorita: await almacen.favorita(jugador),
+        favoritas: await almacen.favoritas(jugador), maxFavoritas: MAX_FAVORITAS,
       };
     },
-    /** Guarda el equipo de esta semana tal como está (formación, once, banquillo, capitán y táctica) como favorito. */
-    async guardarFavorita(jugador) {
+    /**
+     * Alineaciones favoritas (20 dic: hasta MAX_FAVORITAS, antes una). Guarda el equipo de esta semana tal como está
+     * (formación, once, banquillo, capitán, táctica y roles). Con `id`, sustituye esa; sin él, añade otra con el
+     * nombre de la formación («2-3-1», y «2-3-1 (2)» si ya hay una). Devuelve { favoritas, id }.
+     */
+    async guardarFavorita(jugador, { id } = {}) {
       const catalogo = await almacen.catalogo();
       const s = semanaAhora();
       const { equipo, alineacion } = await equipoDe(jugador, s.lunes, catalogo);
       const datos = {
         formacion: equipo.formacion, alineacion: alineacion.slice(0, 7).map((x) => x || null),
         suplentes: (equipo.banquillo || []).map((b) => b?.cromo?.jugador || null), capitan: equipo.capitan || null, tactica: equipo.tactica,
-        roles: equipo.roles,
+        roles: equipo.roles, guardada: new Date().toISOString(),
       };
-      await almacen.guardarFavorita(jugador, datos);
-      return { favorita: await almacen.favorita(jugador) };
+      const lista = await almacen.favoritas(jugador);
+      const i = id ? lista.findIndex((f) => f.id === id) : -1;
+      if (id && i < 0) throw new ErrorServicio('Esa favorita ya no existe', 'vacio', 404);
+      let nueva;
+      if (i >= 0) { nueva = { ...lista[i], ...datos }; lista[i] = nueva; }
+      else {
+        if (lista.length >= MAX_FAVORITAS) throw new ErrorServicio(`Puedes tener ${MAX_FAVORITAS} favoritas como mucho: sustituye o borra una`, 'limite', 409);
+        nueva = { id: idFavorita(lista), nombre: nombreFavorita(lista, equipo.formacion), ...datos };
+        lista.push(nueva);
+      }
+      await almacen.guardarFavoritas(jugador, lista);
+      return { favoritas: lista, id: nueva.id };
+    },
+    /** Cambia el nombre de una favorita ({ id, nombre }) o la borra ({ id, borrar: true }). Devuelve { favoritas }. */
+    async editarFavorita(jugador, { id, nombre, borrar } = {}) {
+      const lista = await almacen.favoritas(jugador);
+      const i = lista.findIndex((f) => f.id === id);
+      if (i < 0) throw new ErrorServicio('Esa favorita ya no existe', 'vacio', 404);
+      if (borrar) lista.splice(i, 1);
+      else {
+        const limpio = String(nombre || '').replace(/\s+/g, ' ').trim().slice(0, MAX_NOMBRE_FAVORITA);
+        if (!limpio) throw new ErrorServicio('Ponle un nombre', 'datos', 400);
+        lista[i] = { ...lista[i], nombre: limpio };
+      }
+      await almacen.guardarFavoritas(jugador, lista);
+      return { favoritas: lista };
     },
     /**
-     * Vuelve a poner la alineación favorita. Los que ya no están en la plantilla de la semana (o pasan del
-     * máximo de veteranos) se cubren con la alineación automática. Devuelve { equipo, faltan, favorita }.
+     * Vuelve a poner una alineación favorita ({ id }; sin él, la primera). Los que ya no están en la plantilla de la
+     * semana (o pasan del máximo de veteranos) se cubren con la alineación automática. Devuelve { equipo, faltan, favorita }.
      */
-    async recuperarFavorita(jugador) {
-      const fav = await almacen.favorita(jugador);
-      if (!fav) throw new ErrorServicio('Todavía no tienes una alineación favorita', 'vacio', 404);
+    async recuperarFavorita(jugador, { id } = {}) {
+      const lista = await almacen.favoritas(jugador);
+      const fav = id ? lista.find((f) => f.id === id) : lista[0];
+      if (!fav) throw new ErrorServicio(lista.length ? 'Esa favorita ya no existe' : 'Todavía no tienes una alineación favorita', 'vacio', 404);
       const s = semanaAhora();
       if (s.cerrada) throw new ErrorServicio('El equipo de esta semana ya está cerrado', 'terminada', 409);
       const catalogo = await almacen.catalogo();
@@ -1911,9 +1958,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const plantilla = await plantillaDe(jugador, todos, s.lunes);
       const validos = new Set(Object.keys(mejoresCromos(plantilla.cromos)));
       const formacion = FORMACIONES[fav.formacion] ? fav.formacion : FORMACION_INICIAL;
-      const lista = (fav.alineacion || []).slice(0, 7).map((x) => (x && validos.has(x) ? x : null));
-      while (lista.length < 7) lista.push(null);
-      const limpia = limitarVeteranos(lista, plantilla.veteranos);
+      const lista7 = (fav.alineacion || []).slice(0, 7).map((x) => (x && validos.has(x) ? x : null));
+      while (lista7.length < 7) lista7.push(null);
+      const limpia = limitarVeteranos(lista7, plantilla.veteranos);
       const faltan = (fav.alineacion || []).filter(Boolean).length - limpia.filter(Boolean).length;
       // Huecos: el de la automática en ese sitio, si no está ya alineado
       if (faltan > 0) {

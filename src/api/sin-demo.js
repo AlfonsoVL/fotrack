@@ -57,6 +57,7 @@ export const directo = no;
 export const charla = no;
 export const guardarFavorita = no;
 export const recuperarFavorita = no;
+export const editarFavorita = no;
 export const guardarEstadio = no;
 export const jugadorSemana = no;
 export const abrirSobreSemana = no;
