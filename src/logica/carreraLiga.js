@@ -324,6 +324,7 @@ export const siglas = (nombre) => String(nombre || '').toUpperCase().normalize('
 export const ESCUDOS_RIVALES = {
   'Racing de la Siesta': 'racing-de-la-siesta', 'Olímpico Caña': 'olimpico-cana', 'Recreativo Sobremesa': 'recreativo-sobremesa',
   'Inter de Mareo': 'inter-de-mareo', 'CD Siempre Lunes': 'cd-siempre-lunes', 'Sporting Tapas': 'sporting-tapas',
+  'Club Polvorones': 'club-polvorones', 'Real Sociedad Limitada': 'real-sociedad-limitada', 'Unión Barrio Alto': 'union-barrio-alto',
 };
 const escudoRival = (e) => (/^r\d+$/.test(String(e.id || '')) && ESCUDOS_RIVALES[e.nombre] ? `/escudos-carrera/${ESCUDOS_RIVALES[e.nombre]}.webp` : null);
 export const escudoDe = (e) => ({ siglas: siglas(e.nombre), colores: e.colores || ['#d6202a', '#ffffff'], patron: e.patron || 'liso', nombre: e.nombre, url: e.escudoUrl || urlImagen(e.escudoImg) || escudoRival(e) });
