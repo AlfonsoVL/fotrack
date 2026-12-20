@@ -15,7 +15,7 @@ export const PEINADOS = ['rapado', 'corto', 'tupe', 'rizado', 'afro', 'largo-col
   'entradas', 'semicalvo', 'engominado', 'media-melena', 'mullet', 'rastas', 'mono', 'flequillo'];
 // Peinados que solo tiene el retrato ilustrado: en el avatar SVG (reserva) se usa el más parecido
 const PELO_SVG = { entradas: 'corto', semicalvo: 'calvo', engominado: 'corto', 'media-melena': 'melena', mullet: 'melena', rastas: 'trenzas', mono: 'largo-coleta', flequillo: 'corto' };
-export const BARBAS = ['ninguna', 'sombra', 'perilla', 'corta', 'poblada', 'bigote'];
+export const BARBAS = ['ninguna', 'sombra', 'perilla', 'corta', 'poblada', 'bigote', 'larga', 'frondosa'];
 const PATRON_CAMISETA = { liso: 'lisa', rayas: 'rayas', mitad: 'mitad', banda: 'banda', franja: 'franja', cuadros: 'cuadros' };
 // Retrato ilustrado (components/Retrato.js): modelo de camiseta según el patrón del club y peinados sin pieza propia
 const CAMISETA_RETRATO = { liso: 'lisa', rayas: 'rayas-anchas', mitad: 'mitades', banda: 'banda', franja: 'franja-pecho', cuadros: 'lisa' };

@@ -18,8 +18,8 @@ export const NOMBRE_PEINADO = {
 };
 export const COLORES_PELO_ENTRENADOR = Object.keys(COLORES_PELO); // negro, castaño oscuro, castaño, rubio, pelirrojo, canoso
 export const NOMBRE_COLOR_PELO = { negro: 'Negro', 'castano-oscuro': 'Castaño oscuro', castano: 'Castaño', rubio: 'Rubio', pelirrojo: 'Pelirrojo', canoso: 'Canoso' };
-export const BARBAS_ENTRENADOR = ['ninguna', 'sombra', 'perilla', 'corta', 'poblada', 'bigote'];
-export const NOMBRE_BARBA = { ninguna: 'Afeitado', sombra: 'Sombra', perilla: 'Perilla', corta: 'Barba corta', poblada: 'Barba poblada', bigote: 'Bigote' };
+export const BARBAS_ENTRENADOR = ['ninguna', 'sombra', 'perilla', 'corta', 'poblada', 'larga', 'frondosa', 'bigote'];
+export const NOMBRE_BARBA = { ninguna: 'Afeitado', sombra: 'Sombra', perilla: 'Perilla', corta: 'Barba corta', poblada: 'Barba poblada', larga: 'Barba larga', frondosa: 'Barba frondosa', bigote: 'Bigote' };
 // Prendas: traje y abrigo (dibujados para el míster con tools/prendas_mister.py) y modelos de camiseta del retrato con
 // nombre de banquillo. Zonas de color: traje = chaqueta, camisa, corbata; abrigo = abrigo, bufanda, rayas de la bufanda.
 export const ROPA_ENTRENADOR = ['traje', 'abrigo', 'retro', 'mangas', 'portero', 'lisa', 'v-pecho', 'franja-pecho'];
