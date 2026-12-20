@@ -3,7 +3,7 @@
 // (cierre, tamaño del equipo, puntos, tácticas…), cambiarlas también aquí.
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { ROLES, FACTOR_QUIMICA, aporteQuimica, LIMITE_VETERANO, EXTRA_PORTERO, EXTRA_RETO_LEYENDA, MAX_VETERANOS, MAX_VETERANOS_DESCANSO } from '../logica/equipo.js';
+import { ROLES, FACTOR_QUIMICA, aporteQuimica, LIMITE_VETERANO, EXTRA_PORTERO, EXTRA_RETO_LEYENDA, MAX_VETERANOS, MAX_VETERANOS_DESCANSO, MAX_SUPLENTES } from '../logica/equipo.js';
 import { abrirHoja } from './Hoja.js';
 import { CICLO_TACTICAS as TACTICAS, FAMILIARIDAD, extraFamiliaridad } from '../logica/manager.js';
 import { CIERRE_HORA, HORA_LIMITE } from '../logica/equipo.js';
@@ -77,7 +77,7 @@ export function abrirReglasLiga() {
       Regla('flask', 'Cómo se calcula la química', ComoSeCalculaQuimica()),
       Regla('armchair', 'Banquillo, cambios y tarjetas',
         h('ul', {},
-          h('li', {}, h('strong', {}, '2 suplentes'), ' de tus cromos de la semana (los de semanas anteriores cuentan para el máximo de 2). No suman a la puntuación. Si no los eliges, se ponen solos.'),
+          h('li', {}, h('strong', {}, `${MAX_SUPLENTES} suplentes`), ` de tus cromos de la semana (los de semanas anteriores cuentan para el máximo de ${MAX_VETERANOS}). No suman a la puntuación. Si no los eliges, se ponen solos: un defensa (o portero), un medio y un delantero. Cada suplente es un cambio posible.`),
           h('li', {}, h('strong', {}, 'Cansancio'), ': desde el descanso los jugadores se cansan (más si están en mala forma o con amarilla, con calor, tras un entrenamiento intenso o si la presión alta no te encaja). En la segunda parte, el equipo más cansado que su rival le concede más ocasiones, y al final de los partidos caen más goles.'),
           h('li', {}, h('strong', {}, 'Cambios del míster'), ': en el 61\' y en el 76\' tu míster decide según el marcador, tu táctica y el cansancio, y puede no hacer ninguno. Perdiendo, mete a un atacante por un defensa (atacas más y dejas más huecos); ganando por poco, sobre todo con autobús, cierra el partido con un defensa por un atacante; con el partido resuelto, da descanso; a un amonestado lo cambia antes de que vea la segunda, y al más fundido, si tiene a alguien mejor en el banquillo. El banquillo que elijas decide qué cambios puede hacer.'),
           h('li', {}, h('strong', {}, 'Marcaje al hombre'), ': en Mi equipo › Entrenador eliges a un titular que se pega al mejor jugador de campo del rival (el de más media, «A seguir» en la previa). Como su once no se sabe hasta el domingo, solo se activa si es una estrella clara (saca 3 de media al segundo o tiene habilidad especial); si no, tu marcador juega libre. Su estrella remata menos y sus habilidades especiales cuentan menos; tu marcador apenas ataca, hace más faltas y se cansa antes. Cuanta más defensa tenga, mejor marca, y si le cambias por uno de su línea, el que entra sigue marcando. Anular a su par sube su nota.'),

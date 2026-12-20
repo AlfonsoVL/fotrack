@@ -1016,7 +1016,12 @@ button.carta:active { transform: scale(0.97); }
 
 /* ── Banquillo en el equipo de la semana ── */
 .banquillo { display: flex; flex-direction: column; gap: var(--sp-2); }
-.banquillo__sitios { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.banquillo__sitios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+/* Tres sitios (20 dic): en columna, el cromo arriba y los datos debajo, para que quepan en el móvil */
+.banquillo__sitios .banquillo__sitio { flex-direction: column; justify-content: center; text-align: center; min-width: 0; }
+.banquillo__sitios .banquillo__datos { align-items: center; width: 100%; }
+.banquillo__sitios .banquillo__datos strong { max-width: 100%; white-space: nowrap; }
+.banquillo__sitios .banquillo__vacio { flex-direction: column; gap: 4px; text-align: center; }
 .banquillo__sitio {
   display: flex; align-items: center; gap: var(--sp-2); min-height: 72px; padding: var(--sp-2); border: 1px dashed var(--c-borde); border-radius: var(--r-md);
   background: var(--c-superficie); color: var(--c-texto); font: inherit; text-align: left;
