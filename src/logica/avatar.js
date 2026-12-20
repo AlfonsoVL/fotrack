@@ -10,7 +10,11 @@ export const PIELES = [
 export const COLORES_PELO = {
   negro: ['#17191e', '#555b65'], 'castano-oscuro': ['#34251f', '#75523f'], castano: ['#70452e', '#b17b50'],
   rubio: ['#c49a43', '#f0d47a'], pelirrojo: ['#9b4e2d', '#d98552'], canoso: ['#9da4aa', '#e0e4e7'],
+  // Teñidos (20 dic): solo se eligen a mano (editor del míster y del futbolista, o futbolistas.avatar)
+  platino: ['#d9cfae', '#fbf6e4'], ceniza: ['#a99a78', '#ddd2b4'], caoba: ['#6e2a24', '#b4574a'],
+  azul: ['#28509e', '#7aa2e8'], rosa: ['#c2557f', '#f29cbd'],
 };
+export const TENIDOS = ['platino', 'ceniza', 'caoba', 'azul', 'rosa'];
 export const PEINADOS = ['rapado', 'corto', 'tupe', 'rizado', 'afro', 'largo-coleta', 'melena', 'cresta', 'calvo', 'trenzas',
   'entradas', 'semicalvo', 'engominado', 'media-melena', 'mullet', 'rastas', 'mono', 'flequillo'];
 // Peinados que solo tiene el retrato ilustrado: en el avatar SVG (reserva) se usa el más parecido
@@ -41,6 +45,9 @@ const elegir = (lista, semilla, sal) => lista[hash(`${semilla}|${sal}`) % lista.
 const PELO_POR_DEFECTO = ['negro', 'negro', 'castano-oscuro', 'castano-oscuro', 'castano', 'rubio'];
 const PEINADO_POR_DEFECTO = ['rapado', 'corto', 'corto', 'tupe', 'rizado', 'melena', 'cresta', 'calvo', 'entradas', 'flequillo', 'media-melena', 'mono'];
 const BARBA_POR_DEFECTO = ['ninguna', 'ninguna', 'sombra', 'sombra', 'perilla', 'corta', 'poblada', 'bigote'];
+
+const ACCESORIOS_RETRATO = ['cinta', 'diadema', 'venda', 'gorra', 'gorra-atras', 'gorro', 'boina', 'sombrero', 'bandana', 'gafas-pasta', 'gafas-finas',
+  'gafas-sol', 'gafas-redondas', 'gafas-deporte', 'pendiente', 'aro', 'tirita', 'piercing', 'cicatriz', 'pecas', 'cadena', 'tatuaje', 'pinganillo', 'lapiz'];
 
 /**
  * futbolista = { id, posicion, avatar? }; club = { colores: [c1, c2], patron }
@@ -78,6 +85,8 @@ export function avatarDe(futbolista, club) {
     camiseta: portero ? 'portero' : retro(a.camiseta || club?.camiseta || CAMISETA_RETRATO[club?.patron] || 'lisa', futbolista.nacimiento),
     colores: portero ? elegir(COLORES_PORTERO, s, 'portero') : [c1, c2, club?.colores?.[2] || c2],
     escudo: club?.url || null,
+    // Accesorios del retrato (20 dic): a mano en futbolistas.avatar.accesorios (y la cinta de siempre, `cinta: true`)
+    accesorios: [...new Set([...(Array.isArray(a.accesorios) ? a.accesorios : []), ...(a.cinta ? ['cinta'] : [])])].filter((x) => ACCESORIOS_RETRATO.includes(x)),
   };
   if (a.cinta) piezas.push('av-cinta-pelo');
   if (futbolista.posicion === 'Portero') piezas.push('av-guantes-portero');

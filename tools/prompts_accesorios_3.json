@@ -1,0 +1,103 @@
+{
+  "descripcion": "Tanda 3 de accesorios del retrato de Futrack.",
+  "como_funciona": [
+    "Adjunta SIEMPRE la cabeza calva de la plantilla (rostro-piel-4-a) y la carta de oro como referencia de estilo.",
+    "Muy importante: que todas salgan con el MISMO encuadre y tamaño que la plantilla adjunta (en la tanda 1 salieron dos encuadres distintos y hubo que medirlos a mano).",
+    "Mejor sin barba en la cabeza de base: en la tanda 1 la barba se coló al recortar el pendiente.",
+    "Lo que lleva los colores del club va en ROJO puro #FF0000 y AZUL puro #0000FF; el resto, con su color de verdad y con contorno oscuro marcado (las gafas finas doradas se confundían con la piel).",
+    "Una imagen por accesorio, con su id como nombre (p. ej. accesorio-gorro.png); pásamelas en un zip."
+  ],
+  "total_imagenes": 10,
+  "accesorios": [
+    {
+      "id": "accesorio-gorra-atras",
+      "para": "futbolistas y míster",
+      "adjuntar": [
+        "rostro-piel-4-a",
+        "carta de oro (estilo)"
+      ],
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el verde se reserva para el fondo croma), líneas limpias. Personaje inventado, no es una persona real. Sobre la cabeza calva de la imagen adjunta, dibuja solo una gorra de béisbol puesta del revés, con la visera hacia atrás (se ve asomar detrás de la cabeza, por encima de la nuca) y la abertura del cierre sobre la frente. Copa de la gorra en ROJO puro #FF0000 y visera y ribete del cierre en AZUL puro #0000FF, con sombras y brillos siempre dentro de su tono. No cambies nada más: misma cara, misma cabeza calva, sin pelo, sin barba, mismo encuadre, tamaño y posición exactos que la imagen adjunta (la cabeza no se mueve ni un píxel), mismo fondo verde croma #00FF00. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    },
+    {
+      "id": "accesorio-boina",
+      "para": "míster",
+      "adjuntar": [
+        "rostro-piel-4-a",
+        "carta de oro (estilo)"
+      ],
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el verde se reserva para el fondo croma), líneas limpias. Personaje inventado, no es una persona real. Sobre la cabeza calva de la imagen adjunta, dibuja solo una boina clásica de paño, ladeada un poco hacia la derecha del personaje, que tapa la parte de arriba de la cabeza y deja la frente y las orejas a la vista. Boina en ROJO puro #FF0000 con el tejido marcado en el mismo tono y un ribete fino en AZUL puro #0000FF, sombras dentro de su tono. No cambies nada más: misma cara, misma cabeza calva, sin pelo, sin barba, mismo encuadre, tamaño y posición exactos que la imagen adjunta (la cabeza no se mueve ni un píxel), mismo fondo verde croma #00FF00. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    },
+    {
+      "id": "accesorio-sombrero",
+      "para": "míster",
+      "adjuntar": [
+        "rostro-piel-4-a",
+        "carta de oro (estilo)"
+      ],
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el verde se reserva para el fondo croma), líneas limpias. Personaje inventado, no es una persona real. Sobre la cabeza calva de la imagen adjunta, dibuja solo un sombrero de fieltro tipo fedora de entrenador clásico, con ala corta y cinta alrededor de la copa, encajado justo por encima de las cejas. Sombrero en ROJO puro #FF0000 y la cinta en AZUL puro #0000FF, con sombras y brillos dentro de su tono. No cambies nada más: misma cara, misma cabeza calva, sin pelo, sin barba, mismo encuadre, tamaño y posición exactos que la imagen adjunta (la cabeza no se mueve ni un píxel), mismo fondo verde croma #00FF00. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    },
+    {
+      "id": "accesorio-bandana",
+      "para": "futbolistas",
+      "adjuntar": [
+        "rostro-piel-4-a",
+        "carta de oro (estilo)"
+      ],
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el verde se reserva para el fondo croma), líneas limpias. Personaje inventado, no es una persona real. Sobre la cabeza calva de la imagen adjunta, dibuja solo un pañuelo bandana atado a la cabeza estilo pirata, que tapa toda la parte de arriba de la cabeza hasta la frente, con el nudo y las puntas asomando por detrás de la oreja izquierda del personaje. Pañuelo en ROJO puro #FF0000 con un estampado de pequeñas formas en AZUL puro #0000FF; sombras dentro de su tono. No cambies nada más: misma cara, misma cabeza calva, sin pelo, sin barba, mismo encuadre, tamaño y posición exactos que la imagen adjunta (la cabeza no se mueve ni un píxel), mismo fondo verde croma #00FF00. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    },
+    {
+      "id": "accesorio-pinganillo",
+      "para": "míster",
+      "adjuntar": [
+        "rostro-piel-4-a",
+        "carta de oro (estilo)"
+      ],
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el verde se reserva para el fondo croma), líneas limpias. Personaje inventado, no es una persona real. Sobre la imagen adjunta, dibuja solo un auricular de comunicación de entrenador (pinganillo) en la oreja derecha del personaje: un auricular negro con un micrófono fino de varilla negra que baja por la mejilla hacia la comisura de la boca. Negro con brillo gris y contorno marcado. No cambies nada más: misma cara, misma cabeza calva, sin pelo, sin barba, mismo encuadre, tamaño y posición exactos que la imagen adjunta (la cabeza no se mueve ni un píxel), mismo fondo verde croma #00FF00. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    },
+    {
+      "id": "accesorio-lapiz",
+      "para": "míster",
+      "adjuntar": [
+        "rostro-piel-4-a",
+        "carta de oro (estilo)"
+      ],
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el verde se reserva para el fondo croma), líneas limpias. Personaje inventado, no es una persona real. Sobre la imagen adjunta, dibuja solo un lápiz amarillo de carpintero apoyado encima de la oreja derecha del personaje, con la punta hacia delante, como un entrenador que apunta en la libreta. Contorno oscuro marcado. No cambies nada más: misma cara, misma cabeza calva, sin pelo, sin barba, mismo encuadre, tamaño y posición exactos que la imagen adjunta (la cabeza no se mueve ni un píxel), mismo fondo verde croma #00FF00. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    },
+    {
+      "id": "accesorio-piercing",
+      "para": "futbolistas",
+      "adjuntar": [
+        "rostro-piel-4-a",
+        "carta de oro (estilo)"
+      ],
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el verde se reserva para el fondo croma), líneas limpias. Personaje inventado, no es una persona real. Sobre la cara de la imagen adjunta, dibuja solo un piercing de aro plateado pequeño en el extremo de la ceja izquierda del personaje, con contorno oscuro fino y un destello blanco. Pequeño y discreto, pero que se vea. No cambies nada más: misma cara, misma cabeza calva, sin pelo, sin barba, mismo encuadre, tamaño y posición exactos que la imagen adjunta (la cabeza no se mueve ni un píxel), mismo fondo verde croma #00FF00. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    },
+    {
+      "id": "accesorio-tatuaje",
+      "para": "futbolistas y míster",
+      "adjuntar": [
+        "rostro-piel-4-a",
+        "carta de oro (estilo)"
+      ],
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el verde se reserva para el fondo croma), líneas limpias. Personaje inventado, no es una persona real. Sobre la imagen adjunta, dibuja solo un tatuaje de tinta negra y gris en el lado derecho del cuello del personaje: una estrella con unas alas pequeñas, del tamaño de la palma de la mano, con líneas limpias. Solo tinta negra y gris, sin color. No cambies nada más: misma cara, misma cabeza calva, sin pelo, sin barba, mismo encuadre, tamaño y posición exactos que la imagen adjunta (la cabeza no se mueve ni un píxel), mismo fondo verde croma #00FF00. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    },
+    {
+      "id": "accesorio-pecas",
+      "para": "futbolistas y míster",
+      "adjuntar": [
+        "rostro-piel-4-a",
+        "carta de oro (estilo)"
+      ],
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el verde se reserva para el fondo croma), líneas limpias. Personaje inventado, no es una persona real. Sobre la cara de la imagen adjunta, dibuja solo pecas pequeñas marrón anaranjado repartidas por la nariz y la parte alta de las mejillas, sutiles y naturales. Nada más cambia. No cambies nada más: misma cara, misma cabeza calva, sin pelo, sin barba, mismo encuadre, tamaño y posición exactos que la imagen adjunta (la cabeza no se mueve ni un píxel), mismo fondo verde croma #00FF00. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    },
+    {
+      "id": "accesorio-cicatriz",
+      "para": "futbolistas y míster",
+      "adjuntar": [
+        "rostro-piel-4-a",
+        "carta de oro (estilo)"
+      ],
+      "prompt": "Estilo de ilustración igual que la carta adjunta: retrato digital semirrealista de cromo de fútbol, sombreado por planos (cel shading) con luces cálidas; SIN luz de borde verde ni ningún tono verde en la pieza (el verde se reserva para el fondo croma), líneas limpias. Personaje inventado, no es una persona real. Sobre la cara de la imagen adjunta, dibuja solo una cicatriz fina y antigua que corta la ceja derecha del personaje en vertical (la ceja queda partida), de un tono rosado algo más claro que la piel, con un borde fino más oscuro para que se distinga. No cambies nada más: misma cara, misma cabeza calva, sin pelo, sin barba, mismo encuadre, tamaño y posición exactos que la imagen adjunta (la cabeza no se mueve ni un píxel), mismo fondo verde croma #00FF00. Sin texto, sin logotipos, sin marcos, sin marcas de agua."
+    }
+  ]
+}

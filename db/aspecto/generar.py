@@ -13,7 +13,7 @@ from equipaciones import EQUIPACION  # noqa: E402
 PELOS = {'rapado', 'corto', 'tupe', 'rizado', 'afro', 'coleta', 'melena', 'cresta', 'calvo', 'trenzas', 'entradas',
          'semicalvo', 'engominado', 'media-melena', 'mullet', 'rastas', 'mono', 'flequillo'}
 BARBAS = {'ninguna', 'sombra', 'perilla', 'corta', 'poblada', 'bigote', 'larga', 'frondosa'}
-COLORES = {'negro', 'castano-oscuro', 'castano', 'rubio', 'pelirrojo', 'canoso'}
+COLORES = {'negro', 'castano-oscuro', 'castano', 'rubio', 'pelirrojo', 'canoso', 'platino', 'ceniza', 'caoba', 'azul', 'rosa'}
 MODELOS = {'lisa', 'mangas', 'rayas-anchas', 'rayas-finas', 'franja-central', 'franjas-horizontales', 'franja-pecho',
            'banda', 'v-pecho', 'mitades', 'retro'}
 SOLO = set(sys.argv[sys.argv.index('--solo') + 1].split(',')) if '--solo' in sys.argv else None

@@ -14,7 +14,7 @@ import { Toast } from './Toast.js';
 import { PIELES, COLORES_PELO } from '../logica/avatar.js';
 import {
   PIEL_ENTRENADOR, CARAS_ENTRENADOR, PEINADOS_ENTRENADOR, NOMBRE_PEINADO, COLORES_PELO_ENTRENADOR, NOMBRE_COLOR_PELO,
-  BARBAS_ENTRENADOR, NOMBRE_BARBA, ROPA_ENTRENADOR, NOMBRE_ROPA, COLORES_ROPA, ZONAS_ROPA, inicialesDe,
+  BARBAS_ENTRENADOR, NOMBRE_BARBA, ACCESORIOS, NOMBRE_ACCESORIO, NOMBRE_GRUPO_ACCESORIO, GRUPO_ACCESORIO, alternarAccesorio, ROPA_ENTRENADOR, NOMBRE_ROPA, COLORES_ROPA, ZONAS_ROPA, inicialesDe,
   avatarPorDefecto, avatarAlAzar, avatarEntrenadorLimpio, retratoEntrenador,
 } from '../logica/avatarEntrenador.js';
 
@@ -61,12 +61,12 @@ function Pecho(x, escudo, iniciales) {
 export function RetratoMister(avatar, { escudo = null, nombre = '', tamano = 'md', etiqueta = 'Avatar del entrenador' } = {}) {
   const x = avatarEntrenadorLimpio(avatar);
   if (!x) return null;
-  const r = Retrato(retratoEntrenador(x));
+  const r = Retrato(retratoEntrenador(x, escudo));
   if (tamano !== 'sm') r.append(Pecho(x, escudo, x.iniciales == null ? inicialesDe(nombre) : x.iniciales));
   return h('span', { class: ['mister', `mister--${tamano}`], role: 'img', 'aria-label': etiqueta }, r);
 }
 
-const PESTANAS = [['cara', 'Cara', 'smile'], ['pelo', 'Pelo', 'scissors'], ['barba', 'Barba', 'user'], ['ropa', 'Ropa', 'shirt']];
+const PESTANAS = [['cara', 'Cara', 'smile'], ['pelo', 'Pelo', 'scissors'], ['barba', 'Barba', 'user'], ['extras', 'Extras', 'glasses'], ['ropa', 'Ropa', 'shirt']];
 
 /** Editor del avatar. dc = entrenador (api.entrenador()); onGuardado(entrenador actualizado). */
 /**
@@ -87,7 +87,7 @@ export function abrirEditorAvatar(dc, onGuardado, opciones = {}) {
     contenido: ({ cerrar, dialogo }) => {
       const vista = h('div', { class: 'editor-mister__vista' });
       const panel = h('div', { class: 'editor-mister__panel' });
-      const tabs = h('div', { class: 'tabs tabs--4 editor-mister__tabs', role: 'tablist' });
+      const tabs = h('div', { class: 'tabs tabs--5 editor-mister__tabs', role: 'tablist' });
       const aviso = h('p', { class: 'form__aviso', 'aria-live': 'polite' });
 
       const cuerpo = () => document.querySelector('.hoja--mister .hoja__cuerpo');
@@ -102,7 +102,7 @@ export function abrirEditorAvatar(dc, onGuardado, opciones = {}) {
       const mini = (parcial, { foco = 'cara', activa, etiqueta }) => h('button', {
         type: 'button', class: ['editor-mister__mini', `foco-${foco}`, activa && 'is-activa'], 'aria-pressed': activa ? 'true' : 'false', 'aria-label': etiqueta, title: etiqueta,
         onclick: () => cambiar(parcial),
-      }, h('span', { class: 'editor-mister__recorte' }, foco === 'ropa' ? RetratoMister({ ...a, ...parcial }, { escudo, nombre: dc.nombre, tamano: 'lg' }) : Retrato(retratoEntrenador({ ...a, ...parcial }))), h('small', {}, etiqueta));
+      }, h('span', { class: 'editor-mister__recorte' }, foco === 'ropa' ? RetratoMister({ ...a, ...parcial }, { escudo, nombre: dc.nombre, tamano: 'lg' }) : Retrato(retratoEntrenador({ ...a, ...parcial }, escudo))), h('small', {}, etiqueta));
       const muestra = (color, activa, etiqueta, onclick) => h('button', {
         type: 'button', class: ['muestra', activa && 'is-activa'], style: { '--c': color }, 'aria-pressed': activa ? 'true' : 'false', 'aria-label': etiqueta, title: etiqueta, onclick,
       });
@@ -129,6 +129,20 @@ export function abrirEditorAvatar(dc, onGuardado, opciones = {}) {
           return [
             grupo('Barba', fila('minis', BARBAS_ENTRENADOR.map((b) => mini({ barba: b }, { foco: 'barba', activa: a.barba === b, etiqueta: NOMBRE_BARBA[b] })))),
             h('p', { class: 'texto-suave editor-mister__nota' }, 'La barba y el bigote llevan el color del pelo.'),
+          ];
+        }
+        if (pestana === 'extras') {
+          const lleva = (x) => (a.accesorios || []).includes(x);
+          const sin = (g) => (a.accesorios || []).filter((x) => GRUPO_ACCESORIO[x] !== g);
+          const grupoAcc = (g, titulo, foco, nada) => grupo(titulo, fila('minis', [
+            mini({ accesorios: sin(g) }, { foco, activa: !(a.accesorios || []).some((x) => GRUPO_ACCESORIO[x] === g), etiqueta: nada }),
+            ...ACCESORIOS[g].map((x) => mini({ accesorios: alternarAccesorio(sin(g), x) }, { foco, activa: lleva(x), etiqueta: NOMBRE_ACCESORIO[x] })),
+          ]));
+          const FOCO = { gafas: 'gafas', cabeza: 'pelo', oreja: 'oreja', cara: 'gafas', cuello: 'cuello', complemento: 'oreja' };
+          const NADA = { gafas: 'Sin gafas', oreja: 'Sin pendientes' };
+          return [
+            ...Object.keys(ACCESORIOS).map((g) => grupoAcc(g, NOMBRE_GRUPO_ACCESORIO[g], FOCO[g], NADA[g] || 'Nada')),
+            h('p', { class: 'texto-suave editor-mister__nota' }, 'Lo que va en la cabeza (cinta, gorras, gorro, boina, sombrero, bandana) lleva los colores de tu club. Puedes llevar una cosa de cada grupo.'),
           ];
         }
         return [
