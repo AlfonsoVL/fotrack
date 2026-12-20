@@ -4,7 +4,7 @@
 const R = new URL('../src/logica/', import.meta.url).href;
 const { simularPartido } = await import(R + 'liga.js');
 const { textoAccion } = await import(R + 'acciones.js');
-const { notasPartido } = await import(R + 'notas.js');
+const { notasPartido, notasCompletas } = await import(R + 'notas.js');
 const { arbitroDe } = await import(R + 'condiciones.js');
 const ATR = { POR: { ataque: 15, creacion: 45, defensa: 55, porteria: 90 }, DEF: { ataque: 55, creacion: 65, defensa: 90, porteria: 10 }, MC: { ataque: 75, creacion: 90, defensa: 70, porteria: 10 }, DEL: { ataque: 92, creacion: 75, defensa: 40, porteria: 10 } };
 const F7 = [['POR', 'DEF', 'DEF', 'MC', 'MC', 'MC', 'DEL'], ['POR', 'DEF', 'DEF', 'DEF', 'MC', 'MC', 'DEL'], ['POR', 'DEF', 'DEF', 'MC', 'MC', 'DEL', 'DEL']];
@@ -31,6 +31,8 @@ for (let i = 0; i < N; i++) {
   const posDe = (n) => n?.split(' ')[1]?.replace(/\d+/, '');
   const dif = (ld, min, incl) => { let d = 0; for (const g of p.goles) if (incl ? g.minuto <= min : g.minuto < min) d += g.equipo === ld ? 1 : -1; return d; };
   const ev = [...p.goles.map((g) => ({ ...g, tipo: 'gol' })), ...p.hechos];
+  // Notas (20 dic): nunca más de 10
+  for (const ld of ['local', 'visitante']) for (const n of notasCompletas(p, ld, { todos: true })) { if (n.nota > 10) mal('nota por encima de 10', `${n.nombre} ${n.nota}`); if (n.bruta > 10) mal('(info) nota sin tope por encima de 10 (se enseña 10)', `${n.nombre} ${n.bruta}`); }
   // MVP
   if (p.mvp) { conMvp++;
     if (lado(p.mvp.nombre) !== p.mvp.equipo) mal('MVP con el equipo cambiado', `${p.golesLocal}-${p.golesVisitante} mvp ${p.mvp.nombre} equipo ${p.mvp.equipo}`);

@@ -39,7 +39,7 @@ import {
   puntosEntrenador, proximoPunto, familiaridades, entrenamientoLimpio, planBLimpio, formaEntrenamiento, cansancioEntrenamiento, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, COLORES_CLUB, PATRONES_CLUB, encajeTactico,
 } from './manager.js';
 import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLimpio, arbitroDe, arbitrosJornada } from './condiciones.js';
-import { JUGADOR_SEMANA_DESDE, FORMA_CRECIDO, jugadorDeLaSemana, galonesDe } from './notas.js';
+import { JUGADOR_SEMANA_DESDE, FORMA_CRECIDO, jugadorDeLaSemana, galonesDe, NOTA_MAX } from './notas.js';
 import { rescatesTemporada } from './rescate.js';
 import { espectadores, introPartido, clavesPartido } from './previa.js';
 import { planCopa, sortear, crucesRonda, ganadorDe, fichaInvitado, desempatar, esInvitado, invitadosDe, MIN_JORNADAS_COPA } from './copa.js';
@@ -1757,7 +1757,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   /** Lo que ve el navegador: el último jugador de la semana, los sobres por abrir y el historial. */
   function vistaJugadorSemana(filas) {
     const con = filas.filter((f) => f.futbolista);
-    const fila = (f) => ({ semana: f.semana, futbolista: f.futbolista, nombre: f.datos.nombre, nota: f.datos.nota, motivo: f.datos.motivo || [],
+    const fila = (f) => ({ semana: f.semana, futbolista: f.futbolista, nombre: f.datos.nombre, nota: f.datos.nota == null ? null : Math.min(NOTA_MAX, f.datos.nota), motivo: f.datos.motivo || [],
       pos: f.datos.pos, rareza: f.datos.rareza, liga: f.datos.liga?.nombre || null, ligaId: f.datos.liga?.id || null, rival: f.datos.rival || null, marcador: f.datos.marcador || null,
       sobreAbierto: !!f.sobreAbierto });
     const ultimo = con[con.length - 1];

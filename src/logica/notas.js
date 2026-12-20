@@ -1,5 +1,5 @@
 // Notas de los partidos y jugador de la semana (4 dic, decidido con el usuario).
-// Nota de 1 a 10 (puede pasar de 10) de cada futbolista de un equipo en un partido guardado (simularPartido v2: goles,
+// Nota de 1 a 10 (tope 10 desde el 20 dic; `bruta`, sin tope, solo para desempatar) de cada futbolista de un equipo en un partido guardado (simularPartido v2: goles,
 // tarjetas y cambios llevan `id`). Cuenta lo que hizo y premia la sorpresa: un gol vale más cuanto más atrás juega y
 // un cromo modesto que destaca suma un plus. El jugador de la semana de cada entrenador es su mejor nota del domingo
 // en todas sus ligas; se lleva un galón (recuerdo en la carta, sin media) y el entrenador, 1 sobre de regalo.
@@ -18,6 +18,9 @@ const NOMBRE_POS = { POR: 'portero', DEF: 'defensa', MC: 'centrocampista', DEL: 
 const ORDEN_RAREZA = { cantera: 0, bronce: 1, plata: 2, oro: 3, leyenda: 4 };
 
 const redondea = (x) => Math.round(x * 10) / 10;
+/** Nota máxima que se enseña (20 dic, aviso del usuario: salían MVP con 10,5). */
+export const NOTA_MAX = 10;
+const tope = (x) => Math.min(NOTA_MAX, x);
 const veces = (n, uno, varios) => (n === 1 ? uno : `${n} ${varios}`);
 
 /**
@@ -85,14 +88,15 @@ export function notasPartido(p, lado, { todos = false, sinMvp = false } = {}) {
     const amarillas = hechos.filter((h) => h.tipo === 'amarilla' && h.equipo === lado && es(h)).length;
     if (amarillas) { nota += amarillas * NOTA.amarilla; motivo.push(veces(amarillas, 'amarilla', 'amarillas')); }
     if (hechos.some((h) => h.tipo === 'roja' && h.equipo === lado && es(h))) { nota += NOTA.roja; motivo.push('expulsado'); }
-    out.push({ id: j.id || null, nombre: j.nombre, pos, rareza: j.rareza || null, nota: redondea(Math.max(1, nota)), goles, motivo });
+    const bruta = redondea(Math.max(1, nota));
+    out.push({ id: j.id || null, nombre: j.nombre, pos, rareza: j.rareza || null, nota: tope(bruta), bruta, goles, motivo });
   }
   return out.sort(compararNotas);
 }
 
-/** Mejor nota primero; a igualdad, el cromo más modesto (la sorpresa), luego más goles y luego por nombre. */
+/** Mejor nota primero (sin tope: dos 10 se desempatan por lo que hicieron); a igualdad, el cromo más modesto (la sorpresa), luego más goles y luego por nombre. */
 export function compararNotas(a, b) {
-  return b.nota - a.nota || (ORDEN_RAREZA[a.rareza] ?? 9) - (ORDEN_RAREZA[b.rareza] ?? 9) || b.goles - a.goles || String(a.nombre).localeCompare(String(b.nombre));
+  return b.nota - a.nota || (b.bruta ?? b.nota) - (a.bruta ?? a.nota) || (ORDEN_RAREZA[a.rareza] ?? 9) - (ORDEN_RAREZA[b.rareza] ?? 9) || b.goles - a.goles || String(a.nombre).localeCompare(String(b.nombre));
 }
 
 /**
@@ -149,8 +153,8 @@ export function notasCompletas(p, lado, opciones) {
     let ganados = 0; let perdidos = 0;
     if (ref) for (const m of todo.filter((x) => x.momento?.ref === ref)) { const b = balanceMomento(m.momento.tipo, m.momento.resultado); if (b === 'ganado') ganados += 1; if (b === 'perdido') perdidos += 1; }
     const extra = ganados * NOTA_MOMENTO.ganado + perdidos * NOTA_MOMENTO.perdido + asistencias * NOTA_MOMENTO.asistencia;
-    const nota = extra ? redondea(Math.max(1, Math.min(10, n.nota + extra))) : n.nota;
-    return { ...n, base: n.nota, nota, ref, asistencias, ganados, perdidos };
+    const bruta = extra ? redondea(Math.max(1, n.bruta + extra)) : n.bruta;
+    return { ...n, base: n.nota, nota: tope(bruta), bruta, ref, asistencias, ganados, perdidos };
   }).sort((a, b) => b.nota - a.nota || compararNotas(a, b));
 }
 /**
@@ -164,7 +168,7 @@ export function elegirMvp(p, ganador = null) {
     const medias = new Map([...(p.equipos?.[lado]?.jugadores || []), ...(p.equipos?.[lado]?.suplentes || [])].filter(Boolean).map((j) => [j.nombre, j.media || 0]));
     for (const n of notasCompletas(p, lado, { todos: true, sinMvp: true })) {
       if ((p.hechos || []).some((h) => h.tipo === 'roja' && h.equipo === lado && h.autor === n.nombre)) continue;
-      cands.push({ nombre: n.nombre, equipo: lado, nota: n.nota, goles: n.goles, media: medias.get(n.nombre) || 0 });
+      cands.push({ nombre: n.nombre, equipo: lado, nota: n.bruta, goles: n.goles, media: medias.get(n.nombre) || 0 });
     }
   }
   cands.sort((a, b) => b.nota - a.nota || b.goles - a.goles || b.media - a.media || (a.equipo === b.equipo ? 0 : a.equipo === 'local' ? -1 : 1) || String(a.nombre).localeCompare(String(b.nombre)));
