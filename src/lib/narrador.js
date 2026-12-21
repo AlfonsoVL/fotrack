@@ -19,8 +19,8 @@ import { audio, sonidoActivo } from './sonidos.js';
 
 /** Situaciones de las cuñas publicitarias del descanso (14 dic, a petición del usuario). */
 export const CUNAS = ['aburrido', 'goleada', 'locura', 'tarjetas', 'local-pierde', 'nervios', 'grada-vacia', 'comodin'];
-/** Las que más salen (21 dic: grada vacía, en 10 de 31 partidos) llevan tres. */
-const TRES_CUNAS = ['grada-vacia'];
+/** Las que más salen (21 dic: en 31 partidos, grada vacía 10 y local pierde 9) llevan tres. */
+const TRES_CUNAS = ['grada-vacia', 'local-pierde'];
 export const FRASES = {
   inicio: ['/narrador/inicio-1.mp3', '/narrador/inicio-2.mp3', '/narrador/inicio-3.mp3'],
   gol: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/narrador/gol-${n}.mp3`),
