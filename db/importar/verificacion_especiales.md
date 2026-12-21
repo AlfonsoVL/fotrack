@@ -68,3 +68,13 @@ Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu
 - **Kocsis**: máximo goleador del Mundial 1954 («Cabeza de Oro»).
 - **En-Nesyri**: saltó 2,78 m para su gol de cabeza a Portugal en el Mundial 2022.
 - Sin dato a propósito: Stam, Figueroa y Rüdiger (anticipación), Trippier (centros y faltas), Rivera y Carrick (pase), Adriano (disparo), Džeko (remate y juego aéreo) y Nico Williams (desborde y velocidad).
+
+## Lote 6 (21 dic 2026), comprobados en Wikipedia en inglés
+- **Mamardashvili**: 20 paradas en la fase de grupos de la Eurocopa 2024, siete más que ningún otro portero.
+- **Rulli**: paró el penalti de De Gea (y marcó el decisivo) en la tanda 11-10 de la final de la Europa League 2021.
+- **Fillol**: elegido mejor portero del Mundial 1978.
+- **Dasayev**: mejor portero del mundo de 1988 para la IFFHS.
+- **Ravelli**: dos penaltis parados a Rumanía en la tanda de cuartos del Mundial 1994.
+- **Yerry Mina**: tres goles, todos de cabeza, en el Mundial 2018.
+- **Vogts**: marcó a Cruyff en la final del Mundial 1974.
+- Sin dato a propósito: Given (reflejos), Carragher y Costacurta (anticipación), Nílton Santos (subida al ataque), Gary Neville (centros), Gavi (presión), Gilberto Silva (recuperación), De Paul (despliegue), Pastore, Hoddle y Falcão (pase), Bryan Robson (liderazgo y llegada), Brahim y Rensenbrink (regate), Hakan Şükür (juego aéreo), Berbatov (control) y Seeler (definición).

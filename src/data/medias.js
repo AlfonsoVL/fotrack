@@ -97,4 +97,15 @@ export const MEDIAS = {
   'edin-dzeko': 86, 'dario-silva': 78, 'ricardo-zamora': 93, 'jose-angel-iribar': 89, 'carlos-alberto-torres': 93,
   'gaetano-scirea': 93, 'andreas-brehme': 89, 'elias-figueroa': 91, migueli: 86, didi: 93,
   'josef-masopust': 91, 'gianni-rivera': 94, 'luis-del-sol': 87, 'paolo-rossi': 93, 'sandor-kocsis': 93,
+  // ── Lote 6 (21 dic): 9 porteros, 19 defensas, 12 medios y 10 delanteros de los cuatro niveles ──
+  'giorgi-mamardashvili': 84, 'robert-sanchez': 79, 'marc-bartra': 80, 'alejandro-balde': 82, 'pau-cubarsi': 85,
+  'alberto-moreno': 78, 'ferland-mendy': 83, 'dani-ceballos': 81, 'fabian-ruiz': 85, gavi: 86,
+  'brahim-diaz': 84, 'ayoze-perez': 79, 'yeremy-pino': 82, 'geronimo-rulli': 80, 'mathew-ryan': 79,
+  'aissa-mandi': 79, 'juan-foyth': 80, 'nahuel-molina': 82, 'german-pezzella': 79, 'yerry-mina': 80,
+  'thomas-lemar': 83, 'rodrigo-de-paul': 85, 'guido-rodriguez': 80, 'alexander-sorloth': 83, 'lucas-ocampos': 81,
+  'shay-given': 85, 'brad-friedel': 83, 'jamie-carragher': 86, 'gary-neville': 85, 'william-gallas': 85,
+  'diego-lugano': 83, 'alessandro-costacurta': 87, 'gilberto-silva': 85, 'javier-pastore': 84, 'kevin-strootman': 82,
+  'hakan-sukur': 85, 'dimitar-berbatov': 86, 'ubaldo-fillol': 90, 'rinat-dasayev': 90, 'thomas-ravelli': 86,
+  'nilton-santos': 93, 'djalma-santos': 92, 'berti-vogts': 88, 'antonio-maceda': 85, 'glenn-hoddle': 89,
+  falcao: 91, 'bryan-robson': 89, 'uwe-seeler': 92, 'rob-rensenbrink': 89, 'zbigniew-boniek': 89,
 };

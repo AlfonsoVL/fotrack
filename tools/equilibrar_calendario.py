@@ -217,7 +217,33 @@ josef-masopust|República Checa|Cen|leyenda|crossing-molenbeek,dukla-praga,tepli
 gianni-rivera|Italia|Cen|leyenda|alessandria,milan
 luis-del-sol|España|Cen|leyenda|as-roma,betis,juventus,real-madrid
 paolo-rossi|Italia|Del|leyenda|como-1907,hellas-verona,juventus,milan,perugia,vicenza
-sandor-kocsis|Hungría|Del|leyenda|barcelona,ferencvaros,kispest-honved-fc,kobanyai-tc,young-fellows-zurich"""
+sandor-kocsis|Hungría|Del|leyenda|barcelona,ferencvaros,kispest-honved-fc,kobanyai-tc,young-fellows-zurich
+giorgi-mamardashvili|Georgia|Por|plata|liverpool,locomotive-tbilisi,rustavi,valencia
+robert-sanchez|España|Por|bronce|brighton-hove-albion,chelsea,como-1907,forest-green-rovers,rochdale
+marc-bartra|España|Def|bronce|barcelona,betis,borussia-dortmund,trabzonspor
+alejandro-balde|España|Def|plata|barcelona
+pau-cubarsi|España|Def|plata|barcelona
+alberto-moreno|España|Def|bronce|como-1907,liverpool,rcd-mallorca,sevilla,villarreal
+ferland-mendy|Francia|Def|plata|le-havre,olympique-de-lyon,real-madrid
+dani-ceballos|España|Cen|plata|arsenal,betis,real-madrid
+fabian-ruiz|España|Cen|plata|betis,elche,psg,ssc-napoli
+gavi|España|Cen|oro|barcelona
+brahim-diaz|Marruecos|Del|plata|manchester-city,milan,real-madrid
+ayoze-perez|España|Del|bronce|betis,c-d-tenerife,leicester-city,newcastle-united,villarreal
+yeremy-pino|España|Del|plata|crystal-palace,villarreal
+ubaldo-fillol|Argentina|Por|leyenda|argentinos-juniors,atletico,atletico-river-plate,atletico-velez-sarsfield,flamengo,quilmes,racing-club
+rinat-dasayev|Rusia|Por|leyenda|sevilla,spartak-moscu,volgar-astrakhan
+thomas-ravelli|Suecia|Por|leyenda|ifk-goteborg,oster,tampa-bay-mutiny
+nilton-santos|Brasil|Def|leyenda|botafogo
+djalma-santos|Brasil|Def|leyenda|athletico-paranaense,portuguesa,sociedade-esportiva-palmeiras
+berti-vogts|Alemania|Def|leyenda|borussia-monchengladbach
+antonio-maceda|España|Def|leyenda|real-madrid,sporting-gijon
+glenn-hoddle|Inglaterra|Cen|leyenda|chelsea,monaco,swindon-town,tottenham-hotspur
+falcao|Brasil|Cen|leyenda|as-roma,internacional,sao-paulo-fc
+bryan-robson|Inglaterra|Cen|leyenda|man-utd,middlesbrough,west-bromwich-albion
+uwe-seeler|Alemania|Del|leyenda|hamburger-sv
+rob-rensenbrink|Países Bajos|Del|leyenda|club-brujas,dws,portland-timbers,r-s-c-anderlecht,toulouse-fc
+zbigniew-boniek|Polonia|Del|leyenda|as-roma,juventus,widzew-lodz,zawisza-bydgoszcz"""
 
 A = {}
 for line in ATTRS.split('\n'):
