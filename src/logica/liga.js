@@ -15,7 +15,7 @@ import { narrarJugadas } from './narracion.js';
 import { factorCondiciones, cansancioClima, lineaCondiciones, condicionesLimpias, estiloArbitro } from './condiciones.js';
 import { nivelEspecial as esp, nivelEspecial as nivelEsp, mult, TOPE_ESPECIALES } from './especiales.js';
 
-function hash(texto) {
+export function hash(texto) {
   let h = 2166136261;
   for (let i = 0; i < texto.length; i += 1) { h ^= texto.charCodeAt(i); h = Math.imul(h, 16777619); }
   return h >>> 0;
