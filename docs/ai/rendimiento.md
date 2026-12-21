@@ -45,7 +45,7 @@ Efecto secundario a tener en cuenta: con la pestaña oculta el directo no avanza
 
 `node tools/medir_transferencia.mjs` contra una rama de pruebas de Neon (nunca producción) dice qué consultas pesan con la función caliente. Con eso:
 - `firmadas` en `api/_futrack.js`: listas que se piden en casi cada petición (cromos, entrenadores, miembros, charlas, retos del duelo y la plantilla de carrera) solo viajan si su huella ha cambiado. La huella es filas + suma de `xmin`, o el md5 de la lista cuando la tabla tiene columnas que cambian a menudo y no se leen (`visto_at` de la carrera).
-- Sondeo del directo: 8 s en la liga (antes 4) y 6 s en carrera (antes 3).
+- Sondeo del directo: 8 s en la liga (antes 4); en carrera 6 s del 20 al 21 dic y de nuevo 3 s desde que Neon pasó a pago por uso.
 - Resultado en caliente, mismas 90 llamadas de 7 jugadores reales: de 1,94 MB a 0,14 MB.
 
 ## Pendiente, por prioridad
