@@ -9,5 +9,5 @@ update futrack.clubes c set escudo_url = '/escudos-clubes/' || v.id || '.webp', 
 ('carpi'), ('fiorenzuola'), ('marsala'), ('messina'), ('modena'), ('pescara'), ('piacenza'), ('rimini'), ('sambenedettese'), ('savona'),
 ('spezia'), ('trapani'), ('trento'), ('varese'), ('viareggio'), ('us-marocaine'), ('maxaquene'), ('celaya'), ('santos-laguna'), ('toluca'),
 ('agovv'), ('fortuna-sittard'), ('leca'), ('uniao-de-tomar'), ('lokomotiv-moscu'), ('bsk-borca'), ('basanez'), ('boston-river'), ('defensor'), ('juventud-las-piedras'),
-('portuguesa-venezuela')
+('portuguesa-venezuela'), ('new-jersey-americans'), ('iperzola')
 ) as v(id) where c.id = v.id and c.escudo_url is null;
