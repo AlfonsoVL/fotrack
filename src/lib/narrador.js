@@ -19,6 +19,11 @@ import { audio, sonidoActivo } from './sonidos.js';
 
 /** Situaciones de las cuñas publicitarias del descanso (14 dic, a petición del usuario). */
 export const CUNAS = ['aburrido', 'goleada', 'locura', 'tarjetas', 'local-pierde', 'nervios', 'grada-vacia', 'comodin'];
+/** Las que más salen (21 dic: en 31 partidos, grada vacía 10 y local pierde 9) llevan tres. */
+const TRES_CUNAS = ['grada-vacia', 'local-pierde'];
+/** Frases de la intro con más de un audio (21 dic): cuántos hay; el primero va sin número (`grada-media.mp3`, `grada-media-2.mp3`…). */
+const VARIAS = { 'intro-revancha': 2, 'intro-igualados': 2, 'intro-normal': 2, 'clima-lluvia': 2, 'clima-despejado': 2, 'clima-viento': 2, 'clima-frio': 2, 'grada-media': 3 };
+const deIntro = (x) => [`/narrador/${x}.mp3`, ...Array.from({ length: (VARIAS[x] || 1) - 1 }, (_, i) => `/narrador/${x}-${i + 2}.mp3`)];
 export const FRASES = {
   inicio: ['/narrador/inicio-1.mp3', '/narrador/inicio-2.mp3', '/narrador/inicio-3.mp3'],
   gol: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/narrador/gol-${n}.mp3`),
@@ -27,18 +32,18 @@ export const FRASES = {
   adelanta: [1, 2, 3].map((n) => `/narrador/adelanta-${n}.mp3`),
   empata: [1, 2, 3].map((n) => `/narrador/empata-${n}.mp3`),
   remonta: [1, 2].map((n) => `/narrador/remonta-${n}.mp3`),
-  decisivo: ['/narrador/decisivo-1.mp3'],
+  decisivo: ['/narrador/decisivo-1.mp3', '/narrador/decisivo-2.mp3'],
   // Ocasiones (ver `ocasionDe`); sin audios subidos aún, callan solas
-  parada: [1, 2, 3].map((n) => `/narrador/parada-${n}.mp3`),
+  parada: [1, 2, 3, 4, 5, 6].map((n) => `/narrador/parada-${n}.mp3`),
   palo: [1, 2, 3].map((n) => `/narrador/palo-${n}.mp3`),
   penalti_parado: [1, 2].map((n) => `/narrador/penalti-parado-${n}.mp3`),
-  // Intro (ver `narrarIntro`): una por situación, tiempo y grada
+  // Intro (ver `narrarIntro`): una por situación, tiempo y grada (o varias: `VARIAS`)
   ...Object.fromEntries(['normal', 'igualados', 'estreno', 'cumbre', 'lider-colista', 'fondo', 'revancha', 'final', 'copa', 'copa-final']
-    .map((x) => [`intro-${x}`, [`/narrador/intro-${x}.mp3`]])),
-  ...Object.fromEntries(['despejado', 'lluvia', 'calor', 'frio', 'viento'].map((x) => [`clima-${x}`, [`/narrador/clima-${x}.mp3`]])),
-  ...Object.fromEntries(['llena', 'buena', 'media'].map((x) => [`grada-${x}`, [`/narrador/grada-${x}.mp3`]])),
-  // Cuñas del descanso (ver `situacionCuna`): dos por situación; las que falten se saltan y queda el comodín
-  ...Object.fromEntries(CUNAS.map((x) => [`cuna-${x}`, [1, 2].map((n) => `/narrador/cuna-${x}-${n}.mp3`)])),
+    .map((x) => [`intro-${x}`, deIntro(`intro-${x}`)])),
+  ...Object.fromEntries(['despejado', 'lluvia', 'calor', 'frio', 'viento'].map((x) => [`clima-${x}`, deIntro(`clima-${x}`)])),
+  ...Object.fromEntries(['llena', 'buena', 'media'].map((x) => [`grada-${x}`, deIntro(`grada-${x}`)])),
+  // Cuñas del descanso (ver `situacionCuna`): dos por situación (tres en las de `TRES_CUNAS`); las que falten se saltan y queda el comodín
+  ...Object.fromEntries(CUNAS.map((x) => [`cuna-${x}`, (TRES_CUNAS.includes(x) ? [1, 2, 3] : [1, 2]).map((n) => `/narrador/cuna-${x}-${n}.mp3`)])),
 };
 /** Retraso tras el rótulo para no pisar el pitido (s). */
 const RETRASO = { cuna: 1.2, inicio: 0.9, intro: 0.1, gol: 0.6, final: 1.4, parada: 0.2, palo: 0.2, penalti_parado: 0.2 };
