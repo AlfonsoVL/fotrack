@@ -5,7 +5,7 @@
 1. **Anti-spoiler.** Al navegador no llega nada que permita resolver el reto antes de terminar la partida, ni el resultado de un partido antes de su minuto, ni los ids de otros jugadores, ni las decisiones de la semana de un rival (táctica, plan B, césped, marcaje). Los datos de `src/data/jugadores-demo.js` y `src/logica/especialistas.js` no deben entrar en el bundle de producción.
 2. **Secretos solo en el servidor.** Nunca con prefijo `VITE_`, nunca en el repositorio.
 3. **`/api` solo mismo origen y `private`.** Las excepciones (`/r/`, `/p/`) validan con listas cerradas.
-4. **Sin dependencias en el navegador.** En el servidor, solo `@neondatabase/serverless` y `sharp`.
+4. **Sin dependencias en el navegador.** En el servidor, solo `@neondatabase/serverless`, `sharp` y `@anthropic-ai/sdk` (crónicas).
 5. **Proyecto aparte de Cinegma/`retorcine`**: no compartir carpetas, base de datos ni proyecto de Vercel.
 6. **El motor es determinista** y las jornadas jugadas no se recalculan. Un cambio que altere resultados entra con fecha (`…_DESDE`).
 7. **Datos curiosos y habilidades especiales, verificados en fuentes** antes de cargarlos (`db/importar/verificacion_*.md`).

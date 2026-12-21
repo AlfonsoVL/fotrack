@@ -48,6 +48,7 @@ Postgres en **Neon** (proyecto `lucky-feather-82892543`, rama `production`, base
 | `liga_miembros` [003] | liga_id→ligas, jugador_id→jugadores · PK; equipo, unido_at + ventaja | Índice por jugador. |
 | `jornadas` [003] | liga_id→ligas, semana · PK; **datos (jsonb grande)**, jugada_at | Jornada simulada completa: partidos con alineaciones, hechos, estadísticas, crónica. |
 | `copas` [046] | liga_id, temporada · PK; **datos (jsonb grande)** | Cuadro y partidos de la copa. |
+| `cronicas` [085] | clave (ref del partido) · PK; titular, texto, modelo, tokens, intentos, pedida_at | Crónica escrita de cada partido; `texto` null = escribiéndose o fallida. |
 | `charlas` [021] | liga_id, jugador_id, semana · PK; opcion, efecto, reaccion | Charla tras cada partido. |
 | `quinielas` [031] | liga_id, jugador_id, semana · PK; signo, mios, suyos | |
 | `premios` [031] | jugador_id, tipo, clave · PK; datos, sobre_abierto, sobre_cromo_id | `tipo`: duelo · quiniela · rescate · regalo · copa. |

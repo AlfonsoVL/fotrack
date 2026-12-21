@@ -6,6 +6,13 @@
 
 export const NOVEDADES = [
   {
+    fecha: '2026-12-21',
+    cambios: [
+      { id: '2026-12-21-cronicas', icono: 'newspaper', titulo: 'Cada partido, con su crónica',
+        texto: 'Cuando acaba un partido de tu liga, de la copa o del modo carrera, un cronista escribe su crónica con titular: quién lo decidió, cuándo y cómo. Ábrela en la ficha del partido; la primera vez tarda unos segundos en llegar.' },
+    ],
+  },
+  {
     fecha: '2026-12-17',
     cambios: [
       { id: '2026-12-17-juego-directo', icono: 'crosshair', titulo: 'Táctica nueva: juego directo',

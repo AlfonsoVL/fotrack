@@ -4017,3 +4017,8 @@ button.carrera-jornada__partido, a.carrera-jornada__partido { cursor: pointer; }
 .hoja .favorita-fila__botones .btn--icono { flex: 0 0 auto; }
 .favorita-fila__confirmar p { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); }
 .favorita-fila .campo-texto { width: 100%; }
+
+/* ── Crónica escrita del partido (21 dic, components/Cronica.js) ── */
+.cronica-escrita { display: flex; flex-direction: column; gap: var(--sp-2); text-align: left; }
+.cronica-escrita__titular { font-family: var(--font-ui); font-size: var(--fs-lg); font-weight: var(--fw-black); line-height: 1.15; }
+.fc-cronica .cronica-escrita .cronica__texto { color: inherit; font-size: inherit; }

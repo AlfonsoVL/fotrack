@@ -133,6 +133,8 @@ export function avisos({ forzar = false } = {}) {
 export const traspasoCrear = () => a().traspasoCrear();
 export const traspasoCanjear = (codigo) => a().traspasoCanjear(codigo);
 export const directo = (id, numero = null, { previa = false, copa = false } = {}) => a().directo({ id, ...(numero ? { numero } : {}), ...(previa ? { previa: true } : {}), ...(copa ? { copa: true } : {}) });
+/** Crónica escrita de un partido terminado (`p.cronicaRef`): { titular, texto } | { pendiente } | {}. */
+export const cronica = (ref) => a().cronica({ ref });
 export const charla = (id, opcion) => a().charla({ id, opcion });
 export const guardarFavorita = (id = null) => a().guardarFavorita(id ? { id } : {});
 export const recuperarFavorita = (id = null) => a().recuperarFavorita(id ? { id } : {});

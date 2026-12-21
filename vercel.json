@@ -64,6 +64,9 @@
     }
   ],
   "functions": {
+    "api/juego/*.js": {
+      "maxDuration": 60
+    },
     "api/partido.js": {
       "includeFiles": "{api/_fuentes/**,public/logo-futrack.png}",
       "memory": 1024

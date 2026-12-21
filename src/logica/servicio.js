@@ -1345,6 +1345,41 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const ahora = reloj();
     return { ...copa, rondas: copa.rondas.map((r) => (r.partidos && directoCopaDe(r.semana, ahora, duracionRonda(r)).terminado ? r : { ...r, partidos: null })) };
   }
+  /** Clave opaca de un equipo en la copa: la de siempre o, si es un invitado, «i<n>». */
+  const claveCopa = (liga, x) => (esInvitado(x) ? `i${x.slice(4)}` : refMiembro(liga.id, x));
+
+  // ── Crónica escrita de cada partido (21 dic, api/_cronica.js) ──
+  // Cada partido terminado lleva `cronicaRef` y la pantalla la pide con la acción `cronica`. Refs: l|liga|lunes|local,
+  // p|liga|temporada|ronda|local (copa) y c|temporada|jornada|índice (modo carrera, del club de quien pregunta).
+  /** El partido de una ref, ya terminado y solo si quien pregunta puede verlo: { clave, p, competicion }; si no, null. */
+  async function partidoDeCronica(jugador, ref) {
+    const [tipo, ...x] = String(ref || '').slice(0, 80).split('|');
+    const ahora = reloj();
+    if (tipo === 'c') {
+      const cd = await almacen.carreraDe(jugador);
+      const [temporada, numero, indice] = x.map(Number);
+      if (!cd || ![temporada, numero, indice].every(Number.isInteger)) return null;
+      const j = (await almacen.carreraJornadas(cd.club.id, temporada)).find((q) => q.numero === numero);
+      const p = j?.partidos?.[indice];
+      if (!p || j.pendiente || ahora.getTime() < instanteMadrid(j.fecha) + DIRECTO_CARRERA_MS) return null;
+      return { clave: `c|${cd.club.id}|${temporada}|${numero}|${indice}`, p, competicion: `Liga, jornada ${numero}` };
+    }
+    if (tipo !== 'l' && tipo !== 'p') return null;
+    const liga = await almacen.liga(x[0]);
+    if (!liga || !(await almacen.miembros(liga.id)).some((m) => m.jugador === jugador)) return null;
+    if (tipo === 'l') {
+      const j = (await almacen.jornadas(liga.id)).find((q) => q.semana === x[1]);
+      const i = j ? j.partidos.findIndex((q) => refMiembro(liga.id, q.local) === x[2]) : -1;
+      if (i < 0 || (!directoJornadaDe(j, ahora).terminado && tiempoPartido(j, i, ahora).estado !== 'final')) return null;
+      return { clave: `l|${liga.id}|${j.semana}|${x[2]}`, p: j.partidos[i], competicion: `Liga ${liga.nombre}, jornada ${j.numero}` };
+    }
+    const temporada = Number(x[1]);
+    const copa = Number.isInteger(temporada) ? await almacen.copa(liga.id, temporada) : null;
+    const r = copa && copaVisible(copa).rondas.find((q) => q.numero === Number(x[2]));
+    const p = r?.partidos?.find((q) => !q.sinJugar && claveCopa(liga, q.local) === x[3]);
+    return p ? { clave: `p|${liga.id}|${temporada}|${r.numero}|${x[3]}`, p, competicion: `Copa de ${liga.nombre}, ${r.nombre}` } : null;
+  }
+
   /** Futbolistas (id → nombre) que se lesionaron en la ronda de copa de la semana `w`, por jugador. */
   function lesionadosCopa(copa, w) {
     const out = new Map();
@@ -1491,7 +1526,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       copa: { ronda: r.nombre, final, invitados, bajas: Object.fromEntries(['local', 'visitante'].map((l) => [p[l], (p.hechos || []).filter((h) => h.tipo === 'sancion' && h.equipo === l).map((h) => h.autor)])) } });
     const jugados = r.partidos.filter((p) => !p.sinJugar);
     // Para compartir (/p/<liga>/c<ronda>/…): la clave opaca de cada equipo; los invitados, «i<n>»
-    const clave = (x) => (esInvitado(x) ? `i${x.slice(4)}` : refMiembro(liga.id, x));
+    const clave = (x) => claveCopa(liga, x);
     const clavesCopa = (p) => ({ local: clave(p.local), visitante: clave(p.visitante) });
     const base = { copa: true, rotulo: `Copa · ${r.nombre}`, liga: { id: liga.id, nombre: liga.nombre }, numero: r.numero, total: copa.rondas.length,
       semana: r.semana, duracion: d.terminado || numero || d.minuto >= 90 ? duracion : 90, inicio: d.inicio, fin: d.fin, descanso: descansoDe(r.semana), ahora: ahora.getTime(), descansa: null, charla: null };
@@ -1519,7 +1554,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         Object.assign(x, { goles, golesLocal: gl, golesVisitante: goles.length - gl, penaltis: undefined, ganador: undefined,
           prorroga: minuto >= 90 && p.prorroga ? true : undefined, duracion: minuto >= 90 ? p.duracion : 90 });
       }
-      partidos.push({ ...x, mio: mio(p), claves: clavesCopa(p), ...(conPrevia ? { previa: await previaDeP(p) } : {}) });
+      partidos.push({ ...x, mio: mio(p), claves: clavesCopa(p), ...(d.terminado ? { cronicaRef: `p|${liga.id}|${liga.temporada}|${r.numero}|${clave(p.local)}` } : {}), ...(conPrevia ? { previa: await previaDeP(p) } : {}) });
     }
     return { ...base, enCurso: d.enCurso, terminado: d.terminado, minuto, partidos };
   }
@@ -1595,7 +1630,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
             mio: c.local === jugador ? 'local' : c.visitante === jugador ? 'visitante' : null,
             ...(p ? {
               jugado: true, sinJugar: !!p.sinJugar, ganador: p.ganador,
-              partido: p.sinJugar ? null : { ...p, mio: p.local === jugador ? 'local' : p.visitante === jugador ? 'visitante' : null, local: undefined, visitante: undefined },
+              partido: p.sinJugar ? null : { ...p, cronicaRef: `p|${liga.id}|${liga.temporada}|${r.numero}|${claveCopa(liga, p.local)}`, mio: p.local === jugador ? 'local' : p.visitante === jugador ? 'visitante' : null, local: undefined, visitante: undefined },
             } : {}),
           };
         }),
@@ -2363,6 +2398,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         partidos: (await Promise.all(j.partidos.map(async (p, i) => ({
           ...partidoDeJornada(conEscudosActuales(p, escudosHoy), jugador, d.terminado ? { ...tiempos[i], estado: 'final', minuto: 90 } : tiempos[i]),
           claves: { local: refMiembro(liga.id, p.local), visitante: refMiembro(liga.id, p.visitante) }, // para compartirlo (/p/…)
+          ...(d.terminado || tiempos[i].estado === 'final' ? { cronicaRef: `l|${liga.id}|${j.semana}|${refMiembro(liga.id, p.local)}` } : {}),
           // La previa (estadio, público, crónica previa, místers) solo al entrar, no en cada sondeo
           ...(conPrevia ? { previa: await previaDe(liga, miembros, jornadas, j.semana, p.local, p.visitante,
             { numero: j.numero, total: j.total || liga.total, charlas: charlasP, condiciones: p.condiciones,
@@ -3013,7 +3049,24 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (!j) throw new ErrorServicio('Ese partido aún no se ha jugado', 'sin_reto', 404);
       const p = indice == null ? j.partidos.find((x) => x.local === 'club' || x.visitante === 'club') : j.partidos[Number(indice)];
       if (!p) throw new ErrorServicio('No hay ese partido', 'sin_reto', 404);
-      return { ...p, jornada: j.numero, fecha: j.fecha };
+      return { ...p, jornada: j.numero, fecha: j.fecha, cronicaRef: `c|${cd.club.temporada}|${j.numero}|${j.partidos.indexOf(p)}` };
+    },
+    /**
+     * Crónica escrita de un partido terminado: { titular, texto }. La primera vez que alguien la pide se escribe y se
+     * guarda; mientras la escribe otra petición, { pendiente: true }. {} = no hay (la pantalla deja la de siempre).
+     */
+    async cronica(jugador, { ref } = {}) {
+      if (!almacen.leerCronica) return {}; // en la demo no hay modelo
+      const x = await partidoDeCronica(jugador, ref);
+      if (!x) throw new ErrorServicio('Ese partido no tiene crónica todavía', 'sin_reto', 404);
+      const ya = await almacen.leerCronica(x.clave);
+      if (ya?.texto) return { titular: ya.titular, texto: ya.texto };
+      const turno = await almacen.reservarCronica(x.clave);
+      if (!turno) return turno === null || ya?.agotada ? {} : { pendiente: true };
+      const c = await almacen.escribirCronica(x.p, { competicion: x.competicion });
+      if (!c) return {};
+      await almacen.guardarCronica(x.clave, c);
+      return { titular: c.titular, texto: c.texto };
     },
 
     async crearLiga(jugador, { nombre, equipo }) {
@@ -3102,6 +3155,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         // `claves`: referencia opaca de cada equipo (6 dic, ficha pública del equipo al tocarlo en la clasificación)
         partidos: j.partidos.map((p0, i) => { const p = conEscudosActuales(p0, escudos); return ({ ...p, mio: p.local === jugador ? 'local' : p.visitante === jugador ? 'visitante' : null,
           claves: { local: refMiembro(liga.id, p.local), visitante: refMiembro(liga.id, p.visitante) }, local: undefined, visitante: undefined,
+          cronicaRef: `l|${liga.id}|${j.semana}|${refMiembro(liga.id, p.local)}`,
           turno: tiempoPartido(j, i).turno, inicio: tiempoPartido(j, i).inicio }); }).sort((x, y) => x.turno - y.turno),
       });
       const s = semanaAhora();
