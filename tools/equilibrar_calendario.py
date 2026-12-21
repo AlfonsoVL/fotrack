@@ -269,7 +269,37 @@ pedro-porro|España|Def|plata|girona,sporting-cp,tottenham-hotspur,valladolid
 raul-de-tomas|España|Del|bronce|al-wakrah,cordoba,rayo-vallecano,rcd-espanyol-de-barcelona,s-l-benfica,valladolid
 robin-le-normand|España|Def|plata|atletico,real-sociedad,stade-brestois-29
 sergi-roberto|España|Def|plata|barcelona,como-1907,la-galaxy
-sergio-asenjo|España|Por|bronce|atletico,malaga,valladolid,villarreal"""
+sergio-asenjo|España|Por|bronce|atletico,malaga,valladolid,villarreal
+darko-kovacevic|Serbia|Del|bronce|fk-crvena-zvezda,fk-proleter-zrenjanin,juventus,lazio,olympiacos,real-sociedad,sheffield-wednesday
+christian-karembeu|Francia|Cen|bronce|fc-nantes,middlesbrough,olympiacos,real-madrid,sampdoria,sc-bastia,servette-fc
+frederic-kanoute|Francia|Del|plata|beijing-guoan,olympique-de-lyon,sevilla,tottenham-hotspur,west-ham-united
+ivan-rakitic|Suiza|Cen|plata|al-shabab,barcelona,fc-basel,hnk-hajduk-split,schalke-04,sevilla
+savo-milosevic|Serbia|Del|bronce|aston-villa,atletico-osasuna,fk-partizan,parma,rubin-kazan,zaragoza
+thomas-lemar|Francia|Cen|plata|atletico,monaco,stade-malherbe-caen
+arthur|Brasil|Cen|bronce|barcelona,gremio,juventus,santos-f-c
+geoffrey-kondogbia|Francia|Cen|bronce|atletico,inter,monaco,olympique-de-marsella,r-c-lens,sevilla,valencia
+kevin-gameiro|Francia|Del|plata|atletico,f-c-lorient,psg,rc-estrasburgo,sevilla,valencia
+wissam-ben-yedder|Francia|Del|plata|monaco,paris-13-atletico,sakaryaspor,sepahan,sevilla,toulouse-fc,uja-alfortville,wydad-casablanca
+carlos-vela|México|Del|plata|arsenal,los-angeles,real-sociedad
+joaquin-correa|Argentina|Del|bronce|botafogo,estudiantes-de-la-plata,inter,lazio,sampdoria,sevilla
+angel-correa|Argentina|Del|plata|atletico,atletico-river-plate,san-lorenzo-de-almagro,tigres-uanl
+jeremy-mathieu|Francia|Def|bronce|barcelona,sochaux,sporting-cp,toulouse-fc,valencia
+youssef-en-nesyri|Marruecos|Del|plata|al-ittihad,cd-leganes,fenerbahce-istanbul,malaga,sevilla
+agustin-marchesin|Argentina|Por|bronce|america,boca-juniors,gremio,lanus,porto,rc-celta-de-vigo,santos-laguna
+nicolas-otamendi|Argentina|Def|plata|atletico-river-plate,atletico-velez-sarsfield,manchester-city,porto,s-l-benfica,valencia
+clement-lenglet|Francia|Def|bronce|a-s-nancy-lorraine,atletico,barcelona,sevilla
+samuel-umtiti|Francia|Def|plata|barcelona,lille-osc,olympique-de-lyon
+stefan-savic|Montenegro|Def|bronce|atletico,bsk-borca,fiorentina,fk-partizan,manchester-city,trabzonspor
+goncalo-guedes|Portugal|Del|bronce|psg,real-sociedad,s-l-benfica,valencia,wolverhampton-wanderers-f-c
+maxi-gomez|Uruguay|Del|bronce|defensor,nacional,rc-celta-de-vigo,trabzonspor,valencia
+geronimo-rulli|Argentina|Por|bronce|ajax,estudiantes-de-la-plata,olympique-de-marsella,real-sociedad,villarreal
+aissa-mandi|Argelia|Def|bronce|betis,levante-ud,lille-osc,stade-de-reims,villarreal
+juan-foyth|Argentina|Def|bronce|estudiantes-de-la-plata,tottenham-hotspur,villarreal
+german-pezzella|Argentina|Def|bronce|atletico-river-plate,betis,fiorentina,penarol
+rodrigo-de-paul|Argentina|Cen|plata|atletico,inter-de-miami,racing-club,udinese,valencia
+guido-rodriguez|Argentina|Cen|bronce|america,atletico-river-plate,betis,tijuana,valencia,west-ham-united
+alexander-sorloth|Noruega|Del|plata|atletico,crystal-palace,fc-midtjylland,groningen,rb-leipzig,rosenborg,villarreal
+lucas-ocampos|Argentina|Del|plata|atletico-river-plate,monaco,monterrey,olympique-de-marsella,sevilla"""
 
 A = {}
 for line in ATTRS.split('\n'):
