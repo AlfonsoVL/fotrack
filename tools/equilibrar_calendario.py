@@ -191,7 +191,33 @@ bobby-charlton|Inglaterra|Cen|leyenda|man-utd,preston-north-end,waterford
 johan-neeskens|Países Bajos|Cen|leyenda|ajax,barcelona,groningen,new-york-cosmos,rch
 paul-breitner|Alemania|Cen|leyenda|eintracht-braunschweig,fc-bayern-munich,real-madrid
 garrincha|Brasil|Del|leyenda|atletico-junior,botafogo,flamengo,olaria,s-c-corinthians-paulista
-raymond-kopa|Francia|Del|leyenda|angers,real-madrid,stade-de-reims"""
+raymond-kopa|Francia|Del|leyenda|angers,real-madrid,stade-de-reims
+jose-francisco-molina|España|Por|plata|albacete-balompie,atletico,deportivo-de-a-coruna,levante-ud,villarreal
+alex-remiro|España|Por|plata|levante-ud,real-sociedad,sd-huesca
+aymeric-laporte|Francia|Def|oro|al-nassr,athletic-club,manchester-city
+pau-torres|España|Def|plata|aston-villa,malaga,villarreal
+alejandro-grimaldo|España|Def|plata|atletico,bayer-04-leverkusen,s-l-benfica
+mario-hermoso|España|Def|bronce|as-roma,atletico,bayer-04-leverkusen,rcd-espanyol-de-barcelona,valladolid
+martin-zubimendi|España|Cen|oro|arsenal,real-sociedad
+mikel-merino|España|Cen|plata|arsenal,atletico-osasuna,borussia-dortmund,newcastle-united,real-sociedad
+dani-olmo|España|Cen|oro|barcelona,gnk-dinamo-zagreb,rb-leipzig
+nico-williams|España|Del|oro|athletic-club
+alvaro-negredo|España|Del|bronce|al-nasr-dubai,besiktas-j-k,cadiz,manchester-city,middlesbrough,rayo-vallecano,sevilla,union-deportiva-almeria,valencia,valladolid
+ferran-torres|España|Del|plata|barcelona,manchester-city,psg,valencia
+rodrigo-moreno|Brasil|Del|plata|al-gharafa,al-rayyan,bolton,leeds-united-f-c,lusail,s-l-benfica,valencia
+ricardo-zamora|España|Por|leyenda|barcelona,ogc-niza,rcd-espanyol-de-barcelona,real-madrid
+jose-angel-iribar|España|Por|leyenda|athletic-club
+carlos-alberto-torres|Brasil|Def|leyenda|botafogo,california-surf,flamengo,fluminense,new-york-cosmos,santos-f-c
+gaetano-scirea|Italia|Def|leyenda|atalanta-bc,juventus
+andreas-brehme|Alemania|Def|leyenda|1-fc-kaiserslautern,barmbek-uhlenhorst,fc-bayern-munich,inter,saarbrucken,zaragoza
+elias-figueroa|Chile|Def|leyenda|fort-lauderdale-strikers,internacional,palestino,penarol,santiago-wanderers,social-y-deportivo-colo-colo,union-la-calera
+migueli|España|Def|leyenda|barcelona,cadiz
+didi|Brasil|Cen|leyenda|botafogo,fluminense,madureira,real-madrid,sao-paulo-fc,sporting-cristal,veracruz
+josef-masopust|República Checa|Cen|leyenda|crossing-molenbeek,dukla-praga,teplice
+gianni-rivera|Italia|Cen|leyenda|alessandria,milan
+luis-del-sol|España|Cen|leyenda|as-roma,betis,juventus,real-madrid
+paolo-rossi|Italia|Del|leyenda|como-1907,hellas-verona,juventus,milan,perugia,vicenza
+sandor-kocsis|Hungría|Del|leyenda|barcelona,ferencvaros,kispest-honved-fc,kobanyai-tc,young-fellows-zurich"""
 
 A = {}
 for line in ATTRS.split('\n'):

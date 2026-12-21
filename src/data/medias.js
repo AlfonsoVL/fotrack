@@ -86,4 +86,15 @@ export const MEDIAS = {
   'mario-gomez': 84, 'luca-toni': 85, 'lev-yashin': 95, 'gordon-banks': 91, 'sepp-maier': 92,
   'peter-shilton': 90, 'bobby-moore': 93, 'franco-baresi': 95, 'giacinto-facchetti': 91, 'jose-antonio-camacho': 86,
   'bobby-charlton': 95, 'johan-neeskens': 90, 'paul-breitner': 90, garrincha: 95, 'raymond-kopa': 91,
+  // ── Lote 5 (21 dic): 8 porteros, 17 defensas, 13 medios y 12 delanteros de los cuatro niveles ──
+  'jose-francisco-molina': 82, 'alex-remiro': 84, 'aymeric-laporte': 87, 'pau-torres': 83, 'alejandro-grimaldo': 85,
+  'mario-hermoso': 80, 'martin-zubimendi': 86, 'mikel-merino': 85, 'dani-olmo': 87, 'nico-williams': 87,
+  'alvaro-negredo': 80, 'ferran-torres': 82, 'rodrigo-moreno': 81, 'yann-sommer': 86, 'kasper-schmeichel': 84,
+  'ronald-araujo': 85, 'benjamin-pavard': 84, 'kieran-trippier': 83, 'antonio-rudiger': 88, 'geoffrey-kondogbia': 79,
+  'etienne-capoue': 79, 'granit-xhaka': 84, 'joaquin-correa': 80, 'angel-correa': 82, 'youssef-en-nesyri': 81,
+  'francesco-toldo': 85, 'sebastien-frey': 82, 'jaap-stam': 89, 'marco-materazzi': 84, 'daniel-agger': 83,
+  'fernando-couto': 84, 'michael-carrick': 86, 'felipe-melo': 80, 'mousa-dembele': 84, adriano: 88,
+  'edin-dzeko': 86, 'dario-silva': 78, 'ricardo-zamora': 93, 'jose-angel-iribar': 89, 'carlos-alberto-torres': 93,
+  'gaetano-scirea': 93, 'andreas-brehme': 89, 'elias-figueroa': 91, migueli: 86, didi: 93,
+  'josef-masopust': 91, 'gianni-rivera': 94, 'luis-del-sol': 87, 'paolo-rossi': 93, 'sandor-kocsis': 93,
 };

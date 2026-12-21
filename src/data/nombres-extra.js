@@ -97,4 +97,6 @@ export const NOMBRES_EXTRA = [
   'Kiko Casilla', 'César Azpilicueta', 'Nacho', 'Alisson', 'Jérémy Mathieu', 'Júlio César', 'Dida', 'Gabriel Milito', 'Jon Dahl Tomasson', 'Klaas-Jan Huntelaar', 'Dino Zoff',
   // Lote 4 (21 dic)
   'David Raya', 'Nacho Monreal', 'Sergio Rico', 'Samir Handanović', 'Wojciech Szczęsny', 'Ezequiel Garay', 'Juan Bernat', 'Shkodran Mustafi', 'Kalidou Koulibaly', 'Steven Nzonzi', 'Jens Lehmann', 'Tim Howard', 'Rui Patrício', 'Lúcio', 'Marek Hamšík', 'Miralem Pjanić', 'Antonio Di Natale', 'Mario Gómez', 'Lev Yashin', 'Gordon Banks', 'Sepp Maier', 'Peter Shilton', 'Bobby Moore', 'Giacinto Facchetti', 'José Antonio Camacho', 'Paul Breitner', 'Raymond Kopa',
+  // Lote 5 (21 dic)
+  'José Francisco Molina', 'Álex Remiro', 'Aymeric Laporte', 'Pau Torres', 'Alejandro Grimaldo', 'Mario Hermoso', 'Rodrigo Moreno', 'Yann Sommer', 'Kasper Schmeichel', 'Benjamin Pavard', 'Kieran Trippier', 'Geoffrey Kondogbia', 'Étienne Capoue', 'Granit Xhaka', 'Joaquín Correa', 'Francesco Toldo', 'Sébastien Frey', 'Daniel Agger', 'Fernando Couto', 'Michael Carrick', 'Felipe Melo', 'Edin Džeko', 'Darío Silva', 'José Ángel Iribar', 'Carlos Alberto Torres', 'Gaetano Scirea', 'Elías Figueroa', 'Migueli', 'Josef Masopust', 'Gianni Rivera', 'Luis del Sol', 'Sándor Kocsis',
 ];

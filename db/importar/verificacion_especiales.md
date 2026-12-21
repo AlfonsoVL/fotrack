@@ -56,3 +56,15 @@ Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu
 - **Luca Toni**: Bota de Oro 2006 con 31 goles.
 - **Di Natale**: capocannoniere en 2009-10 y 2010-11.
 - Sin dato a propósito: el juego de pies de Raya, Baresi (anticipación y liderazgo), Vidić, Koulibaly, Charlton (disparo lejano), Neeskens (presión y penaltis), Valverde, Bellingham, Pjanić (faltas), Garrincha y Kopa (regate).
+
+## Lote 5 (21 dic 2026), comprobados en Wikipedia en inglés
+- **Sommer**: 19 paradas contra el Bayern (1-1, 2022), récord de la Bundesliga.
+- **Toldo**: paró un penalti en el partido y dos en la tanda de la semifinal de la Eurocopa 2000 ante Países Bajos.
+- **Zamora**: el Trofeo Zamora al portero menos goleado de la liga lleva su nombre.
+- **Carlos Alberto Torres**: capitán del Brasil campeón del mundo en 1970.
+- **Brehme**: marcó de penalti el gol de la final del Mundial 1990.
+- **Didi**: inventor de la «folha seca».
+- **Paolo Rossi**: seis goles y máximo goleador del Mundial 1982.
+- **Kocsis**: máximo goleador del Mundial 1954 («Cabeza de Oro»).
+- **En-Nesyri**: saltó 2,78 m para su gol de cabeza a Portugal en el Mundial 2022.
+- Sin dato a propósito: Stam, Figueroa y Rüdiger (anticipación), Trippier (centros y faltas), Rivera y Carrick (pase), Adriano (disparo), Džeko (remate y juego aéreo) y Nico Williams (desborde y velocidad).

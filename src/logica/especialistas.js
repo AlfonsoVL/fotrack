@@ -143,6 +143,25 @@ export const ESPECIALISTAS = {
   'raymond-kopa': [['regate', 'Regate'], ['vision', 'Visión de juego']],
   'luca-toni': [['remate', 'Definición', 'Bota de Oro de 2006 con 31 goles, el primer italiano en ganarla.']],
   'antonio-di-natale': [['remate', 'Definición', 'Máximo goleador de la Serie A en 2009-10 y 2010-11.']],
+  // ── Lote 5 (21 dic 2026) ──
+  'yann-sommer': [['reflejos', 'Reflejos', 'Hizo 19 paradas en un partido contra el Bayern en 2022, récord de la Bundesliga.']],
+  'francesco-toldo': [['parapenaltis', 'Parapenaltis', 'Paró tres penaltis a Países Bajos en la semifinal de la Eurocopa 2000.']],
+  'ricardo-zamora': [['reflejos', 'Reflejos', 'El trofeo al portero menos goleado de la liga lleva su nombre.']],
+  'jaap-stam': [['muro', 'Anticipación']],
+  'carlos-alberto-torres': [['liderazgo', 'Liderazgo', 'Capitán del Brasil campeón del mundo en 1970.'], ['llegada', 'Subida al ataque']],
+  'andreas-brehme': [['penalti', 'Penaltis', 'Marcó de penalti el gol que dio a Alemania el Mundial 1990.'], ['centro', 'Centros']],
+  'elias-figueroa': [['muro', 'Anticipación']],
+  'kieran-trippier': [['centro', 'Centros'], ['falta', 'Faltas']],
+  'didi': [['falta', 'Folha seca', 'Inventó la «folha seca», la falta que cae de golpe.'], ['vision', 'Pase largo']],
+  'gianni-rivera': [['vision', 'Último pase']],
+  'michael-carrick': [['vision', 'Pase']],
+  'paolo-rossi': [['remate', 'Oportunismo', 'Seis goles y máximo goleador del Mundial 1982.']],
+  'sandor-kocsis': [['cabeza', 'Cabeza de Oro', 'Máximo goleador del Mundial 1954.']],
+  'youssef-en-nesyri': [['cabeza', 'Salto', 'Saltó 2,78 m para su gol a Portugal en el Mundial 2022.']],
+  'adriano': [['disparo', 'Disparo']],
+  'edin-dzeko': [['remate', 'Remate'], ['cabeza', 'Juego aéreo']],
+  'nico-williams': [['regate', 'Desborde'], ['velocidad', 'Velocidad']],
+  'antonio-rudiger': [['muro', 'Anticipación']],
 };
 
 /** Habilidades de un futbolista para enseñar: [{ efecto, nombre, dato, principal, icono, efectoNombre, texto }] o []. */
