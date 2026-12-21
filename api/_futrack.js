@@ -523,6 +523,10 @@ export const almacen = {
     if (x?.texto) { if (CRONICAS.size >= 500) CRONICAS.clear(); CRONICAS.set(clave, x); }
     return x || null;
   },
+  /** Titulares ya escritos cuyas claves empiezan por `prefijo` (los partidos de una jornada). */
+  async titularesCronica(prefijo) {
+    return db().query('select clave, titular from futrack.cronicas where starts_with(clave, $1) and texto is not null', [prefijo]);
+  },
   /** null si no hay modelo configurado; true si le toca a esta petición escribirla: nadie la ha pedido o la última lleva más de un minuto sin salir. */
   async reservarCronica(clave) {
     if (!hayCronista()) return null;

@@ -10,7 +10,7 @@
 // anterior (20:00, 20:06…; `inicio` de cada partido). El reloj de cada uno corre desde su `inicio`; el que aún no ha
 // empezado se ve como su previa con su cuenta atrás. Sin un partido pedido, la pantalla «sigue la jornada»: salta al
 // partido que empieza; al tocar otro en el carrusel, se queda en ese.
-import { TextoCronica } from '../components/Cronica.js';
+import { RecorteCronica } from '../components/Cronica.js';
 import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { leer, guardar } from '../lib/storage.js';
@@ -299,7 +299,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       Marcador(p, m),
       Controles(),
       acabado ? h('section', { class: 'directo__fin' },
-        TextoCronica(p),
+        RecorteCronica(p),
         // Jornada escalonada aún en juego: el siguiente partido (la clasificación cambia al acabar el último)
         siguiente ? SiguientePartido(siguiente, () => irA(siguiente)) : null,
         h('div', { class: 'directo__fin-botones' },

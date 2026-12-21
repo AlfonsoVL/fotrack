@@ -4,7 +4,7 @@
 import { Ilustrado, IconoTactica } from './IconoPartido.js';
 import { NotasPartido } from './JugadorSemana.js';
 import { h } from '../lib/dom.js';
-import { TextoCronica } from './Cronica.js';
+import { CronicaCompleta } from './Cronica.js';
 import { IconoPartido } from './IconoPartido.js';
 import { textoAccion } from '../logica/acciones.js';
 import { icon } from '../lib/icons.js';
@@ -360,7 +360,7 @@ function FichaCarrera(p, subtitulo) {
         h('span', { class: 'fc-mejores__cara' }, caraDe(n)), h('b', { class: 'fc-mejores__nota' }, num1(n.nota)),
         h('strong', {}, n.nombre.split(' ').slice(-1)[0]), n.nombre === mvpNombre ? h('span', { class: 'fc-mejores__mvp' }, 'MVP') : null)))) : null,
     h('div', { class: 'fc-alineacion' }, Alineaciones(pm, { conNotas: true })),
-    p.resumen ? h('section', { class: 'fc-cronica' }, h('h3', {}, 'La crónica'), TextoCronica(p)) : null);
+    p.resumen || p.cronicaRef ? h('section', { class: 'cronica-completa' }, CronicaCompleta(p)) : null);
 }
 
 export function abrirPartido(p, { jornada, titulo = null, onRepeticion = null, carrera = false, subtitulo = null } = {}) {
@@ -388,7 +388,7 @@ export function abrirPartido(p, { jornada, titulo = null, onRepeticion = null, c
       Condiciones(p),
       onRepeticion ? h('button', { class: 'btn btn--secundario btn--repeticion', type: 'button', onclick: onRepeticion }, icon('play', { size: 18 }), 'Ver la repetición (5 min)') : null,
       h('section', { class: 'partido-seccion' }, h('h3', {}, icon('list-ordered', { size: 18 }), 'Lo que pasó'), Cronologia(p)),
-      h('section', { class: 'partido-seccion' }, h('h3', {}, icon('book-open', { size: 18 }), 'Crónica'), TextoCronica(p),
+      h('section', { class: 'partido-seccion cronica-completa' }, h('h3', {}, icon('newspaper', { size: 18 }), 'Crónica'), CronicaCompleta(p, { jornada }),
         p.mvp ? h('p', { class: 'cronica__mvp' }, icon('star', { size: 18, fill: true, className: 'icono-oro' }), 'MVP: ', h('strong', {}, p.mvp.nombre),
           p.mvp.pos ? ` · ${p.mvp.pos}${p.mvp.media ? ` · media ${p.mvp.media}` : ''}` : '') : null),
       // Una sección debajo de otra (en el móvil no caben lado a lado): estadísticas, alineación y banquillo

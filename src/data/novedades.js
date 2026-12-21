@@ -8,8 +8,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-21',
     cambios: [
-      { id: '2026-12-21-cronicas', icono: 'newspaper', titulo: 'Cada partido, con su crónica',
-        texto: 'Cuando acaba un partido de tu liga, de la copa o del modo carrera, un cronista bastante gamberro escribe su crónica: qué pasó, qué os jugabais y a quién le toca aguantar la pulla. Ábrela en la ficha del partido; la primera vez tarda unos segundos en llegar.' },
+      { id: '2026-12-21-cronicas', icono: 'newspaper', titulo: 'La Gaceta y las crónicas de los partidos',
+        texto: 'Cada jornada de tu liga tiene su portada: titular, héroe, palo de la jornada y cómo queda la tabla. Y cada partido, su crónica gamberra, con lo que os jugabais, cómo llegabais y el cara a cara. Están en Jornadas; la primera vez tardan unos segundos en escribirse.' },
     ],
   },
   {

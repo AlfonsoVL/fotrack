@@ -16,6 +16,7 @@ import { SubirEscudo } from '../components/SubirEscudo.js';
 import { RetratoMister } from '../components/AvatarEntrenador.js';
 import { BotonReglasLiga, TarjetaReglasLiga } from '../components/ReglasLiga.js';
 import { FilaPartido, FilaPrevia, abrirPartido, escudoDe } from '../components/Partido.js';
+import { ConTitular, rellenarTitulares } from '../components/Cronica.js';
 import { abrirEquipoLiga } from '../components/FichaEquipoLiga.js';
 import { jornadaVista as yaVista, marcarVista } from './DirectoScreen.js';
 import { directoDe, horaDe, semanaActual } from '../logica/equipo.js';
@@ -412,6 +413,15 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
         : 'Además, cada míster que jugó abrió el sobre de su jugador de la semana.'));
   }
 
+  /** Entrada a La Gaceta (21 dic): la de la jornada que se mira o, si está por jugar, la de la última jugada. */
+  function BannerGaceta(j) {
+    const x = j.jugada ? j : d.jornadas[d.jornadas.length - 1];
+    if (!x?.semana) return null;
+    return h('a', { class: 'banner-gaceta', href: `#/liga/${encodeURIComponent(d.id)}/gaceta/${x.semana}` },
+      h('span', { class: 'banner-gaceta__papel', 'aria-hidden': 'true' }, h('b', {}, 'La Gaceta'), h('i', {}, 'de la Liga')),
+      h('span', { class: 'banner-gaceta__texto' }, 'Lee La Gaceta', h('br'), `de la jornada ${x.numero}`), icon('chevron-right', { size: 24 }));
+  }
+
   function Jornadas() {
     const lista = listaJornadas();
     if (!lista.length) {
@@ -442,11 +452,12 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
         h('button', { class: 'icono-btn', type: 'button', 'aria-label': 'Jornada siguiente', disabled: jornadaVista === lista.length - 1, onclick: () => { jornadaVista += 1; pintar(); } }, icon('chevron-right', { size: 22 }))),
       h('p', { class: ['jornada__fecha', 'texto-suave', !j.jugada && 'is-pendiente'] }, fecha),
       d.directo?.numero === j.numero ? BotonMarcadores() : null,
+      BannerGaceta(j),
       j.directo ? h('a', { class: 'en-directo en-directo--fila', href: `#/directo/${encodeURIComponent(d.id)}` },
         h('span', { class: 'en-directo__cabecera' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'Se está jugando ahora'),
         h('span', { class: 'btn btn--primario btn--compacto' }, icon('play', { size: 16 }), 'Ver el directo')) : null,
       h('div', { class: 'jornada__partidos' }, partidos.map(conPuestos).map((p) => (j.jugada
-        ? FilaPartido(p, { jornada: j.numero, hora: hora(p), onRepeticion: () => irA(`directo/${encodeURIComponent(d.id)}/${j.numero}`) }) : FilaPrevia(p, { ...enVivo(j, p), hora: hora(p) })))),
+        ? ConTitular(FilaPartido(p, { jornada: j.numero, hora: hora(p), onRepeticion: () => irA(`directo/${encodeURIComponent(d.id)}/${j.numero}`) }), p, { jornada: j.numero }) : FilaPrevia(p, { ...enVivo(j, p), hora: hora(p) })))),
       j.jugada ? SobresJornada(j) : null,
       j.descansa ? h('p', { class: 'texto-suave texto-centro' }, j.descansa === d.miEquipo ? (j.jugada ? 'Esta jornada tu equipo descansó.' : 'Esta jornada tu equipo descansa.') : `${j.jugada ? 'Descansó' : 'Descansa'}: ${j.descansa}`) : null,
       !j.jugada && jornadaVista === lista.findIndex((x) => !x.jugada)
@@ -817,6 +828,9 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
         ? h('button', { class: 'btn btn--secundario btn--compacto liga__quitar', type: 'button', onclick: quitarEquipos }, icon('users', { size: 18 }), 'Quitar un equipo')
         : null,
       TarjetaReglasLiga()));
+    // Titulares de los partidos de la jornada que se mira (los que falten se escriben ahora, una vez para todos)
+    const j = pestana === 'jornadas' ? listaJornadas()[jornadaVista] : null;
+    if (j?.jugada) rellenarTitulares(contenedor, d.id, j.semana);
   }
 
   async function cargar() {

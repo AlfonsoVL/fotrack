@@ -26,7 +26,7 @@ Módulos **puros**: sin DOM, sin red, sin base de datos y sin `Date.now()` impl�
 | `condiciones.js` | Estadio, césped, clima y árbitros. |
 | `moral.js` | Moral del vestuario y charlas. |
 | `acciones.js` · `narracion.js` · `cronica.js` | Texto: frase de cada hecho (`textoAccion`), jugadas narradas de relleno (córners, faltas, jugadas) y crónica final. Cada uno con **su propio azar** derivado de la semilla, para no alterar el resultado. |
-| `contextoCronica.js` | Lo que rodea a un partido para la crónica con IA: tabla y rachas de antes, qué se jugaban, historial (`contextoCronica`) y los hechos de una jornada entera (`hechosJornada`). Solo lo usa el servicio. |
+| `contextoCronica.js` | Lo que rodea a un partido para la crónica con IA: tabla y rachas de antes, qué se jugaban, historial (`contextoCronica`) los hechos de una jornada entera (`hechosJornada`) y lo que pintan las pantallas (`vistaContexto`, `vistaJornada`). Solo lo usa el servicio. |
 | `previa.js` | Previa del partido: espectadores, crónica previa, claves. |
 | `notas.js` | Nota de cada futbolista y jugador de la semana. |
 | `duelo.js` · `rescate.js` · `logrosLiga.js` | Duelo de retos y quiniela, sobre de rescate, métricas de medallas de liga. |

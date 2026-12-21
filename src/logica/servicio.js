@@ -21,7 +21,8 @@
 //   entrenador() y las ligas traen `escudoImg` (clave guardada o null); avatar del míster: guardarAvatar(jugador, avatar), entrenador().avatar
 // }
 
-import { contextoCronica, hechosJornada } from './contextoCronica.js';
+import { avatarDe } from './avatar.js';
+import { contextoCronica, hechosJornada, vistaContexto, vistaJornada } from './contextoCronica.js';
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista, coleccion } from './album.js';
 import { descansoDe,
   FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, candidatosBanquillo, semanaActual, limiteDe, HORA_LIMITE, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, MAX_VETERANOS_DESCANSO, calcularEquipo, alinearAutomatico, candidatos, rolesLimpios,
@@ -1364,9 +1365,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const p = j?.partidos?.[indice];
       if (!p || j.pendiente || ahora.getTime() < instanteMadrid(j.fecha) + DIRECTO_CARRERA_MS) return null;
       const { club } = cd; const division = club.temporada === temporada ? divisionesClub(club).actual : null;
+      const datos = { jornadas: (await almacen.carreraJornadas(club.id, temporada)).filter((q) => !q.partidos.some((y) => y.pendiente)), temporada, numero, total: JORNADAS_CARRERA,
+        equipos: j.partidos.flatMap((q) => [q.local, q.visitante]), zona: division ? { suben: division > 1 ? ASCIENDEN : 0, bajan: division < DIVISION_INICIAL ? DESCIENDEN : 0 } : null };
       return { clave: `c|${club.id}|${temporada}|${numero}|${indice}`, p, competicion: `Liga${division ? `, categoría ${DIVISIONES[division]}` : ''}, jornada ${numero}`,
-        lineas: contextoCronica(p, { jornadas: (await almacen.carreraJornadas(club.id, temporada)).filter((q) => !q.partidos.some((y) => y.pendiente)), temporada, numero, total: JORNADAS_CARRERA,
-          equipos: j.partidos.flatMap((q) => [q.local, q.visitante]), zona: division ? { suben: division > 1 ? ASCIENDEN : 0, bajan: division < DIVISION_INICIAL ? DESCIENDEN : 0 } : null }) };
+        lineas: contextoCronica(p, datos), vista: vistaContexto(p, datos) };
     }
     if (!['l', 'p', 'j'].includes(tipo)) return null;
     const liga = await almacen.liga(x[0]);
@@ -1379,16 +1381,18 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     if (tipo === 'j') { // La Gaceta: la jornada entera, cuando ha acabado el último partido
       const j = jornadas.find((q) => q.semana === x[1]);
       if (!j || !directoJornadaDe(j, ahora).terminado) return null;
-      const notas = j.partidos.flatMap((p) => ['local', 'visitante'].flatMap((l) => notasPartido(p, l).map((n) => ({ ...n, equipo: p.equipos[l].nombre }))))
+      const notas = j.partidos.flatMap((p) => ['local', 'visitante'].flatMap((l) => notasPartido(p, l).map((n) => ({ ...n, jugador: p[l], equipo: p.equipos[l].nombre }))))
         .sort((a, b) => b.bruta - a.bruta).slice(0, 3);
-      return { clave: `j|${liga.id}|${j.semana}`, p: null, jornada: hechosJornada(j, { liga: liga.nombre, jornadas, total: j.total || liga.total, ventajas: ventajas(temporadaDe(j)), notas }) };
+      return { clave: `j|${liga.id}|${j.semana}`, p: null, jornada: hechosJornada(j, { liga: liga.nombre, jornadas, total: j.total || liga.total, ventajas: ventajas(temporadaDe(j)), notas }),
+        vista: await portadaGaceta(jugador, liga, j, { jornadas, ventajas: ventajas(temporadaDe(j)), ahora, heroe: notas[0] }) };
     }
     if (tipo === 'l') {
       const j = jornadas.find((q) => q.semana === x[1]);
       const i = j ? j.partidos.findIndex((q) => refMiembro(liga.id, q.local) === x[2]) : -1;
       if (i < 0 || (!directoJornadaDe(j, ahora).terminado && tiempoPartido(j, i, ahora).estado !== 'final')) return null;
+      const datos = { jornadas, temporada: temporadaDe(j), numero: j.numero, total: j.total || liga.total, equipos: idsDe(j), ventajas: ventajas(temporadaDe(j)) };
       return { clave: `l|${liga.id}|${j.semana}|${x[2]}`, p: j.partidos[i], competicion: `Liga ${liga.nombre}, jornada ${j.numero}`,
-        lineas: contextoCronica(j.partidos[i], { jornadas, temporada: temporadaDe(j), numero: j.numero, total: j.total || liga.total, equipos: idsDe(j), ventajas: ventajas(temporadaDe(j)) }) };
+        lineas: contextoCronica(j.partidos[i], datos), vista: vistaContexto(j.partidos[i], datos) };
     }
     const temporada = Number(x[1]);
     const copa = Number.isInteger(temporada) ? await almacen.copa(liga.id, temporada) : null;
@@ -1397,9 +1401,34 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     if (!p) return null;
     const antes = jornadas.filter((j) => temporadaDe(j) === temporada && j.semana < r.semana);
     const ultima = antes[antes.length - 1];
-    return { clave: `p|${liga.id}|${temporada}|${r.numero}|${x[3]}`, p, competicion: `Copa de ${liga.nombre}, ${r.nombre}`,
-      lineas: contextoCronica(p, { jornadas, temporada, numero: (ultima?.numero || 0) + 1, equipos: ultima ? idsDe(ultima) : [], ventajas: ventajas(temporada),
-        copa: { ronda: r.nombre, final: r.numero === copa.rondas.length } }) };
+    const datos = { jornadas, temporada, numero: (ultima?.numero || 0) + 1, equipos: ultima ? idsDe(ultima) : [], ventajas: ventajas(temporada),
+      copa: { ronda: r.nombre, final: r.numero === copa.rondas.length } };
+    return { clave: `p|${liga.id}|${temporada}|${r.numero}|${x[3]}`, p, competicion: `Copa de ${liga.nombre}, ${r.nombre}`, lineas: contextoCronica(p, datos), vista: vistaContexto(p, datos) };
+  }
+
+  /** Lo que enseña la portada de La Gaceta además del texto: tabla, héroe (con su cara y la camiseta del equipo), palo y las jornadas vecinas. */
+  async function portadaGaceta(jugador, liga, j, { jornadas, ventajas, ahora, heroe }) {
+    const miembros = await miembrosDe(liga.id);
+    const actual = Object.fromEntries(miembros.map((m) => [m.jugador, m]));
+    const guardado = Object.fromEntries(jornadas.filter((q) => temporadaDe(q) === temporadaDe(j) && q.numero <= j.numero)
+      .flatMap((q) => q.partidos.flatMap((p) => [[p.local, p.equipos.local], [p.visitante, p.equipos.visitante]])));
+    const nombre = (id) => actual[id]?.equipo || guardado[id]?.nombre || 'Otro equipo';
+    const escudo = (id) => actual[id]?.escudo || guardado[id]?.escudo || null;
+    const nombres = Object.fromEntries([...Object.keys(guardado), ...(j.descansa ? [j.descansa] : [])].map((id) => [id, nombre(id)]));
+    const { tabla, palo } = vistaJornada(j, { jornadas, nombres, ventajas });
+    const hechas = jornadas.filter((q) => temporadaDe(q) === temporadaDe(j) && directoJornadaDe(q, ahora).terminado).sort((a, b) => a.numero - b.numero);
+    const i = hechas.findIndex((q) => q.semana === j.semana);
+    const f = heroe?.id ? (await almacen.catalogo()).futbolistas[heroe.id] : null;
+    const suEscudo = heroe ? escudo(heroe.jugador) : null;
+    return {
+      liga: liga.nombre, numero: j.numero, total: j.total || liga.total, semana: j.semana, fecha: domingoDe(j.semana), clima: j.partidos[0]?.condiciones?.clima || null,
+      anterior: hechas[i - 1]?.semana || null, siguiente: hechas[i + 1]?.semana || null,
+      tabla: tabla.map(({ id, ...q }) => ({ ...q, escudo: escudo(id), soyYo: id === jugador })),
+      palo: palo && { equipo: palo.equipo, marcador: palo.marcador, escudo: escudo(palo.id) },
+      heroe: heroe ? { nombre: heroe.nombre, equipo: nombre(heroe.jugador), nota: heroe.nota, goles: heroe.goles,
+        retrato: f ? avatarDe(f, suEscudo?.colores ? { colores: suEscudo.colores, patron: suEscudo.patron, url: suEscudo.url || null } : null).retrato : null } : null,
+      resultados: j.partidos.map((p) => `${nombre(p.local)} ${p.golesLocal}-${p.golesVisitante} ${nombre(p.visitante)}`),
+    };
   }
 
   /** Futbolistas (id → nombre) que se lesionaron en la ronda de copa de la semana `w`, por jugador. */
@@ -3077,12 +3106,24 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
      * Crónica escrita de un partido terminado: { titular, texto }. La primera vez que alguien la pide se escribe y se
      * guarda; mientras la escribe otra petición, { pendiente: true }. {} = no hay (la pantalla deja la de siempre).
      */
-    async cronica(jugador, { ref } = {}) {
-      if (!almacen.leerCronica) return {}; // en la demo no hay modelo
+    async cronica(jugador, { ref, soloLeer = false } = {}) {
+      // Titulares ya escritos de una jornada (t|liga|lunes), para la lista de partidos: { titulares: { clave del local: titular } }
+      const [tipo, ligaId, lunes] = String(ref || '').slice(0, 80).split('|');
+      if (tipo === 't') {
+        if (!almacen.titularesCronica) return { titulares: {} };
+        if (!/^\d{4}-\d\d-\d\d$/.test(lunes || '')) throw new ErrorServicio('No existe esa jornada', 'sin_reto', 404);
+        const liga = await almacen.liga(ligaId);
+        if (!liga || !(await almacen.miembros(liga.id)).some((m) => m.jugador === jugador)) throw new ErrorServicio('No perteneces a esa liga', 'sin_reto', 404);
+        const pre = `l|${liga.id}|${lunes}|`;
+        return { titulares: Object.fromEntries((await almacen.titularesCronica(pre)).map((t) => [t.clave.slice(pre.length), t.titular])) };
+      }
       const x = await partidoDeCronica(jugador, ref);
       if (!x) throw new ErrorServicio('Ese partido no tiene crónica todavía', 'sin_reto', 404);
+      if (!almacen.leerCronica) return { vista: x.vista }; // en la demo no hay modelo
       const ya = await almacen.leerCronica(x.clave);
-      if (ya?.texto) return { titular: ya.titular, texto: ya.texto };
+      if (ya?.texto) return { titular: ya.titular, texto: ya.texto, vista: x.vista };
+      // Con `soloLeer`, lo que haya sin escribir nada: la pantalla se pinta al momento y pide el texto aparte
+      if (soloLeer) return { vista: x.vista, porEscribir: !ya?.agotada };
       const turno = await almacen.reservarCronica(x.clave);
       if (!turno) return turno === null || ya?.agotada ? {} : { pendiente: true };
       const c = await almacen.escribirCronica(x.p, x);

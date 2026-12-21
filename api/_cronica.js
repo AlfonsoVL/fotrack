@@ -122,7 +122,7 @@ export function leerCronica(salida, hechos, { de7 = false } = {}) {
   const [primera, ...resto] = String(salida || '').trim().split('\n').map((x) => x.trim()).filter(Boolean);
   const marcadores = new Set(['0-0', ...[...hechos.matchAll(/\b\d{1,2}-\d{1,2}\b/g)].map(([m]) => m)]);
   // «Ganó 2-0» fuera de casa es un 0-2: se le da la vuelta para que sea siempre local-visitante
-  const alDerecho = (t) => t.replace(/\b(\d{1,2})-(\d{1,2})\b/g, (m, a, b) => (!marcadores.has(m) && marcadores.has(`${b}-${a}`) ? `${b}-${a}` : m));
+  const alDerecho = (t) => t.replace(/(\d)\.(\d)(?!\d)/g, '$1,$2').replace(/\b(\d{1,2})-(\d{1,2})\b/g, (m, a, b) => (!marcadores.has(m) && marcadores.has(`${b}-${a}`) ? `${b}-${a}` : m));
   const titular = alDerecho((primera || '').replace(/^[#*\s]+|[*\s.]+$/g, ''));
   const texto = alDerecho(resto.join('\n').replace(/\*\*/g, '').replace(/\[([^\]]+)\]/g, '$1'));
   if (!titular || titular.length > 120 || texto.length < 150 || texto.length > MAX_TEXTO) return null;

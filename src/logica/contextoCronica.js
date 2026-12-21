@@ -15,9 +15,9 @@ function rachaTexto(nombre, antes, ahora, entera) {
   const s = [...antes, ahora]; const out = [];
   const ganados = seguidos(s, (x) => x === 'G'); const perdidos = seguidos(s, (x) => x === 'P');
   const sinPerder = seguidos(s, (x) => x !== 'P'); const sinGanar = seguidos(s, (x) => x !== 'G');
-  if (ganados >= 2) out.push(`lleva ${ganados} victorias seguidas`);
+  if (ganados >= 2) out.push(`lleva ${ganados} victorias seguidas, contando la de hoy`);
   else if (sinPerder >= 3) out.push(`lleva ${sinPerder} partidos sin perder`);
-  if (perdidos >= 2) out.push(`lleva ${perdidos} derrotas seguidas`);
+  if (perdidos >= 2) out.push(`lleva ${perdidos} derrotas seguidas, contando la de hoy`);
   else if (sinGanar >= 3) out.push(`lleva ${sinGanar} partidos sin ganar`);
   if (antes.length && entera) {
     if (ahora === 'G' && !antes.includes('G')) out.push('es su primera victoria de la temporada');
@@ -169,4 +169,60 @@ export function hechosJornada(j, { liga, jornadas, total = 0, ventajas = {}, not
     `Cómo queda la tabla (${tabla.length} equipos; solo la cabeza, la cola y quien más se mueve):`,
     ...tabla.filter((x) => x.posicion <= 3 || x.posicion >= tabla.length - 1 || (antes && Math.abs(antes[x.id] - x.posicion) >= 3)).map((x) => `${x.posicion}.º ${x.equipo}, ${plural(x.pts, 'punto', 'puntos')}${x.id === j.descansa ? ', descansaba' : ''}${mueve(x)}`),
   ].filter(Boolean).join('\n');
+}
+
+/** Qué partido era, en corto, para la pantalla: { etiqueta, antetitulo } o null. Mismos casos que `gancho`. */
+function etiquetaDe({ a, b, tabla, p, copa, suyos }) {
+  if (copa) return copa.final ? { etiqueta: 'La final de la copa', antetitulo: 'Se jugaban el título' } : { etiqueta: `${copa.ronda} de la copa`, antetitulo: 'El que perdía, a casa' };
+  if (!a || !b || !tabla) return null;
+  const n = tabla.length; const d = p.golesLocal - p.golesVisitante;
+  const [x, y] = a.posicion < b.posicion ? [a, b] : [b, a];
+  if (y.posicion === n && x.posicion === n - 1) return { etiqueta: 'Duelo directo · último contra penúltimo', antetitulo: 'Se jugaban no ser colistas' };
+  if (x.posicion === 1 && y.posicion === 2) return { etiqueta: 'Duelo directo · primero contra segundo', antetitulo: 'Se jugaban el liderato' };
+  if (x.posicion === 1 && y.posicion === n) return { etiqueta: 'El líder contra el último', antetitulo: d && (d > 0 ? a : b) === y ? 'El colista se rebela' : 'La punta y la cola' };
+  if (d && y.posicion - x.posicion >= Math.ceil(n / 2) && (d > 0 ? a : b) === y) return { etiqueta: `Campanada · el ${y.posicion}.º tumba al ${x.posicion}.º`, antetitulo: 'Nadie lo vio venir' };
+  const u = suyos[suyos.length - 1]?.q;
+  if (u && d && signo(u, d > 0 ? p.local : p.visitante) === 'P') return { etiqueta: 'La revancha', antetitulo: 'Había cuentas pendientes' };
+  if (y.posicion - x.posicion === 1 && x.pts - y.pts <= 3) return { etiqueta: `Duelo directo · ${x.posicion}.º contra ${y.posicion}.º`, antetitulo: 'Vecinos y rivales' };
+  return null;
+}
+
+/**
+ * Lo mismo que `contextoCronica`, en datos para la pantalla de la crónica: qué partido era, cómo llegaban (puesto, puntos
+ * y últimos 5) y el cara a cara. Tampoco mira nada posterior al partido.
+ */
+export function vistaContexto(p, { jornadas, temporada = 1, numero, equipos, ventajas = {}, copa = null }) {
+  const previas = jornadas.filter((j) => (j.temporada || 1) < temporada || ((j.temporada || 1) === temporada && j.numero < numero))
+    .sort((x, y) => (x.temporada || 1) - (y.temporada || 1) || x.numero - y.numero);
+  const deEsta = previas.filter((j) => (j.temporada || 1) === temporada);
+  const tabla = deEsta.length ? clasificacion(equipos, deEsta, {}, ventajas) : null;
+  const fila = (id) => tabla?.find((x) => x.id === id) || null;
+  const suyos = previas.flatMap((j) => j.partidos.filter((q) => juega(q, p.local) && juega(q, p.visitante)).map((q) => ({ q, j })));
+  const llegaba = (id) => { const x = fila(id); return x && { puesto: x.posicion, pts: x.pts,
+    ultimos: deEsta.flatMap((j) => j.partidos.filter((q) => juega(q, id)).map((q) => signo(q, id))).slice(-5) }; };
+  const gana = (id) => suyos.filter(({ q }) => signo(q, id) === 'G').length;
+  const u = suyos[suyos.length - 1]?.q;
+  const n = (id) => p.equipos[id === p.local ? 'local' : 'visitante'].nombre;
+  return {
+    ...(etiquetaDe({ a: fila(p.local), b: fila(p.visitante), tabla, p, copa, suyos }) || {}),
+    llegaban: tabla ? { local: llegaba(p.local), visitante: llegaba(p.visitante) } : null,
+    cara: { local: gana(p.local), visitante: gana(p.visitante), empates: suyos.length - gana(p.local) - gana(p.visitante),
+      ultimo: u ? `${n(u.local)} ${u.golesLocal}-${u.golesVisitante} ${n(u.visitante)}` : null },
+  };
+}
+
+/** Datos de la portada de «La Gaceta»: la tabla con lo que se ha movido cada uno y el palo de la jornada. */
+export function vistaJornada(j, { jornadas, nombres, ventajas = {} }) {
+  const temporada = j.temporada || 1;
+  const ids = [...j.partidos.flatMap((p) => [p.local, p.visitante]), ...(j.descansa ? [j.descansa] : [])];
+  const deEsta = jornadas.filter((x) => (x.temporada || 1) === temporada && x.numero < j.numero);
+  const antes = deEsta.length ? Object.fromEntries(clasificacion(ids, deEsta, nombres, ventajas).map((x) => [x.id, x.posicion])) : null;
+  const tabla = clasificacion(ids, [...deEsta, j], nombres, ventajas)
+    .map((x) => ({ id: x.id, puesto: x.posicion, equipo: x.equipo, pts: x.pts, mueve: antes ? Math.sign(antes[x.id] - x.posicion) : 0 }));
+  // El palo: la derrota más abultada; a igualdad, la de quien iba más arriba
+  const palo = j.partidos.filter((p) => p.golesLocal !== p.golesVisitante)
+    .map((p) => { const id = p.golesLocal < p.golesVisitante ? p.local : p.visitante;
+      return { id, equipo: nombres[id], marcador: `${p.golesLocal}-${p.golesVisitante}`, dif: Math.abs(p.golesLocal - p.golesVisitante) }; })
+    .sort((x, y) => y.dif - x.dif || (antes ? antes[x.id] - antes[y.id] : 0))[0] || null;
+  return { tabla, palo };
 }
