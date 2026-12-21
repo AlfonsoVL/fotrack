@@ -2,7 +2,7 @@
 // partidos y la clasificación»): cómo llegaban los dos equipos, qué se jugaban, sus rachas y sus partidos anteriores.
 // Lógica pura. Todo se calcula aquí y al modelo solo le llega ya en palabras, para que no eche cuentas. Solo mira lo
 // jugado ANTES de esa jornada y este partido: con los partidos escalonados, el resto de la jornada puede estar por jugar.
-import { clasificacion } from './liga.js';
+import { clasificacion, hash } from './liga.js';
 
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const juega = (p, x) => p.local === x || p.visitante === x;
@@ -227,15 +227,39 @@ export function vistaJornada(j, { jornadas, nombres, ventajas = {} }) {
   return { tabla, palo };
 }
 
-/** Foto de portada de La Gaceta (public/gaceta/<foto>.webp) y su pie, según lo que más destacó de la jornada. */
+/**
+ * Foto de portada de La Gaceta (public/gaceta/<foto>.webp) y su pie. Se juntan todas las que cuadran con lo que pasó en la
+ * jornada y se elige una por semilla: siempre la misma para esa jornada, y distinta de unas a otras.
+ */
 export function fotoPortada(j, { tabla, palo, heroe = null }) {
-  const lider = tabla[0]?.equipo;
+  const deEquipo = (x, p) => ({ ...x, p, club: p.equipos[x.equipo]?.nombre });
+  const goles = j.partidos.flatMap((p) => (p.goles || []).map((g) => deEquipo(g, p)));
+  const roja = j.partidos.flatMap((p) => (p.hechos || []).filter((x) => x.tipo === 'roja').map((x) => deEquipo(x, p)))[0];
+  const falta = goles.find((g) => g.jugada === 'falta');
+  // Penalti que decide: lo marca quien gana por un gol
+  const penalti = goles.find((g) => g.jugada === 'penalti' && (g.p.golesLocal - g.p.golesVisitante) * (g.equipo === 'local' ? 1 : -1) === 1);
   const empates = j.partidos.filter((p) => p.golesLocal === p.golesVisitante).length;
-  if (j.partidos[0]?.condiciones?.clima === 'lluvia') return { foto: 'lluvia', pie: 'Una jornada pasada por agua' };
-  if (palo?.dif >= 4) return { foto: 'hundido', pie: `Así acabó ${palo.equipo} su ${palo.marcador}` };
-  if (heroe?.portero) return { foto: 'portero', pie: `${heroe.nombre}, un muro para ${heroe.equipo}` };
-  if (empates && empates * 2 >= j.partidos.length) return { foto: 'duelo', pie: empates === 1 ? 'Nadie quiso soltar el punto' : `${empates} empates en la jornada` };
-  if (heroe?.goles > 1) return { foto: 'celebra', pie: `${heroe.nombre}, ${heroe.goles} goles con ${heroe.equipo}` };
-  if (lider && tabla[0].mueve > 0) return { foto: 'equipo', pie: `${lider}, nuevo líder` };
-  return j.numero % 2 || !lider ? { foto: 'duelo', pie: 'Se peleó cada balón' } : { foto: 'equipo', pie: `${lider} sigue mandando` };
+  const total = j.partidos.reduce((n, p) => n + p.golesLocal + p.golesVisitante, 0);
+  const lider = tabla[0]; const ultimo = tabla[tabla.length - 1];
+
+  const opciones = [];
+  const cabe = (si, pie, ...fotos) => { if (si) fotos.forEach((foto) => opciones.push({ foto, pie: pie() })); };
+  const clima = j.partidos[0]?.condiciones?.clima;
+  cabe(clima === 'lluvia', () => 'Una jornada pasada por agua', 'lluvia', 'charco');
+  cabe(clima === 'viento', () => 'Una jornada contra el viento', 'viento');
+  cabe(clima === 'frio', () => 'Una jornada bajo cero', 'frio');
+  cabe(clima === 'calor', () => 'Una jornada a pleno sol', 'calor');
+  cabe(palo?.dif >= 4, () => `Así acabó ${palo.equipo} su ${palo.marcador}`, 'hundido', 'goleado', 'poste');
+  cabe(palo?.dif === 3, () => `El banquillo de ${palo.equipo}, viendo venir el ${palo.marcador}`, 'mister');
+  cabe(roja, () => `Roja para ${roja.autor}, de ${roja.club}`, 'tarjeta');
+  cabe(falta, () => `${falta.autor} marcó de falta para ${falta.club}`, 'falta');
+  cabe(penalti, () => `${penalti.autor} marcó de penalti en la victoria de ${penalti.club}`, 'penalti');
+  cabe(heroe?.portero, () => `${heroe.nombre}, un muro para ${heroe.equipo}`, 'portero', 'paradon');
+  cabe(heroe?.goles > 1, () => `${heroe.nombre}, ${heroe.goles} goles con ${heroe.equipo}`, 'celebra', 'rodillas', 'puno');
+  cabe(total >= 4 * j.partidos.length, () => `${total} goles en la jornada`, 'chilena', 'aficion');
+  cabe(empates && empates * 2 >= j.partidos.length, () => (empates === 1 ? 'Nadie quiso soltar el punto' : `${empates} empates en la jornada`), 'duelo', 'cabezazo');
+  cabe(lider?.mueve > 0, () => `${lider.equipo}, nuevo líder`, 'equipo', 'manteo');
+  cabe(tabla.length > 3 && ultimo.mueve < 0, () => `${ultimo.equipo} se queda con el farolillo rojo`, 'farolillo');
+  if (!opciones.length) cabe(true, () => 'Se peleó cada balón', 'duelo', 'cabezazo', 'aficion');
+  return opciones[hash(`portada|${j.semana}|${j.partidos[0]?.local}`) % opciones.length];
 }
