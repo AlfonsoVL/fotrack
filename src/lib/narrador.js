@@ -32,7 +32,7 @@ export const FRASES = {
   // Tras la frase del gol (ver `jugadaMarcador`)
   adelanta: [1, 2, 3].map((n) => `/narrador/adelanta-${n}.mp3`),
   empata: [1, 2, 3].map((n) => `/narrador/empata-${n}.mp3`),
-  remonta: [1, 2].map((n) => `/narrador/remonta-${n}.mp3`),
+  remonta: [1, 2, 3, 4].map((n) => `/narrador/remonta-${n}.mp3`),
   decisivo: ['/narrador/decisivo-1.mp3', '/narrador/decisivo-2.mp3'],
   // Ocasiones (ver `ocasionDe`); sin audios subidos aún, callan solas
   parada: [1, 2, 3, 4, 5, 6].map((n) => `/narrador/parada-${n}.mp3`),
