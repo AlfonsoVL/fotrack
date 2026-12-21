@@ -6,6 +6,13 @@
 
 export const NOVEDADES = [
   {
+    fecha: '2026-12-21',
+    cambios: [
+      { id: '2026-12-21-cronicas', icono: 'newspaper', titulo: 'La Gaceta y las crónicas de los partidos',
+        texto: 'Cada jornada de tu liga tiene su portada: titular, héroe, palo de la jornada y cómo queda la tabla. Y cada partido, su crónica gamberra, con lo que os jugabais, cómo llegabais y el cara a cara. Están en Jornadas; la primera vez tardan unos segundos en escribirse.' },
+    ],
+  },
+  {
     fecha: '2026-12-17',
     cambios: [
       { id: '2026-12-17-juego-directo', icono: 'crosshair', titulo: 'Táctica nueva: juego directo',

@@ -10,6 +10,7 @@ import { BottomNav } from './components/BottomNav.js';
 import { cargarSprite } from './components/Avatar.js';
 import { AlbumScreen, ClubScreen, RepetidosScreen } from './screens/AlbumScreen.js';
 import { EquipoScreen } from './screens/EquipoScreen.js';
+import { GacetaScreen } from './screens/GacetaScreen.js';
 import { LigasScreen, LigaScreen, abrirUnirse } from './screens/LigasScreen.js';
 import { LoadingState, ErrorState } from './components/Estados.js';
 import { HomeScreen } from './screens/HomeScreen.js';
@@ -134,7 +135,13 @@ async function enrutar() {
       partido: local ? decodeURIComponent(local) : null, onVolver: () => ir(`liga/${ligaId}${copa ? '/copa' : ''}`) });
   } else if (ruta.startsWith('liga/')) {
     document.title = 'Liga · Futrack';
-    const [idLiga, pestanaLiga] = ruta.slice(5).split('/');
+    const [idLiga, pestanaLiga, lunes] = ruta.slice(5).split('/');
+    if (pestanaLiga === 'gaceta' && lunes) { // #/liga/<id>/gaceta/<lunes>: la portada de esa jornada
+      document.title = 'La Gaceta · Futrack';
+      GacetaScreen({ contenedor, ligaId: decodeURIComponent(idLiga), semana: decodeURIComponent(lunes), onVolver: () => ir(`liga/${idLiga}/jornadas`) });
+      refrescarAvisos();
+      return;
+    }
     LigaScreen({ contenedor, id: decodeURIComponent(idLiga), pestanaInicial: pestanaLiga || null, onVolver: () => ir('ligas') });
   } else if (ruta.startsWith('unirse/')) {
     const codigo = decodeURIComponent(ruta.slice(7)).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);

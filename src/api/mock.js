@@ -911,6 +911,7 @@ export const pushTipos = async () => ({ ok: true });
 export const fichajes = conEspera(servicio.fichajes);
 export const avisos = conEspera(servicio.avisos);
 export const directo = conEspera(servicio.directo);
+export const cronica = conEspera(servicio.cronica);
 export const charla = conEspera(servicio.charla);
 export const guardarFavorita = conEspera(servicio.guardarFavorita);
 export const recuperarFavorita = conEspera(servicio.recuperarFavorita);

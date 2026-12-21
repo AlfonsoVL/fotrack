@@ -5,7 +5,7 @@ fotrack/
 ├─ index.html              Página única. Enlaza las cinco hojas de estilo y src/main.js.
 ├─ vite.config.js          Con VITE_API=1 cambia src/api/mock.js por sin-demo.js (la demo no viaja).
 ├─ vercel.json             Región, cabeceras de caché, reescrituras /r y /p, opciones de api/partido.js.
-├─ package.json            Vite (dev) · @neondatabase/serverless y sharp (servidor).
+├─ package.json            Vite (dev) · @neondatabase/serverless, sharp y @anthropic-ai/sdk (servidor).
 ├─ CLAUDE.md               Diario del producto: reglas, decisiones, cifras. Leerlo antes de tocar un modo.
 ├─ docs/ai/                Esta documentación.
 ├─ .github/workflows/avisos.yml   Reloj de los avisos al móvil.
@@ -40,6 +40,7 @@ fotrack/
 ├─ api/                    ── SERVIDOR (Vercel Functions; ver servidor.md) ──
 │  ├─ _comun.js            Conexión, sesión, respuestas y errores
 │  ├─ _futrack.js          Almacén de Neon + cachés + instancia del servicio
+│  ├─ _cronica.js          Crónica de cada partido con Claude Haiku (AI Gateway de Neon)
 │  ├─ _push.js · _wikidata.js · _fuentes/
 │  ├─ juego/[accion].js    Todas las acciones del juego
 │  ├─ jugadores/buscar.js · imagen/[clave].js · partido.js · r.js

@@ -4,7 +4,11 @@
 import { createHash } from 'node:crypto';
 import { db } from './_comun.js';
 import { crearServicio, listaFavoritas } from '../src/logica/servicio.js';
+import { hayCronista, escribirCronica } from './_cronica.js';
 import { avatarDe, clubPrincipal } from '../src/logica/avatar.js';
+
+const CRONICAS = new Map(); // clave del partido → { titular, texto }
+const MAX_INTENTOS_CRONICA = 3;
 
 let cache = null;
 let cacheHasta = 0;
@@ -510,6 +514,35 @@ export const almacen = {
   async guardarCopa(ligaId, temporada, datos) {
     await db().query(`insert into futrack.copas (liga_id, temporada, datos) values ($1, $2, $3::jsonb)
       on conflict (liga_id, temporada) do update set datos = excluded.datos, actualizada_at = now()`, [ligaId, temporada, JSON.stringify(datos)]);
+  },
+  // Crónicas escritas (migración 085): se escriben una vez y no cambian, así que se recuerdan en memoria
+  async leerCronica(clave) {
+    if (CRONICAS.has(clave)) return CRONICAS.get(clave);
+    const [x] = await db().query(`select titular, texto, intentos >= ${MAX_INTENTOS_CRONICA} and pedida_at < now() - interval '60 seconds' as agotada
+      from futrack.cronicas where clave = $1`, [clave]);
+    if (x?.texto) { if (CRONICAS.size >= 500) CRONICAS.clear(); CRONICAS.set(clave, x); }
+    return x || null;
+  },
+  /** Titulares ya escritos cuyas claves empiezan por `prefijo` (los partidos de una jornada). */
+  async titularesCronica(prefijo) {
+    return db().query('select clave, titular from futrack.cronicas where starts_with(clave, $1) and texto is not null', [prefijo]);
+  },
+  /** null si no hay modelo configurado; true si le toca a esta petición escribirla: nadie la ha pedido o la última lleva más de un minuto sin salir. */
+  async reservarCronica(clave) {
+    if (!hayCronista()) return null;
+    const filas = await db().query(`insert into futrack.cronicas (clave) values ($1)
+      on conflict (clave) do update set intentos = cronicas.intentos + 1, pedida_at = now()
+        where cronicas.texto is null and cronicas.intentos < ${MAX_INTENTOS_CRONICA} and cronicas.pedida_at < now() - interval '60 seconds'
+      returning 1`, [clave]);
+    return filas.length > 0;
+  },
+  /** Si el modelo falla, null: la pantalla se queda con la crónica de siempre y se reintenta otro día. */
+  async escribirCronica(p, contexto) {
+    try { return await escribirCronica(p, contexto); } catch (e) { console.error('[futrack] crónica', e?.status || '', e?.message); return null; }
+  },
+  async guardarCronica(clave, c) {
+    await db().query(`update futrack.cronicas set titular = $2, texto = $3, modelo = $4, tokens_entrada = $5, tokens_salida = $6
+      where clave = $1`, [clave, c.titular, c.texto, c.modelo, c.entrada, c.salida]);
   },
   async guardarJornada(ligaId, semana, datos) {
     await db().query('insert into futrack.jornadas (liga_id, semana, datos) values ($1, $2, $3::jsonb) on conflict do nothing', [ligaId, semana, JSON.stringify(datos)]);
