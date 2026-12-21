@@ -28,8 +28,9 @@ texto del artículo).
 Rentistas, Boston River, Trento, Tor di Quinto, Zwolle, Famalicão, Ústí nad Labem, California Surf, Barmbek-
 Uhlenhorst, Palestino, Madureira, Crossing Molenbeek, Kőbányai TC, Young Fellows y Guangzhou City.
 
-**Escudos (075, aplicar tras desplegar):** ver la cabecera de la migración (imagen del artículo de su club en Wikipedia,
-revisada a mano). Con el genérico: Messina, Trapani, Carpi, Trento y Germinal Beerschot (solo está el del club
+**Escudos (075, aplicar tras desplegar):** 31 de los 46 clubes nuevos, con la imagen del artículo de su club en
+Wikipedia, revisada a mano. Con el genérico: Falkirk y Lusail (azul oscuro sin fondo, no se ve), Boston River (no se
+pudo bajar), Messina, Trapani, Carpi, Trento y Germinal Beerschot (solo está el del club
 refundado o sucesor), Young Fellows (el del club fusionado), Ústí nad Labem (solo el de ahora con el patrocinador en
 el nombre), Defensor, Tor di Quinto, Crossing Molenbeek, Barmbek-Uhlenhorst y Kőbányai TC (sin imagen).
 
