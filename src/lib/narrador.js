@@ -19,6 +19,8 @@ import { audio, sonidoActivo } from './sonidos.js';
 
 /** Situaciones de las cuñas publicitarias del descanso (14 dic, a petición del usuario). */
 export const CUNAS = ['aburrido', 'goleada', 'locura', 'tarjetas', 'local-pierde', 'nervios', 'grada-vacia', 'comodin'];
+/** Las que más salen (21 dic: grada vacía, en 10 de 31 partidos) llevan tres. */
+const TRES_CUNAS = ['grada-vacia'];
 export const FRASES = {
   inicio: ['/narrador/inicio-1.mp3', '/narrador/inicio-2.mp3', '/narrador/inicio-3.mp3'],
   gol: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/narrador/gol-${n}.mp3`),
@@ -37,8 +39,8 @@ export const FRASES = {
     .map((x) => [`intro-${x}`, [`/narrador/intro-${x}.mp3`]])),
   ...Object.fromEntries(['despejado', 'lluvia', 'calor', 'frio', 'viento'].map((x) => [`clima-${x}`, [`/narrador/clima-${x}.mp3`]])),
   ...Object.fromEntries(['llena', 'buena', 'media'].map((x) => [`grada-${x}`, [`/narrador/grada-${x}.mp3`]])),
-  // Cuñas del descanso (ver `situacionCuna`): dos por situación; las que falten se saltan y queda el comodín
-  ...Object.fromEntries(CUNAS.map((x) => [`cuna-${x}`, [1, 2].map((n) => `/narrador/cuna-${x}-${n}.mp3`)])),
+  // Cuñas del descanso (ver `situacionCuna`): dos por situación (tres en las de `TRES_CUNAS`); las que falten se saltan y queda el comodín
+  ...Object.fromEntries(CUNAS.map((x) => [`cuna-${x}`, (TRES_CUNAS.includes(x) ? [1, 2, 3] : [1, 2]).map((n) => `/narrador/cuna-${x}-${n}.mp3`)])),
 };
 /** Retraso tras el rótulo para no pisar el pitido (s). */
 const RETRASO = { cuna: 1.2, inicio: 0.9, intro: 0.1, gol: 0.6, final: 1.4, parada: 0.2, palo: 0.2, penalti_parado: 0.2 };
