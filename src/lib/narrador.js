@@ -39,6 +39,7 @@ export const FRASES = {
   palo: [1, 2, 3, 4, 5].map((n) => `/narrador/palo-${n}.mp3`),
   penalti_parado: [1, 2].map((n) => `/narrador/penalti-parado-${n}.mp3`),
   lesion: [1, 2].map((n) => `/narrador/lesion-${n}.mp3`),
+  roja: [1, 2].map((n) => `/narrador/roja-${n}.mp3`),
   // Últimos minutos con el partido apretado (ver `finalApretado`)
   ultimo_empate: [1, 2].map((n) => `/narrador/ultimo-empate-${n}.mp3`),
   ultimo_justo: [1, 2].map((n) => `/narrador/ultimo-justo-${n}.mp3`),
@@ -51,7 +52,7 @@ export const FRASES = {
   ...Object.fromEntries(CUNAS.map((x) => [`cuna-${x}`, (TRES_CUNAS.includes(x) ? [1, 2, 3] : [1, 2]).map((n) => `/narrador/cuna-${x}-${n}.mp3`)])),
 };
 /** Retraso tras el rótulo para no pisar el pitido (s). */
-const RETRASO = { cuna: 1.2, inicio: 0.9, intro: 0.1, gol: 0.6, final: 1.4, parada: 0.2, palo: 0.2, penalti_parado: 0.2, lesion: 0.2, ultimo_empate: 0.2, ultimo_justo: 0.2 };
+const RETRASO = { cuna: 1.2, inicio: 0.9, intro: 0.1, gol: 0.6, final: 1.4, parada: 0.2, palo: 0.2, penalti_parado: 0.2, lesion: 0.2, roja: 0.2, ultimo_empate: 0.2, ultimo_justo: 0.2 };
 /** Pausa entre la frase del gol y la del marcador (s). */
 const PAUSA_SEGUIDA = 0.2;
 /** Desde este minuto, un gol que pone por delante es «decisivo» (también en la prórroga). */
@@ -78,12 +79,12 @@ export function jugadaMarcador(goles, i) {
   return 'adelanta';
 }
 
-/** Frase de una ocasión del partido (un hecho de la cronología): 'parada', 'palo', 'penalti_parado', 'lesion' o null. */
+/** Frase de una ocasión del partido (un hecho de la cronología): 'parada', 'palo', 'penalti_parado', 'lesion', 'roja' o null. */
 export function ocasionDe(x) {
   if (!x) return null;
   if (x.tipo === 'parada') return 'parada';
   if (x.tipo === 'palo') return 'palo';
-  if (x.tipo === 'lesion') return 'lesion';
+  if (x.tipo === 'lesion' || x.tipo === 'roja') return x.tipo;
   if (x.tipo === 'falta_directa' && (x.resultado === 'parada' || x.resultado === 'palo')) return x.resultado;
   if (x.tipo === 'penalti') return x.resultado === 'parada' ? 'penalti_parado' : x.resultado === 'palo' ? 'palo' : null;
   return null;
@@ -97,6 +98,9 @@ export function finalApretado(minuto, golesLocal, golesVisitante) {
 }
 /** Dice la frase de los últimos minutos, si no hay cola. */
 export const narrarUltimo = (frase) => narrar(frase, { esperaMax: ESPERA_OCASION });
+
+/** De varias ocasiones que llegan a la vez, la que se cuenta: una roja o una lesión antes que una parada o un palo; si no, la última. */
+export const ocasionPrincipal = (hechos) => ['roja', 'lesion'].map((t) => hechos.find((x) => x.tipo === t)).find(Boolean) || hechos[hechos.length - 1] || null;
 
 /** Dice la frase de una ocasión; un penalti parado sin frase propia usa la de la parada. */
 export async function narrarOcasion(ocasion) {

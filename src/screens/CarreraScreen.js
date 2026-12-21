@@ -16,7 +16,7 @@ import { RetratoMister, abrirEditorAvatar } from '../components/AvatarEntrenador
 import { SubirEscudo } from '../components/SubirEscudo.js';
 import { compartir } from '../lib/share.js';
 import { prepararAudio } from '../lib/sonidos.js';
-import { prepararNarrador, narrar, narrarGol, jugadaMarcador, ocasionDe, narrarOcasion, narrarIntro, finalApretado, narrarUltimo } from '../lib/narrador.js';
+import { prepararNarrador, narrar, narrarGol, jugadaMarcador, ocasionDe, ocasionPrincipal, narrarOcasion, narrarIntro, finalApretado, narrarUltimo } from '../lib/narrador.js';
 import { COLORES_CLUB, PATRONES_CLUB, siglasDe } from '../logica/manager.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
 import { AvisosPush } from '../components/AvisosPush.js';
@@ -860,11 +860,11 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       const lista = (dv.partido?.goles || []).slice().sort((a, b) => a.minuto - b.minuto);
       narrarGol(jugadaMarcador(lista, lista.length - 1));
     }
-    // Paradas y palos nuevos (si no ha entrado un gol en este sondeo): la frase de la última
+    // Paradas y palos nuevos (si no ha entrado un gol en este sondeo): una frase (`ocasionPrincipal`)
     const ocas = (dv.partido?.hechos || []).filter(ocasionDe).sort((a, b) => a.minuto - b.minuto);
     const ocAntes = ocasionesVistas.get(dv.inicio);
     ocasionesVistas.set(dv.inicio, ocas.length);
-    if (ocAntes != null && ocas.length > ocAntes && !(antes != null && goles > antes)) narrarOcasion(ocasionDe(ocas[ocas.length - 1]));
+    if (ocAntes != null && ocas.length > ocAntes && !(antes != null && goles > antes)) narrarOcasion(ocasionDe(ocasionPrincipal(ocas.slice(ocAntes))));
     // Últimos minutos con el partido apretado: una vez, si en este sondeo no ha pasado nada más
     if (antes != null && goles === antes && ocas.length === ocAntes && !ultimos.has(dv.inicio)) {
       const frase = finalApretado(dv.minuto, dv.partido?.golesLocal, dv.partido?.golesVisitante);
