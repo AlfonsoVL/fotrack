@@ -16,7 +16,7 @@ import { RetratoMister, abrirEditorAvatar } from '../components/AvatarEntrenador
 import { SubirEscudo } from '../components/SubirEscudo.js';
 import { compartir } from '../lib/share.js';
 import { prepararAudio } from '../lib/sonidos.js';
-import { prepararNarrador, narrar, narrarGol, jugadaMarcador, ocasionDe, narrarOcasion, narrarIntro } from '../lib/narrador.js';
+import { prepararNarrador, narrar, narrarGol, jugadaMarcador, ocasionDe, narrarOcasion, narrarIntro, finalApretado, narrarUltimo } from '../lib/narrador.js';
 import { COLORES_CLUB, PATRONES_CLUB, siglasDe } from '../logica/manager.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
 import { AvisosPush } from '../components/AvisosPush.js';
@@ -70,6 +70,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   const finalizados = new Set(); // partidos en los que ya sonó el final (solo si se estaba viendo en directo)
   const golesVistos = new Map(); // inicio del partido → goles ya vistos (el narrador canta solo los nuevos)
   const ocasionesVistas = new Map(); // inicio del partido → paradas y palos ya vistos (14 dic)
+  const ultimos = new Set(); // inicio del partido → frase de los últimos minutos ya dicha (21 dic)
   // Cuenta atrás de la liga (17 dic): el directo abre 2 min antes; un reloj por segundo y la intro del narrador a falta de 12 s
   const PREVIA_DIRECTO_MS = 2 * 60000;
   const INTRO_ANTES = 12000;
@@ -864,6 +865,11 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     const ocAntes = ocasionesVistas.get(dv.inicio);
     ocasionesVistas.set(dv.inicio, ocas.length);
     if (ocAntes != null && ocas.length > ocAntes && !(antes != null && goles > antes)) narrarOcasion(ocasionDe(ocas[ocas.length - 1]));
+    // Últimos minutos con el partido apretado: una vez, si en este sondeo no ha pasado nada más
+    if (antes != null && goles === antes && ocas.length === ocAntes && !ultimos.has(dv.inicio)) {
+      const frase = finalApretado(dv.minuto, dv.partido?.golesLocal, dv.partido?.golesVisitante);
+      if (frase) { ultimos.add(dv.inicio); narrarUltimo(frase); }
+    }
     if (dv.minuto >= 90 && antes != null && !finalizados.has(dv.inicio)) { finalizados.add(dv.inicio); narrar('final'); }
     if (dv.minuto > 2 || narrados.has(dv.inicio)) return;
     narrados.add(dv.inicio);
