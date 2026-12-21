@@ -21,6 +21,9 @@ import { audio, sonidoActivo } from './sonidos.js';
 export const CUNAS = ['aburrido', 'goleada', 'locura', 'tarjetas', 'local-pierde', 'nervios', 'grada-vacia', 'comodin'];
 /** Las que más salen (21 dic: en 31 partidos, grada vacía 10 y local pierde 9) llevan tres. */
 const TRES_CUNAS = ['grada-vacia', 'local-pierde'];
+/** Frases de la intro con más de un audio (21 dic): cuántos hay; el primero va sin número (`grada-media.mp3`, `grada-media-2.mp3`…). */
+const VARIAS = { 'grada-media': 3 };
+const deIntro = (x) => [`/narrador/${x}.mp3`, ...Array.from({ length: (VARIAS[x] || 1) - 1 }, (_, i) => `/narrador/${x}-${i + 2}.mp3`)];
 export const FRASES = {
   inicio: ['/narrador/inicio-1.mp3', '/narrador/inicio-2.mp3', '/narrador/inicio-3.mp3'],
   gol: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/narrador/gol-${n}.mp3`),
@@ -34,11 +37,11 @@ export const FRASES = {
   parada: [1, 2, 3].map((n) => `/narrador/parada-${n}.mp3`),
   palo: [1, 2, 3].map((n) => `/narrador/palo-${n}.mp3`),
   penalti_parado: [1, 2].map((n) => `/narrador/penalti-parado-${n}.mp3`),
-  // Intro (ver `narrarIntro`): una por situación, tiempo y grada
+  // Intro (ver `narrarIntro`): una por situación, tiempo y grada (o varias: `VARIAS`)
   ...Object.fromEntries(['normal', 'igualados', 'estreno', 'cumbre', 'lider-colista', 'fondo', 'revancha', 'final', 'copa', 'copa-final']
-    .map((x) => [`intro-${x}`, [`/narrador/intro-${x}.mp3`]])),
-  ...Object.fromEntries(['despejado', 'lluvia', 'calor', 'frio', 'viento'].map((x) => [`clima-${x}`, [`/narrador/clima-${x}.mp3`]])),
-  ...Object.fromEntries(['llena', 'buena', 'media'].map((x) => [`grada-${x}`, [`/narrador/grada-${x}.mp3`]])),
+    .map((x) => [`intro-${x}`, deIntro(`intro-${x}`)])),
+  ...Object.fromEntries(['despejado', 'lluvia', 'calor', 'frio', 'viento'].map((x) => [`clima-${x}`, deIntro(`clima-${x}`)])),
+  ...Object.fromEntries(['llena', 'buena', 'media'].map((x) => [`grada-${x}`, deIntro(`grada-${x}`)])),
   // Cuñas del descanso (ver `situacionCuna`): dos por situación (tres en las de `TRES_CUNAS`); las que falten se saltan y queda el comodín
   ...Object.fromEntries(CUNAS.map((x) => [`cuna-${x}`, (TRES_CUNAS.includes(x) ? [1, 2, 3] : [1, 2]).map((n) => `/narrador/cuna-${x}-${n}.mp3`)])),
 };
