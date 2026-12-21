@@ -418,7 +418,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
     const x = j.jugada ? j : d.jornadas[d.jornadas.length - 1];
     if (!x?.semana) return null;
     return h('a', { class: 'banner-gaceta', href: `#/liga/${encodeURIComponent(d.id)}/gaceta/${x.semana}` },
-      h('span', { class: 'banner-gaceta__papel', 'aria-hidden': 'true' }, h('b', {}, 'La Gaceta'), h('i', {}, 'de la Liga')),
+      h('img', { class: 'banner-gaceta__papel', src: '/iconos/periodico.webp', alt: '', width: 112, height: 112, draggable: 'false' }),
       h('span', { class: 'banner-gaceta__texto' }, 'Lee La Gaceta', h('br'), `de la jornada ${x.numero}`), icon('chevron-right', { size: 24 }));
   }
 

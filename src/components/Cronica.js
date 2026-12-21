@@ -38,7 +38,8 @@ export function textoDe(ref) {
   return ESCRITAS.get(ref);
 }
 
-export const Escribiendo = (texto) => h('p', { class: 'recorte__escribiendo', role: 'status' }, icon('pencil', { size: 14 }), texto);
+const dibujo = (nombre, tam) => h('img', { src: `/iconos/${nombre}.webp`, alt: '', width: tam, height: tam, draggable: 'false' });
+export const Escribiendo = (texto) => h('p', { class: 'recorte__escribiendo', role: 'status' }, dibujo('maquina-escribir', 40), texto);
 
 /** Párrafos de una crónica, sin que un marcador se parta al final de la línea. */
 export const parrafosDe = (lineas) => lineas.map((t) => h('p', {}, t.replace(/(\d)-(\d)/g, '$1\u2060-\u2060$2')));
@@ -141,7 +142,7 @@ export function ConTitular(fila, p, { jornada }) {
   if (!p.cronicaRef) return fila;
   const texto = h('span', {}, LISTAS.get(p.cronicaRef)?.titular || 'Lee la crónica');
   return h('div', { class: ['partido-noticia', p.mio && 'is-mio'], dataset: { ref: p.cronicaRef } }, fila,
-    h('button', { class: 'partido-noticia__titular', type: 'button', onclick: () => abrirCronica(p, { jornada }) }, icon('newspaper', { size: 18 }), texto, icon('chevron-right', { size: 18 })));
+    h('button', { class: 'partido-noticia__titular', type: 'button', onclick: () => abrirCronica(p, { jornada }) }, dibujo('periodico', 34), texto, icon('chevron-right', { size: 18 })));
 }
 /** Rellena los titulares de una jornada: los ya escritos de una vez y los que falten, de dos en dos. */
 export async function rellenarTitulares(raiz, ligaId, semana) {
