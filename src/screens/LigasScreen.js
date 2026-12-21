@@ -413,10 +413,9 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
         : 'Además, cada míster que jugó abrió el sobre de su jugador de la semana.'));
   }
 
-  /** Entrada a La Gaceta (21 dic): la de la jornada que se mira o, si está por jugar, la de la última jugada. */
-  function BannerGaceta(j) {
-    const x = j.jugada ? j : d.jornadas[d.jornadas.length - 1];
-    if (!x?.semana) return null;
+  /** Entrada a La Gaceta (21 dic): solo en las jornadas ya jugadas y terminadas (a petición del usuario). */
+  function BannerGaceta(x) {
+    if (!x.jugada || x.directo || !x.semana) return null;
     return h('a', { class: 'banner-gaceta', href: `#/liga/${encodeURIComponent(d.id)}/gaceta/${x.semana}` },
       h('img', { class: 'banner-gaceta__papel', src: '/iconos/periodico.webp', alt: '', width: 112, height: 112, draggable: 'false' }),
       h('span', { class: 'banner-gaceta__texto' }, 'Lee La Gaceta', h('br'), `de la jornada ${x.numero}`), icon('chevron-right', { size: 24 }));
