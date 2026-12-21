@@ -36,7 +36,7 @@ export const FRASES = {
   decisivo: ['/narrador/decisivo-1.mp3', '/narrador/decisivo-2.mp3'],
   // Ocasiones (ver `ocasionDe`); sin audios subidos aún, callan solas
   parada: [1, 2, 3, 4, 5, 6].map((n) => `/narrador/parada-${n}.mp3`),
-  palo: [1, 2, 3].map((n) => `/narrador/palo-${n}.mp3`),
+  palo: [1, 2, 3, 4, 5].map((n) => `/narrador/palo-${n}.mp3`),
   penalti_parado: [1, 2].map((n) => `/narrador/penalti-parado-${n}.mp3`),
   // Últimos minutos con el partido apretado (ver `finalApretado`)
   ultimo_empate: [1, 2].map((n) => `/narrador/ultimo-empate-${n}.mp3`),
