@@ -7,6 +7,7 @@
 // pueden listar en `FRASES` audios que aún no se han subido sin que un gol se quede callado.
 // Ocasiones (14 dic, a petición del usuario): paradas del portero y balones al palo (de jugada, falta directa o
 // penalti) tienen su frase (`ocasionDe` + `narrarOcasion`); los tiros fuera, córners y tiros tapados, no.
+// Últimos minutos (21 dic): entre el 86' y el 89', si van empatados o a un gol, una frase de tensión (`finalApretado`).
 // Intro hablada (14 dic, decidido con el usuario: frases grabadas por situación, sin nombres): `narrarIntro(previa)`
 // encadena qué partido es (`intro.situacion` de la previa), el tiempo y la grada; suena unos 12 s antes del pitido
 // (o al empezar la repetición) y la frase de inicio espera a que acabe.
@@ -22,7 +23,7 @@ export const CUNAS = ['aburrido', 'goleada', 'locura', 'tarjetas', 'local-pierde
 /** Las que más salen (21 dic: en 31 partidos, grada vacía 10 y local pierde 9) llevan tres. */
 const TRES_CUNAS = ['grada-vacia', 'local-pierde'];
 /** Frases de la intro con más de un audio (21 dic): cuántos hay; el primero va sin número (`grada-media.mp3`, `grada-media-2.mp3`…). */
-const VARIAS = { 'intro-revancha': 2, 'intro-igualados': 2, 'intro-normal': 2, 'clima-lluvia': 2, 'clima-despejado': 2, 'clima-viento': 2, 'clima-frio': 2, 'grada-media': 3 };
+const VARIAS = { 'intro-amistoso': 2, 'clima-calor': 2, 'intro-carrera': 3, 'intro-revancha': 2, 'intro-igualados': 2, 'intro-normal': 2, 'clima-lluvia': 2, 'clima-despejado': 2, 'clima-viento': 2, 'clima-frio': 2, 'grada-media': 3 };
 const deIntro = (x) => [`/narrador/${x}.mp3`, ...Array.from({ length: (VARIAS[x] || 1) - 1 }, (_, i) => `/narrador/${x}-${i + 2}.mp3`)];
 export const FRASES = {
   inicio: ['/narrador/inicio-1.mp3', '/narrador/inicio-2.mp3', '/narrador/inicio-3.mp3'],
@@ -31,14 +32,19 @@ export const FRASES = {
   // Tras la frase del gol (ver `jugadaMarcador`)
   adelanta: [1, 2, 3].map((n) => `/narrador/adelanta-${n}.mp3`),
   empata: [1, 2, 3].map((n) => `/narrador/empata-${n}.mp3`),
-  remonta: [1, 2].map((n) => `/narrador/remonta-${n}.mp3`),
+  remonta: [1, 2, 3, 4].map((n) => `/narrador/remonta-${n}.mp3`),
   decisivo: ['/narrador/decisivo-1.mp3', '/narrador/decisivo-2.mp3'],
   // Ocasiones (ver `ocasionDe`); sin audios subidos aún, callan solas
   parada: [1, 2, 3, 4, 5, 6].map((n) => `/narrador/parada-${n}.mp3`),
-  palo: [1, 2, 3].map((n) => `/narrador/palo-${n}.mp3`),
-  penalti_parado: [1, 2].map((n) => `/narrador/penalti-parado-${n}.mp3`),
+  palo: [1, 2, 3, 4, 5].map((n) => `/narrador/palo-${n}.mp3`),
+  penalti_parado: [1, 2, 3].map((n) => `/narrador/penalti-parado-${n}.mp3`),
+  lesion: [1, 2].map((n) => `/narrador/lesion-${n}.mp3`),
+  roja: [1, 2].map((n) => `/narrador/roja-${n}.mp3`),
+  // Últimos minutos con el partido apretado (ver `finalApretado`)
+  ultimo_empate: [1, 2].map((n) => `/narrador/ultimo-empate-${n}.mp3`),
+  ultimo_justo: [1, 2].map((n) => `/narrador/ultimo-justo-${n}.mp3`),
   // Intro (ver `narrarIntro`): una por situación, tiempo y grada (o varias: `VARIAS`)
-  ...Object.fromEntries(['normal', 'igualados', 'estreno', 'cumbre', 'lider-colista', 'fondo', 'revancha', 'final', 'copa', 'copa-final']
+  ...Object.fromEntries(['normal', 'igualados', 'estreno', 'cumbre', 'lider-colista', 'fondo', 'revancha', 'final', 'copa', 'copa-final', 'carrera', 'amistoso']
     .map((x) => [`intro-${x}`, deIntro(`intro-${x}`)])),
   ...Object.fromEntries(['despejado', 'lluvia', 'calor', 'frio', 'viento'].map((x) => [`clima-${x}`, deIntro(`clima-${x}`)])),
   ...Object.fromEntries(['llena', 'buena', 'media'].map((x) => [`grada-${x}`, deIntro(`grada-${x}`)])),
@@ -46,7 +52,7 @@ export const FRASES = {
   ...Object.fromEntries(CUNAS.map((x) => [`cuna-${x}`, (TRES_CUNAS.includes(x) ? [1, 2, 3] : [1, 2]).map((n) => `/narrador/cuna-${x}-${n}.mp3`)])),
 };
 /** Retraso tras el rótulo para no pisar el pitido (s). */
-const RETRASO = { cuna: 1.2, inicio: 0.9, intro: 0.1, gol: 0.6, final: 1.4, parada: 0.2, palo: 0.2, penalti_parado: 0.2 };
+const RETRASO = { cuna: 1.2, inicio: 0.9, intro: 0.1, gol: 0.6, final: 1.4, parada: 0.2, palo: 0.2, penalti_parado: 0.2, lesion: 0.2, roja: 0.2, ultimo_empate: 0.2, ultimo_justo: 0.2 };
 /** Pausa entre la frase del gol y la del marcador (s). */
 const PAUSA_SEGUIDA = 0.2;
 /** Desde este minuto, un gol que pone por delante es «decisivo» (también en la prórroga). */
@@ -73,15 +79,28 @@ export function jugadaMarcador(goles, i) {
   return 'adelanta';
 }
 
-/** Frase de una ocasión del partido (un hecho de la cronología): 'parada', 'palo', 'penalti_parado' o null. */
+/** Frase de una ocasión del partido (un hecho de la cronología): 'parada', 'palo', 'penalti_parado', 'lesion', 'roja' o null. */
 export function ocasionDe(x) {
   if (!x) return null;
   if (x.tipo === 'parada') return 'parada';
   if (x.tipo === 'palo') return 'palo';
+  if (x.tipo === 'lesion' || x.tipo === 'roja') return x.tipo;
   if (x.tipo === 'falta_directa' && (x.resultado === 'parada' || x.resultado === 'palo')) return x.resultado;
   if (x.tipo === 'penalti') return x.resultado === 'parada' ? 'penalti_parado' : x.resultado === 'palo' ? 'palo' : null;
   return null;
 }
+
+/** Últimos minutos (86'-89') de un partido apretado: 'ultimo_empate', 'ultimo_justo' (a un gol) o null. */
+export function finalApretado(minuto, golesLocal, golesVisitante) {
+  if (!(minuto >= 86 && minuto < 90)) return null;
+  const dif = Math.abs((golesLocal ?? 0) - (golesVisitante ?? 0));
+  return dif === 0 ? 'ultimo_empate' : dif === 1 ? 'ultimo_justo' : null;
+}
+/** Dice la frase de los últimos minutos, si no hay cola. */
+export const narrarUltimo = (frase) => narrar(frase, { esperaMax: ESPERA_OCASION });
+
+/** De varias ocasiones que llegan a la vez, la que se cuenta: una roja o una lesión antes que una parada o un palo; si no, la última. */
+export const ocasionPrincipal = (hechos) => ['roja', 'lesion'].map((t) => hechos.find((x) => x.tipo === t)).find(Boolean) || hechos[hechos.length - 1] || null;
 
 /** Dice la frase de una ocasión; un penalti parado sin frase propia usa la de la parada. */
 export async function narrarOcasion(ocasion) {

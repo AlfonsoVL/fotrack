@@ -25,7 +25,7 @@ import { CaraACara, DatosPartido, CronicaPrevia, ClavesPartido, textoCuenta } fr
 import { rotulo } from '../components/Rotulo.js';
 import { precargarIconosRotulo, Ilustrado } from '../components/IconoPartido.js';
 import { prepararAudio, sonidoActivo, ponerSonido } from '../lib/sonidos.js';
-import { prepararNarrador, jugadaMarcador, ocasionDe, narrarOcasion, narrarIntro, narrarCuna } from '../lib/narrador.js';
+import { prepararNarrador, jugadaMarcador, ocasionDe, ocasionPrincipal, narrarOcasion, narrarIntro, narrarCuna, finalApretado, narrarUltimo } from '../lib/narrador.js';
 import { compartir } from '../lib/share.js';
 import { Toast } from '../components/Toast.js';
 
@@ -73,6 +73,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   let desfase = 0;         // reloj del servidor − reloj del móvil
   let ultimoTic = 0;
   const cunas = new Set(); // partidos (índice) con la cuña del descanso ya dicha
+  const ultimos = new Set(); // partidos (índice) con la frase de los últimos minutos ya dicha
   let pausaHasta = 0; // la repetición no avanza hasta esta hora (cuña del descanso)
   let vistos = new Set();  // eventos ya enseñados (para celebrar los goles nuevos)
   let temporizador = null;
@@ -267,8 +268,14 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       if (!vistos.has(k)) { vistos.add(k); if (x.tipo === 'gol' && ultimoTic) nuevos.push([p, x]); else if (ultimoTic && ocasionDe(x)) ocasiones.push([p, x]); }
     }
     const p = lista[elegido] || lista[0];
-    // Paradas y palos nuevos del partido que se está viendo: la voz del narrador (si no hay gol nuevo, que manda)
-    if (!nuevos.length) { const oc = ocasiones.filter(([q]) => q === p).pop(); if (oc) narrarOcasion(ocasionDe(oc[1])); }
+    // Paradas, palos, lesiones y rojas nuevos del partido que se está viendo: la voz del narrador (si no hay gol nuevo, que manda)
+    const ocasion = nuevos.length ? null : ocasionPrincipal(ocasiones.filter(([q]) => q === p).map(([, x]) => x));
+    if (ocasion) narrarOcasion(ocasionDe(ocasion));
+    // Últimos minutos con el partido que se ve empatado o a un gol: una vez por partido
+    if (ultimoTic && !nuevos.length && !ocasion && (modo === 'directo' || modo === 'repeticion') && estadoDe(p) === 'vivo' && !ultimos.has(`${elegido}`)) {
+      const frase = finalApretado(minutoDe(p), p.golesLocal, p.golesVisitante);
+      if (frase) { ultimos.add(`${elegido}`); narrarUltimo(frase); }
+    }
     // Descanso del partido que se ve: una cuña publicitaria según cómo va (una vez; no si se entra ya en la 2.ª parte)
     if (ultimoTic && (modo === 'directo' || modo === 'repeticion') && estadoDe(p) === 'vivo') {
       const mp = minutoDe(p); const k = `${elegido}`;
@@ -440,7 +447,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
 
   function empezarRepeticion() {
     parar();
-    modo = 'repeticion'; minutoRepe = 0; vistos = new Set(); ultimoTic = 0; iniciados.clear(); finales.clear(); cunas.clear(); pausaHasta = 0;
+    modo = 'repeticion'; minutoRepe = 0; vistos = new Set(); ultimoTic = 0; iniciados.clear(); finales.clear(); cunas.clear(); ultimos.clear(); pausaHasta = 0;
     pintar();
     // La intro hablada antes del pitido: el rótulo de inicio sale cuando ya está en cola (su frase la espera)
     const intro = narrarIntro(actual()?.previa).catch(() => false);

@@ -16,7 +16,7 @@ import { RetratoMister, abrirEditorAvatar } from '../components/AvatarEntrenador
 import { SubirEscudo } from '../components/SubirEscudo.js';
 import { compartir } from '../lib/share.js';
 import { prepararAudio } from '../lib/sonidos.js';
-import { prepararNarrador, narrar, narrarGol, jugadaMarcador, ocasionDe, narrarOcasion, narrarIntro } from '../lib/narrador.js';
+import { prepararNarrador, narrar, narrarGol, jugadaMarcador, ocasionDe, ocasionPrincipal, narrarOcasion, narrarIntro, finalApretado, narrarUltimo } from '../lib/narrador.js';
 import { COLORES_CLUB, PATRONES_CLUB, siglasDe } from '../logica/manager.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
 import { AvisosPush } from '../components/AvisosPush.js';
@@ -70,6 +70,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   const finalizados = new Set(); // partidos en los que ya sonó el final (solo si se estaba viendo en directo)
   const golesVistos = new Map(); // inicio del partido → goles ya vistos (el narrador canta solo los nuevos)
   const ocasionesVistas = new Map(); // inicio del partido → paradas y palos ya vistos (14 dic)
+  const ultimos = new Set(); // inicio del partido → frase de los últimos minutos ya dicha (21 dic)
   // Cuenta atrás de la liga (17 dic): el directo abre 2 min antes; un reloj por segundo y la intro del narrador a falta de 12 s
   const PREVIA_DIRECTO_MS = 2 * 60000;
   const INTRO_ANTES = 12000;
@@ -859,19 +860,29 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       const lista = (dv.partido?.goles || []).slice().sort((a, b) => a.minuto - b.minuto);
       narrarGol(jugadaMarcador(lista, lista.length - 1));
     }
-    // Paradas y palos nuevos (si no ha entrado un gol en este sondeo): la frase de la última
+    // Paradas y palos nuevos (si no ha entrado un gol en este sondeo): una frase (`ocasionPrincipal`)
     const ocas = (dv.partido?.hechos || []).filter(ocasionDe).sort((a, b) => a.minuto - b.minuto);
     const ocAntes = ocasionesVistas.get(dv.inicio);
     ocasionesVistas.set(dv.inicio, ocas.length);
-    if (ocAntes != null && ocas.length > ocAntes && !(antes != null && goles > antes)) narrarOcasion(ocasionDe(ocas[ocas.length - 1]));
+    if (ocAntes != null && ocas.length > ocAntes && !(antes != null && goles > antes)) narrarOcasion(ocasionDe(ocasionPrincipal(ocas.slice(ocAntes))));
+    // Últimos minutos con el partido apretado: una vez, si en este sondeo no ha pasado nada más
+    if (antes != null && goles === antes && ocas.length === ocAntes && !ultimos.has(dv.inicio)) {
+      const frase = finalApretado(dv.minuto, dv.partido?.golesLocal, dv.partido?.golesVisitante);
+      if (frase) { ultimos.add(dv.inicio); narrarUltimo(frase); }
+    }
     if (dv.minuto >= 90 && antes != null && !finalizados.has(dv.inicio)) { finalizados.add(dv.inicio); narrar('final'); }
     if (dv.minuto > 2 || narrados.has(dv.inicio)) return;
     narrados.add(dv.inicio);
     narrar('inicio');
   }
   function pararSondeo() { if (sondeo) clearInterval(sondeo); sondeo = null; clearInterval(tic); tic = null; }
-  // Cuenta atrás (liga y amistoso): el reloj corre cada segundo, la intro del narrador suena a falta de 12 s (solo liga,
-  // que trae previa) y al llegar a cero se pide el directo sin esperar al sondeo
+  // Lo que cuenta la intro (21 dic): el amistoso y un partido de liga sin nada especial llevan su frase propia
+  function previaVoz(dv) {
+    if (dv.amistoso) return { intro: { situacion: 'amistoso' }, condiciones: dv.partido?.condiciones };
+    return dv.previa?.intro?.situacion === 'normal' ? { ...dv.previa, intro: { situacion: 'carrera' } } : dv.previa;
+  }
+  // Cuenta atrás (liga y amistoso): el reloj corre cada segundo, la intro del narrador suena a falta de 12 s y al llegar
+  // a cero se pide el directo sin esperar al sondeo
   function relojCuentaAtras(dv) {
     clearInterval(tic); tic = null;
     if (!dv?.antes) return;
@@ -881,7 +892,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       const ms = dv.inicio - (Date.now() - desfase);
       const el = contenedor.querySelector('.carrera-empieza');
       if (el) el.textContent = `Empieza en ${reloj(Math.max(0, Math.ceil(ms / 1000)))}`;
-      if (dv.previa && !introducidos.has(dv.inicio) && ms <= INTRO_ANTES && ms > 3000) { introducidos.add(dv.inicio); narrarIntro(dv.previa); }
+      if ((dv.previa || dv.amistoso) && !introducidos.has(dv.inicio) && ms <= INTRO_ANTES && ms > 3000) { introducidos.add(dv.inicio); narrarIntro(previaVoz(dv)); }
       if (ms <= 0) { clearInterval(tic); tic = null; setTimeout(cargarDirecto, 400); }
     };
     tic = setInterval(paso, 1000); paso();
