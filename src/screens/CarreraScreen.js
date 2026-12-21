@@ -840,7 +840,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       if (vivo.decisiones && !vivo.directo?.amistoso) d = { ...d, decisiones: vivo.decisiones };
       pintar();
       if (!vivo.directo) { pararSondeo(); return; }
-      if (!sondeo) sondeo = setInterval(() => { if (!document.body.contains(contenedor) || !window.location.hash.startsWith('#/carrera/directo')) { pararSondeo(); return; } if (!document.hidden) cargarDirecto(); }, 6000); // 20 dic: antes cada 3 s (transferencia de Neon); con la pestaña oculta no se pregunta (ni cuenta como conectado)
+      if (!sondeo) sondeo = setInterval(() => { if (!document.body.contains(contenedor) || !window.location.hash.startsWith('#/carrera/directo')) { pararSondeo(); return; } if (!document.hidden) cargarDirecto(); }, 3000); // cada 3 s (6 s del 20 al 21 dic por la transferencia de Neon; vuelto a 3 s al pasar Neon a pago por uso); con la pestaña oculta no se pregunta (ni cuenta como conectado)
     } catch (e) { Toast(e?.message || 'Se ha cortado la conexión.', { tipo: 'error' }); } finally { pidiendoDirecto = false; }
   }
   // Voz del narrador (13 dic): al arrancar, una vez por partido (su `inicio`) si se ve empezar (hasta el 2'), en cada gol nuevo y al final
