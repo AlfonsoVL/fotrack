@@ -243,7 +243,33 @@ falcao|Brasil|Cen|leyenda|as-roma,internacional,sao-paulo-fc
 bryan-robson|Inglaterra|Cen|leyenda|man-utd,middlesbrough,west-bromwich-albion
 uwe-seeler|Alemania|Del|leyenda|hamburger-sv
 rob-rensenbrink|Países Bajos|Del|leyenda|club-brujas,dws,portland-timbers,r-s-c-anderlecht,toulouse-fc
-zbigniew-boniek|Polonia|Del|leyenda|as-roma,juventus,widzew-lodz,zawisza-bydgoszcz"""
+zbigniew-boniek|Polonia|Del|leyenda|as-roma,juventus,widzew-lodz,zawisza-bydgoszcz
+claudio-gentile|Italia|Def|leyenda|fiorentina,juventus,piacenza,varese
+grzegorz-lato|Polonia|Del|leyenda|atlante,lokeren,stal-mielec
+hans-peter-briegel|Alemania|Def|leyenda|1-fc-kaiserslautern,hellas-verona,sampdoria
+jairzinho|Brasil|Del|leyenda|9-de-octubre,botafogo,cruzeiro-e-c,jorge-wilstermann,noroeste,olympique-de-marsella,portuguesa-venezuela
+jean-marie-pfaff|Bélgica|Por|leyenda|fc-bayern-munich,kfc-beveren,lierse,trabzonspor
+jean-tigana|Francia|Cen|leyenda|fc-girondins-de-burdeos,olympique-de-lyon,olympique-de-marsella,sc-toulon
+junior|Brasil|Def|leyenda|flamengo,pescara,torino
+just-fontaine|Francia|Del|leyenda|ogc-niza,stade-de-reims,us-marocaine
+manolo-sanchis|España|Def|leyenda|real-madrid
+marius-tresor|Francia|Def|leyenda|ac-ajaccio,fc-girondins-de-burdeos,olympique-de-marsella
+roberto-rivellino|Brasil|Cen|leyenda|al-hilal,fluminense,s-c-corinthians-paulista
+walter-zenga|Italia|Por|leyenda|calcio-padova,inter,new-england-revolution,salernitana,sambenedettese,sampdoria,savona
+wolfgang-overath|Alemania|Cen|leyenda|1-fc-koln
+alex-baena|España|Cen|plata|atletico,girona,villarreal
+ansu-fati|España|Del|plata|barcelona,brighton-hove-albion,monaco
+dani-vivian|España|Def|plata|athletic-club,cd-mirandes
+fermin-lopez|España|Cen|plata|barcelona,linares-deportivo
+lucas-vazquez|España|Del|plata|bayer-04-leverkusen,rcd-espanyol-de-barcelona,real-madrid
+marcos-alonso|España|Def|plata|barcelona,bolton,chelsea,fiorentina,rc-celta-de-vigo,real-madrid,sunderland
+pablo-fornals|España|Cen|bronce|betis,malaga,villarreal,west-ham-united
+pau-lopez|España|Por|bronce|as-roma,betis,fc-andorra,girona,olympique-de-marsella,rcd-espanyol-de-barcelona,toluca
+pedro-porro|España|Def|plata|girona,sporting-cp,tottenham-hotspur,valladolid
+raul-de-tomas|España|Del|bronce|al-wakrah,cordoba,rayo-vallecano,rcd-espanyol-de-barcelona,s-l-benfica,valladolid
+robin-le-normand|España|Def|plata|atletico,real-sociedad,stade-brestois-29
+sergi-roberto|España|Def|plata|barcelona,como-1907,la-galaxy
+sergio-asenjo|España|Por|bronce|atletico,malaga,valladolid,villarreal"""
 
 A = {}
 for line in ATTRS.split('\n'):

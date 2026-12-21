@@ -187,6 +187,24 @@ export const ESPECIALISTAS = {
   'dimitar-berbatov': [['proteccion', 'Control y protección']],
   'uwe-seeler': [['remate', 'Definición']],
   'rob-rensenbrink': [['regate', 'Regate']],
+  // ── Lote 7 (21 dic 2026) ──
+  'walter-zenga': [['reflejos', 'Reflejos', 'Récord de minutos sin encajar en un Mundial, en 1990.']],
+  'jean-marie-pfaff': [['reflejos', 'Reflejos', 'Mejor portero del Mundial 1986.']],
+  'gianluca-pagliuca': [['reflejos', 'Reflejos']],
+  'claudio-gentile': [['recuperador', 'Marcaje', 'Marcó a Maradona en el Mundial 1982.']],
+  'marius-tresor': [['muro', 'Anticipación']],
+  'manolo-sanchis': [['muro', 'Anticipación']],
+  'junior': [['llegada', 'Subida al ataque']],
+  'hans-peter-briegel': [['resistencia', 'Físico']],
+  'roberto-rivellino': [['falta', 'Golpeo de falta'], ['regate', 'La elástica']],
+  'jean-tigana': [['resistencia', 'Despliegue']],
+  'wolfgang-overath': [['vision', 'Pase']],
+  'jairzinho': [['regate', 'Regate', '13 regates en la semifinal del Mundial 1970.'], ['velocidad', 'Velocidad']],
+  'grzegorz-lato': [['velocidad', 'Velocidad']],
+  'just-fontaine': [['remate', 'Definición', '13 goles en el Mundial 1958.']],
+  'daniele-de-rossi': [['recuperador', 'Recuperación']],
+  'nicolas-anelka': [['velocidad', 'Velocidad']],
+  'nicolas-otamendi': [['cabeza', 'Juego aéreo']],
 };
 
 /** Habilidades de un futbolista para enseñar: [{ efecto, nombre, dato, principal, icono, efectoNombre, texto }] o []. */

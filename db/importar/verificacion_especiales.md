@@ -78,3 +78,12 @@ Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu
 - **Yerry Mina**: tres goles, todos de cabeza, en el Mundial 2018.
 - **Vogts**: marcó a Cruyff en la final del Mundial 1974.
 - Sin dato a propósito: Given (reflejos), Carragher y Costacurta (anticipación), Nílton Santos (subida al ataque), Gary Neville (centros), Gavi (presión), Gilberto Silva (recuperación), De Paul (despliegue), Pastore, Hoddle y Falcão (pase), Bryan Robson (liderazgo y llegada), Brahim y Rensenbrink (regate), Hakan Şükür (juego aéreo), Berbatov (control) y Seeler (definición).
+
+## Lote 7 (21 dic 2026), comprobados en Wikipedia en inglés
+- **Zenga**: récord de imbatibilidad en un Mundial (1990), hasta el gol de Caniggia en la semifinal.
+- **Pfaff**: elegido mejor portero del Mundial 1986.
+- **Gentile**: marcó a Maradona en el Mundial 1982 (23 faltas en el partido).
+- **Jairzinho**: 13 regates en la semifinal del Mundial 1970 contra Uruguay.
+- **Fontaine**: 13 goles en el Mundial 1958.
+- Rivellino: el artículo destaca sus faltas con efecto y la «elástica», que él dice haber perfeccionado.
+- Sin dato a propósito: Pagliuca (reflejos), Trésor y Sanchís (anticipación), Júnior (subida al ataque), Briegel (físico), Tigana (despliegue), Overath (pase), Lato y Anelka (velocidad), De Rossi (recuperación) y Otamendi (juego aéreo).
