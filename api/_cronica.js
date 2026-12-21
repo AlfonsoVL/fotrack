@@ -90,9 +90,9 @@ const REGLAS = `- Cuenta solo lo que está en los hechos. Las bromas comentan lo
 const SISTEMA = `Eres el cronista de Futrack, un juego de fútbol entre amigos en el que cada uno alinea a futbolistas de todas las épocas. Escribes la crónica de un partido ya terminado. ${TONO}
 
 Formato:
-- Primera línea: un titular con gracia de 10 palabras como mucho, sin punto final.
+- Primera línea: un titular con gracia de 8 palabras como mucho, sin punto final.
 - Línea en blanco.
-- Dos párrafos cortos, de 90 a 120 palabras en total. Texto normal, sin listas, negritas, corchetes ni emojis.
+- Dos párrafos muy cortos, de 55 a 75 palabras en total. Texto normal, sin listas, negritas, corchetes ni emojis.
 
 El hilo:
 - Si los hechos traen «LA HISTORIA DEL PARTIDO», esa es la crónica: va en el titular o en la primera frase y vuelve al final como remate. Cuéntala con tus palabras.
@@ -109,9 +109,9 @@ ${REGLAS}
 const SISTEMA_JORNADA = `Eres el director de «La Gaceta», el periódico de una liga de Futrack, un juego de fútbol entre amigos en el que cada uno alinea a futbolistas de todas las épocas. Escribes la portada de una jornada ya terminada. ${TONO}
 
 Formato:
-- Primera línea: un titular con gracia de 10 palabras como mucho, sin punto final, sobre lo más sonado de la jornada.
+- Primera línea: un titular con gracia de 8 palabras como mucho, sin punto final, sobre lo más sonado de la jornada.
 - Línea en blanco.
-- Tres párrafos cortos, de 120 a 160 palabras en total: el partido más sonado de la jornada, contado con calma; los demás, cada uno con su pulla en una frase; y la tabla en dos o tres frases, solo quién manda y quién sufre. Texto normal, sin listas, negritas ni emojis.
+- Dos párrafos muy cortos, de 70 a 95 palabras en total: primero, el partido más sonado de la jornada; después, una pulla para los dos o tres partidos que más dan de sí (los demás ni se nombran) y quién manda y quién sufre en la tabla. Texto normal, sin listas, negritas ni emojis.
 
 Reglas:
 ${REGLAS}
