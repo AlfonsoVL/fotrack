@@ -876,10 +876,13 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     narrar('inicio');
   }
   function pararSondeo() { if (sondeo) clearInterval(sondeo); sondeo = null; clearInterval(tic); tic = null; }
-  // Cuenta atrás (liga y amistoso): el reloj corre cada segundo, la intro del narrador suena a falta de 12 s (solo liga,
-  // que trae previa) y al llegar a cero se pide el directo sin esperar al sondeo
-  // Un partido de liga sin nada especial lleva la intro propia del modo carrera (21 dic)
-  const previaVoz = (dv) => (dv.previa?.intro?.situacion === 'normal' ? { ...dv.previa, intro: { situacion: 'carrera' } } : dv.previa);
+  // Lo que cuenta la intro (21 dic): el amistoso y un partido de liga sin nada especial llevan su frase propia
+  function previaVoz(dv) {
+    if (dv.amistoso) return { intro: { situacion: 'amistoso' }, condiciones: dv.partido?.condiciones };
+    return dv.previa?.intro?.situacion === 'normal' ? { ...dv.previa, intro: { situacion: 'carrera' } } : dv.previa;
+  }
+  // Cuenta atrás (liga y amistoso): el reloj corre cada segundo, la intro del narrador suena a falta de 12 s y al llegar
+  // a cero se pide el directo sin esperar al sondeo
   function relojCuentaAtras(dv) {
     clearInterval(tic); tic = null;
     if (!dv?.antes) return;
@@ -889,7 +892,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       const ms = dv.inicio - (Date.now() - desfase);
       const el = contenedor.querySelector('.carrera-empieza');
       if (el) el.textContent = `Empieza en ${reloj(Math.max(0, Math.ceil(ms / 1000)))}`;
-      if (dv.previa && !introducidos.has(dv.inicio) && ms <= INTRO_ANTES && ms > 3000) { introducidos.add(dv.inicio); narrarIntro(previaVoz(dv)); }
+      if ((dv.previa || dv.amistoso) && !introducidos.has(dv.inicio) && ms <= INTRO_ANTES && ms > 3000) { introducidos.add(dv.inicio); narrarIntro(previaVoz(dv)); }
       if (ms <= 0) { clearInterval(tic); tic = null; setTimeout(cargarDirecto, 400); }
     };
     tic = setInterval(paso, 1000); paso();
