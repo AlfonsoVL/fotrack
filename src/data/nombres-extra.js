@@ -95,4 +95,6 @@ export const NOMBRES_EXTRA = [
   'Landon Donovan', 'Clint Dempsey', 'Christian Pulisic',
   // Lote 3 (20 dic)
   'Kiko Casilla', 'César Azpilicueta', 'Nacho', 'Alisson', 'Jérémy Mathieu', 'Júlio César', 'Dida', 'Gabriel Milito', 'Jon Dahl Tomasson', 'Klaas-Jan Huntelaar', 'Dino Zoff',
+  // Lote 4 (21 dic)
+  'David Raya', 'Nacho Monreal', 'Sergio Rico', 'Samir Handanović', 'Wojciech Szczęsny', 'Ezequiel Garay', 'Juan Bernat', 'Shkodran Mustafi', 'Kalidou Koulibaly', 'Steven Nzonzi', 'Jens Lehmann', 'Tim Howard', 'Rui Patrício', 'Lúcio', 'Marek Hamšík', 'Miralem Pjanić', 'Antonio Di Natale', 'Mario Gómez', 'Lev Yashin', 'Gordon Banks', 'Sepp Maier', 'Peter Shilton', 'Bobby Moore', 'Giacinto Facchetti', 'José Antonio Camacho', 'Paul Breitner', 'Raymond Kopa',
 ];

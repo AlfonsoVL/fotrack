@@ -165,7 +165,33 @@ andoni-goikoetxea|España|Def|leyenda|athletic-club,atletico
 roy-keane|Irlanda|Cen|leyenda|celtic,cobh-ramblers,man-utd,nottingham-forest
 pavel-nedved|República Checa|Cen|leyenda|dukla-praga,juventus,lazio,sparta-praga
 jean-pierre-papin|Francia|Del|leyenda|club-brujas,en-avant-guingamp,fc-bayern-munich,fc-girondins-de-burdeos,milan,olympique-de-marsella,valenciennes
-alan-shearer|Inglaterra|Del|leyenda|blackburn-rovers,newcastle-united,southampton"""
+alan-shearer|Inglaterra|Del|leyenda|blackburn-rovers,newcastle-united,southampton
+yassine-bounou|Marruecos|Por|plata|al-hilal,girona,sevilla,wydad-casablanca,zaragoza
+david-raya|España|Por|plata|arsenal,blackburn-rovers,brentford,southport
+juanfran|España|Def|plata|atletico,atletico-osasuna,rcd-espanyol-de-barcelona,real-madrid,sao-paulo-fc
+nacho-monreal|España|Def|plata|arsenal,atletico-osasuna,malaga,real-sociedad
+inigo-martinez|España|Def|plata|al-nassr,athletic-club,barcelona,real-sociedad
+eder-militao|Brasil|Def|oro|porto,real-madrid,sao-paulo-fc
+jules-kounde|Francia|Def|oro|barcelona,fc-girondins-de-burdeos,sevilla
+filipe-luis|Brasil|Def|oro|atletico,chelsea,deportivo-de-a-coruna,figueirense,flamengo
+federico-valverde|Uruguay|Cen|oro|deportivo-de-a-coruna,penarol,real-madrid
+marcos-llorente|España|Cen|plata|atletico,deportivo-alaves,real-madrid
+jude-bellingham|Inglaterra|Cen|oro|birmingham-city-fc,borussia-dortmund,real-madrid
+gerard-moreno|España|Del|plata|rcd-espanyol-de-barcelona,rcd-mallorca,villarreal
+mikel-oyarzabal|España|Del|plata|real-sociedad
+lev-yashin|Rusia|Por|leyenda|dinamo-moscu
+gordon-banks|Inglaterra|Por|leyenda|chesterfield,fort-lauderdale-strikers,leicester-city,stoke-city
+sepp-maier|Alemania|Por|leyenda|fc-bayern-munich
+peter-shilton|Inglaterra|Por|leyenda|bolton,derby-county,leicester-city,leyton-orient,nottingham-forest,plymouth-argyle,southampton,stoke-city
+bobby-moore|Inglaterra|Def|leyenda|fulham,herning-fremad,san-antonio-thunder,seattle-sounders-nasl,west-ham-united
+franco-baresi|Italia|Def|leyenda|milan
+giacinto-facchetti|Italia|Def|leyenda|inter
+jose-antonio-camacho|España|Def|leyenda|real-madrid
+bobby-charlton|Inglaterra|Cen|leyenda|man-utd,preston-north-end,waterford
+johan-neeskens|Países Bajos|Cen|leyenda|ajax,barcelona,groningen,new-york-cosmos,rch
+paul-breitner|Alemania|Cen|leyenda|eintracht-braunschweig,fc-bayern-munich,real-madrid
+garrincha|Brasil|Del|leyenda|atletico-junior,botafogo,flamengo,olaria,s-c-corinthians-paulista
+raymond-kopa|Francia|Del|leyenda|angers,real-madrid,stade-de-reims"""
 
 A = {}
 for line in ATTRS.split('\n'):

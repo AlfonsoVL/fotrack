@@ -40,3 +40,19 @@ Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu
 - **Papin**: máximo goleador de la liga francesa cinco temporadas seguidas, 1988-1992.
 - **Roy Keane**: capitán del Manchester United de 1997 a 2005.
 - Sin dato a propósito: Nesta (entradas), Pedri, Casemiro, Gattuso, Scholes (disparo lejano y pase largo, según su estilo de juego en Wikipedia), Nedvěd, Bruno Fernandes, Rio Ferdinand y el juego de pies de Van der Sar.
+
+## Lote 4 (21 dic 2026), comprobados en Wikipedia en inglés
+- **Yashin**: el único portero que ha ganado el Balón de Oro (1963).
+- **Banks**: su parada a Pelé en el Mundial 1970, «una de las mejores de la historia».
+- **Maier**: 442 partidos seguidos de Bundesliga (1966-79), todavía récord en Alemania.
+- **Shilton**: 125 partidos con Inglaterra, récord de su selección.
+- **Handanović**: seis penaltis parados en la Serie A 2010-11, igualando el récord de 1948-49.
+- **Bono**: dos paradas en la tanda de octavos del Mundial 2022 ante España.
+- **Tim Howard**: 16 paradas ante Bélgica en el Mundial 2014, récord de un Mundial.
+- **Moore**: capitán de Inglaterra en 1966.
+- **Facchetti**: 59 goles en 476 partidos de Serie A, el defensa más goleador de la liga.
+- **Breitner**: marcó en las finales de 1974 y 1982, uno de cinco jugadores.
+- **Hamšík**: máximo goleador de la historia del Napoli (121) hasta 2020.
+- **Luca Toni**: Bota de Oro 2006 con 31 goles.
+- **Di Natale**: capocannoniere en 2009-10 y 2010-11.
+- Sin dato a propósito: el juego de pies de Raya, Baresi (anticipación y liderazgo), Vidić, Koulibaly, Charlton (disparo lejano), Neeskens (presión y penaltis), Valverde, Bellingham, Pjanić (faltas), Garrincha y Kopa (regate).

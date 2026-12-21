@@ -2,7 +2,7 @@
 // Solo guarda la interfaz (HTML, JS, CSS, tipografías, iconos). NUNCA guarda nada del juego:
 // las llamadas a /api/ van siempre a la red, para no servir retos de otro día
 // ni saltarse la comprobación del servidor (regla anti-spoiler).
-const VERSION = 'v30';
+const VERSION = 'v31';
 const CACHE_APP = `futrack-app-${VERSION}`;
 const CACHE_FUENTES = `futrack-fuentes-${VERSION}`;
 const PRECARGA = ['/', '/manifest.webmanifest?v=2', '/icons/icon-192.png?v=2', '/icons/icon-512.png?v=2', '/icons/carga.webp?v=2'];

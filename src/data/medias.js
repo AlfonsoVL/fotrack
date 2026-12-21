@@ -75,4 +75,15 @@ export const MEDIAS = {
   'jon-dahl-tomasson': 81, 'klaas-jan-huntelaar': 84, 'mario-mandzukic': 85, 'dino-zoff': 93, 'oliver-kahn': 92,
   'luis-arconada': 87, 'paolo-maldini': 95, 'alessandro-nesta': 91, cafu: 91, 'ruud-krol': 88,
   'andoni-goikoetxea': 84, 'roy-keane': 89, 'pavel-nedved': 91, 'jean-pierre-papin': 89, 'alan-shearer': 91,
+  // ── Lote 4 (21 dic): 12 porteros, 18 defensas, 10 medios y 10 delanteros de los cuatro niveles ──
+  'yassine-bounou': 85, 'david-raya': 85, juanfran: 84, 'nacho-monreal': 81, 'inigo-martinez': 83,
+  'eder-militao': 87, 'jules-kounde': 86, 'filipe-luis': 86, 'federico-valverde': 89, 'marcos-llorente': 85,
+  'jude-bellingham': 91, 'gerard-moreno': 84, 'mikel-oyarzabal': 85, 'sergio-rico': 77, 'samir-handanovic': 85,
+  'wojciech-szczesny': 85, 'ezequiel-garay': 82, 'juan-bernat': 80, 'shkodran-mustafi': 79, 'kalidou-koulibaly': 86,
+  'steven-nzonzi': 80, 'asier-illarramendi': 80, 'kevin-gameiro': 82, 'wissam-ben-yedder': 82, 'carlos-vela': 83,
+  'jens-lehmann': 85, 'tim-howard': 80, 'rui-patricio': 84, 'nemanja-vidic': 88, lucio: 87,
+  'gianluca-zambrotta': 86, 'sol-campbell': 86, 'marek-hamsik': 85, 'miralem-pjanic': 85, 'antonio-di-natale': 84,
+  'mario-gomez': 84, 'luca-toni': 85, 'lev-yashin': 95, 'gordon-banks': 91, 'sepp-maier': 92,
+  'peter-shilton': 90, 'bobby-moore': 93, 'franco-baresi': 95, 'giacinto-facchetti': 91, 'jose-antonio-camacho': 86,
+  'bobby-charlton': 95, 'johan-neeskens': 90, 'paul-breitner': 90, garrincha: 95, 'raymond-kopa': 91,
 };
