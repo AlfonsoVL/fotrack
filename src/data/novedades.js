@@ -9,7 +9,7 @@ export const NOVEDADES = [
     fecha: '2026-12-21',
     cambios: [
       { id: '2026-12-21-cronicas', icono: 'newspaper', titulo: 'Cada partido, con su crónica',
-        texto: 'Cuando acaba un partido de tu liga, de la copa o del modo carrera, un cronista escribe su crónica con titular: quién lo decidió, cuándo y cómo. Ábrela en la ficha del partido; la primera vez tarda unos segundos en llegar.' },
+        texto: 'Cuando acaba un partido de tu liga, de la copa o del modo carrera, un cronista bastante gamberro escribe su crónica: qué pasó, qué os jugabais y a quién le toca aguantar la pulla. Ábrela en la ficha del partido; la primera vez tarda unos segundos en llegar.' },
     ],
   },
   {
