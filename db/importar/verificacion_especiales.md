@@ -40,3 +40,50 @@ Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu
 - **Papin**: máximo goleador de la liga francesa cinco temporadas seguidas, 1988-1992.
 - **Roy Keane**: capitán del Manchester United de 1997 a 2005.
 - Sin dato a propósito: Nesta (entradas), Pedri, Casemiro, Gattuso, Scholes (disparo lejano y pase largo, según su estilo de juego en Wikipedia), Nedvěd, Bruno Fernandes, Rio Ferdinand y el juego de pies de Van der Sar.
+
+## Lote 4 (21 dic 2026), comprobados en Wikipedia en inglés
+- **Yashin**: el único portero que ha ganado el Balón de Oro (1963).
+- **Banks**: su parada a Pelé en el Mundial 1970, «una de las mejores de la historia».
+- **Maier**: 442 partidos seguidos de Bundesliga (1966-79), todavía récord en Alemania.
+- **Shilton**: 125 partidos con Inglaterra, récord de su selección.
+- **Handanović**: seis penaltis parados en la Serie A 2010-11, igualando el récord de 1948-49.
+- **Bono**: dos paradas en la tanda de octavos del Mundial 2022 ante España.
+- **Tim Howard**: 16 paradas ante Bélgica en el Mundial 2014, récord de un Mundial.
+- **Moore**: capitán de Inglaterra en 1966.
+- **Facchetti**: 59 goles en 476 partidos de Serie A, el defensa más goleador de la liga.
+- **Breitner**: marcó en las finales de 1974 y 1982, uno de cinco jugadores.
+- **Hamšík**: máximo goleador de la historia del Napoli (121) hasta 2020.
+- **Luca Toni**: Bota de Oro 2006 con 31 goles.
+- **Di Natale**: capocannoniere en 2009-10 y 2010-11.
+- Sin dato a propósito: el juego de pies de Raya, Baresi (anticipación y liderazgo), Vidić, Koulibaly, Charlton (disparo lejano), Neeskens (presión y penaltis), Valverde, Bellingham, Pjanić (faltas), Garrincha y Kopa (regate).
+
+## Lote 5 (21 dic 2026), comprobados en Wikipedia en inglés
+- **Sommer**: 19 paradas contra el Bayern (1-1, 2022), récord de la Bundesliga.
+- **Toldo**: paró un penalti en el partido y dos en la tanda de la semifinal de la Eurocopa 2000 ante Países Bajos.
+- **Zamora**: el Trofeo Zamora al portero menos goleado de la liga lleva su nombre.
+- **Carlos Alberto Torres**: capitán del Brasil campeón del mundo en 1970.
+- **Brehme**: marcó de penalti el gol de la final del Mundial 1990.
+- **Didi**: inventor de la «folha seca».
+- **Paolo Rossi**: seis goles y máximo goleador del Mundial 1982.
+- **Kocsis**: máximo goleador del Mundial 1954 («Cabeza de Oro»).
+- **En-Nesyri**: saltó 2,78 m para su gol de cabeza a Portugal en el Mundial 2022.
+- Sin dato a propósito: Stam, Figueroa y Rüdiger (anticipación), Trippier (centros y faltas), Rivera y Carrick (pase), Adriano (disparo), Džeko (remate y juego aéreo) y Nico Williams (desborde y velocidad).
+
+## Lote 6 (21 dic 2026), comprobados en Wikipedia en inglés
+- **Mamardashvili**: 20 paradas en la fase de grupos de la Eurocopa 2024, siete más que ningún otro portero.
+- **Rulli**: paró el penalti de De Gea (y marcó el decisivo) en la tanda 11-10 de la final de la Europa League 2021.
+- **Fillol**: elegido mejor portero del Mundial 1978.
+- **Dasayev**: mejor portero del mundo de 1988 para la IFFHS.
+- **Ravelli**: dos penaltis parados a Rumanía en la tanda de cuartos del Mundial 1994.
+- **Yerry Mina**: tres goles, todos de cabeza, en el Mundial 2018.
+- **Vogts**: marcó a Cruyff en la final del Mundial 1974.
+- Sin dato a propósito: Given (reflejos), Carragher y Costacurta (anticipación), Nílton Santos (subida al ataque), Gary Neville (centros), Gavi (presión), Gilberto Silva (recuperación), De Paul (despliegue), Pastore, Hoddle y Falcão (pase), Bryan Robson (liderazgo y llegada), Brahim y Rensenbrink (regate), Hakan Şükür (juego aéreo), Berbatov (control) y Seeler (definición).
+
+## Lote 7 (21 dic 2026), comprobados en Wikipedia en inglés
+- **Zenga**: récord de imbatibilidad en un Mundial (1990), hasta el gol de Caniggia en la semifinal.
+- **Pfaff**: elegido mejor portero del Mundial 1986.
+- **Gentile**: marcó a Maradona en el Mundial 1982 (23 faltas en el partido).
+- **Jairzinho**: 13 regates en la semifinal del Mundial 1970 contra Uruguay.
+- **Fontaine**: 13 goles en el Mundial 1958.
+- Rivellino: el artículo destaca sus faltas con efecto y la «elástica», que él dice haber perfeccionado.
+- Sin dato a propósito: Pagliuca (reflejos), Trésor y Sanchís (anticipación), Júnior (subida al ataque), Briegel (físico), Tigana (despliegue), Overath (pase), Lato y Anelka (velocidad), De Rossi (recuperación) y Otamendi (juego aéreo).

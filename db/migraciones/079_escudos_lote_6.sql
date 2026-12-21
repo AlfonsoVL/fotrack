@@ -1,0 +1,33 @@
+-- Lote 6 (21 dic 2026): escudos de Wikipedia para 29 de los 30 clubes nuevos (public/escudos-clubes/<id>.webp).
+-- Aplicar DESPUÉS de desplegar (las imágenes tienen que estar servidas). Sin escudo: AFC DWS (no se pudo bajar).
+update futrack.clubes c set escudo_url = '/escudos-clubes/' || v.id || '.webp', escudo_equipo = v.e from (values
+('america-mineiro','wikipedia:File:América_Futebol_Clube_(Belo_Horizonte,_Minas_Gerais)_logo.svg'),
+('bk-hacken','wikipedia:File:BK_Hacken_logo.svg'),
+('bodo-glimt','wikipedia:File:FK_Bodo_Glimt_logo.svg'),
+('central-coast-mariners','wikipedia:File:Central_Coast_Mariners_Football_Club_logo.svg'),
+('columbus-crew','wikipedia:File:Columbus_Crew_logo_2021.svg'),
+('deportivo-pasto','wikipedia:File:Escudo_Deportivo_Pasto_2026.png'),
+('fc-copenhague','wikipedia:File:FC_Copenhagen_logo.svg'),
+('fc-utrecht','wikipedia:File:Logo_FC_Utrecht.svg'),
+('forest-green-rovers','wikipedia:File:Forest_Green_Rovers_crest.svg'),
+('independiente-santa-fe','wikipedia:File:Independiente_Santa_Fe_logo.svg'),
+('kaa-gent','wikipedia:File:KAA_Gent_logo.svg'),
+('le-havre','wikipedia:File:Le_Havre_AC_logo.svg'),
+('locomotive-tbilisi','wikipedia:File:Locomotive_logo.png'),
+('oster','wikipedia:File:Östers_IF_Logo.png'),
+('paok','wikipedia:File:PAOK_FC_logo.svg'),
+('perth-glory','wikipedia:File:Perth_Glory_FC_logo.svg'),
+('plaza-colonia','wikipedia:File:Nuevo_escudo_Club_Plaza_Colonia_de_Deportes.png'),
+('portland-timbers','wikipedia:File:Portland_Timbers_logo.svg'),
+('quilmes','wikipedia:File:Escudo_de_Quilmes_Atlético_Club.svg'),
+('rochdale','wikipedia:File:Rochdale_AFC_crest.svg'),
+('rosenborg','wikipedia:File:Rosenborg_logo_RGB.svg'),
+('rustavi','wikipedia:File:FC_Rustavi_logo.svg'),
+('sparta-rotterdam','wikipedia:File:Sparta_Rotterdam_logo.svg'),
+('talleres-cordoba','wikipedia:File:Escudo_Talleres_2015.svg'),
+('tampa-bay-mutiny','wikipedia:File:Tampa_Bay_Mutiny_logo.svg'),
+('tijuana','wikipedia:File:Club_Tijuana_logo.svg'),
+('volgar-astrakhan','wikipedia:File:FC_Volgar_Astrakhan_logo.svg'),
+('widzew-lodz','wikipedia:File:Widzew_Lodz.svg'),
+('zawisza-bydgoszcz','wikipedia:File:Herb_Zawiszy_Bydgoszcz.png')
+) as v(id, e) where c.id = v.id;
