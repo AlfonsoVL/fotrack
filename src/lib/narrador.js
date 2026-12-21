@@ -38,6 +38,7 @@ export const FRASES = {
   parada: [1, 2, 3, 4, 5, 6].map((n) => `/narrador/parada-${n}.mp3`),
   palo: [1, 2, 3, 4, 5].map((n) => `/narrador/palo-${n}.mp3`),
   penalti_parado: [1, 2].map((n) => `/narrador/penalti-parado-${n}.mp3`),
+  lesion: [1, 2].map((n) => `/narrador/lesion-${n}.mp3`),
   // Últimos minutos con el partido apretado (ver `finalApretado`)
   ultimo_empate: [1, 2].map((n) => `/narrador/ultimo-empate-${n}.mp3`),
   ultimo_justo: [1, 2].map((n) => `/narrador/ultimo-justo-${n}.mp3`),
@@ -50,7 +51,7 @@ export const FRASES = {
   ...Object.fromEntries(CUNAS.map((x) => [`cuna-${x}`, (TRES_CUNAS.includes(x) ? [1, 2, 3] : [1, 2]).map((n) => `/narrador/cuna-${x}-${n}.mp3`)])),
 };
 /** Retraso tras el rótulo para no pisar el pitido (s). */
-const RETRASO = { cuna: 1.2, inicio: 0.9, intro: 0.1, gol: 0.6, final: 1.4, parada: 0.2, palo: 0.2, penalti_parado: 0.2, ultimo_empate: 0.2, ultimo_justo: 0.2 };
+const RETRASO = { cuna: 1.2, inicio: 0.9, intro: 0.1, gol: 0.6, final: 1.4, parada: 0.2, palo: 0.2, penalti_parado: 0.2, lesion: 0.2, ultimo_empate: 0.2, ultimo_justo: 0.2 };
 /** Pausa entre la frase del gol y la del marcador (s). */
 const PAUSA_SEGUIDA = 0.2;
 /** Desde este minuto, un gol que pone por delante es «decisivo» (también en la prórroga). */
@@ -77,11 +78,12 @@ export function jugadaMarcador(goles, i) {
   return 'adelanta';
 }
 
-/** Frase de una ocasión del partido (un hecho de la cronología): 'parada', 'palo', 'penalti_parado' o null. */
+/** Frase de una ocasión del partido (un hecho de la cronología): 'parada', 'palo', 'penalti_parado', 'lesion' o null. */
 export function ocasionDe(x) {
   if (!x) return null;
   if (x.tipo === 'parada') return 'parada';
   if (x.tipo === 'palo') return 'palo';
+  if (x.tipo === 'lesion') return 'lesion';
   if (x.tipo === 'falta_directa' && (x.resultado === 'parada' || x.resultado === 'palo')) return x.resultado;
   if (x.tipo === 'penalti') return x.resultado === 'parada' ? 'penalti_parado' : x.resultado === 'palo' ? 'palo' : null;
   return null;
