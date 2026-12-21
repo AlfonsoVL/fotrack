@@ -27,3 +27,16 @@ Datos de `src/logica/especialistas.js`. Las habilidades sin dato van sin él a p
 
 ## De conocimiento general (sin búsqueda ese día)
 Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu a Ronaldinho (nov 2005), giro de Cruyff ante Olsson (1974), gol de Robben en la final de 2013, goles de Vinícius en las finales de 2022 y 2024, gol de Iniesta en el 116 (2010), volea de Zidane en Glasgow (2002), gol de Bergkamp a Argentina (1998), 228 goles de Henry con el Arsenal, gol de Ronaldo al Compostela (1996), hat-trick de Mbappé en la final de 2022, carrera de Bale en la final de Copa 2014, seis Copas de Europa de Gento, gol de Torres en la final de 2008, gol de Weah al Verona (1996), Balón de Oro de Modrić (2018), seis Champions de Kroos, Pirlo mejor jugador de la final de 2006, remontada de Estambul con Gerrard, volea de Van Basten (1988), chilena de Rivaldo al Valencia (2001), chilena de Ibrahimović a Inglaterra y premio Puskás, 9 goles de Eusébio en 1966, 84 goles en 85 partidos de Puskás con Hungría, cinco goles de Lewandowski al Wolfsburgo, 36 goles de Haaland en 2022-23, tres Mundiales de Pelé, cuatro goles de Butragueño a Dinamarca (1986), Cristiano máximo goleador de la Champions, falta de Roberto Carlos a Francia (1997), córners de Beckham en la final de 1999 y su falta a Grecia (2001), falta de Koeman en Wembley 1992, 9 goles de Platini en la Euro 84, cabezazo de Puyol a Alemania (2010), cabezazo de Ramos en el 92:48 (2014), gol de Agüero en el 93:20 (2012), Balón de Oro de Cannavaro (2006), «rol Makélélé», Beckenbauer campeón como capitán y seleccionador, 25 partidos de Matthäus en Mundiales, Di Stéfano en cinco finales seguidas, parada de Casillas a Robben (2010) y sus dos penaltis a Italia (2008), Neuer de líbero ante Argelia (2014), Čech en la final de Múnich 2012.
+
+## Lote 3 (20 dic 2026), comprobados en Wikipedia en inglés
+- **Maldini**: 902 partidos con el Milan, récord del club (acmilan.com) y récord compartido de 8 finales de Copa de Europa con Gento (UEFA).
+- **Cafú**: 142 partidos con Brasil, el que más, con 20 en Mundiales.
+- **Kahn**: único portero con el Balón de Oro del Mundial (2002).
+- **Zoff**: 1.142 minutos sin encajar en torneos internacionales, 1972-74 (CNN, RSSSF).
+- **Van der Sar**: 1.311 minutos sin encajar en la liga en 2008-09 (FIFA).
+- **Dida**: tres penaltis parados en la tanda de la final de Champions de 2003.
+- **Lamine Yamal**: el goleador más joven de la Eurocopa (2024).
+- **Shearer**: 260 goles, máximo goleador de la Premier.
+- **Papin**: máximo goleador de la liga francesa cinco temporadas seguidas, 1988-1992.
+- **Roy Keane**: capitán del Manchester United de 1997 a 2005.
+- Sin dato a propósito: Nesta (entradas), Pedri, Casemiro, Gattuso, Scholes (disparo lejano y pase largo, según su estilo de juego en Wikipedia), Nedvěd, Bruno Fernandes, Rio Ferdinand y el juego de pies de Van der Sar.

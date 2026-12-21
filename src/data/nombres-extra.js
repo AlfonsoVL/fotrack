@@ -93,4 +93,6 @@ export const NOMBRES_EXTRA = [
   'Ole Gunnar Solskjær', 'Tore André Flo', 'Jari Litmanen', 'Sami Hyypiä', 'Hakan Şükür', 'Rüştü Reçber', 'Arda Turan',
   'Hidetoshi Nakata', 'Shunsuke Nakamura', 'Keisuke Honda', 'Park Ji-sung', 'Son Heung-min', 'Tim Cahill', 'Harry Kewell',
   'Landon Donovan', 'Clint Dempsey', 'Christian Pulisic',
+  // Lote 3 (20 dic)
+  'Kiko Casilla', 'César Azpilicueta', 'Nacho', 'Alisson', 'Jérémy Mathieu', 'Júlio César', 'Dida', 'Gabriel Milito', 'Jon Dahl Tomasson', 'Klaas-Jan Huntelaar', 'Dino Zoff',
 ];

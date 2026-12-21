@@ -64,4 +64,15 @@ export const MEDIAS = {
   'nwankwo-kanu': 82, 'roque-santa-cruz': 79, 'paco-buyo': 85, 'jose-luis-chilavert': 87, 'peter-schmeichel': 92,
   'daniel-passarella': 90, 'miguel-angel-nadal': 85, 'bixente-lizarazu': 87, 'laurent-blanc': 88, 'gheorghe-popescu': 85,
   'rafael-martin-vazquez': 85, 'jorge-valdano': 86, 'julio-salinas': 84, 'jurgen-klinsmann': 91, 'gary-lineker': 90,
+  // ── Lote 3 (20 dic): 12 porteros, 19 defensas, 10 medios y 9 delanteros de los cuatro niveles ──
+  'kepa-arrizabalaga': 82, 'diego-lopez': 82, 'kiko-casilla': 79, 'cesar-azpilicueta': 85, nacho: 81,
+  'raul-albiol': 83, 'michel-salgado': 82, 'carlos-marchena': 80, casemiro: 88, pedri: 88,
+  'lamine-yamal': 91, 'borja-iglesias': 78, 'edwin-van-der-sar': 90, 'hugo-lloris': 85, alisson: 90,
+  'rio-ferdinand': 88, 'ashley-cole': 86, 'mats-hummels': 86, 'giorgio-chiellini': 87, 'jeremy-mathieu': 80,
+  'dani-parejo': 83, 'paul-scholes': 89, 'bruno-fernandes': 88, 'christian-vieri': 88, 'paco-alcacer': 79,
+  'julio-cesar': 87, dida: 85, 'claudio-bravo': 84, 'patrice-evra': 85, 'sami-hyypia': 84,
+  'ricardo-carvalho': 86, 'gabriel-milito': 83, 'gennaro-gattuso': 85, 'michael-essien': 86, 'tomas-rosicky': 83,
+  'jon-dahl-tomasson': 81, 'klaas-jan-huntelaar': 84, 'mario-mandzukic': 85, 'dino-zoff': 93, 'oliver-kahn': 92,
+  'luis-arconada': 87, 'paolo-maldini': 95, 'alessandro-nesta': 91, cafu: 91, 'ruud-krol': 88,
+  'andoni-goikoetxea': 84, 'roy-keane': 89, 'pavel-nedved': 91, 'jean-pierre-papin': 89, 'alan-shearer': 91,
 };
