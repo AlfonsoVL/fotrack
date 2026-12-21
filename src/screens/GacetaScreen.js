@@ -1,5 +1,5 @@
 // La Gaceta (21 dic, diseño del usuario): la portada de una jornada terminada de la liga, escrita una vez para todos
-// (acción `cronica`, ref j|liga|lunes). Titular, foto del héroe con la camiseta de su equipo, el texto, cómo queda la
+// (acción `cronica`, ref j|liga|lunes). Titular, ilustración según la jornada (`fotoPortada`), el texto, cómo queda la
 // tabla, y las tarjetas del héroe y del palo de la jornada. Rutas: #/liga/<id>/gaceta/<lunes>.
 import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -48,8 +48,7 @@ export function GacetaScreen({ contenedor, ligaId, semana, onVolver }) {
       h('article', { class: 'recorte gaceta' },
         h('header', { class: 'gaceta__cabecera' }, h('strong', {}, balon(), 'La Gaceta', h('small', {}, ' de la '), 'Liga', balon()), h('p', {}, `${v.liga} · Jornada ${v.numero} · ${fechaLarga(v.fecha)}`)),
         h('h2', { class: 'recorte__titular gaceta__titular' }, titular),
-        v.heroe?.retrato ? h('figure', { class: ['gaceta__foto', v.clima === 'lluvia' && 'is-lluvia'] }, Retrato(v.heroe.retrato),
-          h('figcaption', {}, `${v.heroe.nombre}, de ${v.heroe.equipo}`)) : null,
+        h('figure', { class: 'gaceta__foto' }, h('img', { src: `/gaceta/${v.portada.foto}.webp`, alt: '', draggable: 'false' }), h('figcaption', {}, v.portada.pie)),
         h('div', { class: 'gaceta__cuerpo' },
           h('aside', { class: 'gaceta__tabla' }, h('h3', {}, 'La tabla, hoy'), h('ol', {}, cabeza.map(fila), cola ? fila(cola) : null)),
           h('div', { class: ['recorte__texto', !c?.texto && 'is-resultados'] }, parrafosDe(parrafos))),

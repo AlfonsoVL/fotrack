@@ -226,3 +226,16 @@ export function vistaJornada(j, { jornadas, nombres, ventajas = {} }) {
     .sort((x, y) => y.dif - x.dif || (antes ? antes[x.id] - antes[y.id] : 0))[0] || null;
   return { tabla, palo };
 }
+
+/** Foto de portada de La Gaceta (public/gaceta/<foto>.webp) y su pie, según lo que más destacó de la jornada. */
+export function fotoPortada(j, { tabla, palo, heroe = null }) {
+  const lider = tabla[0]?.equipo;
+  const empates = j.partidos.filter((p) => p.golesLocal === p.golesVisitante).length;
+  if (j.partidos[0]?.condiciones?.clima === 'lluvia') return { foto: 'lluvia', pie: 'Una jornada pasada por agua' };
+  if (palo?.dif >= 4) return { foto: 'hundido', pie: `Así acabó ${palo.equipo} su ${palo.marcador}` };
+  if (heroe?.portero) return { foto: 'portero', pie: `${heroe.nombre}, un muro para ${heroe.equipo}` };
+  if (empates && empates * 2 >= j.partidos.length) return { foto: 'duelo', pie: empates === 1 ? 'Nadie quiso soltar el punto' : `${empates} empates en la jornada` };
+  if (heroe?.goles > 1) return { foto: 'celebra', pie: `${heroe.nombre}, ${heroe.goles} goles con ${heroe.equipo}` };
+  if (lider && tabla[0].mueve > 0) return { foto: 'equipo', pie: `${lider}, nuevo líder` };
+  return j.numero % 2 || !lider ? { foto: 'duelo', pie: 'Se peleó cada balón' } : { foto: 'equipo', pie: `${lider} sigue mandando` };
+}

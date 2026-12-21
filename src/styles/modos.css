@@ -4016,9 +4016,8 @@ button.carrera-jornada__partido, a.carrera-jornada__partido { cursor: pointer; }
 .favorita-fila .campo-texto { width: 100%; }
 
 /* ===== Crónicas y La Gaceta (21 dic, diseño del usuario) ===== */
-.recorte { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 20px 18px 18px; text-align: left; color: #1b1712;
-  background: radial-gradient(120% 60% at 0 0, rgb(150 100 40 / .22), transparent 45%), radial-gradient(90% 50% at 100% 100%, rgb(150 100 40 / .25), transparent 50%), radial-gradient(60% 30% at 80% 20%, rgb(255 255 255 / .5), transparent 70%), #f1e2c6;
-  clip-path: polygon(0 1%, 2% .2%, 14% .8%, 31% 0, 52% .7%, 71% .1%, 88% .8%, 99% 0, 100% 1.4%, 99.2% 14%, 100% 33%, 99.3% 55%, 100% 78%, 99.4% 92%, 100% 99%, 96% 99.6%, 81% 99%, 62% 100%, 43% 99.2%, 24% 100%, 9% 99.3%, 1% 100%, 0 98%, .7% 84%, 0 63%, .8% 41%, 0 20%); }
+.recorte { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 26px 22px 28px; text-align: left; color: #1b1712;
+  border: 0 solid transparent; border-image: url('/gaceta/papel.webp') 84 fill / 34px / 0 stretch; filter: drop-shadow(0 4px 10px rgb(0 0 0 / .45)); }
 .recorte__antetitulo { margin: 0; padding-bottom: 4px; border-bottom: 2px solid #c3251f; color: #c3251f; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: 1rem; line-height: 1; text-transform: uppercase; }
 .recorte__titular { margin: 0; color: #14110d; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: clamp(1.6rem, 7.4vw, 2.1rem); line-height: .98; text-transform: uppercase; text-wrap: balance; }
 .recorte__texto p { margin: 0 0 8px; color: inherit; font-family: var(--font-body, inherit); font-size: .95rem; line-height: 1.38; }
@@ -4088,18 +4087,16 @@ button.carrera-jornada__partido, a.carrera-jornada__partido { cursor: pointer; }
 .pantalla--gaceta .topbar__titulo::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: 0; height: 5px; border-radius: 50%; background: linear-gradient(90deg, transparent, var(--c-acento) 30%, #4dff8a 70%, transparent); transform: skewX(-20deg); }
 .gaceta__selector { align-self: center; min-width: 230px; border: 1px solid var(--c-borde-fuerte); border-radius: var(--r-lg); background: var(--c-superficie); }
 .gaceta__selector > span { font-style: italic; text-transform: uppercase; }
-.gaceta { padding: 22px 14px 18px; }
-.gaceta__cabecera { padding-bottom: 6px; border-bottom: 3px solid #c3251f; box-shadow: 0 3px 0 #f1e2c6, 0 4px 0 #1b1712; text-align: center; }
+.gaceta { padding: 28px 20px 30px; }
+.gaceta__cabecera { padding-bottom: 6px; border-bottom: 3px solid #c3251f; box-shadow: 0 5px 0 -3.5px #1b1712; text-align: center; }
 .gaceta__cabecera strong { display: block; white-space: nowrap; font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: clamp(1.15rem, 6vw, 1.75rem); line-height: 1; text-transform: uppercase; }
 .gaceta__cabecera img { display: inline-block; width: 22px; height: 22px; margin: 0 6px; vertical-align: -2px; filter: grayscale(1); }
 .gaceta__cabecera small { font-size: .7em; }
 .gaceta__cabecera p { margin: 5px 0 0; font-size: .82rem; line-height: 1.2; }
 .gaceta__titular { margin-top: 4px; font-size: clamp(1.9rem, 9.2vw, 2.7rem); text-align: center; }
-.gaceta__foto { position: relative; height: 230px; margin: 0; overflow: hidden; border: 1.5px solid #1b1712; background: linear-gradient(180deg, rgb(10 25 45 / .25), rgb(10 25 45 / .5)), url('/cromos/fondo.webp') 50% 30% / cover #1b2f47; }
-.gaceta__foto .retrato { position: absolute; left: 50%; bottom: -6px; width: 232px; height: 232px; transform: translateX(-50%); }
-.gaceta__foto::after { content: ''; position: absolute; inset: 0; background: radial-gradient(rgb(20 15 8 / .28) 28%, transparent 30%) 0 0 / 4px 4px; pointer-events: none; }
-.gaceta__foto.is-lluvia::before { content: ''; position: absolute; inset: 0; z-index: 1; background: repeating-linear-gradient(107deg, transparent 0 13px, rgb(255 255 255 / .5) 13px 14px, transparent 14px 31px); }
-.gaceta__foto figcaption { position: absolute; left: 0; bottom: 0; z-index: 2; max-width: 100%; padding: 2px 8px; background: #f1e2c6; font-size: .75rem; font-style: italic; }
+.gaceta__foto { margin: 0; }
+.gaceta__foto img { display: block; width: 100%; border: 1.5px solid #1b1712; }
+.gaceta__foto figcaption { margin-top: 3px; font-size: .78rem; font-style: italic; line-height: 1.2; }
 .gaceta__cuerpo { display: flow-root; }
 .gaceta__tabla { float: right; width: 49%; margin: 2px 0 8px 12px; border: 1.5px solid #1b1712; border-radius: 10px; overflow: hidden; background: #faf0da; }
 .gaceta__tabla h3 { margin: 0; padding: 6px; background: #f6cf4a; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: 1.1rem; line-height: 1; text-align: center; text-transform: uppercase; }

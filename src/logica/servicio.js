@@ -22,7 +22,7 @@
 // }
 
 import { avatarDe } from './avatar.js';
-import { contextoCronica, hechosJornada, vistaContexto, vistaJornada } from './contextoCronica.js';
+import { contextoCronica, hechosJornada, vistaContexto, vistaJornada, fotoPortada } from './contextoCronica.js';
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista, coleccion } from './album.js';
 import { descansoDe,
   FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, candidatosBanquillo, semanaActual, limiteDe, HORA_LIMITE, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, MAX_VETERANOS_DESCANSO, calcularEquipo, alinearAutomatico, candidatos, rolesLimpios,
@@ -1421,7 +1421,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const f = heroe?.id ? (await almacen.catalogo()).futbolistas[heroe.id] : null;
     const suEscudo = heroe ? escudo(heroe.jugador) : null;
     return {
-      liga: liga.nombre, numero: j.numero, total: j.total || liga.total, semana: j.semana, fecha: domingoDe(j.semana), clima: j.partidos[0]?.condiciones?.clima || null,
+      liga: liga.nombre, numero: j.numero, total: j.total || liga.total, semana: j.semana, fecha: domingoDe(j.semana), 
+      portada: fotoPortada(j, { tabla, palo, heroe: heroe && { ...heroe, equipo: nombre(heroe.jugador), portero: f?.posicion === 'POR' } }),
       anterior: hechas[i - 1]?.semana || null, siguiente: hechas[i + 1]?.semana || null,
       tabla: tabla.map(({ id, ...q }) => ({ ...q, escudo: escudo(id), soyYo: id === jugador })),
       palo: palo && { equipo: palo.equipo, marcador: palo.marcador, escudo: escudo(palo.id) },
