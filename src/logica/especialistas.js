@@ -205,6 +205,25 @@ export const ESPECIALISTAS = {
   'daniele-de-rossi': [['recuperador', 'Recuperación']],
   'nicolas-anelka': [['velocidad', 'Velocidad']],
   'nicolas-otamendi': [['cabeza', 'Juego aéreo']],
+  // Lote 8 (21 dic)
+  'claudio-taffarel': [['parapenaltis', 'Parapenaltis', 'Paró el penalti de Massaro en la tanda de la final del Mundial 1994.'], ['reflejos', 'Reflejos']],
+  'ladislao-mazurkiewicz': [['reflejos', 'Reflejos']],
+  'thomas-n-kono': [['reflejos', 'Reflejos']],
+  'frenkie-de-jong': [['proteccion', 'Conducción y protección de balón'], ['vision', 'Pase']],
+  'raphinha': [['regate', 'Regate']],
+  'rodrygo': [['regate', 'Regate']],
+  'julian-alvarez': [['recuperador', 'Presión'], ['remate', 'Definición']],
+  'aurelien-tchouameni': [['recuperador', 'Recuperación']],
+  'eduardo-camavinga': [['recuperador', 'Recuperación'], ['resistencia', 'Despliegue']],
+  'alain-giresse': [['vision', 'Pase']],
+  'teofilo-cubillas': [['falta', 'Golpeo de falta', 'Su falta contra Escocia en el Mundial 1978 está entre las mejores de la historia de los Mundiales.'], ['disparo', 'Disparo']],
+  'roger-milla': [['decisivo', 'Gol decisivo', 'Marcó en el Mundial 1994 con 42 años: el goleador más veterano de un Mundial hasta entonces.']],
+  'ian-rush': [['remate', 'Definición', 'Máximo goleador de la historia del Liverpool: 346 goles.']],
+  'oscar-ruggeri': [['cabeza', 'Juego aéreo'], ['liderazgo', 'Liderazgo']],
+  'pietro-vierchowod': [['muro', 'Marcaje'], ['velocidad', 'Velocidad']],
+  'frank-de-boer': [['vision', 'Pase largo']],
+  'branislav-ivanovic': [['cabeza', 'Juego aéreo']],
+  'manuel-amoros': [['resistencia', 'Recorrido por la banda']],
 };
 
 /** Habilidades de un futbolista para enseñar: [{ efecto, nombre, dato, principal, icono, efectoNombre, texto }] o []. */

@@ -119,4 +119,15 @@ export const MEDIAS = {
   'nicolas-anelka': 85, 'alberto-gilardino': 84, 'walter-zenga': 90, 'jean-marie-pfaff': 89, 'manolo-sanchis': 87,
   'claudio-gentile': 89, 'marius-tresor': 87, junior: 89, 'hans-peter-briegel': 86, 'roberto-rivellino': 93,
   'jean-tigana': 90, 'wolfgang-overath': 90, jairzinho: 93, 'grzegorz-lato': 88, 'just-fontaine': 91,
+  // ── Lote 8 (21 dic): 7 porteros, 18 defensas, 13 medios y 12 delanteros de los cuatro niveles ──
+  'jasper-cillessen': 82, 'jose-maria-gimenez': 85, 'andreas-christensen': 83, 'alvaro-arbeloa': 82, 'sergio-reguilon': 79,
+  'frenkie-de-jong': 87, 'aurelien-tchouameni': 86, 'eduardo-camavinga': 86, 'raul-garcia': 80, rodrygo: 86,
+  raphinha: 87, 'julian-alvarez': 87, 'gerard-deulofeu': 79, 'sergio-romero': 80, 'hector-bellerin': 81,
+  'jose-gaya': 81, 'lucas-hernandez': 83, 'aleix-vidal': 77, 'renan-lodi': 79, 'javi-garcia': 78,
+  'mario-suarez': 78, 'carlos-soler': 81, 'cristhian-stuani': 78, 'luuk-de-jong': 78, 'munir-el-haddadi': 77,
+  'asmir-begovic': 80, 'heurelho-gomes': 79, 'philippe-mexes': 82, 'branislav-ivanovic': 85, 'christoph-metzelder': 80,
+  'dario-simic': 82, 'fabio-grosso': 82, maniche: 83, 'kevin-prince-boateng': 80, tiago: 80,
+  'mateja-kezman': 80, 'ivica-olic': 82, 'thomas-n-kono': 88, 'claudio-taffarel': 89, 'ladislao-mazurkiewicz': 89,
+  'frank-de-boer': 88, 'manuel-amoros': 87, 'pietro-vierchowod': 87, 'oscar-ruggeri': 89, 'alain-giresse': 90,
+  'eusebio-sacristan': 85, 'teofilo-cubillas': 91, 'txiki-begiristain': 85, 'roger-milla': 90, 'ian-rush': 90,
 };

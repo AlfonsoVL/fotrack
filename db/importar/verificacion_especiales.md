@@ -87,3 +87,10 @@ Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu
 - **Fontaine**: 13 goles en el Mundial 1958.
 - Rivellino: el artículo destaca sus faltas con efecto y la «elástica», que él dice haber perfeccionado.
 - Sin dato a propósito: Pagliuca (reflejos), Trésor y Sanchís (anticipación), Júnior (subida al ataque), Briegel (físico), Tigana (despliegue), Overath (pase), Lato y Anelka (velocidad), De Rossi (recuperación) y Otamendi (juego aéreo).
+
+## Lote 8 (21 dic 2026), comprobados en Wikipedia en inglés
+- **Taffarel**: paró el penalti de Massaro en la tanda de la final del Mundial 1994 (3-2).
+- **Cubillas**: el artículo destaca su golpeo de falta; su falta contra Escocia en 1978 figura entre las mejores de los Mundiales (Telegraph, «The 25 best free-kicks of all-time»).
+- **Milla**: goleador más veterano de un Mundial al marcar a Rusia en 1994 con 42 años.
+- **Ian Rush**: máximo goleador histórico del Liverpool, 346 goles en todas las competiciones.
+- Sin dato a propósito: Mazurkiewicz y N'Kono (reflejos), Frenkie (conducción y pase), Raphinha y Rodrygo (regate), Julián Álvarez (presión y definición), Tchouaméni y Camavinga (recuperación), Giresse y Frank de Boer (pase), Ruggeri (juego aéreo y liderazgo), Vierchowod (marcaje y velocidad), Ivanović (juego aéreo) y Amoros (recorrido).

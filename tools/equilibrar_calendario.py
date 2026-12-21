@@ -299,7 +299,33 @@ german-pezzella|Argentina|Def|bronce|atletico-river-plate,betis,fiorentina,penar
 rodrigo-de-paul|Argentina|Cen|plata|atletico,inter-de-miami,racing-club,udinese,valencia
 guido-rodriguez|Argentina|Cen|bronce|america,atletico-river-plate,betis,tijuana,valencia,west-ham-united
 alexander-sorloth|Noruega|Del|plata|atletico,crystal-palace,fc-midtjylland,groningen,rb-leipzig,rosenborg,villarreal
-lucas-ocampos|Argentina|Del|plata|atletico-river-plate,monaco,monterrey,olympique-de-marsella,sevilla"""
+lucas-ocampos|Argentina|Del|plata|atletico-river-plate,monaco,monterrey,olympique-de-marsella,sevilla
+jasper-cillessen|Países Bajos|Por|plata|ajax,barcelona,go-ahead-eagles,nec-nijmegen,ud-las-palmas,valencia
+jose-maria-gimenez|Uruguay|Def|plata|atletico,danubio,deportivo-de-a-coruna
+andreas-christensen|Dinamarca|Def|plata|barcelona,borussia-monchengladbach,chelsea
+alvaro-arbeloa|España|Def|plata|deportivo-de-a-coruna,liverpool,real-madrid,west-ham-united
+sergio-reguilon|España|Def|bronce|atletico,brentford,inter-de-miami,man-utd,real-madrid,sevilla,tottenham-hotspur
+frenkie-de-jong|Países Bajos|Cen|oro|ajax,barcelona,willem-ii
+aurelien-tchouameni|Francia|Cen|oro|fc-girondins-de-burdeos,monaco,real-madrid
+eduardo-camavinga|Francia|Cen|oro|real-madrid,stade-rennais
+raul-garcia|España|Cen|bronce|athletic-club,atletico,atletico-osasuna
+rodrygo|Brasil|Del|oro|real-madrid,santos-f-c
+raphinha|Brasil|Del|oro|barcelona,leeds-united-f-c,sporting-cp,stade-rennais,vitoria-s-c
+julian-alvarez|Argentina|Del|oro|atletico,atletico-river-plate,manchester-city
+gerard-deulofeu|España|Del|bronce|barcelona,everton-f-c,milan,sevilla,udinese,watford
+thomas-n-kono|Camerún|Por|leyenda|canon-yaounde,centre-d-esports-sabadell,club-bolivar,rcd-espanyol-de-barcelona,tonnerre-yaounde
+claudio-taffarel|Brasil|Por|leyenda|atletico-mineiro,galatasaray-s-k,internacional,parma,reggiana
+ladislao-mazurkiewicz|Uruguay|Por|leyenda|america-de-cali,atletico-mineiro,cobreloa,granada,penarol,racing-montevideo
+frank-de-boer|Países Bajos|Def|leyenda|ajax,al-rayyan,barcelona,galatasaray-s-k,rangers
+manuel-amoros|Francia|Def|leyenda|monaco,olympique-de-lyon,olympique-de-marsella
+pietro-vierchowod|Italia|Def|leyenda|as-roma,como-1907,fiorentina,juventus,milan,piacenza,sampdoria
+oscar-ruggeri|Argentina|Def|leyenda|america,ancona,atletico-river-plate,atletico-velez-sarsfield,boca-juniors,cd-logrones,lanus,real-madrid,san-lorenzo-de-almagro
+alain-giresse|Francia|Cen|leyenda|fc-girondins-de-burdeos,olympique-de-marsella
+eusebio-sacristan|España|Cen|leyenda|atletico,barcelona,rc-celta-de-vigo,valladolid
+teofilo-cubillas|Perú|Cen|leyenda|alianza-lima,fc-basel,fort-lauderdale-strikers,porto
+txiki-begiristain|España|Del|leyenda|barcelona,deportivo-de-a-coruna,real-sociedad,urawa-red-diamonds
+roger-milla|Camerún|Del|leyenda|as-saint-etienne,eclair-douala,leopard-douala,madura-united-fc,monaco,montpellier-herault,putra-samarinda,saint-pierroise,sc-bastia,tonnerre-yaounde,valenciennes
+ian-rush|Gales|Del|leyenda|chester-city,juventus,leeds-united-f-c,liverpool,newcastle-united,sheffield-united,sydney-olympic,wrexham"""
 
 A = {}
 for line in ATTRS.split('\n'):
