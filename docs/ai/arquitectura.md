@@ -65,6 +65,7 @@ El almacén (`api/_futrack.js`) hace las consultas. Cada `db().query(...)` es **
 
 - Sesión anónima: cookie `ft_sesion` (HttpOnly, Secure, 2 años). En la base solo se guarda su hash (`jugadores.token_hash`, y `jugador_tokens` para varios dispositivos tras un traspaso de cuenta).
 - No hay cuentas ni correo. El id del jugador (uuid) **nunca sale del servidor** para otros jugadores: se usan `refMiembro(liga, jugador)` (hash FNV opaco) y claves por liga.
+- Al unirse a una liga se avisa si la cuenta es nueva o si ya hay un equipo con el mismo nombre (`equipo_repetido`), para no duplicar el equipo de quien perdió su sesión.
 
 ## Despliegue
 

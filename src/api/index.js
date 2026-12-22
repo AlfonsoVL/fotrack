@@ -80,7 +80,7 @@ export const mejorarHabilidad = (habilidad) => a().mejorarHabilidad({ habilidad 
 // Ligas de amigos
 export const ligas = () => a().ligas();
 export const crearLiga = (nombre, equipo) => a().crearLiga({ nombre, equipo });
-export const unirseLiga = (codigo, equipo) => a().unirseLiga({ codigo, equipo });
+export const unirseLiga = (codigo, equipo, otro = false) => a().unirseLiga({ codigo, equipo, otro });
 export const liga = (id) => a().liga({ id });
 export const empezarTemporada = (id) => a().empezarTemporada({ id });
 export const quitarEquipo = (id, ref) => a().quitarEquipo({ id, ref });
