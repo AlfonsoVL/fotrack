@@ -146,12 +146,7 @@ export function TarjetaMister(dc, actualizar) {
 const fechaLarga = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const NOMBRE_CORTO_HAB = { vestuario: 'Vestuario', quimica: 'Coordinación', contra: 'Contra', libreta: 'Libreta', fisico: 'Físico' };
 // Dibujo de cada habilidad (13 dic, diseño de Mi equipo)
-const DIBUJO_HAB = { vestuario: 'megafono', quimica: 'quimica', ataque: null, defensa: 'escudo', contra: 'tac-contraataque', cantera: null, libreta: 'libreta', fisico: 'cronometro', balon: 'diana' };
-function IconoHabilidad(hab, tam) {
-  if (hab.id === 'ataque') return Ilustrado('goal', tam);
-  if (DIBUJO_HAB[hab.id]) return Ilustrado(null, tam, { dibujo: DIBUJO_HAB[hab.id] });
-  return h('span', { class: 'habilidad-ficha__lucide', 'aria-hidden': 'true' }, icon(hab.icono, { size: Math.round(tam * 0.8) }));
-}
+const IconoHabilidad = (hab, tam) => Ilustrado(null, tam, { dibujo: `hab-${hab.id}` });
 const Estrellas = (n, max) => h('span', { class: 'estrellas-hab', 'aria-label': `Nivel ${n} de ${max}` },
   Array.from({ length: max }, (_, i) => h('span', { class: ['estrellas-hab__e', i < n && 'is-llena'] }, icon('star', { size: 11, fill: i < n }))));
 function abrirHabilidad(dc, hab, actualizar) {
@@ -223,7 +218,7 @@ export function PuntosYHabilidades(dc, actualizar, contenedor) {
     h('ul', { class: 'habilidades-rejilla' }, dc.catalogo.map((hab) => {
       const n = dc.habilidades[hab.id];
       return h('li', {}, h('button', { type: 'button', class: ['habilidad-ficha', mejorables.includes(hab) && 'is-puede'], onclick: () => abrirHabilidad(dc, hab, actualizar), 'aria-label': `${hab.nombre}, nivel ${n} de ${dc.max}` },
-        IconoHabilidad(hab, 30), h('span', { class: 'habilidad-ficha__texto' }, h('strong', {}, NOMBRE_CORTO_HAB[hab.id] || hab.nombre), Estrellas(n, dc.max))));
+        IconoHabilidad(hab, 48), h('span', { class: 'habilidad-ficha__texto' }, h('strong', {}, NOMBRE_CORTO_HAB[hab.id] || hab.nombre), Estrellas(n, dc.max))));
     })),
     mejorables.length ? h('button', { class: 'btn btn--primario habilidades__mejorar', type: 'button', onclick: () => abrirMejorar(dc, actualizar) }, `Mejorar · ${p.disponibles} ${p.disponibles === 1 ? 'punto' : 'puntos'}`)
       : h('p', { class: 'texto-suave habilidades__nota' }, p.disponibles ? `Tienes ${p.disponibles} ${p.disponibles === 1 ? 'punto' : 'puntos'}, pero no llegan para el siguiente nivel de ninguna.` : 'Toca una habilidad para ver qué hace y cuánto cuesta subirla.'),

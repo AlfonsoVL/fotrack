@@ -3685,11 +3685,10 @@ button.carrera-campo__sitio { cursor: pointer; }
 .plan-b-fila__cuerpo strong { color: #F2B632; }
 /* habilidades en rejilla */
 .habilidades-rejilla { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.habilidad-ficha { width: 100%; display: flex; align-items: center; gap: 6px; padding: 8px; border-radius: 12px; border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); color: inherit; text-align: left; }
+.habilidad-ficha { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px 8px; border-radius: 12px; border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); color: inherit; text-align: center; }
 .habilidad-ficha.is-puede { border-color: var(--c-acento); box-shadow: 0 0 10px rgba(46, 230, 107, .25); }
-.habilidad-ficha__texto { display: flex; flex-direction: column; min-width: 0; }
-.habilidad-ficha__texto strong { font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: 12px; line-height: 1.1; overflow-wrap: anywhere; }
-.habilidad-ficha__lucide { display: grid; place-items: center; width: 30px; height: 30px; color: #4ade80; }
+.habilidad-ficha__texto { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.habilidad-ficha__texto strong { font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: 13px; line-height: 1.1; }
 .estrellas-hab { display: inline-flex; gap: 1px; margin-top: 2px; }
 .estrellas-hab__e { color: #5b6b7d; display: inline-flex; }
 .estrellas-hab__e.is-llena { color: #F2B632; }
@@ -3717,7 +3716,7 @@ button.carrera-campo__sitio { cursor: pointer; }
 .guia-hab__niveles .is-actual { background: rgba(46, 230, 107, .14); color: var(--c-acento); font-weight: var(--fw-bold); }
 .guia-lista ul { display: flex; flex-direction: column; gap: 8px; margin-top: var(--sp-2); }
 .guia-lista button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); color: inherit; text-align: left; }
-.guia-lista button > span:not(.habilidad-ficha__lucide) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.guia-lista button > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .guia-lista button > svg { flex: none; }
 .guia-lista small { color: var(--c-texto-suave); }
 /* estadio */
