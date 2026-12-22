@@ -16,7 +16,7 @@ function equipo(l) {
   const n = Math.floor(rnd() * 4);
   const base = 78 + Math.floor(rnd() * 20);
   return { id: l, nombre: l === 'L' ? 'Locales' : 'Visitantes', puntuacion: base + 5 + Math.floor(rnd() * 10), quimica: 8, formacion: '2-3-1', tactica: t,
-    habilidades: { ataque: Math.floor(rnd() * 6), defensa: Math.floor(rnd() * 6), contra: Math.floor(rnd() * 4) }, encaje: Math.floor(rnd() * 100), moral: Math.floor(rnd() * 100),
+    habilidades: { ataque: Math.floor(rnd() * 6), defensa: Math.floor(rnd() * 6), contra: Math.floor(rnd() * 4), libreta: Math.floor(rnd() * 6), fisico: Math.floor(rnd() * 6), balon: Math.floor(rnd() * 6) }, familiaridad: 40 + Math.floor(rnd() * 61), encaje: Math.floor(rnd() * 100), moral: Math.floor(rnd() * 100),
     cansancio: rnd() < 0.2 ? 1 : 0, marcaje: rnd() < 0.4 ? `${l}${1 + Math.floor(rnd() * 6)}` : null, planB: plan ? { ...plan, encaje: Math.floor(rnd() * 100) } : null,
     jugadores: pick(FORM).map((p, i) => j(l, i, p, base + Math.floor(rnd() * 8))),
     suplentes: n === 0 ? [] : [j(l, 7, pick(['DEF', 'MC', 'DEL', 'POR']), base - 3), ...(n >= 2 ? [j(l, 8, pick(['DEF', 'MC', 'DEL']), base - 4)] : []), ...(n === 3 ? [j(l, 9, pick(['DEF', 'MC', 'DEL']), base - 4)] : [])] };

@@ -499,7 +499,7 @@ const MISTERS_DEMO = { 'bot-1': ['Paco Ríos', ['#1d4fa3', '#ffffff'], 'rayas'],
 function entrenadorRival(id) {
   const nombreEquipo = RIVALES.find(([x]) => x === id)?.[1] || 'Rival';
   const habilidades = {};
-  ['vestuario', 'quimica', 'ataque', 'defensa', 'contra', 'cantera'].forEach((h) => { habilidades[h] = Math.floor(azarFijo(`${id}${h}`) * 3); });
+  ['vestuario', 'quimica', 'ataque', 'defensa', 'contra', 'cantera', 'libreta', 'fisico', 'balon'].forEach((h) => { habilidades[h] = Math.floor(azarFijo(`${id}${h}`) * 3); });
   const estadio = ['ancho', 'normal', 'estrecho'][Math.floor(azarFijo(`estadio|${id}`) * 1e6) % 3];
   const estadioNombre = ['El Fortín', 'La Caldera', 'Campo Municipal', 'La Bombonera de Barrio'][Math.floor(azarFijo(`nombre|${id}`) * 1e6) % 4];
   let k = 0; const azar = () => azarFijo(`avatar|${id}|${k++}`);
@@ -882,6 +882,7 @@ export const liga = conEspera(servicio.liga);
 export const entrenador = conEspera(servicio.entrenador);
 export const guardarEntrenador = conEspera(servicio.guardarEntrenador);
 export const mejorarHabilidad = conEspera(servicio.mejorarHabilidad);
+export const redistribuirHabilidades = conEspera(servicio.redistribuirHabilidades);
 export const empezarTemporada = conEspera(servicio.empezarTemporada);
 export const quitarEquipo = conEspera(servicio.quitarEquipo);
 export const carrera = conEspera(servicio.carrera);

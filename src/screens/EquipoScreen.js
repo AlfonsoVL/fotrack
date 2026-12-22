@@ -19,7 +19,7 @@ import { Marca } from '../components/Sello.js';
 import { escudoPropio, SinClub, CabeceraEditable, TarjetaMister, PuntosYHabilidades, EstadioClub } from './MiClubScreen.js';
 import { Escudo } from '../components/Escudo.js';
 import { EscudoEquipo } from '../components/EscudoEquipo.js';
-import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento, PLAN_B_MINUTOS, PLAN_B_CUANDO } from '../logica/manager.js';
+import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento, extraLibreta, PLAN_B_MINUTOS, PLAN_B_CUANDO } from '../logica/manager.js';
 import { liderazgoDe, FORMACIONES, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA, MAX_VETERANOS } from '../logica/equipo.js';
 import { eficaciaMarcaje } from '../logica/liga.js';
 import { IconoPartido } from '../components/IconoPartido.js';
@@ -875,6 +875,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const encajes = x.encajes || null;
     const nivel = (v) => (v >= 70 ? 'alto' : v < 40 ? 'bajo' : 'medio');
     const enc = encajes?.[actual];
+    const libreta = (e) => extraLibreta(d.entrenador?.habilidades?.libreta, e?.familiaridad); // Libreta táctica (22 dic)
     const variasLigas = !x.liga && (d.rivales || []).filter((r) => r.rival && r.moral).length > 1;
     return h('section', { class: 'tacticas' },
       h('h3', { class: 'seccion-titulo seccion-titulo--icono' }, IconoPartido('pizarra', { clase: 'seccion-titulo__img' }), 'Táctica de la semana'),
@@ -887,11 +888,13 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         e ? h('span', { class: ['tactica__encaje', `is-${nivel(e.valor)}`], 'aria-label': `Encaje con tu once: ${e.valor} %` },
           h('span', { class: 'tactica__barra' }, h('span', { style: { width: `${e.valor}%` } })), h('b', {}, `${e.valor} %`)) : null,
         e?.familiaridad > FAMILIARIDAD.base ? h('span', { class: 'tactica__familiaridad', title: 'Familiaridad: sube cada domingo que la juegas' },
-          icon('repeat', { size: 12 }), `Familiaridad ${e.familiaridad} %${e.extra ? ` · +${e.extra}` : ''}`) : null);
+          icon('repeat', { size: 12 }), `Familiaridad ${e.familiaridad} %${e.extra ? ` · +${e.extra}` : ''}`) : null,
+        libreta(e) ? h('span', { class: 'tactica__familiaridad', title: 'Libreta táctica: ocasiones de más con esta táctica' },
+          icon('book-open', { size: 12 }), `Libreta · +${libreta(e)} % de ocasiones`) : null);
       })),
       h('p', { class: 'texto-suave' }, tacticaDe(actual).descripcion),
       enc ? h('p', { class: ['tacticas__encaje', `is-${nivel(enc.valor)}`] }, icon(enc.valor >= 40 ? 'circle-check' : 'triangle-alert', { size: 18, className: 'tacticas__encaje-icono' }),
-        h('strong', {}, `Encaje ${enc.valor} %`), ` · ${enc.motivo}${enc.extra ? ` · +${enc.extra} por familiaridad` : ''}.`,
+        h('strong', {}, `Encaje ${enc.valor} %`), ` · ${enc.motivo}${enc.extra ? ` · +${enc.extra} por familiaridad` : ''}.${libreta(enc) ? ` Tu Libreta táctica da un ${libreta(enc)} % más de ocasiones.` : ''}`,
         enc.valor < 40 ? ' Con tan poco encaje, la táctica puede salirte mal aunque ganes la pizarra.' : '') : null,
       encajes ? h('p', { class: 'texto-suave tacticas__nota' }, 'El encaje sale de tu once (forma, atributos, química, defensas) y, en la presión alta, de la moral',
         variasLigas ? ' (aquí, la media de tus ligas; en cada partido cuenta la de esa liga).' : x.liga ? ` (la de ${x.liga.nombre}).` : '.',

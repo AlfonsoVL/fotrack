@@ -6,7 +6,7 @@
 // del entrenador (ataque, defensa, contraataque).
 
 import { mediaFuera } from './posiciones.js';
-import { tactica, ventajaTactica, cumplePlanB } from './manager.js';
+import { tactica, ventajaTactica, cumplePlanB, LIBRETA, FISICO, BALON_MISTER, dominio } from './manager.js';
 import { factorMoral } from './moral.js';
 import { cronicaPartido } from './cronica.js';
 import { elegirMvp } from './notas.js';
@@ -110,6 +110,7 @@ export function factorOcasiones(e, rival, condiciones = null) {
   f *= factorMoral(e.moral);
   f *= 1 + 0.05 * (h.ataque || 0);
   f *= 1 - 0.05 * (hr.defensa || 0);
+  f *= 1 + LIBRETA * (h.libreta || 0) * dominio(e.familiaridad); // Libreta táctica (22 dic): según lo que domina la táctica
   if (['presion', 'posesion'].includes(tactica(rival.tactica).id)) f *= 1 + 0.06 * (h.contra || 0);
   f *= factorCondiciones(tactica(e.tactica).id, condiciones);
   f *= 1 + HUECO_LATERAL * (rival.jugadores || []).filter((j) => j.rol === 'lateral').length;
@@ -594,6 +595,8 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     const pPenalti = Math.min(0.97, Math.max(0.3, (nPen ? Math.max(basePenalti, 0.8) + 0.08 * nPen : basePenalti) - 0.12 * deEquipo(rival, 'parapenaltis')));
     const baseFalta = 0.05 + 0.1 * calidadLanzador(deFalta);
     const pFalta = Math.min(0.3, (nFal ? Math.max(baseFalta, 0.1) : baseFalta) * mult(0.7, nFal));
+    // Balón parado del míster (22 dic): faltas y córners, no penaltis
+    const pizarraBalon = (1 + BALON_MISTER.propio * (t.e.habilidades?.balon || 0)) * (1 - BALON_MISTER.rival * (rival.e.habilidades?.balon || 0));
     const tiro = (tipoJugada, pGol, fallos) => {
       const lanzador = tipoJugada === 'penalti' ? dePenalti : deFalta;
       const autor = lanzador?.nombre || 'un canterano';
@@ -612,10 +615,10 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
         resultado, ...(resultado === 'parada' ? { portero } : {}) });
     };
     for (let i = poisson(lambda * BALON_PARADO.penaltis * mult(0.2, deEquipo(t, 'proteccion')) * arb.penaltis, r); i > 0; i -= 1) tiro('penalti', pPenalti, [['parada', 0.7], ['palo', 0.82]]);
-    for (let i = poisson(lambda * BALON_PARADO.faltas, r); i > 0; i -= 1) tiro('falta', pFalta, [['parada', 0.45], ['palo', 0.6]]);
+    for (let i = poisson(lambda * BALON_PARADO.faltas * pizarraBalon, r); i > 0; i -= 1) tiro('falta', pFalta, [['parada', 0.45], ['palo', 0.6]]);
     const rematadores = enJuego(t).filter((j) => j.sitio !== 'POR');
     const corners = mult(0.12, deEquipo(t, 'cabeza')) * mult(0.2, deEquipo(t, 'centro'));
-    for (let i = poisson(lambda * BALON_PARADO.corners * corners, r); i > 0; i -= 1) {
+    for (let i = poisson(lambda * BALON_PARADO.corners * corners * pizarraBalon, r); i > 0; i -= 1) {
       if (levantaPie(t, rival)) continue;
       const cabeza = elegir(rematadores, (j) => (PESO_CABEZA[j.sitio] || 1) * (j.valor / Math.max(1, j.inicial)) * mult(1.5, esp(j, 'cabeza')));
       t.goles += 1;
@@ -652,6 +655,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       for (const j of enJuego(t)) {
         const d = 1 + Math.floor(r() * 3) + ((j.forma || 0) < 0 ? 1 : 0) + (j.amarillas ? 1 : 0) + calor + (ROL_CANSA.has(j.rol) && tramo >= 4 ? 1 : 0)
           + (t.e.cansancio || 0) // entrenamiento intenso esa semana
+          - FISICO * (t.e.habilidades?.fisico || 0) // Preparación física del míster (22 dic)
           + (j.energia === 'tope' ? 1 : j.energia === 'dosificar' && tramo % 2 ? -1 : 0) // modo carrera: energía del partido
           + (j.tocado ? 2 : 0) // modo carrera: tocado del entrenamiento, se funde
           + (marcando(j, t) && tramo % 2 === 1 ? MARCAJE.desgaste : 0); // el que marca al hombre corre más (46-60 y 76-90)
@@ -701,7 +705,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       if (!plan || (t.planB && t.planB.cuando !== 'capitan') || t.planBHecho || tramo !== (plan.minuto === 76 ? 5 : 4) || !cumplePlanB(plan, t.goles - rival.goles)) continue;
       t.planBHecho = true;
       const de = t.e.tactica;
-      t.e = { ...t.e, tactica: plan.tactica, encaje: plan.encaje ?? t.e.encaje };
+      t.e = { ...t.e, tactica: plan.tactica, encaje: plan.encaje ?? t.e.encaje, familiaridad: plan.familiaridad ?? null };
       t.planB = { minuto: minutoLibre(desde, desde + 1), de, a: plan.tactica, cuando: plan.cuando };
       hechos.push({ minuto: t.planB.minuto, equipo: t.lado, tipo: 'tactica', de, a: plan.tactica, nombre: tactica(plan.tactica).nombre, cuando: plan.cuando });
       cambioPlan = true;

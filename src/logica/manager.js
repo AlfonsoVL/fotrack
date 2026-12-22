@@ -7,7 +7,7 @@
 //  · 1 punto extra por cada racha de PUNTOS_POR_RACHA días seguidos con algún acierto;
 //  · 1 punto por cada domingo en que ganas tu partido de liga (como mucho 1 aunque ganes en varias ligas);
 //  · PUNTOS_TITULO por cada liga ganada (en cada liga).
-// Cada nivel cuesta su número (el 1 cuesta 1, el 5 cuesta 5): una habilidad al máximo, 15; todas, 90.
+// Cada nivel cuesta su número (el 1 cuesta 1, el 5 cuesta 5): una habilidad al máximo, 15; todas (nueve desde el 22 dic), 135.
 export const PUNTOS_POR_RACHA = 7; // días seguidos con algún acierto = 1 punto extra
 export const ACIERTOS_POR_PUNTO = 7;
 export const DOBLE_LEYENDA_DESDE = '2026-12-13';
@@ -24,7 +24,24 @@ export const HABILIDADES = [
   { id: 'defensa', nombre: 'Defensa', icono: 'shield', descripcion: 'Cada nivel, un 5 % menos de ocasiones para el rival.' },
   { id: 'contra', nombre: 'Contraataque', con: 'el contraataque', icono: 'zap', descripcion: 'Cada nivel, un 6 % más de goles contra rivales que juegan con presión alta o posesión.' },
   { id: 'cantera', nombre: 'Cantera', icono: 'sprout', descripcion: 'Cada nivel suma 2 a la media de los canteranos que tapan huecos.' },
+  // 22 dic, a petición del usuario («más variedad a la hora de repartir las mejoras»)
+  { id: 'libreta', nombre: 'Libreta táctica', icono: 'book-open', descripcion: 'Cada nivel, hasta un 5 % más de ocasiones con una táctica que tu equipo domina. Depende de la familiaridad: con el 40 % inicial no da nada y con el 100 % da todo.' },
+  { id: 'fisico', nombre: 'Preparación física', icono: 'timer', descripcion: 'Cada nivel, tus jugadores se cansan menos en la segunda parte y se lesionan algo menos. Al máximo compensa de sobra lo que cansa el entrenamiento intenso.' },
+  { id: 'balon', nombre: 'Balón parado', icono: 'corner-up-right', descripcion: 'Cada nivel, un 20 % más de peligro en tus faltas y córners y un 8 % menos en los del rival.' },
 ];
+// Las tres nuevas (22 dic): simuladas con los equipos reales de la jornada del 20 dic (25.200 partidos por caso). Un nivel
+// de ataque o defensa vale +0,05 puntos por partido; libreta con la táctica dominada, +0,05; balón parado, +0,04;
+// físico, +0,03-0,04. Subir el encaje o la familiaridad a secas no servía: casi todos llegan ya al 100 % de encaje.
+export const LIBRETA = 0.05;
+export const FISICO = 0.3; // puntos de desgaste que quita cada nivel, por jugador y tramo
+export const BALON_MISTER = { propio: 0.2, rival: 0.08 };
+/** Parte de la Libreta que se aprovecha con una familiaridad (40 → 0, 100 → 1). */
+export const dominio = (familiaridad) => Math.max(0, Math.min(1, ((familiaridad ?? 40) - 40) / 60));
+/** % de ocasiones de más que da la Libreta con esa familiaridad (para pintarlo). */
+export const extraLibreta = (nivel, familiaridad) => Math.round(100 * LIBRETA * (nivel || 0) * dominio(familiaridad));
+// Redistribución gratis (22 dic): al salir las tres nuevas, cada míster puede recuperar una vez los puntos gastados.
+// La marca `redistribuido` va dentro de `entrenadores.habilidades` (sin migración).
+export const REDISTRIBUIR_HASTA = '2027-01-10';
 export const IDS_HABILIDAD = HABILIDADES.map((x) => x.id);
 
 // Cada táctica gana a la siguiente del círculo y pierde con la anterior:
@@ -218,6 +235,9 @@ export function habilidadesLimpias(h = {}) {
   return Object.fromEntries(IDS_HABILIDAD.map((id) => [id, Math.max(0, Math.min(NIVEL_MAX, Math.floor(Number(h?.[id]) || 0)))]));
 }
 
+/** Lo que se guarda en la base: las habilidades y, si ya la usó, la marca de la redistribución gratis. */
+export const habilidadesGuardables = (h = {}, cambios = {}) => ({ ...habilidadesLimpias({ ...h, ...cambios }), ...(h?.redistribuido || cambios.redistribuido ? { redistribuido: true } : {}) });
+
 /**
  * Puntos de habilidad ganados por todas las vías. cromos = los del jugador; victorias = domingos con victoria en
  * liga; titulos = ligas ganadas. Devuelve { ganados, desglose, racha, faltan (días para el extra de racha),
@@ -259,6 +279,9 @@ export function efectoNivel(id, n) {
     case 'defensa': return `−${5 * n} % de ocasiones para el rival`;
     case 'contra': return `+${6 * n} % de goles contra presión alta o posesión`;
     case 'cantera': return `+${2 * n} de media a los canteranos`;
+    case 'libreta': return `hasta +${5 * n} % de ocasiones con una táctica dominada (familiaridad 100 %)`;
+    case 'fisico': return `cada jugador se cansa ${String(Math.round(3 * n) / 10).replace('.', ',')} puntos menos cada cuarto de hora desde el descanso`;
+    case 'balon': return `+${20 * n} % de peligro en tus faltas y córners y −${8 * n} % en los del rival`;
     default: return '';
   }
 }
