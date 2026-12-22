@@ -1,0 +1,29 @@
+-- 22 dic 2026: escudos de Wikipedia de 27 de los 32 clubes nuevos del lote 9.
+-- Aplicar después de desplegar (las imágenes van en public/escudos-clubes/).
+update futrack.clubes set escudo_url = '/escudos-clubes/1-fc-nurnberg.webp', escudo_equipo = 'wikipedia:File:1._FC_Nürnberg_logo.svg' where id = '1-fc-nurnberg';
+update futrack.clubes set escudo_url = '/escudos-clubes/cremonese.webp', escudo_equipo = 'wikipedia:File:US_Cremonese_logo.svg' where id = 'cremonese';
+update futrack.clubes set escudo_url = '/escudos-clubes/cukaricki.webp', escudo_equipo = 'wikipedia:File:FK_Cukaricki_logo.svg' where id = 'cukaricki';
+update futrack.clubes set escudo_url = '/escudos-clubes/dijon.webp', escudo_equipo = 'wikipedia:File:Dijon_FCO_logo.svg' where id = 'dijon';
+update futrack.clubes set escudo_url = '/escudos-clubes/dundee-united.webp', escudo_equipo = 'wikipedia:File:Dundee_United_FC_crest.svg' where id = 'dundee-united';
+update futrack.clubes set escudo_url = '/escudos-clubes/fatih-karagumruk.webp', escudo_equipo = 'wikipedia:File:Fatih_Karagümrük_S.K..png' where id = 'fatih-karagumruk';
+update futrack.clubes set escudo_url = '/escudos-clubes/fc-augsburg.webp', escudo_equipo = 'wikipedia:File:FC_Augsburg_logo.svg' where id = 'fc-augsburg';
+update futrack.clubes set escudo_url = '/escudos-clubes/fc-halifax-town.webp', escudo_equipo = 'wikipedia:File:FC_Halifax_Town_crest.svg' where id = 'fc-halifax-town';
+update futrack.clubes set escudo_url = '/escudos-clubes/fc-winterthur.webp', escudo_equipo = 'wikipedia:File:FC_Winterthur_logo.svg' where id = 'fc-winterthur';
+update futrack.clubes set escudo_url = '/escudos-clubes/fleetwood-town.webp', escudo_equipo = 'wikipedia:File:Fleetwood_Town_F.C._logo.svg' where id = 'fleetwood-town';
+update futrack.clubes set escudo_url = '/escudos-clubes/gd-ribeirao.webp', escudo_equipo = 'wikipedia:File:Grupo_desportivo_ribeirao.png' where id = 'gd-ribeirao';
+update futrack.clubes set escudo_url = '/escudos-clubes/grenoble.webp', escudo_equipo = 'wikipedia:File:Grenoble_Foot_38_logo.svg' where id = 'grenoble';
+update futrack.clubes set escudo_url = '/escudos-clubes/hull-city.webp', escudo_equipo = 'wikipedia:File:Hull_City_A.F.C._logo.svg' where id = 'hull-city';
+update futrack.clubes set escudo_url = '/escudos-clubes/istres.webp', escudo_equipo = 'wikipedia:File:Istres_FC_crest.svg' where id = 'istres';
+update futrack.clubes set escudo_url = '/escudos-clubes/kickers-offenbach.webp', escudo_equipo = 'wikipedia:File:Kickers_Offenbach_logo.svg' where id = 'kickers-offenbach';
+update futrack.clubes set escudo_url = '/escudos-clubes/msk-zilina.webp', escudo_equipo = 'wikipedia:File:MSK_Zilina_logo.svg' where id = 'msk-zilina';
+update futrack.clubes set escudo_url = '/escudos-clubes/paris-fc.webp', escudo_equipo = 'wikipedia:File:Paris_Football_Club_logo_(2024).svg' where id = 'paris-fc';
+update futrack.clubes set escudo_url = '/escudos-clubes/pyunik.webp', escudo_equipo = 'wikipedia:File:FC_Pyunik_logo_2026.svg' where id = 'pyunik';
+update futrack.clubes set escudo_url = '/escudos-clubes/queens-park.webp', escudo_equipo = 'wikipedia:File:Queens_Park_Crest.svg' where id = 'queens-park';
+update futrack.clubes set escudo_url = '/escudos-clubes/reading.webp', escudo_equipo = 'wikipedia:File:Reading_FC.svg' where id = 'reading';
+update futrack.clubes set escudo_url = '/escudos-clubes/sambonifacese.webp', escudo_equipo = 'wikipedia:File:ASDC_Sambonifacese_logo.png' where id = 'sambonifacese';
+update futrack.clubes set escudo_url = '/escudos-clubes/shakhtar-donetsk.webp', escudo_equipo = 'wikipedia:File:FC_Shakhtar_Donetsk.svg' where id = 'shakhtar-donetsk';
+update futrack.clubes set escudo_url = '/escudos-clubes/stromsgodset.webp', escudo_equipo = 'wikipedia:File:Strømsgodset_IF_logo.svg' where id = 'stromsgodset';
+update futrack.clubes set escudo_url = '/escudos-clubes/tours.webp', escudo_equipo = 'wikipedia:File:Tours_FC_logo.svg' where id = 'tours';
+update futrack.clubes set escudo_url = '/escudos-clubes/union-berlin.webp', escudo_equipo = 'wikipedia:File:1._FC_Union_Berlin_Logo.svg' where id = 'union-berlin';
+update futrack.clubes set escudo_url = '/escudos-clubes/vojvodina.webp', escudo_equipo = 'wikipedia:File:Logo_FK_Vojvodina.svg' where id = 'vojvodina';
+update futrack.clubes set escudo_url = '/escudos-clubes/waldhof-mannheim.webp', escudo_equipo = 'wikipedia:File:Svwaldhof.svg' where id = 'waldhof-mannheim';

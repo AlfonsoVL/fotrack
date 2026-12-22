@@ -94,3 +94,15 @@ Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu
 - **Milla**: goleador más veterano de un Mundial al marcar a Rusia en 1994 con 42 años.
 - **Ian Rush**: máximo goleador histórico del Liverpool, 346 goles en todas las competiciones.
 - Sin dato a propósito: Mazurkiewicz y N'Kono (reflejos), Frenkie (conducción y pase), Raphinha y Rodrygo (regate), Julián Álvarez (presión y definición), Tchouaméni y Camavinga (recuperación), Giresse y Frank de Boer (pase), Ruggeri (juego aéreo y liderazgo), Vierchowod (marcaje y velocidad), Ivanović (juego aéreo) y Amoros (recorrido).
+
+## Lote 9 (22 dic 2026), comprobados en Wikipedia en inglés
+- **Ederson**: récord Guinness del saque de volea más largo, 75,35 m (10 de mayo de 2018).
+- **Emiliano Martínez**: paró el penalti de Coman en la tanda de la final del Mundial 2022.
+- **Theo Hernández**: carrera de 95 metros y gol al Atalanta el 15 de mayo de 2022.
+- **Declan Rice**: dos faltas directas al Real Madrid el 8 de abril de 2025, el primero en hacerlo en una eliminatoria de la Champions.
+- **Mané**: hat-trick más rápido de la Premier League, 176 segundos, con el Southampton en 2015.
+- **Jorginho**: primer jugador con diez goles seguidos de penalti en la Premier League (30 de octubre de 2021).
+- **Vardy**: marcó en 11 jornadas seguidas de la Premier League en 2015.
+- **Mihajlović**: 28 goles de falta en la Serie A (récord) y tres en un partido, a la Sampdoria en 1998.
+- **Deschamps**: segundo capitán, tras Beckenbauer, en levantar la Champions, el Mundial y la Eurocopa.
+- Sin dato a propósito: el resto (25 con habilidad en total; ver `especialistas.js`).

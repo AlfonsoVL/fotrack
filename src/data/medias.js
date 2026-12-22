@@ -130,4 +130,15 @@ export const MEDIAS = {
   'mateja-kezman': 80, 'ivica-olic': 82, 'thomas-n-kono': 88, 'claudio-taffarel': 89, 'ladislao-mazurkiewicz': 89,
   'frank-de-boer': 88, 'manuel-amoros': 87, 'pietro-vierchowod': 87, 'oscar-ruggeri': 89, 'alain-giresse': 90,
   'eusebio-sacristan': 85, 'teofilo-cubillas': 91, 'txiki-begiristain': 85, 'roger-milla': 90, 'ian-rush': 90,
+  // ── Lote 9 (22 dic): 7 porteros, 17 defensas, 14 medios y 12 delanteros de las cinco grandes ligas ──
+  'gianluigi-donnarumma': 89, ederson: 87, 'achraf-hakimi': 88, 'theo-hernandez': 85, 'david-alaba': 85,
+  'joao-cancelo': 85, 'trent-alexander-arnold': 86, 'martin-odegaard': 85, 'philippe-coutinho': 84, 'ilkay-gundogan': 85,
+  'arda-guler': 82, 'ousmane-dembele': 90, 'joao-felix': 81, 'mike-maignan': 85, 'emiliano-martinez': 85,
+  'ruben-dias': 87, 'kyle-walker': 84, 'andrew-robertson': 84, 'declan-rice': 87, jorginho: 83,
+  'bernardo-silva': 87, 'joshua-kimmich': 87, 'son-heung-min': 87, 'sadio-mane': 88, 'paulo-dybala': 85,
+  'pierre-emerick-aubameyang': 85, 'salvatore-sirigu': 80, 'gregor-kobel': 82, 'leonardo-bonucci': 86, 'milan-skriniar': 83,
+  'manuel-akanji': 83, 'raphael-guerreiro': 80, 'aleksandar-kolarov': 81, 'marco-verratti': 86, 'henrikh-mkhitaryan': 83,
+  'hakan-calhanoglu': 85, 'olivier-giroud': 82, 'jamie-vardy': 83, 'ciro-immobile': 84, 'angelo-peruzzi': 87,
+  'jurgen-kohler': 88, 'ciro-ferrara': 86, 'sinisa-mihajlovic': 87, 'stuart-pearce': 86, 'didier-deschamps': 88,
+  'zvonimir-boban': 88, 'paul-gascoigne': 89, 'gianfranco-zola': 89, 'gianluca-vialli': 89, 'rudi-voller': 89,
 };

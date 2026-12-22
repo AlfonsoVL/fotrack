@@ -325,7 +325,31 @@ eusebio-sacristan|España|Cen|leyenda|atletico,barcelona,rc-celta-de-vigo,vallad
 teofilo-cubillas|Perú|Cen|leyenda|alianza-lima,fc-basel,fort-lauderdale-strikers,porto
 txiki-begiristain|España|Del|leyenda|barcelona,deportivo-de-a-coruna,real-sociedad,urawa-red-diamonds
 roger-milla|Camerún|Del|leyenda|as-saint-etienne,eclair-douala,leopard-douala,madura-united-fc,monaco,montpellier-herault,putra-samarinda,saint-pierroise,sc-bastia,tonnerre-yaounde,valenciennes
-ian-rush|Gales|Del|leyenda|chester-city,juventus,leeds-united-f-c,liverpool,newcastle-united,sheffield-united,sydney-olympic,wrexham"""
+ian-rush|Gales|Del|leyenda|chester-city,juventus,leeds-united-f-c,liverpool,newcastle-united,sheffield-united,sydney-olympic,wrexham
+gianluigi-donnarumma|Italia|Por|oro|manchester-city,milan,psg
+ederson|Brasil|Por|oro|fenerbahce-istanbul,gd-ribeirao,manchester-city,rio-ave,s-l-benfica
+achraf-hakimi|Marruecos|Def|oro|borussia-dortmund,inter,psg,real-madrid
+theo-hernandez|Francia|Def|plata|al-hilal,deportivo-alaves,milan,real-madrid,real-sociedad
+david-alaba|Austria|Def|plata|fc-bayern-munich,real-madrid,tsg-hoffenheim,udinese
+joao-cancelo|Portugal|Def|plata|al-hilal,barcelona,fc-bayern-munich,inter,juventus,manchester-city,s-l-benfica,valencia
+trent-alexander-arnold|Inglaterra|Def|oro|liverpool,real-madrid
+martin-odegaard|Noruega|Cen|plata|arsenal,real-madrid,real-sociedad,sbv-vitesse,sc-heerenveen,stromsgodset
+philippe-coutinho|Brasil|Cen|plata|al-duhail,aston-villa,barcelona,cr-vasco-da-gama,fc-bayern-munich,inter,liverpool,rcd-espanyol-de-barcelona,santos-f-c
+ilkay-gundogan|Alemania|Cen|plata|1-fc-nurnberg,barcelona,borussia-dortmund,galatasaray-s-k,manchester-city
+arda-guler|Turquía|Cen|plata|fenerbahce-istanbul,real-madrid
+ousmane-dembele|Francia|Del|oro|barcelona,borussia-dortmund,psg,stade-rennais
+joao-felix|Portugal|Del|plata|al-nassr,atletico,barcelona,chelsea,milan,s-l-benfica
+angelo-peruzzi|Italia|Por|leyenda|as-roma,hellas-verona,inter,juventus,lazio
+jurgen-kohler|Alemania|Def|leyenda|1-fc-koln,borussia-dortmund,fc-bayern-munich,juventus,waldhof-mannheim
+ciro-ferrara|Italia|Def|leyenda|juventus,ssc-napoli
+sinisa-mihajlovic|Serbia|Def|leyenda|as-roma,borovo,fk-crvena-zvezda,inter,lazio,sampdoria,vojvodina
+stuart-pearce|Inglaterra|Def|leyenda|coventry-city,manchester-city,newcastle-united,nottingham-forest,west-ham-united
+didier-deschamps|Francia|Cen|leyenda|chelsea,fc-girondins-de-burdeos,fc-nantes,juventus,olympique-de-marsella,valencia
+zvonimir-boban|Croacia|Cen|leyenda|bari,gnk-dinamo-zagreb,milan,rc-celta-de-vigo
+paul-gascoigne|Inglaterra|Cen|leyenda|burnley,everton-f-c,lazio,middlesbrough,newcastle-united,rangers,tottenham-hotspur
+gianfranco-zola|Italia|Del|leyenda|cagliari,chelsea,nuorese,parma,sef-torres,ssc-napoli
+gianluca-vialli|Italia|Del|leyenda|chelsea,cremonese,juventus,sampdoria
+rudi-voller|Alemania|Del|leyenda|as-roma,bayer-04-leverkusen,kickers-offenbach,olympique-de-marsella,tsv-1860-munich,werder-bremen"""
 
 A = {}
 for line in ATTRS.split('\n'):
