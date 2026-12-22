@@ -74,6 +74,14 @@ export class ErrorServicio extends Error {
 
 const limpio = (t, max = 24) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, max);
 
+/** Nombre de equipo sin tildes, signos ni siglas de club: «Richmond FC» y «richmond» son el mismo (22 dic, al unirse a una liga). */
+export function claveEquipo(nombre) {
+  const t = String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\./g, '');
+  const palabras = t.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const sin = palabras.filter((p) => !['fc', 'cf', 'cd', 'ud', 'sd', 'ad', 'club'].includes(p));
+  return (sin.length ? sin : palabras).join('') || t.trim();
+}
+
 // Alineaciones favoritas (20 dic): varias por jugador, con nombre. Se guardan en la misma fila de siempre como
 // { lista: [...] }; una fila vieja (una sola favorita, sin id ni nombre) se lee como la primera de la lista.
 export const MAX_FAVORITAS = 5;
@@ -3143,14 +3151,18 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       }
       throw new ErrorServicio('No se ha podido crear la liga, inténtalo otra vez');
     },
-    async unirseLiga(jugador, { codigo, equipo }) {
+    async unirseLiga(jugador, { codigo, equipo, otro = false }) {
       const c = String(codigo || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
       const e = (await clubDe(jugador)) || limpio(equipo);
       if (e.length < 2) throw new ErrorServicio('Ponle un nombre a tu equipo', 'vacio');
       const liga0 = await almacen.ligaPorCodigo(c);
       if (!liga0) throw new ErrorServicio('No hay ninguna liga con ese código', 'sin_reto', 404);
       const miembros = await miembrosDe(liga0.id);
-      if (miembros.some((m) => m.jugador === jugador)) return liga0;
+      if (miembros.some((m) => m.jugador === jugador)) return { ...liga0, ya: true };
+      // Quien pierde su cuenta (otro navegador, modo privado) vuelve a entrar como jugador nuevo con el mismo nombre
+      // (22 dic, Richmond en Regadera: 4 equipos vacíos). Se para aquí hasta que confirme que ese equipo no es suyo.
+      const igual = !otro && miembros.find((m) => claveEquipo(m.equipo) === claveEquipo(e));
+      if (igual) throw new ErrorServicio(`Ya hay un equipo «${igual.equipo}» en «${liga0.nombre}». Si es el tuyo, no entres otra vez: empezarías de cero. Recupera tu cuenta en Ajustes › «Ya tengo cuenta».`, 'equipo_repetido', 409);
       if (miembros.length >= 20) throw new ErrorServicio('Esa liga ya está llena (20 equipos)', 'limite', 409);
       // Del cierre del domingo (19:00) al final del directo no se puede entrar en una liga en juego (6 dic): cambiaría
       // los cruces de la previa que ya se están viendo.

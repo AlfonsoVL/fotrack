@@ -70,9 +70,36 @@ function formulario({ titulo, campos, boton, onEnviar }) {
   });
 }
 
+/** Hoja con una pregunta y dos salidas: recuperar la cuenta (Ajustes › «Ya tengo cuenta») o seguir. */
+function preguntarCuenta({ titulo, textos, recuperar, seguir, onSeguir }) {
+  abrirHoja({
+    titulo,
+    contenido: ({ cerrar }) => {
+      const aviso = h('p', { class: 'form__aviso', 'aria-live': 'polite' });
+      return h('div', { class: 'form' },
+        textos.map((t) => h('p', {}, t)),
+        aviso,
+        h('button', { class: 'btn btn--primario', type: 'button', onclick: () => { cerrar(); abrirAjustes({ seccion: 'canjear' }); } }, recuperar),
+        h('button', { class: 'btn btn--secundario', type: 'button', onclick: async (ev) => {
+          const boton = ev.currentTarget;
+          boton.disabled = true; aviso.textContent = '';
+          try { await onSeguir(); cerrar(); } catch (e) { aviso.textContent = e?.message || 'No se ha podido completar.'; boton.disabled = false; }
+        } }, seguir));
+    },
+  });
+}
+
+/** Unirse a una liga sin duplicar el equipo (22 dic, a petición del usuario): si esta cuenta ya está en ella, la abre; si la
+ *  cuenta es nueva, pregunta antes si ya tenía equipo; y si en la liga hay uno con el mismo nombre, lo avisa (servidor). */
 export async function abrirUnirse(codigo = '', onHecho) {
-  const club = await api.entrenador().then((e) => (e?.creado ? e.club : '')).catch(() => '');
-  formulario({
+  const [entrenador, ligas] = await Promise.all([api.entrenador().catch(() => null), codigo ? api.ligas().catch(() => null) : null]);
+  const club = entrenador?.creado ? entrenador.club : '';
+  // El cambio de pantalla borra los avisos flotantes: se enseña cuando ya se ve la liga
+  const irYAvisar = (liga, texto) => { onHecho?.(liga); setTimeout(() => Toast(texto), 200); };
+  const entrar = (liga) => irYAvisar(liga, liga.ya ? `Ya estabas en «${liga.nombre}» con tu equipo.` : `Ya estás en «${liga.nombre}».`);
+  const mia = codigo && ligas?.find((l) => l.codigo === codigo);
+  if (mia) { irYAvisar(mia, `Ya estás en «${mia.nombre}»${club ? ` con ${club}` : ''}.`); return; }
+    const abrirFormulario = () => formulario({
     titulo: 'Unirse con código',
     campos: [
       { nombre: 'codigo', etiqueta: 'Código de la liga', placeholder: 'A7F3KD', valor: codigo, max: 6, mayusculas: true },
@@ -80,10 +107,28 @@ export async function abrirUnirse(codigo = '', onHecho) {
     ],
     boton: 'Unirme a la liga',
     onEnviar: async ({ codigo: c, equipo }, cerrar) => {
-      const liga = await api.unirseLiga(c, equipo);
-      cerrar(); Toast(`Ya estás en «${liga.nombre}».`); onHecho?.(liga);
+      let liga;
+      try { liga = await api.unirseLiga(c, equipo); } catch (e) {
+        if (e?.tipo !== 'equipo_repetido') throw e;
+        preguntarCuenta({
+          titulo: '¿Este equipo es tuyo?',
+          textos: [e.message.split('. Si es el tuyo')[0] + '.', 'Si es el tuyo, no entres otra vez: empezarías de cero, sin tus cromos ni tus puntos. Recupera tu cuenta y seguirás donde lo dejaste.'],
+          recuperar: 'Es mío: recuperar mi cuenta', seguir: 'No es mío: entrar igualmente',
+          onSeguir: async () => { const l = await api.unirseLiga(c, equipo, true); cerrar(); entrar(l); },
+        });
+        return;
+      }
+      cerrar(); entrar(liga);
     },
   });
+  if (entrenador && !club) {
+    preguntarCuenta({
+      titulo: '¿Ya tienes equipo en Futrack?',
+      textos: ['En este navegador no hay ningún equipo guardado. Si ya jugabas en otro navegador, en otro móvil o en la app instalada, recupera tu cuenta: si te unes desde aquí empezarás de cero.'],
+      recuperar: 'Sí, recuperar mi cuenta', seguir: 'No, es mi primer equipo',
+      onSeguir: async () => { abrirFormulario(); },
+    });
+  } else abrirFormulario();
 }
 
 export function LigasScreen({ contenedor, onInicio, onRuta }) {

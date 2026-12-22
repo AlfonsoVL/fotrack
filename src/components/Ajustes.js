@@ -1,5 +1,5 @@
 // Botón de ajustes (engranaje) con una hoja: tema claro/oscuro, voz del narrador (13 dic), notificaciones (un interruptor por tipo, 13 dic),
-// instalar, traspaso de cuenta y, en la demo, reiniciar. `abrirAjustes({ seccion: 'avisos' })` la abre desde otra pantalla.
+// instalar, traspaso de cuenta y, en la demo, reiniciar. `abrirAjustes({ seccion: 'avisos' | 'canjear' })` la abre desde otra pantalla.
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { leer, guardar } from '../lib/storage.js';
@@ -76,6 +76,7 @@ export function Ajustes({ onReiniciarDemo = null } = {}) {
       vista === 'codigo'
         ? h('p', { class: 'texto-suave' }, 'Abre Futrack en el otro dispositivo (por ejemplo, la app instalada), entra en Ajustes › «Ya tengo cuenta» y escribe este código. Vale 10 minutos y una sola vez.')
         : h('p', { class: 'texto-suave' }, 'Escribe el código que te da Futrack en el otro dispositivo (Ajustes › «Llevar mi cuenta»). Lo que haya ahora en esta app se sustituirá por esa cuenta.'),
+      vista === 'canjear' ? h('p', { class: 'texto-suave' }, 'Hazlo en el navegador o la app donde vayas a jugar siempre, no en una ventana privada. Si ya no puedes abrir tu cuenta en ningún sitio, no crees otro equipo: avisa a quien te invitó a la liga.') : null,
       vista === 'codigo' ? h('p', { class: 'ajustes__codigo', 'aria-live': 'polite' }, codigo || '····-····') : entrada,
       mensaje ? h('p', { class: 'texto-suave', role: 'status' }, mensaje) : null,
       vista === 'canjear' ? h('button', { class: 'btn btn--primario btn--compacto', type: 'button', onclick: () => canjear(entrada.value) }, 'Recuperar mi cuenta') : null,
@@ -85,7 +86,7 @@ export function Ajustes({ onReiniciarDemo = null } = {}) {
   dialogo.addEventListener('close', () => { clearInterval(temporizador); vista = 'principal'; codigo = null; mensaje = null; });
   dialogo.addEventListener('click', (e) => { if (e.target === dialogo) dialogo.close(); });
   const abrir = ({ seccion } = {}) => {
-    vista = 'principal'; avisos = SeccionAvisos(); pintar(); document.body.append(dialogo);
+    vista = seccion === 'canjear' ? 'canjear' : 'principal'; avisos = SeccionAvisos(); pintar(); document.body.append(dialogo);
     if (!dialogo.open) dialogo.showModal();
     if (seccion === 'avisos') setTimeout(() => avisos.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300);
   };
