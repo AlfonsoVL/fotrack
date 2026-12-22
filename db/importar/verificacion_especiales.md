@@ -106,3 +106,14 @@ Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu
 - **Mihajlović**: 28 goles de falta en la Serie A (récord) y tres en un partido, a la Sampdoria en 1998.
 - **Deschamps**: segundo capitán, tras Beckenbauer, en levantar la Champions, el Mundial y la Eurocopa.
 - Sin dato a propósito: el resto (25 con habilidad en total; ver `especialistas.js`).
+
+## Lote 10 (22 dic 2026), comprobados en Wikipedia en inglés
+- **Júlio Baptista**: cuatro goles al Liverpool en Anfield con el Arsenal, en enero de 2007.
+- **Enyeama**: 1.062 minutos seguidos sin encajar en la liga francesa, con el Lille, en 2013.
+- **Nakamura**: de falta, al Manchester United, primer japonés en marcar en la Champions (2006).
+- **Stanković**: volea desde 54 metros al Genoa tras un despeje del portero.
+- **Koller**: 2,02 metros.
+- **Valderrama**: 17 asistencias con el Tampa Bay en la MLS de 1996.
+- **Souness**: capitán del Liverpool campeón de Europa en 1984.
+- **Madjer**: gol del empate y pase del de la victoria en la final de la Copa de Europa de 1987.
+- Sin dato a propósito: el resto (29 con habilidad en total; ver `especialistas.js`).
