@@ -1,9 +1,9 @@
-// Santos Inocentes (`#/album/inocentes`): la página especial del álbum. Existe desde que se acierta el reto del 28 de
-// diciembre. El sobre se abre al acertar (RetoScreen); aquí solo queda por abrir si se salió antes de hacerlo.
+// Santos Inocentes (`#/album/inocentes`): la página especial del álbum. Existe desde que se termina el reto del 28 de
+// diciembre. El sobre se abre al terminarlo (RetoScreen); aquí solo queda por abrir si se salió antes de hacerlo.
 import { h, render } from '../lib/dom.js';
 import * as api from '../api/index.js';
 import { TopBar } from '../components/TopBar.js';
-import { AperturaInocentes, precargarInocentes, verInocente } from '../components/AperturaInocentes.js';
+import { AperturaInocentes, precargarInocente, verInocente } from '../components/AperturaInocentes.js';
 import { CartaInocente, Monigote } from '../components/CartaInocente.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
@@ -13,10 +13,10 @@ export function InocentesScreen({ contenedor, onVolver }) {
     if (boton.classList.contains('is-cargando')) return;
     boton.classList.add('is-cargando');
     try {
-      const { cartas } = await api.abrirInocentes();
-      await precargarInocentes(cartas);
+      const { carta } = await api.abrirInocentes();
+      await precargarInocente(carta);
       if (!contenedor.isConnected) return;
-      const el = AperturaInocentes(cartas, { textoSeguir: 'Pegarlos en el álbum', onSeguir: cargar });
+      const el = AperturaInocentes(carta, { textoSeguir: 'Pegarlo en el álbum', onSeguir: cargar });
       render(contenedor, h('div', { class: 'pantalla pantalla--cromo pantalla--inocentes' }, el));
       window.scrollTo({ top: 0 });
       el.enfocar();
@@ -35,7 +35,7 @@ export function InocentesScreen({ contenedor, onVolver }) {
       h('section', { class: 'inocentes-hero' }, Monigote(),
         h('div', {}, h('p', { class: 'inocentes-hero__titulo' }, 'La plantilla más divertida del año'),
           h('p', {}, h('strong', {}, `${d.tengo} de ${d.total}`), ' cromos'),
-          h('small', {}, 'Recuerdo del 28 de diciembre. Son de broma: no se alinean ni cuentan en tus ligas.'))),
+          h('small', {}, 'A cada entrenador le tocó uno: pregunta en tu liga quién salió en los demás. Son de broma: no se alinean ni cuentan.'))),
       d.porAbrir ? h('button', { class: 'btn btn--primario', type: 'button', onclick: (e) => abrir(e.currentTarget) }, 'Abrir tu sobre') : null,
       h('ul', { class: 'inocentes-rejilla' }, d.cartas.map((c) => h('li', {}, c.id
         ? CartaInocente(c, { mini: true, onClick: () => verInocente(c) })

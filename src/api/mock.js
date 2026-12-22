@@ -836,8 +836,8 @@ const almacen = {
     guardar('demo.premios', lista);
     return elegido;
   },
-  inocentes: async () => leer('demo.inocentes', null),
-  abrirInocentes: async (jugador, personajes) => { guardar('demo.inocentes', personajes); },
+  inocente: async () => leer('demo.inocentes', null),
+  guardarInocente: async (jugador, personaje) => { guardar('demo.inocentes', personaje); },
   charlas: async (ligaId) => leer('demo.charlas', []).filter((c) => c.liga === ligaId),
   guardarCharla: async (ligaId, jugador, semana, datos) => {
     const lista = leer('demo.charlas', []);

@@ -16,7 +16,7 @@ import { Resultado } from '../components/Resultado.js';
 import { Fallo } from '../components/FalloScreen.js';
 import { NuevoCromo } from '../components/NuevoCromo.js';
 import { precargarSobre } from '../components/AbrirSobre.js';
-import { AperturaInocentes, precargarInocentes } from '../components/AperturaInocentes.js';
+import { AperturaInocentes, precargarInocente } from '../components/AperturaInocentes.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast, ToastMedalla } from '../components/Toast.js';
 
@@ -101,12 +101,12 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
   // Sobres de regalo de la partida (0 en Fácil, 2 en Leyenda); los servidores viejos solo mandan `sobre`
   const sobresDe = (f) => (f?.sobres?.length ? f.sobres : f?.sobre ? [f.sobre] : []);
 
-  // Inocentada (28 dic): al acertar, antes de los sobres de verdad sale uno de broma que parece de los de siempre. Si no se
+  // Inocentada (28 dic): tras el cromo del reto (o el de consolación) y antes de los sobres de verdad sale uno de broma que parece de los de siempre. Si no se
   // puede pedir, se sigue como cualquier día (queda por abrir en el álbum)
   async function mostrarInocentada(sobres, seguir) {
-    let cartas;
-    try { ({ cartas } = await api.abrirInocentes()); await precargarInocentes(cartas); } catch { await seguir(); return; }
-    const el = AperturaInocentes(cartas, {
+    let carta;
+    try { ({ carta } = await api.abrirInocentes()); await precargarInocente(carta); } catch { await seguir(); return; }
+    const el = AperturaInocentes(carta, {
       textoSeguir: sobres === 0 ? 'Ver el resultado' : sobres === 1 ? 'Ahora sí: abrir tu sobre de verdad' : `Ahora sí: abrir tus ${sobres} sobres de verdad`,
       onSeguir: seguir,
     });
@@ -123,7 +123,7 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
     if (sobre) await precargarSobre(d.rareza, 4000);
     const sobres = consuelo ? [] : sobresDe(estado.final);
     const siguiente = sobres[sobre ? numero : 0]?.jugador;
-    const broma = !sobre && !consuelo && estado.reto?.fecha === '2026-12-28';
+    const broma = !sobre && estado.reto?.fecha === '2026-12-28';
     const el = NuevoCromo(d, {
       sobre,
       haySobre: !!siguiente || broma,

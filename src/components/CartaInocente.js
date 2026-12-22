@@ -3,14 +3,14 @@
 import { h } from '../lib/dom.js';
 
 export const Monigote = (clase = '') => h('img', { class: ['monigote', clase], src: '/inocentes/monigote.svg', alt: '', 'aria-hidden': 'true', draggable: 'false' });
-export const imagenInocente = (c) => (c.sinDibujo ? '/inocentes/monigote.svg' : `/inocentes/${c.id}.webp`);
+export const imagenInocente = (c) => `/inocentes/${c.id}.webp`;
 
 export function CartaInocente(c, { onClick = null, mini = false } = {}) {
   // «Puede aparecer con cualquier media entre 1 y 99»: cada vez que se pinta, otra
   const media = c.mediaLoca ? 1 + Math.floor(Math.random() * 99) : null;
   const lectura = c.datos.map(([k, v]) => `${k}: ${v}`).join(', ');
   const dentro = h('span', { class: 'inocente__marco' },
-    h('span', { class: ['inocente__escena', c.sinDibujo && 'is-silueta'] },
+    h('span', { class: 'inocente__escena' },
       h('img', { src: imagenInocente(c), alt: '', draggable: 'false', decoding: 'async' }),
       h('span', { class: 'inocente__num' }, `#${c.numero}`),
       media ? h('span', { class: 'inocente__media' }, h('small', {}, 'Media'), String(media)) : h('span', { class: 'inocente__fecha' }, h('small', {}, 'Dic'), '28')),

@@ -59,7 +59,7 @@ import { PAISES, NIVELES_SELECCION, VENTANAS, JORNADAS_EVALUADAS, MIN_PARTIDOS, 
   puntuacionSeleccion, convocatoria, especialidadDe } from './carreraSeleccion.js';
 import { INTENSIDADES_ENTRENO, TRAMOS_CARGA, cargaDe, riesgoEntreno, resolverEntreno, tramoCarga } from './carreraEntreno.js';
 import { MAX_PLANTILLA, POSICIONES, ATRIBUTOS, MAX_ATRIBUTO, atributosDe as atributosCarrera, gastoMejora, puntosCarrera, futbolistaVista, futbolistaLimpio, nombreClubLimpio, factorProgreso, recargoAtributo, repartoAuto, repartoValido } from './carrera.js';
-import { DIA_INOCENTES, contenidoSobre, paginaInocentes, personaje } from './inocentes.js';
+import { DIA_INOCENTES, paginaInocentes, personaje, personajeAlAzar } from './inocentes.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
 /** Referencia opaca de un miembro para el navegador (al navegador no llegan los ids de los demás jugadores). */
@@ -220,10 +220,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   async function inocentesDe(jugador) {
     const { hoy } = semanaAhora();
     if (hoy < DIA_INOCENTES) return null;
-    const ids = await almacen.inocentes(jugador);
-    if (ids) return { ids, porAbrir: false };
-    const acertado = hoy === DIA_INOCENTES && (await almacen.retosDeJugadores([jugador], hoy, hoy)).some((r) => r.estado === 'ganado');
-    return acertado ? { ids: null, porAbrir: true } : null;
+    const id = await almacen.inocente(jugador);
+    if (id) return { id, porAbrir: false };
+    const terminado = hoy === DIA_INOCENTES && (await almacen.retosDeJugadores([jugador], hoy, hoy)).length > 0;
+    return terminado ? { id: null, porAbrir: true } : null;
   }
   async function premiosAlDia(jugador) {
     const s = semanaAhora();
@@ -1957,19 +1957,20 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       // Apartado especial: solo para quien acertó el reto del 28 (antes no se anuncia). Si falla, el álbum sale igual
       const e = await inocentesDe(jugador).catch(() => null);
       if (!e) return portada;
-      const { tengo, total } = paginaInocentes(e.ids || []);
+      const { tengo, total } = paginaInocentes(e.id);
       return { ...portada, inocentes: { tengo, total, porAbrir: e.porAbrir } };
     },
     async inocentes(jugador) {
       const e = await inocentesDe(jugador);
       if (!e) throw new ErrorServicio('Todavía no hay nada por aquí', 'sin_reto', 404);
-      return { porAbrir: e.porAbrir, ...paginaInocentes(e.ids || []) };
+      return { porAbrir: e.porAbrir, ...paginaInocentes(e.id) };
     },
     async abrirInocentes(jugador) {
       const e = await inocentesDe(jugador);
       if (!e) throw new ErrorServicio('Todavía no hay nada por aquí', 'sin_reto', 404);
-      if (e.porAbrir) await almacen.abrirInocentes(jugador, contenidoSobre(jugador));
-      return { cartas: (e.ids || contenidoSobre(jugador)).map(personaje).filter(Boolean) };
+      // Se vuelve a leer: si se pide dos veces a la vez, vale el primero que se guardó
+      if (e.porAbrir) await almacen.guardarInocente(jugador, personajeAlAzar());
+      return { carta: personaje(e.id || await almacen.inocente(jugador)) };
     },
     /** «Mis cromos»: el mejor cromo de cada futbolista conseguido, con fechas y copias. */
     async coleccion(jugador) {

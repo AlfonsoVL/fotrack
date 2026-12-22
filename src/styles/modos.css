@@ -4155,7 +4155,6 @@ button.inocente:active { transform: scale(0.97); }
   box-shadow: inset 0 0 0 0.6cqw #8a5a0c, 0 0 0 0.5cqw #8a5a0c, 0 4cqw 8cqw rgb(0 0 0 / .45); }
 .inocente__escena { position: relative; flex: 1; min-height: 0; overflow: hidden; background: radial-gradient(70% 50% at 50% 30%, #6bbf3f, transparent), linear-gradient(#0c3a1f, #1d6b2c); }
 .inocente__escena > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
-.inocente__escena.is-silueta > img { object-fit: contain; padding: 10% 0 4%; }
 .inocente__num { position: absolute; left: 3cqw; top: 3cqw; padding: 0.6cqw 2.4cqw; border-radius: 99px; background: rgb(8 18 31 / .75); color: #ffe9a8; font-weight: 800; font-size: 5.4cqw; }
 .inocente__fecha, .inocente__media { position: absolute; right: 3cqw; top: 3cqw; display: grid; min-width: 15cqw; padding: 0 1.6cqw 1cqw; overflow: hidden; border-radius: 2.4cqw; background: #fffdf2; color: #1b2430; font-weight: 900; font-size: 10cqw; line-height: 1; transform: rotate(5deg); box-shadow: 0 1cqw 2cqw rgb(0 0 0 / .4); }
 .inocente__fecha small, .inocente__media small { margin: 0 -1.6cqw 1cqw; padding: 0.8cqw 2cqw; background: #d8342c; color: #fff; font-size: 4.4cqw; font-weight: 800; text-transform: uppercase; }
@@ -4189,12 +4188,5 @@ button.inocente:active { transform: scale(0.97); }
 .inocentes-resto { display: grid; gap: var(--sp-3); margin-top: var(--sp-4); text-align: center; }
 .inocentes-apertura { display: grid; }
 .inocentes-resto[hidden] { display: none; }
-.inocentes-resto h2, .inocentes-resto p { margin: 0; }
-.inocente-giro { aspect-ratio: 2 / 3; padding: 0; border: 0; background: none; cursor: pointer; perspective: 700px; }
-.inocente-giro__dentro { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 520ms var(--ease); }
-.inocente-giro.is-girada .inocente-giro__dentro { transform: rotateY(180deg); }
-.inocente-giro__cara { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.inocente-giro__dorso { display: grid; place-items: center; border: 2px solid #f2c14e; border-radius: 8px; background: repeating-linear-gradient(45deg, #a3221b 0 10px, #b93320 10px 20px); }
-.inocente-giro__frente { transform: rotateY(180deg); }
-@media (prefers-reduced-motion: reduce) { .inocente-giro__dentro { transition: none; } }
+.inocentes-resto p { margin: 0; }
 .pantalla--inocentes .topbar__titulo { font-size: clamp(1.4rem, 7vw, 2.2rem); }
