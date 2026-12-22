@@ -1,14 +1,14 @@
 // Inocentada del 28 de diciembre: un sobre que parece el de regalo de siempre y, al abrirse, trae un cromo de los Santos
 // Inocentes.
-import { h, render } from '../lib/dom.js';
+import { h, prefiereMenosMovimiento, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { AbrirSobre, precargar, precargarSobre } from './AbrirSobre.js';
-import { CartaInocente, imagenInocente } from './CartaInocente.js';
+import { CartaInocente, MONIGOTE, Monigote, imagenInocente } from './CartaInocente.js';
 import { abrirHoja } from './Hoja.js';
 
 export const verInocente = (c) => abrirHoja({ titulo: 'Santos Inocentes', clase: 'hoja--cromo', contenido: h('div', { class: 'inocente-detalle' }, CartaInocente(c)) });
 
-export const precargarInocente = (carta) => Promise.all([precargarSobre('leyenda', 4000), precargar([imagenInocente(carta)], 4000)]);
+export const precargarInocente = (carta) => Promise.all([precargarSobre('leyenda', 4000), precargar([imagenInocente(carta), MONIGOTE], 4000)]);
 
 /** carta de `api.abrirInocentes()`; `textoSeguir` y `onSeguir` = el botón del final. */
 export function AperturaInocentes(carta, { textoSeguir, onSeguir }) {
@@ -26,7 +26,13 @@ export function AperturaInocentes(carta, { textoSeguir, onSeguir }) {
     frente: CartaInocente(carta),
     mensaje: `¡Inocente, inocente! Te ha tocado ${carta.nombre}, ${carta.apodo}`,
     onAbierto: () => {
-      titulo.textContent = '¡Inocente, inocente!';
+      render(titulo, Monigote(), '¡Inocente, inocente!');
+      // El monigote de papel se pega encima del cromo, aguanta un momento y se despega: entonces se ve quién ha salido
+      if (!prefiereMenosMovimiento()) {
+        const pegado = Monigote('monigote--pegado');
+        pegado.addEventListener('animationend', () => pegado.remove());
+        sobre.querySelector('.abrir-sobre__escenario').append(pegado);
+      }
       render(texto, 'Este sobre era de broma: feliz 28 de diciembre');
       resto.hidden = false;
       resto.classList.add('anim-fade');

@@ -3,7 +3,8 @@
 // Las medidas van en `cqw`, así que vale para la carta grande y para la del álbum.
 import { h } from '../lib/dom.js';
 
-export const Monigote = (clase = '') => h('img', { class: ['monigote', clase], src: '/inocentes/monigote.svg', alt: '', 'aria-hidden': 'true', draggable: 'false' });
+export const MONIGOTE = '/inocentes/monigote.webp';
+export const Monigote = (clase = '') => h('img', { class: ['monigote', clase], src: MONIGOTE, alt: '', 'aria-hidden': 'true', draggable: 'false' });
 export const imagenInocente = (c) => `/inocentes/${c.id}.webp`;
 
 export function CartaInocente(c, { onClick = null, mini = false } = {}) {

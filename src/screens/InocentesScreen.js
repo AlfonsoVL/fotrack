@@ -32,7 +32,7 @@ export function InocentesScreen({ contenedor, onVolver }) {
     try { d = await api.inocentes(); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); return; }
     render(contenedor, h('div', { class: 'pantalla pantalla--inocentes' },
       TopBar({ titulo: 'Santos Inocentes', onVolver }),
-      h('section', { class: 'inocentes-hero' }, Monigote(),
+      h('section', { class: 'inocentes-hero' }, d.porAbrir ? null : Monigote(),
         h('div', {}, h('p', { class: 'inocentes-hero__titulo' }, 'La plantilla más divertida del año'),
           h('p', {}, h('strong', {}, `${d.tengo} de ${d.total}`), ' cromos'),
           h('small', {}, 'A cada entrenador le tocó uno: pregunta en tu liga quién salió en los demás. Son de broma: no se alinean ni cuentan.'))),

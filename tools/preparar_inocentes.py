@@ -3,6 +3,7 @@
   python3 -I tools/preparar_inocentes.py croma <carpeta>   ilustraciones sueltas <id>.png sobre verde liso (las definitivas)
   python3 -I tools/preparar_inocentes.py carta <carpeta>   cartas enteras <id>.png, con su marco y su nombre, sobre un fondo liso
                                                            de cualquier color (las del usuario del 22 dic); llevan `entera: true`
+  python3 -I tools/preparar_inocentes.py monigote <imagen.png>   monigote de papel (blanco, sobre verde liso) → monigote.webp
   python3 -I tools/preparar_inocentes.py lamina <lamina.png>   recorta los 12 de la lámina del usuario (provisionales, 1536×1024)
 
 Los ids son los de src/logica/inocentes.js. Al llegar la ilustración de uno con `sinDibujo`, quitarle esa marca.
@@ -28,6 +29,19 @@ def sin_verde(im):
     alfa = np.clip((90 - (g - otro)) * 255 // 50, 0, 255)
     g = np.where(alfa < 255, np.minimum(g, otro + 12), g)
     return Image.fromarray(np.dstack([r, g, b, alfa]).astype(np.uint8), 'RGBA')
+
+
+def recortar_monigote(im):
+    """Papel blanco sobre verde: todo lo que tira a verde es fondo, también la sombra que hace sobre él."""
+    a = np.asarray(im.convert('RGB')).astype(np.int16)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    otro = np.maximum(r, b)
+    alfa = Image.fromarray(np.where(g - otro > 25, 0, 255).astype(np.uint8))
+    alfa = alfa.filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(1))
+    papel = Image.fromarray(np.dstack([r, np.minimum(g, otro + 4), b]).astype(np.uint8))
+    papel.putalpha(alfa)
+    papel = papel.crop(alfa.point(lambda v: 255 if v > 127 else 0).getbbox())
+    return papel.resize((480, round(papel.height * 480 / papel.width)), Image.LANCZOS)
 
 
 def marco(im):
@@ -76,6 +90,8 @@ def main(modo, ruta):
             caja = im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()
             aire = round((caja[3] - caja[1]) * 0.05)  # un poco de aire sobre la cabeza
             guardar(im.crop((caja[0], caja[1] - aire, caja[2], caja[3])), f.stem)
+    elif modo == 'monigote':
+        recortar_monigote(Image.open(ruta)).save(DESTINO / 'monigote.webp', quality=88, method=6)
     elif modo == 'carta':
         for f in sorted(Path(ruta).glob('*.png')):
             guardar(recortar_carta(Image.open(f)), f.stem)

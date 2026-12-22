@@ -4180,6 +4180,15 @@ button.inocente:active { transform: scale(0.97); }
 .inocente-detalle { width: min(300px, 80vw); margin: 0 auto; }
 
 .monigote { display: block; width: 44px; height: auto; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .45)); }
+.inocentes-apertura .nuevo-cromo__titulo .monigote { display: inline-block; width: 1.1em; margin-right: 0.2em; vertical-align: -0.35em; transform: rotate(-10deg); }
+.monigote--pegado { z-index: 5; inset: 0; width: 88%; margin: auto; pointer-events: none; animation: monigote-pegado 2.1s both; }
+@keyframes monigote-pegado {
+  0% { opacity: 0; transform: scale(2.2) rotate(14deg); }
+  12% { opacity: 1; transform: scale(0.94) rotate(-7deg); }
+  18%, 55% { opacity: 1; transform: scale(1) rotate(-6deg); }
+  66% { opacity: 1; transform: translateY(-3%) rotate(5deg); }
+  100% { opacity: 0; transform: translateY(75%) rotate(38deg); }
+}
 .enlace-inocentes { display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-2) var(--sp-3); border: 2px dashed #ffe9a8; border-radius: var(--r-xl, 20px); background: linear-gradient(100deg, #a3221b, #c8481f 60%, #d98a1f); color: #fff; text-align: left; text-decoration: none; cursor: pointer; }
 .enlace-inocentes .monigote { flex: none; width: 38px; transform: rotate(-8deg); }
 .enlace-inocentes > span { flex: 1; display: grid; gap: 2px; }
