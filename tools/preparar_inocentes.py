@@ -1,6 +1,8 @@
 """Cromos de los Santos Inocentes (28 dic 2026): de la ilustración a public/inocentes/<id>.webp.
 
   python3 -I tools/preparar_inocentes.py croma <carpeta>   ilustraciones sueltas <id>.png sobre verde liso (las definitivas)
+  python3 -I tools/preparar_inocentes.py carta <carpeta>   cartas enteras <id>.png, con su marco y su nombre, sobre un fondo liso
+                                                           de cualquier color (las del usuario del 22 dic); llevan `entera: true`
   python3 -I tools/preparar_inocentes.py lamina <lamina.png>   recorta los 12 de la lámina del usuario (provisionales, 1536×1024)
 
 Los ids son los de src/logica/inocentes.js. Al llegar la ilustración de uno con `sinDibujo`, quitarle esa marca.
@@ -9,7 +11,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 DESTINO = Path(__file__).resolve().parent.parent / 'public' / 'inocentes'
 ANCHO = 600
@@ -28,6 +30,23 @@ def sin_verde(im):
     return Image.fromarray(np.dstack([r, g, b, alfa]).astype(np.uint8), 'RGBA')
 
 
+def recortar_carta(im):
+    """Quita el fondo liso que rodea el marco (relleno desde las esquinas) y deja la carta en 3:4, todas iguales."""
+    im = im.convert('RGB')
+    fondo = im.copy()
+    marca = (1, 254, 3)
+    for x, y in [(0, 0), (im.width - 1, 0), (0, im.height - 1), (im.width - 1, im.height - 1)]:
+        if fondo.getpixel((x, y)) != marca:
+            ImageDraw.floodfill(fondo, (x, y), marca, thresh=110)
+    dif = ImageChops.difference(fondo, Image.new('RGB', im.size, marca)).convert('L')
+    alfa = dif.point(lambda v: 255 if v else 0)
+    # el borde se mete un poco hacia dentro para no arrastrar el color del fondo
+    alfa = alfa.filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MinFilter(7)).filter(ImageFilter.GaussianBlur(1))
+    caja = alfa.point(lambda v: 255 if v > 127 else 0).getbbox()
+    im.putalpha(alfa)
+    return im.crop(caja).resize((ANCHO, ANCHO * 4 // 3), Image.LANCZOS)
+
+
 def guardar(im, nombre):
     im = im.resize((ANCHO, round(im.height * ANCHO / im.width)), Image.LANCZOS)
     im.save(DESTINO / f'{nombre}.webp', quality=86, method=6)
@@ -42,6 +61,9 @@ def main(modo, ruta):
             caja = im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()
             aire = round((caja[3] - caja[1]) * 0.05)  # un poco de aire sobre la cabeza
             guardar(im.crop((caja[0], caja[1] - aire, caja[2], caja[3])), f.stem)
+    elif modo == 'carta':
+        for f in sorted(Path(ruta).glob('*.png')):
+            guardar(recortar_carta(Image.open(f)), f.stem)
     else:
         im = Image.open(ruta).convert('RGB')
         for nombres, (y0, y1) in zip(LAMINA, FILAS):

@@ -8,10 +8,10 @@
 export const DIA_INOCENTES = '2026-12-28';
 
 // datos: [nombre, valor]; un número (0-100) pinta su barra y un texto sale tal cual. mediaLoca: la media cambia cada vez
-// que se mira. sinDibujo: aún no hay ilustración en public/inocentes/<id>.webp, así que ni sale en los sobres ni en la página.
+// que se mira. entera: la ilustración ya trae su marco y su nombre (tools/preparar_inocentes.py carta). sinDibujo: aún no hay ilustración en public/inocentes/<id>.webp, así que ni sale en los sobres ni en la página.
 const TODOS = [
-  { id: 'carmen-de-mairena', nombre: 'Carmen de Mairena', apodo: 'La Reina del Área', datos: [['Carisma', 99], ['Remate', 'Imprevisible']] },
-  { id: 'laporta', nombre: 'Joan Laporta', apodo: 'El Presidente', datos: [['Negociación', 99], ['Motivación', 95], ['Defensa', 12]] },
+  { id: 'carmen-de-mairena', nombre: 'Carmen de Mairena', apodo: 'La Reina del Área', datos: [['Carisma', 99], ['Remate', 'Imprevisible']], entera: true },
+  { id: 'laporta', nombre: 'Joan Laporta', apodo: 'El Presidente', datos: [['Negociación', 99], ['Motivación', 95], ['Defensa', 12]], entera: true },
   { id: 'chiquito', nombre: 'Chiquito de la Calzada', apodo: 'El Matador de Málaga', datos: [['Regate', 'Imprevisible'], ['Fintas', 'Imposibles']] },
   { id: 'torrente', nombre: 'Torrente', apodo: 'El Killer del Bar', datos: [['Entrada', 99], ['Velocidad', 8], ['Polémicas', 100]] },
   { id: 'el-fary', nombre: 'El Fary', apodo: 'El Torito Guapo', datos: [['Garganta', 99], ['Conducción', 95]] },
