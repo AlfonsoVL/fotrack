@@ -77,6 +77,7 @@ export const guardarEquipo = (formacion, alineacion, extra = {}) => a().guardarE
 export const entrenador = () => a().entrenador();
 export const guardarEntrenador = (datos) => a().guardarEntrenador(datos);
 export const mejorarHabilidad = (habilidad) => a().mejorarHabilidad({ habilidad });
+export const redistribuirHabilidades = () => a().redistribuirHabilidades();
 // Ligas de amigos
 export const ligas = () => a().ligas();
 export const crearLiga = (nombre, equipo) => a().crearLiga({ nombre, equipo });

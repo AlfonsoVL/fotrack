@@ -20,6 +20,7 @@ HOJAS = {'retos': RETOS,
          'extras': ['regalo', 'copa', 'diana'],
          'club': ['quimica', 'cronica', 'camiseta', 'corona', 'megafono', 'directo'],
          'avisos': ['destello', 'cronometro', 'campana', 'aviso', 'fallo', 'escudo'],
+         'habilidades': ['hab-vestuario', 'hab-quimica', 'hab-ataque', 'hab-defensa', 'hab-contra', 'hab-cantera', 'hab-libreta', 'hab-fisico', 'hab-balon'],
          'gaceta': ['periodico', 'maquina-escribir']}
 
 if __name__ == '__main__':

@@ -37,7 +37,7 @@ import { calidadCromo as calidadDe, rarezaJugador } from './atributos.js';
 import { validarImagen, urlImagen } from './imagen.js';
 import { avatarEntrenadorLimpio, avatarPorDefecto } from './avatarEntrenador.js';
 import {
-  HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias,
+  HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias, habilidadesGuardables, REDISTRIBUIR_HASTA,
   puntosEntrenador, proximoPunto, familiaridades, entrenamientoLimpio, planBLimpio, formaEntrenamiento, cansancioEntrenamiento, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, COLORES_CLUB, PATRONES_CLUB, encajeTactico,
 } from './manager.js';
 import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLimpio, arbitroDe, arbitrosJornada } from './condiciones.js';
@@ -144,6 +144,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       // 6 dic: quien no ha montado a su míster lleva uno por defecto (traje con la corbata de su color y su escudo)
       avatarDefecto: tieneClub(e) ? avatarPorDefecto(`${e.nombre || ''}|${e.club}`, e.colores) : null,
       siglas: siglasDe(e?.club), habilidades,
+      redistribuir: gastados > 0 && !e?.habilidades?.redistribuido && semanaAhora().hoy <= REDISTRIBUIR_HASTA ? { hasta: REDISTRIBUIR_HASTA } : null,
       estadio: estadioDe(e?.estadio).id, estadioElegido: !!e?.estadio, estadioNombre: nombreEstadioLimpio(e?.estadioNombre),
       puntos: { ganados: p.ganados, gastados, disponibles: Math.max(0, p.ganados - gastados), racha: p.racha, faltan: p.faltan,
         desglose: p.desglose, aciertos: p.aciertos, faltanAciertos: p.faltanAciertos, completo: conLigas, proximo: proximoPunto(p) },
@@ -1301,9 +1302,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         ficha.moral = moralEnLiga(liga, jugadas, m.jugador, charlas, w).valor;
         const encajes = encajeTactico(ficha.jugadores, { quimica: ficha.quimica, moral: ficha.moral, cantera: entrenador.habilidades.cantera || 0,
           familiaridad: await familiaridadDe(m.jugador, w) });
-        ficha.encaje = encajes[ficha.tactica]?.valor ?? 50;
+        ficha.encaje = encajes[ficha.tactica]?.valor ?? 50; ficha.familiaridad = encajes[ficha.tactica]?.familiaridad ?? null; // Libreta táctica
         // Plan B (6 dic): con el encaje de su táctica (y su familiaridad); el rival no lo ve hasta que se pone
-        if (equipo.planB) ficha.planB = { ...equipo.planB, encaje: encajes[equipo.planB.tactica]?.valor ?? 50 };
+        if (equipo.planB) ficha.planB = { ...equipo.planB, encaje: encajes[equipo.planB.tactica]?.valor ?? 50, familiaridad: encajes[equipo.planB.tactica]?.familiaridad ?? null };
         fichas[m.jugador] = ficha;
       }
       const sinAtributos = (l) => l.map(({ atributos, esp, ...j }) => j); // eslint-disable-line no-unused-vars
@@ -1519,8 +1520,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       ficha.moral = moralEnLiga(liga, jugadas, x, charlas, w).valor;
       const encajes = encajeTactico(ficha.jugadores, { quimica: ficha.quimica, moral: ficha.moral, cantera: entrenador.habilidades.cantera || 0,
         familiaridad: await familiaridadDe(x, w) });
-      ficha.encaje = encajes[ficha.tactica]?.valor ?? 50;
-      if (equipo.planB) ficha.planB = { ...equipo.planB, encaje: encajes[equipo.planB.tactica]?.valor ?? 50 };
+      ficha.encaje = encajes[ficha.tactica]?.valor ?? 50; ficha.familiaridad = encajes[ficha.tactica]?.familiaridad ?? null; // Libreta táctica
+      if (equipo.planB) ficha.planB = { ...equipo.planB, encaje: encajes[equipo.planB.tactica]?.valor ?? 50, familiaridad: encajes[equipo.planB.tactica]?.familiaridad ?? null };
       fichas[x] = ficha;
     }
     // Invitados de la media de los que juegan esta ronda
@@ -2191,7 +2192,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (p.nombre.length < 2) throw new ErrorServicio('Ponle nombre al entrenador (mínimo 2 letras)', 'vacio');
       if (p.club.length < 2) throw new ErrorServicio('Ponle nombre a tu club (mínimo 2 letras)', 'vacio');
       const e = await almacen.entrenador(jugador);
-      await almacen.guardarEntrenador(jugador, { ...p, habilidades: habilidadesLimpias(e?.habilidades), estadio: e?.estadio || null, estadioNombre: e?.estadioNombre || null });
+      await almacen.guardarEntrenador(jugador, { ...p, habilidades: habilidadesGuardables(e?.habilidades), estadio: e?.estadio || null, estadioNombre: e?.estadioNombre || null });
       await almacen.renombrarEquipo(jugador, p.club); // el equipo de sus ligas pasa a llamarse como el club
       return vistaEntrenador(jugador);
     },
@@ -2229,7 +2230,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (!tieneClub(e)) throw new ErrorServicio('Primero crea tu club', 'vacio');
       // El nombre (4 dic) se cambia cuando quieras: no cambia nada del partido
       if (nombre !== undefined) {
-        await almacen.guardarEntrenador(jugador, { ...perfilLimpio(e), habilidades: habilidadesLimpias(e.habilidades), estadio: e.estadio || null, estadioNombre: nombreEstadioLimpio(nombre) || null });
+        await almacen.guardarEntrenador(jugador, { ...perfilLimpio(e), habilidades: habilidadesGuardables(e.habilidades), estadio: e.estadio || null, estadioNombre: nombreEstadioLimpio(nombre) || null });
         if (estadio === undefined) return vistaEntrenador(jugador);
         e.estadioNombre = nombreEstadioLimpio(nombre) || null;
       }
@@ -2238,7 +2239,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         const enJuego = (await almacen.ligasDe(jugador)).filter((l) => l.estado === 'jugando');
         if (enJuego.length) throw new ErrorServicio(`No puedes cambiar el estadio con la temporada en juego (${enJuego.map((l) => l.nombre).join(', ')}). Podrás cuando termine.`, 'limite', 409);
       }
-      await almacen.guardarEntrenador(jugador, { ...perfilLimpio(e), habilidades: habilidadesLimpias(e.habilidades), estadio, estadioNombre: e.estadioNombre || null });
+      await almacen.guardarEntrenador(jugador, { ...perfilLimpio(e), habilidades: habilidadesGuardables(e.habilidades), estadio, estadioNombre: e.estadioNombre || null });
       return vistaEntrenador(jugador);
     },
     async mejorarHabilidad(jugador, { habilidad }) {
@@ -2249,7 +2250,21 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const coste = costeNivel(ent.habilidades[habilidad] + 1);
       if (ent.puntos.disponibles < coste) throw new ErrorServicio(`Te faltan puntos: el nivel ${ent.habilidades[habilidad] + 1} cuesta ${coste}`, 'limite', 409);
       const e = await almacen.entrenador(jugador);
-      await almacen.guardarEntrenador(jugador, { ...perfilLimpio(e), habilidades: { ...ent.habilidades, [habilidad]: ent.habilidades[habilidad] + 1 }, estadio: e?.estadio || null, estadioNombre: e?.estadioNombre || null });
+      await almacen.guardarEntrenador(jugador, { ...perfilLimpio(e), habilidades: habilidadesGuardables(e?.habilidades, { [habilidad]: ent.habilidades[habilidad] + 1 }), estadio: e?.estadio || null, estadioNombre: e?.estadioNombre || null });
+      return vistaEntrenador(jugador);
+    },
+
+    /** Redistribución gratis (22 dic, al salir tres habilidades nuevas): una vez por míster, devuelve los puntos gastados. */
+    async redistribuirHabilidades(jugador) {
+      const e = await almacen.entrenador(jugador);
+      if (!tieneClub(e)) throw new ErrorServicio('Primero crea tu club', 'vacio');
+      if (e.habilidades?.redistribuido) throw new ErrorServicio('Ya has usado tu redistribución gratis', 'limite', 409);
+      const s = semanaAhora();
+      if (s.hoy > REDISTRIBUIR_HASTA) throw new ErrorServicio('La redistribución gratis ya ha terminado', 'limite', 409);
+      if (!costeHabilidades(habilidadesLimpias(e.habilidades))) throw new ErrorServicio('No has gastado ningún punto todavía', 'limite', 409);
+      // Con las alineaciones cerradas, la jornada se juega con las habilidades de ese momento: mejor no dejarlas a cero
+      if (s.cerrada) throw new ErrorServicio('Las alineaciones están cerradas. Podrás redistribuir tus puntos desde el lunes.', 'limite', 409);
+      await almacen.guardarEntrenador(jugador, { ...perfilLimpio(e), habilidades: { ...habilidadesLimpias({}), redistribuido: true }, estadio: e.estadio || null, estadioNombre: e.estadioNombre || null });
       return vistaEntrenador(jugador);
     },
 

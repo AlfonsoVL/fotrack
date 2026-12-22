@@ -10,6 +10,7 @@ import { Escudo } from '../components/Escudo.js';
 import { abrirHoja } from '../components/Hoja.js';
 import { Toast } from '../components/Toast.js';
 import { SubirEscudo } from '../components/SubirEscudo.js';
+import { ExplicacionHabilidad, GUIA_HABILIDADES } from '../components/GuiaHabilidades.js';
 import { RetratoMister, abrirEditorAvatar, escudoDeEntrenador } from '../components/AvatarEntrenador.js';
 import { COLORES_CLUB, PATRONES_CLUB, siglasDe, efectoNivel } from '../logica/manager.js';
 
@@ -142,14 +143,10 @@ export function TarjetaMister(dc, actualizar) {
       icon(dc.avatar ? 'pencil' : 'plus', { size: 16 }), dc.avatar ? 'Cambiar' : 'Crear'));
 }
 
-const NOMBRE_CORTO_HAB = { vestuario: 'Vestuario', quimica: 'Coordinación', contra: 'Contra' };
+const fechaLarga = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const NOMBRE_CORTO_HAB = { vestuario: 'Vestuario', quimica: 'Coordinación', contra: 'Contra', libreta: 'Libreta', fisico: 'Físico' };
 // Dibujo de cada habilidad (13 dic, diseño de Mi equipo)
-const DIBUJO_HAB = { vestuario: 'megafono', quimica: 'quimica', ataque: null, defensa: 'escudo', contra: 'tac-contraataque', cantera: null };
-function IconoHabilidad(hab, tam) {
-  if (hab.id === 'ataque') return Ilustrado('goal', tam);
-  if (DIBUJO_HAB[hab.id]) return Ilustrado(null, tam, { dibujo: DIBUJO_HAB[hab.id] });
-  return h('span', { class: 'habilidad-ficha__lucide', 'aria-hidden': 'true' }, icon(hab.icono, { size: Math.round(tam * 0.8) }));
-}
+const IconoHabilidad = (hab, tam) => Ilustrado(null, tam, { dibujo: `hab-${hab.id}` });
 const Estrellas = (n, max) => h('span', { class: 'estrellas-hab', 'aria-label': `Nivel ${n} de ${max}` },
   Array.from({ length: max }, (_, i) => h('span', { class: ['estrellas-hab__e', i < n && 'is-llena'] }, icon('star', { size: 11, fill: i < n }))));
 function abrirHabilidad(dc, hab, actualizar) {
@@ -159,11 +156,19 @@ function abrirHabilidad(dc, hab, actualizar) {
     titulo: hab.nombre,
     contenido: ({ cerrar }) => h('div', { class: 'confirmar habilidad-hoja' },
       h('div', { class: 'habilidad-hoja__cab' }, IconoHabilidad(hab, 56), h('span', {}, Nivel(n, dc.max), h('small', {}, `Nivel ${n} de ${dc.max}`))),
-      h('p', {}, hab.descripcion),
-      n ? h('p', { class: 'texto-suave' }, h('b', {}, 'Ahora: '), efectoNivel(hab.id, n), '.') : null,
-      n < dc.max ? h('p', { class: 'texto-suave' }, h('b', {}, `Nivel ${coste}: `), efectoNivel(hab.id, coste), `. Cuesta ${coste} ${coste === 1 ? 'punto' : 'puntos'}.`) : h('p', { class: 'texto-suave' }, 'Al máximo.'),
+      ExplicacionHabilidad(hab.id, n, dc.max),
       puede ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => { cerrar(); confirmarMejora(dc, hab, actualizar); } }, icon('plus', { size: 18 }), `Mejorar · ${coste} ${coste === 1 ? 'punto' : 'puntos'}`)
         : n < dc.max ? h('p', { class: 'texto-suave' }, icon('lock', { size: 14 }), ` Te ${coste - p.disponibles === 1 ? 'falta 1 punto' : `faltan ${coste - p.disponibles} puntos`}.`) : null),
+  });
+}
+/** Todas las habilidades con su resumen (22 dic); tocar una abre su explicación completa. */
+function abrirGuia(dc, actualizar) {
+  abrirHoja({
+    titulo: '¿Qué hace cada habilidad?',
+    contenido: ({ cerrar }) => h('div', { class: 'guia-lista' },
+      h('p', { class: 'texto-suave' }, 'Cuentan en todos tus partidos de liga y de copa. Toca una para ver sus beneficios y lo que da cada nivel.'),
+      h('ul', {}, dc.catalogo.map((hab) => h('li', {}, h('button', { type: 'button', onclick: () => { cerrar(); abrirHabilidad(dc, hab, actualizar); } },
+        IconoHabilidad(hab, 34), h('span', {}, h('strong', {}, hab.nombre), h('small', {}, GUIA_HABILIDADES[hab.id].resumen)), icon('chevron-right', { size: 18 })))))),
   });
 }
 function abrirMejorar(dc, actualizar) {
@@ -184,6 +189,22 @@ function abrirMejorar(dc, actualizar) {
   });
 }
 
+/** Redistribución gratis (22 dic): devuelve todos los puntos gastados, una vez y hasta una fecha. */
+function abrirRedistribuir(dc, actualizar) {
+  const n = dc.puntos.gastados;
+  abrirHoja({
+    titulo: 'Redistribuir puntos',
+    contenido: ({ cerrar }) => h('div', { class: 'confirmar' },
+      h('p', {}, `Todas tus habilidades vuelven a cero y recuperas ${n === 1 ? 'el punto gastado' : `los ${n} puntos gastados`} para repartirlos como quieras.`),
+      h('p', { class: 'texto-suave' }, 'Es gratis, pero solo una vez. Acuérdate de volver a gastarlos antes del próximo partido: sin repartir no cuentan.'),
+      h('button', { class: 'btn btn--primario', type: 'button', onclick: async (ev) => {
+        const b = ev.currentTarget; b.disabled = true;
+        try { const r = await api.redistribuirHabilidades(); cerrar(); Toast(`Tienes ${r.puntos.disponibles} puntos para repartir`); actualizar(r); window.dispatchEvent(new Event('futrack:avisos')); } catch (e) { b.disabled = false; Toast(e?.message || 'No se ha podido redistribuir.', { tipo: 'error' }); }
+      } }, icon('repeat', { size: 18 }), 'Recuperar mis puntos'),
+      h('button', { class: 'btn btn--secundario', type: 'button', onclick: cerrar }, 'Dejarlo como está')),
+  });
+}
+
 /** Habilidades del míster (rejilla, 13 dic) y puntos de habilidad (cuántos, cómo se ganan). */
 export function PuntosYHabilidades(dc, actualizar, contenedor) {
   const p = dc.puntos;
@@ -197,10 +218,14 @@ export function PuntosYHabilidades(dc, actualizar, contenedor) {
     h('ul', { class: 'habilidades-rejilla' }, dc.catalogo.map((hab) => {
       const n = dc.habilidades[hab.id];
       return h('li', {}, h('button', { type: 'button', class: ['habilidad-ficha', mejorables.includes(hab) && 'is-puede'], onclick: () => abrirHabilidad(dc, hab, actualizar), 'aria-label': `${hab.nombre}, nivel ${n} de ${dc.max}` },
-        IconoHabilidad(hab, 30), h('span', { class: 'habilidad-ficha__texto' }, h('strong', {}, NOMBRE_CORTO_HAB[hab.id] || hab.nombre), Estrellas(n, dc.max))));
+        IconoHabilidad(hab, 48), h('span', { class: 'habilidad-ficha__texto' }, h('strong', {}, NOMBRE_CORTO_HAB[hab.id] || hab.nombre), Estrellas(n, dc.max))));
     })),
     mejorables.length ? h('button', { class: 'btn btn--primario habilidades__mejorar', type: 'button', onclick: () => abrirMejorar(dc, actualizar) }, `Mejorar · ${p.disponibles} ${p.disponibles === 1 ? 'punto' : 'puntos'}`)
       : h('p', { class: 'texto-suave habilidades__nota' }, p.disponibles ? `Tienes ${p.disponibles} ${p.disponibles === 1 ? 'punto' : 'puntos'}, pero no llegan para el siguiente nivel de ninguna.` : 'Toca una habilidad para ver qué hace y cuánto cuesta subirla.'),
+    h('button', { class: 'enlace habilidades__guia', type: 'button', onclick: () => abrirGuia(dc, actualizar) }, icon('circle-help', { size: 16 }), '¿Qué hace cada una?'),
+    dc.redistribuir ? h('div', { class: 'redistribuir' },
+      h('span', {}, h('strong', {}, 'Tres habilidades nuevas'), h('small', {}, `Puedes recuperar gratis tus puntos y repartirlos otra vez. Una sola vez, hasta el ${fechaLarga(dc.redistribuir.hasta)}.`)),
+      h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => abrirRedistribuir(dc, actualizar) }, 'Redistribuir')) : null,
     h('h3', { class: 'seccion-titulo seccion-titulo--icono' }, Ilustrado('sparkle', 26, { clase: 'seccion-titulo__img' }), 'Puntos de habilidad'),
     h('section', { class: 'puntos-hab' },
       h('div', { class: ['puntos-hab__total', p.disponibles > 0 && 'is-disponibles'] }, Ilustrado('sparkle', 28),
