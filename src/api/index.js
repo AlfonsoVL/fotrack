@@ -156,6 +156,15 @@ export const abrirSobreSemana = (semana) => a().abrirSobreSemana({ semana });
 export const guardarQuiniela = (id, signo, mios = null, suyos = null) => a().guardarQuiniela({ id, signo, mios, suyos });
 /** Sobres de premio (duelo de retos y quiniela): { pendientes, abiertos }. */
 export const premios = () => a().premios();
+/** Gasto del mes y donaciones de Ko-fi. Vale 5 minutos: el inicio se pinta muchas veces y el dato cambia cada hora. */
+let apoyoGuardado = null;
+export function apoyo() {
+  if (apoyoGuardado && Date.now() - apoyoGuardado.hora < 5 * 60 * 1000) return apoyoGuardado.promesa;
+  const promesa = a().apoyo();
+  apoyoGuardado = { promesa, hora: Date.now() };
+  promesa.catch(() => { apoyoGuardado = null; });
+  return promesa;
+}
 export const abrirPremio = (tipo, clave) => a().abrirPremio({ tipo, clave });
 export const ofrecerCromo = (futbolista, ofrecer = true) => a().ofrecerCromo({ futbolista, ofrecer });
 export const proponerFichaje = (oferta, da) => a().proponerFichaje({ oferta, da });

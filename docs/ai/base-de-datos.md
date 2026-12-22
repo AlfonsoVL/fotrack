@@ -74,6 +74,8 @@ Postgres en **Neon** (proyecto `lucky-feather-82892543`, rama `production`, base
 |---|---|
 | `push_suscripciones` [056] | endpoint, jugador_id, p256dh, auth, ultimo_ok, fallos + tipos |
 | `push_enviados` [056] | clave, enviado_at (cada aviso sale una vez; fila `reloj` = última pasada) |
+| `gastos_neon` [101] | mes · PK, usd, usd_por_euro, consultado_at (turno de una hora), actualizado_at |
+| `donaciones` [101] | id (message_id de Ko-fi) · PK, importe, moneda, euros, donada_at. Sin datos de quien dona. |
 | `push_claves` [056] | id, privada (clave VAPID generada dentro de Neon) |
 
 ### Diagrama de relaciones (resumen)

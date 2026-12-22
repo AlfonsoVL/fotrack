@@ -6,6 +6,7 @@ import { randomInt } from 'node:crypto';
 import { llamar, jugador, nuevaSesion, mismoOrigen, enviar, error, leerCuerpo } from '../_comun.js';
 import { servicio, conAvatar, almacen } from '../_futrack.js';
 import { clavesVapid } from '../_push.js';
+import { estadoApoyo } from '../_apoyo.js';
 
 // Acciones del álbum, el equipo y las ligas (lógica común en src/logica/servicio.js)
 const SERVICIO = {
@@ -74,6 +75,8 @@ export default async function handler(req, res) {
       case 'cromos': return enviar(res, 200, await llamar('mis_cromos', [id]));
       // Avisos al móvil (13 dic): la clave pública VAPID para suscribirse (pública por definición)
       case 'push_clave': return enviar(res, 200, { clave: (await clavesVapid(() => almacen.clavePushPrivada()))?.publica || null });
+      // Gasto en Neon del mes y donaciones de Ko-fi (22 dic): igual para todos
+      case 'apoyo': return enviar(res, 200, await estadoApoyo());
       default:
         if (SERVICIO[accion]) return enviar(res, 200, await servicio[SERVICIO[accion]](id, b));
         return enviar(res, 404, { error: 'Acción desconocida', tipo: 'servidor' });

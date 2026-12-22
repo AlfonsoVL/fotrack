@@ -17,6 +17,7 @@ export const cromo = no;
 export const repetidos = no;
 export const inocentes = no;
 export const abrirInocentes = no;
+export const apoyo = no;
 export const equipo = no;
 export const candidatos = no;
 export const guardarEquipo = no;

@@ -4207,3 +4207,22 @@ button.inocente:active { transform: scale(0.97); }
 .inocentes-resto[hidden] { display: none; }
 .inocentes-resto p { margin: 0; }
 .pantalla--inocentes .topbar__titulo { font-size: clamp(1.4rem, 7vw, 2.2rem); }
+
+/* Ko-fi y contador de gastos (22 dic) */
+.apoyo-caja:empty { display: none; }
+.tarjeta-apoyo { text-align: left; }
+.tarjeta-apoyo strong { font-variant-numeric: tabular-nums; }
+.apoyo { display: flex; flex-direction: column; gap: var(--sp-4); }
+.apoyo p { margin: 0; }
+.apoyo__contador { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: var(--sp-4); border: 1px solid var(--c-borde-fuerte); border-radius: var(--r-lg); background: var(--c-superficie); text-align: center; }
+.apoyo__contador > strong { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.apoyo__contador.is-cubierto > strong { color: var(--c-acento); }
+.apoyo__contador > small:first-child::first-letter { text-transform: uppercase; }
+.apoyo__contador .barra-progreso { width: 100%; }
+.apoyo__cuentas { margin: 0; }
+.apoyo__fila { display: flex; justify-content: space-between; gap: var(--sp-3); padding: 8px 0; border-top: 1px solid var(--c-borde); font-variant-numeric: tabular-nums; }
+.apoyo__fila:first-child { border-top: 0; }
+.apoyo__fila dd { margin: 0; white-space: nowrap; }
+.apoyo__fila.is-total { font-weight: var(--fw-bold); }
+.apoyo__fila.is-donado dd { color: var(--c-acento); }
+.apoyo__nota { color: var(--c-texto-suave); font-size: var(--fs-xs); }
