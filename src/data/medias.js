@@ -141,4 +141,15 @@ export const MEDIAS = {
   'hakan-calhanoglu': 85, 'olivier-giroud': 82, 'jamie-vardy': 83, 'ciro-immobile': 84, 'angelo-peruzzi': 87,
   'jurgen-kohler': 88, 'ciro-ferrara': 86, 'sinisa-mihajlovic': 87, 'stuart-pearce': 86, 'didier-deschamps': 88,
   'zvonimir-boban': 88, 'paul-gascoigne': 89, 'gianfranco-zola': 89, 'gianluca-vialli': 89, 'rudi-voller': 89,
+  // ── Lote 10 (22 dic): 5 porteros, 14 defensas, 19 medios y 12 delanteros, de selecciones de todo el mundo ──
+  'carlos-kameni': 80, miranda: 84, 'hector-moreno': 79, 'asier-del-horno': 79, 'takefusa-kubo': 82,
+  'arda-turan': 85, 'andres-guardado': 81, 'sergio-canales': 83, 'julio-baptista': 83, 'luis-garcia': 82,
+  'chicharito-hernandez': 82, 'memphis-depay': 84, 'cedric-bakambu': 79, 'guillermo-ochoa': 81, 'matthijs-de-ligt': 84,
+  'alphonso-davies': 85, 'daley-blind': 81, 'jonathan-woodgate': 78, 'lee-kang-in': 81, 'jamal-musiala': 87,
+  'shinji-kagawa': 81, 'riyad-mahrez': 86, 'khvicha-kvaratskhelia': 88, 'victor-osimhen': 86, 'alexander-isak': 86,
+  'vincent-enyeama': 81, 'vincent-kompany': 87, 'samuel-kuffour': 83, 'taribo-west': 79, 'simon-kjaer': 81,
+  'shunsuke-nakamura': 81, 'dejan-stankovic': 84, 'jay-jay-okocha': 85, 'andrei-arshavin': 84, 'freddie-ljungberg': 83,
+  'harry-kewell': 82, 'john-carew': 80, 'jan-koller': 81, 'rene-higuita': 86, 'neville-southall': 88,
+  'eric-gerets': 86, 'paul-mcgrath': 87, 'morten-olsen': 87, 'carlos-valderrama': 89, 'abedi-pele': 89,
+  'robert-prosinecki': 87, 'graeme-souness': 89, 'allan-simonsen': 90, 'rabah-madjer': 88, 'cha-bum-kun': 88,
 };
