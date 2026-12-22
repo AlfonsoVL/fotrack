@@ -7,6 +7,7 @@ import { Logo } from '../components/Logo.js';
 import { RachaCards } from '../components/RachaCards.js';
 import { NivelCard } from '../components/NivelCard.js';
 import { Countdown } from '../components/Countdown.js';
+import { TarjetaApoyo } from '../components/Apoyo.js';
 import { Ajustes } from '../components/Ajustes.js';
 import { puedeInstalar, instalar, tarjetaCerrada, cerrarTarjeta } from '../lib/instalar.js';
 import { novedadesSinVer } from './NovedadesScreen.js';
@@ -137,6 +138,7 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
     Countdown(),
     h('a', { class: 'btn btn--secundario inicio__whatsapp', href: enlaceInvitarApp(), target: '_blank', rel: 'noopener' },
       icon('whatsapp', { size: 22 }), 'Compartir Futrack en WhatsApp'),
+    TarjetaApoyo(),
     h('div', { class: 'inicio__modos' },
       h('button', { class: 'modo-btn', type: 'button', onclick: () => onRuta('equipo') }, Ilustrado('shirt', 26),
         h('span', {}, h('strong', {}, 'Mi equipo'), h('small', {}, 'Equipo de la semana'))),
