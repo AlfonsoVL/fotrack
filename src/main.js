@@ -9,6 +9,7 @@ import { aplicarTemaGuardado } from './components/Ajustes.js';
 import { BottomNav } from './components/BottomNav.js';
 import { cargarSprite } from './components/Avatar.js';
 import { AlbumScreen, ClubScreen, RepetidosScreen } from './screens/AlbumScreen.js';
+import { InocentesScreen } from './screens/InocentesScreen.js';
 import { EquipoScreen } from './screens/EquipoScreen.js';
 import { GacetaScreen } from './screens/GacetaScreen.js';
 import { LigasScreen, LigaScreen, abrirUnirse } from './screens/LigasScreen.js';
@@ -96,6 +97,9 @@ async function enrutar() {
   } else if (ruta === 'album/repetidos') {
     document.title = 'Cromos repetidos · Futrack';
     RepetidosScreen({ contenedor, onVolver: () => ir('album') });
+  } else if (ruta === 'album/inocentes') {
+    document.title = 'Santos Inocentes · Futrack';
+    InocentesScreen({ contenedor, onVolver: () => ir('album'), onRuta: ir });
   } else if (ruta.startsWith('album/')) {
     document.title = 'Álbum de cromos · Futrack';
     ClubScreen({ contenedor, club: decodeURIComponent(ruta.slice(6)).replace(/[^a-z0-9-]/g, ''), onVolver: () => ir('album') });

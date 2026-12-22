@@ -10,6 +10,7 @@ import { abrirCromo } from '../components/CromoDetalle.js';
 import { abrirLeyendaIconos } from '../components/LeyendaIconos.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
+import { Monigote } from '../components/CartaInocente.js';
 import { normalizar } from '../lib/format.js';
 import { leer, guardar } from '../lib/storage.js';
 
@@ -29,6 +30,12 @@ function Vacio(onRuta) {
     h('p', {}, 'Acierta tu primer reto diario y consigue tu primer cromo. ¡Completa las páginas de tus clubs favoritos!'),
     h('button', { class: 'btn btn--primario', type: 'button', onclick: () => onRuta('reto') }, 'Jugar el reto del día'));
 }
+
+/** Apartado especial de los Santos Inocentes (28 dic): solo si el servidor lo manda. */
+const EnlaceInocentes = (d) => (d ? h('a', { class: 'enlace-inocentes', href: '#/album/inocentes' }, Monigote(),
+  h('span', {}, h('strong', {}, 'Santos Inocentes'),
+    h('small', {}, d.porAbrir ? (d.porAbrir === 1 ? '¡Tienes un sobre por abrir!' : `¡Tienes ${d.porAbrir} sobres por abrir!`) : `${d.tengo} de ${d.total} cromos especiales`)),
+  icon('chevron-right', { size: 20 })) : null);
 
 const RAREZAS = [['', 'Rareza'], ['leyenda', 'Leyenda'], ['oro', 'Oro'], ['plata', 'Plata'], ['bronce', 'Bronce']];
 const ORDEN_RAREZA = { bronce: 1, plata: 2, oro: 3, leyenda: 4 };
@@ -144,7 +151,7 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
 
   function pintar() {
     if (!datos.conseguidos && !datos.cromosDistintos) {
-      render(contenedor, h('div', { class: 'pantalla pantalla--album' }, TopBar({ titulo: 'Álbum', onVolver: onInicio }), Vacio(onRuta)));
+      render(contenedor, h('div', { class: 'pantalla pantalla--album' }, TopBar({ titulo: 'Álbum', onVolver: onInicio }), EnlaceInocentes(datos.inocentes), Vacio(onRuta)));
       return;
     }
     const paises = [...new Set(datos.clubes.map((c) => c.pais).filter(Boolean))].sort();
@@ -179,6 +186,7 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
             h('li', {}, h('small', {}, 'Clubes completos'), h('strong', {}, completos)),
             h('li', {}, h('small', {}, 'Páginas empezadas'), h('strong', {}, empezados)),
             h('li', {}, h('small', {}, 'Cromos pegados'), h('strong', {}, datos.conseguidos))))),
+      EnlaceInocentes(datos.inocentes),
       h('div', { class: 'tabs tabs--2 album-tabs', role: 'tablist', 'aria-label': 'Ver el álbum' }, tab('clubes', 'Por clubes'), tab('cromos', `Mis cromos (${datos.cromosDistintos})`)),
       controles,
       h('a', { class: 'enlace-repetidos', href: '#/album/repetidos' }, Ilustrado('layers-cromos', 28), 'Cromos repetidos', icon('chevron-right', { size: 18 })),

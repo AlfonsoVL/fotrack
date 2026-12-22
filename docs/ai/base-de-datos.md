@@ -51,6 +51,7 @@ Postgres en **Neon** (proyecto `lucky-feather-82892543`, rama `production`, base
 | `cronicas` [085] | clave (ref del partido) · PK; titular, texto, modelo, tokens, intentos, pedida_at | Crónica escrita de cada partido; `texto` null = escribiéndose o fallida. |
 | `charlas` [021] | liga_id, jugador_id, semana · PK; opcion, efecto, reaccion | Charla tras cada partido. |
 | `quinielas` [031] | liga_id, jugador_id, semana · PK; signo, mios, suyos | |
+| `inocentes` [100] | jugador_id, sobre (entrada · reto) · PK; personajes text[] | Sobres del 28 dic; no cuentan en el juego. |
 | `premios` [031] | jugador_id, tipo, clave · PK; datos, sobre_abierto, sobre_cromo_id | `tipo`: duelo · quiniela · rescate · regalo · copa. |
 | `jugadores_semana` [027] | jugador_id, semana · PK; futbolista_id, datos, sobre_abierto… | |
 | `fichajes_ofertas` [016] | id, jugador_id, futbolista_id · único | Escaparate de repetidos. |

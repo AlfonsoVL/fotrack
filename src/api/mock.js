@@ -441,7 +441,7 @@ export async function buscarFuente(q) {
 }
 
 export function reiniciarDemo() {
-  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas', 'demo.favorita', 'demo.jugadoresSemana', 'demo.quinielas', 'demo.premios', 'demo.reciclajes', 'demo.carrera', 'demo.carreraJornadas', 'demo.carreraDecisiones'].forEach(borrar);
+  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas', 'demo.favorita', 'demo.jugadoresSemana', 'demo.quinielas', 'demo.premios', 'demo.reciclajes', 'demo.inocentes', 'demo.carrera', 'demo.carreraJornadas', 'demo.carreraDecisiones'].forEach(borrar);
 }
 
 // ── Álbum, equipo de la semana y ligas (lógica común en src/logica/servicio.js) ──
@@ -836,6 +836,11 @@ const almacen = {
     guardar('demo.premios', lista);
     return elegido;
   },
+  inocentes: async (jugador) => (jugador === YO ? leer('demo.inocentes', []) : []),
+  abrirInocentes: async (jugador, sobre, personajes) => {
+    const lista = leer('demo.inocentes', []);
+    if (!lista.some((x) => x.sobre === sobre)) guardar('demo.inocentes', [...lista, { sobre, personajes }]);
+  },
   charlas: async (ligaId) => leer('demo.charlas', []).filter((c) => c.liga === ligaId),
   guardarCharla: async (ligaId, jugador, semana, datos) => {
     const lista = leer('demo.charlas', []);
@@ -872,6 +877,8 @@ export const coleccion = conEspera(servicio.coleccion);
 export const paginaClub = conEspera(servicio.paginaClub);
 export const cromo = conEspera(servicio.cromo);
 export const repetidos = conEspera(servicio.repetidos);
+export const inocentes = conEspera(servicio.inocentes);
+export const abrirInocentes = conEspera(servicio.abrirInocentes);
 export const equipo = conEspera(servicio.equipo);
 export const candidatos = conEspera(servicio.candidatos);
 export const guardarEquipo = conEspera(servicio.guardarEquipo);

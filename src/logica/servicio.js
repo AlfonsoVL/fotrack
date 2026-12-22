@@ -59,6 +59,7 @@ import { PAISES, NIVELES_SELECCION, VENTANAS, JORNADAS_EVALUADAS, MIN_PARTIDOS, 
   puntuacionSeleccion, convocatoria, especialidadDe } from './carreraSeleccion.js';
 import { INTENSIDADES_ENTRENO, TRAMOS_CARGA, cargaDe, riesgoEntreno, resolverEntreno, tramoCarga } from './carreraEntreno.js';
 import { MAX_PLANTILLA, POSICIONES, ATRIBUTOS, MAX_ATRIBUTO, atributosDe as atributosCarrera, gastoMejora, puntosCarrera, futbolistaVista, futbolistaLimpio, nombreClubLimpio, factorProgreso, recargoAtributo, repartoAuto, repartoValido } from './carrera.js';
+import { DIA_INOCENTES, SOBRES_INOCENTES, contenidoSobre, paginaInocentes, personaje } from './inocentes.js';
 import { MORAL_INICIAL, historialMoral, estadoMoral, opcionesCharla, resolverCharla, titulosCharla } from './moral.js';
 
 /** Referencia opaca de un miembro para el navegador (al navegador no llegan los ids de los demás jugadores). */
@@ -213,6 +214,17 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   async function reciclajesSemana(jugador, lunes) {
     const domingo = sumaDias(lunes, 6);
     return (await almacen.reciclajes(jugador)).filter((r) => r.creado && diaMadrid(r.creado) >= lunes && diaMadrid(r.creado) <= domingo).length;
+  }
+  // ── Santos Inocentes (28 dic) ──
+  /** Los sobres del día y los ya abiertos; null antes del evento (sin tocar la base). */
+  async function inocentesDe(jugador) {
+    const { hoy } = semanaAhora();
+    if (hoy < DIA_INOCENTES) return null;
+    const activo = hoy === DIA_INOCENTES;
+    const filas = await almacen.inocentes(jugador);
+    const abierto = (id) => filas.some((f) => f.sobre === id);
+    const retoHecho = activo && !abierto('reto') && (await almacen.retosDeJugadores([jugador], hoy, hoy)).length > 0;
+    return { activo, filas, sobres: SOBRES_INOCENTES.map((id) => ({ id, abierto: abierto(id), disponible: activo && !abierto(id) && (id !== 'reto' || retoHecho) })) };
   }
   async function premiosAlDia(jugador) {
     const s = semanaAhora();
@@ -1942,7 +1954,26 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     /** Métricas extra de la vitrina que salen de las jornadas de liga (no es una acción del navegador). */
     async metricasLogros(jugador) { return { ...(await metricasDeLiga(jugador)), ...(await metricasDeCarrera(jugador).catch(() => ({}))) }; },
     async album(jugador) {
-      return portadaAlbum(await almacen.catalogo(), await almacen.cromos(jugador));
+      const portada = portadaAlbum(await almacen.catalogo(), await almacen.cromos(jugador));
+      // Apartado especial: el día 28 para todos y después para quien tenga alguno. Si falla, el álbum sale igual
+      const e = await inocentesDe(jugador).catch(() => null);
+      if (!e || !(e.activo || e.filas.length)) return portada;
+      const { tengo, total } = paginaInocentes(e.filas);
+      return { ...portada, inocentes: { activo: e.activo, tengo, total, porAbrir: e.sobres.filter((s) => s.disponible).length } };
+    },
+    async inocentes(jugador) {
+      const e = await inocentesDe(jugador);
+      if (!e) throw new ErrorServicio('Todavía no hay nada por aquí', 'sin_reto', 404);
+      return { activo: e.activo, sobres: e.sobres, ...paginaInocentes(e.filas) };
+    },
+    async abrirInocentes(jugador, { sobre }) {
+      const e = await inocentesDe(jugador);
+      const s = e?.sobres.find((x) => x.id === sobre);
+      if (!s) throw new ErrorServicio('Ese sobre no existe', 'sin_reto', 404);
+      if (!s.abierto && !s.disponible) throw new ErrorServicio(e.activo ? 'Juega antes el reto de hoy' : 'Los sobres eran solo para el 28 de diciembre', 'terminada', 409);
+      if (!s.abierto) await almacen.abrirInocentes(jugador, sobre, contenidoSobre(jugador, sobre));
+      const fila = (await almacen.inocentes(jugador)).find((f) => f.sobre === sobre);
+      return { cartas: (fila?.personajes || []).map(personaje).filter(Boolean) };
     },
     /** «Mis cromos»: el mejor cromo de cada futbolista conseguido, con fechas y copias. */
     async coleccion(jugador) {
@@ -2352,7 +2383,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       // Sobres de premio (duelo de retos y quiniela exacta) sin abrir
       const premios = (await premiosAlDia(jugador)).filter((p) => !p.sobreAbierto).length;
       const carrera = await avisoCarrera(jugador).catch(() => null);
-      return { carrera, fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, previa, inicioJornada: enPrevia ? directoDe(s.lunes, reloj()).inicio : null, copa, jugadorSemana, entrenador, premios };
+      const ino = await inocentesDe(jugador).catch(() => null);
+      const inocentes = ino?.activo ? { porAbrir: ino.sobres.filter((x) => x.disponible).length, completo: ino.sobres.every((x) => x.abierto) } : null;
+      return { carrera, inocentes, fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, previa, inicioJornada: enPrevia ? directoDe(s.lunes, reloj()).inicio : null, copa, jugadorSemana, entrenador, premios };
     },
 
     /** Quiniela del domingo de una liga: { id, signo: G|E|P, mios?, suyos? }; hasta el cierre del domingo. */
