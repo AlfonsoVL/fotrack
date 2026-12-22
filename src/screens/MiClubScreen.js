@@ -10,6 +10,7 @@ import { Escudo } from '../components/Escudo.js';
 import { abrirHoja } from '../components/Hoja.js';
 import { Toast } from '../components/Toast.js';
 import { SubirEscudo } from '../components/SubirEscudo.js';
+import { ExplicacionHabilidad, GUIA_HABILIDADES } from '../components/GuiaHabilidades.js';
 import { RetratoMister, abrirEditorAvatar, escudoDeEntrenador } from '../components/AvatarEntrenador.js';
 import { COLORES_CLUB, PATRONES_CLUB, siglasDe, efectoNivel } from '../logica/manager.js';
 
@@ -160,11 +161,19 @@ function abrirHabilidad(dc, hab, actualizar) {
     titulo: hab.nombre,
     contenido: ({ cerrar }) => h('div', { class: 'confirmar habilidad-hoja' },
       h('div', { class: 'habilidad-hoja__cab' }, IconoHabilidad(hab, 56), h('span', {}, Nivel(n, dc.max), h('small', {}, `Nivel ${n} de ${dc.max}`))),
-      h('p', {}, hab.descripcion),
-      n ? h('p', { class: 'texto-suave' }, h('b', {}, 'Ahora: '), efectoNivel(hab.id, n), '.') : null,
-      n < dc.max ? h('p', { class: 'texto-suave' }, h('b', {}, `Nivel ${coste}: `), efectoNivel(hab.id, coste), `. Cuesta ${coste} ${coste === 1 ? 'punto' : 'puntos'}.`) : h('p', { class: 'texto-suave' }, 'Al máximo.'),
+      ExplicacionHabilidad(hab.id, n, dc.max),
       puede ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => { cerrar(); confirmarMejora(dc, hab, actualizar); } }, icon('plus', { size: 18 }), `Mejorar · ${coste} ${coste === 1 ? 'punto' : 'puntos'}`)
         : n < dc.max ? h('p', { class: 'texto-suave' }, icon('lock', { size: 14 }), ` Te ${coste - p.disponibles === 1 ? 'falta 1 punto' : `faltan ${coste - p.disponibles} puntos`}.`) : null),
+  });
+}
+/** Todas las habilidades con su resumen (22 dic); tocar una abre su explicación completa. */
+function abrirGuia(dc, actualizar) {
+  abrirHoja({
+    titulo: '¿Qué hace cada habilidad?',
+    contenido: ({ cerrar }) => h('div', { class: 'guia-lista' },
+      h('p', { class: 'texto-suave' }, 'Cuentan en todos tus partidos de liga y de copa. Toca una para ver sus beneficios y lo que da cada nivel.'),
+      h('ul', {}, dc.catalogo.map((hab) => h('li', {}, h('button', { type: 'button', onclick: () => { cerrar(); abrirHabilidad(dc, hab, actualizar); } },
+        IconoHabilidad(hab, 34), h('span', {}, h('strong', {}, hab.nombre), h('small', {}, GUIA_HABILIDADES[hab.id].resumen)), icon('chevron-right', { size: 18 })))))),
   });
 }
 function abrirMejorar(dc, actualizar) {
@@ -218,6 +227,7 @@ export function PuntosYHabilidades(dc, actualizar, contenedor) {
     })),
     mejorables.length ? h('button', { class: 'btn btn--primario habilidades__mejorar', type: 'button', onclick: () => abrirMejorar(dc, actualizar) }, `Mejorar · ${p.disponibles} ${p.disponibles === 1 ? 'punto' : 'puntos'}`)
       : h('p', { class: 'texto-suave habilidades__nota' }, p.disponibles ? `Tienes ${p.disponibles} ${p.disponibles === 1 ? 'punto' : 'puntos'}, pero no llegan para el siguiente nivel de ninguna.` : 'Toca una habilidad para ver qué hace y cuánto cuesta subirla.'),
+    h('button', { class: 'enlace habilidades__guia', type: 'button', onclick: () => abrirGuia(dc, actualizar) }, icon('circle-help', { size: 16 }), '¿Qué hace cada una?'),
     dc.redistribuir ? h('div', { class: 'redistribuir' },
       h('span', {}, h('strong', {}, 'Tres habilidades nuevas'), h('small', {}, `Puedes recuperar gratis tus puntos y repartirlos otra vez. Una sola vez, hasta el ${fechaLarga(dc.redistribuir.hasta)}.`)),
       h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => abrirRedistribuir(dc, actualizar) }, 'Redistribuir')) : null,
