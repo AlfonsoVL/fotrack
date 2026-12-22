@@ -24,3 +24,4 @@ por no tener datos fiables: Hapoel Nazareth Illit, Tonnerre d'Abomey, Abha, Sok�
 
 **Habilidades especiales:** 32 (lista en `verificacion_especiales.md`).
 
+**Escudos:** 18 de los 29 clubes nuevos, de Wikipedia (migración 105, por aplicar tras desplegar; `sw.js` v42); los otros 11, con el genérico y apuntados en `/mnt/project-files/futrack/clubes-sin-escudo.md` (Wikipedia volvió a cortar muchas descargas, 429).
