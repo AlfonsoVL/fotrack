@@ -15,6 +15,7 @@ import { abrirHoja } from '../components/Hoja.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
 import { IconoNivel } from '../components/Sello.js';
 import { IconoPartido, Ilustrado } from '../components/IconoPartido.js';
+import { enlaceInvitarApp } from '../lib/share.js';
 import { abrirComoFuncionaRetos } from '../components/ComoFuncionaRetos.js';
 
 // El color del cromo es la calidad del futbolista (un Messi siempre es oro); el nivel da el sello y los sobres.
@@ -134,6 +135,8 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
       h('button', { class: 'reto-diario__como', type: 'button', onclick: abrirComoFuncionaRetos }, IconoPartido('ayuda', { clase: 'reto-diario__como-img', perezoso: false }), '¿Cómo funciona cada reto?')),
     h('div', { class: 'niveles' }, NIVELES.map((n) => NivelCard(n, estados?.[n], pulsar, { cerrado: !!elegido && n !== elegido }))),
     Countdown(),
+    h('a', { class: 'btn btn--secundario inicio__whatsapp', href: enlaceInvitarApp(), target: '_blank', rel: 'noopener' },
+      icon('whatsapp', { size: 22 }), 'Compartir Futrack en WhatsApp'),
     h('div', { class: 'inicio__modos' },
       h('button', { class: 'modo-btn', type: 'button', onclick: () => onRuta('equipo') }, Ilustrado('shirt', 26),
         h('span', {}, h('strong', {}, 'Mi equipo'), h('small', {}, 'Equipo de la semana'))),

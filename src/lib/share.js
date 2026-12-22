@@ -46,6 +46,12 @@ export function textoCompartir(estado) {
   ].filter(Boolean).join('\n');
 }
 
+/** Enlace de WhatsApp para invitar a la app (botón del inicio). La portada lleva la tarjeta og:image. */
+export function enlaceInvitarApp() {
+  const texto = `⚽ ¿Reconoces su camino?\nCada día, un futbolista que adivinar por su trayectoria de clubes. Gana cromos, monta tu equipo y juega ligas con tus amigos en Futrack:\n${origen()}/`;
+  return `https://wa.me/?text=${encodeURIComponent(texto)}`;
+}
+
 /** Comparte con la hoja nativa del móvil o, si no hay, copia al portapapeles. Devuelve 'compartido' | 'copiado' | 'error'. */
 export async function compartir(texto) {
   try {
