@@ -99,7 +99,7 @@ export async function abrirUnirse(codigo = '', onHecho) {
   const entrar = (liga) => irYAvisar(liga, liga.ya ? `Ya estabas en «${liga.nombre}» con tu equipo.` : `Ya estás en «${liga.nombre}».`);
   const mia = codigo && ligas?.find((l) => l.codigo === codigo);
   if (mia) { irYAvisar(mia, `Ya estás en «${mia.nombre}»${club ? ` con ${club}` : ''}.`); return; }
-    const abrirFormulario = () => formulario({
+  const abrirFormulario = () => formulario({
     titulo: 'Unirse con código',
     campos: [
       { nombre: 'codigo', etiqueta: 'Código de la liga', placeholder: 'A7F3KD', valor: codigo, max: 6, mayusculas: true },
