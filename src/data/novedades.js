@@ -6,6 +6,13 @@
 
 export const NOVEDADES = [
   {
+    fecha: '2026-12-22',
+    cambios: [
+      { id: '2026-12-22-habilidades-mister', icono: 'book-open', titulo: 'Tres habilidades nuevas para tu entrenador',
+        texto: 'Libreta táctica (más ocasiones con la táctica que dominas), Preparación física (tus jugadores se cansan menos en la segunda parte) y Balón parado (más peligro en faltas y córners). Y hasta el 10 de enero puedes recuperar gratis, una vez, los puntos que ya gastaste y repartirlos de nuevo. En Mi equipo › Entrenador.' },
+    ],
+  },
+  {
     fecha: '2026-12-21',
     cambios: [
       { id: '2026-12-21-cronicas', icono: 'newspaper', titulo: 'La Gaceta y las crónicas de los partidos',

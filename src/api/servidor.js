@@ -127,3 +127,4 @@ export const guardarAvatar = (d) => llamar('guardar_avatar', d);
 export const entrenador = () => llamar('entrenador');
 export const guardarEntrenador = (d) => llamar('guardar_entrenador', d);
 export const mejorarHabilidad = (d) => llamar('mejorar_habilidad', d);
+export const redistribuirHabilidades = () => llamar('redistribuir_habilidades');
