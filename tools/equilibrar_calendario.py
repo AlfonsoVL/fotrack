@@ -374,7 +374,32 @@ robert-prosinecki|Croacia|Cen|leyenda|barcelona,fk-crvena-zvezda,gnk-dinamo-zagr
 graeme-souness|Escocia|Cen|leyenda|liverpool,middlesbrough,rangers,sampdoria
 allan-simonsen|Dinamarca|Del|leyenda|barcelona,borussia-monchengladbach,charlton-athletic,vejle
 rabah-madjer|Argelia|Del|leyenda|na-hussein-dey,porto,qatar-sc,racing-club-de-france
-cha-bum-kun|Corea del Sur|Del|leyenda|bayer-04-leverkusen,darmstadt-98,eintracht-frankfurt"""
+cha-bum-kun|Corea del Sur|Del|leyenda|bayer-04-leverkusen,darmstadt-98,eintracht-frankfurt
+leo-franco|Argentina|Por|bronce|atletico,galatasaray-s-k,independiente,rcd-mallorca,san-lorenzo-de-almagro,sd-huesca,zaragoza
+dudu-aouate|Israel|Por|bronce|deportivo-de-a-coruna,hapoel-haifa,maccabi-haifa,maccabi-tel-aviv,racing-de-santander,rcd-mallorca
+fabricio-coloccini|Argentina|Def|plata|aldosivi,boca-juniors,deportivo-de-a-coruna,milan,newcastle-united,san-lorenzo-de-almagro
+luis-amaranto-perea|Colombia|Def|plata|atletico,boca-juniors,cruz-azul,deportivo-independiente-medellin
+djene|Togo|Def|bronce|alcorcon,coton-sport,getafe,sint-truiden,tonnerre-abomey
+ivan-helguera|España|Def|plata|albacete-balompie,as-roma,manchego,rcd-espanyol-de-barcelona,real-madrid,valencia
+sergi-barjuan|España|Def|plata|atletico,barcelona
+david-albelda|España|Cen|plata|valencia
+nabil-fekir|Francia|Cen|plata|abha,al-jazira-club,betis,olympique-de-lyon
+giovani-lo-celso|Argentina|Cen|plata|atletico-rosario-central,betis,psg,tottenham-hotspur
+maxi-rodriguez|Argentina|Cen|plata|atletico,liverpool,newell-s-old-boys,penarol,rcd-espanyol-de-barcelona
+martin-braithwaite|Dinamarca|Del|bronce|barcelona,cd-leganes,esbjerg-fb,gremio,middlesbrough,rcd-espanyol-de-barcelona,toulouse-fc
+luka-jovic|Serbia|Del|bronce|aek-atenas,eintracht-frankfurt,fiorentina,fk-crvena-zvezda,milan,real-madrid,s-l-benfica
+david-seaman|Inglaterra|Por|leyenda|arsenal,birmingham-city-fc,manchester-city,peterborough-united,qpr
+tarcisio-burgnich|Italia|Def|leyenda|inter,juventus,palermo-fc,ssc-napoli,udinese
+antonio-cabrini|Italia|Def|leyenda|atalanta-bc,bologna-f-c-1909,cremonese,juventus
+hong-myung-bo|Corea del Sur|Def|leyenda|bellmare-hiratsuka,kashiwa,la-galaxy,pohang-steelers
+karlheinz-forster|Alemania|Def|leyenda|olympique-de-marsella,vfb-stuttgart
+osvaldo-ardiles|Argentina|Cen|leyenda|atletico-huracan,belgrano,blackburn-rovers,fort-lauderdale-strikers,instituto-atletico-central-cordoba,qpr,swindon-town,tottenham-hotspur
+gerson|Brasil|Cen|leyenda|botafogo,flamengo,fluminense,sao-paulo-fc
+dragan-stojkovic|Serbia|Cen|leyenda|fk-crvena-zvezda,nagoya-grampus,olympique-de-marsella,radnicki-nis
+oleg-blokhin|Ucrania|Del|leyenda|aris-limassol,fc-dynamo-kyiv,vorwarts-steyr
+denis-law|Escocia|Del|leyenda|huddersfield-town,man-utd,manchester-city,torino
+jimmy-greaves|Inglaterra|Del|leyenda|chelsea,milan,tottenham-hotspur,west-ham-united
+preben-elkjaer|Dinamarca|Del|leyenda|1-fc-koln,hellas-verona,lokeren,vanlose,vejle"""
 
 A = {}
 for line in ATTRS.split('\n'):

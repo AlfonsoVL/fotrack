@@ -117,3 +117,15 @@ Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu
 - **Souness**: capitán del Liverpool campeón de Europa en 1984.
 - **Madjer**: gol del empate y pase del de la victoria en la final de la Copa de Europa de 1987.
 - Sin dato a propósito: el resto (29 con habilidad en total; ver `especialistas.js`).
+
+## Lote 11 (22 dic 2026), comprobados en Wikipedia en inglés
+- **Dudek**: dos penaltis parados en la tanda de la final de la Champions de 2005.
+- **David James**: 13 penaltis parados en la Premier League, récord.
+- **Seaman**: penaltis parados a Escocia y a España en la Eurocopa de 1996.
+- **Thomas Müller**: «Raumdeuter» (se lo puso él); 21 asistencias en la Bundesliga 2019-20.
+- **Lautaro Martínez**: máximo goleador de la Copa América de 2024.
+- **Ribéry**: mejor jugador de Europa para la UEFA en 2013.
+- **Robbie Keane**: 68 goles con Irlanda. **Cabrini**: 9 goles con Italia, récord para un defensa.
+- **Blokhin**: 211 goles en la liga soviética. **Law**: 46 goles en una temporada con el Manchester United.
+- **Greaves**: 357 goles en la primera división inglesa.
+- Sin dato a propósito: el resto (32 con habilidad en total; ver `especialistas.js`).
