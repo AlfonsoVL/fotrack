@@ -30,6 +30,20 @@ def sin_verde(im):
     return Image.fromarray(np.dstack([r, g, b, alfa]).astype(np.uint8), 'RGBA')
 
 
+def marco(im):
+    """Interior del marco dorado (rectángulo redondeado): nada de ahí dentro es fondo, aunque sea del mismo color."""
+    a = np.asarray(im).astype(np.int16)
+    oro = (a[..., 0] > 170) & (a[..., 1] > 110) & (a[..., 0] - a[..., 2] > 70)
+    al, an = oro.shape
+    izq, der = oro[al // 2].nonzero()[0][[0, -1]]
+    # arriba y abajo, a un cuarto del ancho: en el centro puede asomar la cabeza
+    arriba = min(oro[:, x].nonzero()[0][0] for x in (an // 4, an * 3 // 4))
+    abajo = max(oro[:, x].nonzero()[0][-1] for x in (an // 4, an * 3 // 4))
+    dentro = Image.new('L', im.size, 0)
+    ImageDraw.Draw(dentro).rounded_rectangle((izq + 6, arriba + 6, der - 6, abajo - 6), radius=an // 7, fill=255)
+    return dentro
+
+
 def recortar_carta(im):
     """Quita el fondo liso que rodea el marco (relleno desde las esquinas) y deja la carta en 3:4, todas iguales."""
     im = im.convert('RGB')
@@ -42,6 +56,7 @@ def recortar_carta(im):
     alfa = dif.point(lambda v: 255 if v else 0)
     # el borde se mete un poco hacia dentro para no arrastrar el color del fondo
     alfa = alfa.filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MinFilter(7)).filter(ImageFilter.GaussianBlur(1))
+    alfa = ImageChops.lighter(alfa, marco(im))
     caja = alfa.point(lambda v: 255 if v > 127 else 0).getbbox()
     im.putalpha(alfa)
     return im.crop(caja).resize((ANCHO, ANCHO * 4 // 3), Image.LANCZOS)
