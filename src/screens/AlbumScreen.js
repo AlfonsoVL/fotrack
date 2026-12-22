@@ -34,7 +34,7 @@ function Vacio(onRuta) {
 /** Apartado especial de los Santos Inocentes (28 dic): solo si el servidor lo manda. */
 const EnlaceInocentes = (d) => (d ? h('a', { class: 'enlace-inocentes', href: '#/album/inocentes' }, Monigote(),
   h('span', {}, h('strong', {}, 'Santos Inocentes'),
-    h('small', {}, d.porAbrir ? (d.porAbrir === 1 ? '¡Tienes un sobre por abrir!' : `¡Tienes ${d.porAbrir} sobres por abrir!`) : `${d.tengo} de ${d.total} cromos especiales`)),
+    h('small', {}, d.porAbrir ? '¡Tienes un sobre por abrir!' : `${d.tengo} de ${d.total} cromos especiales`)),
   icon('chevron-right', { size: 20 })) : null);
 
 const RAREZAS = [['', 'Rareza'], ['leyenda', 'Leyenda'], ['oro', 'Oro'], ['plata', 'Plata'], ['bronce', 'Bronce']];

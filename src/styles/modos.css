@@ -4173,7 +4173,6 @@ button.inocente:active { transform: scale(0.97); }
 .inocente-detalle { width: min(300px, 80vw); margin: 0 auto; }
 
 .monigote { display: block; width: 44px; height: auto; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .45)); }
-.abrir-sobre__monigote { position: absolute; left: 50%; top: 58%; z-index: 2; width: 34%; transform: translateX(-50%) rotate(-9deg); }
 .enlace-inocentes { display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-2) var(--sp-3); border: 2px dashed #ffe9a8; border-radius: var(--r-xl, 20px); background: linear-gradient(100deg, #a3221b, #c8481f 60%, #d98a1f); color: #fff; text-align: left; text-decoration: none; cursor: pointer; }
 .enlace-inocentes .monigote { flex: none; width: 38px; transform: rotate(-8deg); }
 .enlace-inocentes > span { flex: 1; display: grid; gap: 2px; }
@@ -4184,19 +4183,11 @@ button.inocente:active { transform: scale(0.97); }
 .inocentes-hero .monigote { flex: none; width: 64px; transform: rotate(-8deg); }
 .inocentes-hero p { margin: 0 0 4px; }
 .inocentes-hero__titulo { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; }
-.inocentes-sobres { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
-.inocentes-sobre { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--c-borde); border-radius: var(--r-xl, 20px); background: var(--c-superficie); }
-.inocentes-sobre__img { position: relative; flex: none; width: 44px; }
-.inocentes-sobre__img > img:first-child { display: block; width: 100%; }
-.inocentes-sobre__img .monigote { position: absolute; right: -6px; bottom: -2px; width: 24px; transform: rotate(-9deg); }
-.inocentes-sobre__texto { flex: 1; display: grid; gap: 2px; }
-.inocentes-sobre__texto small { color: var(--c-texto-suave); }
-.inocentes-sobre__hecho { display: inline-flex; align-items: center; gap: 4px; color: var(--c-acento); font-weight: var(--fw-bold); }
-.inocentes-sobre .btn { width: auto; }
 .inocentes-rejilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
 .inocente-hueco { display: grid; place-content: center; justify-items: center; aspect-ratio: 2 / 3; border: 2px dashed var(--c-borde); border-radius: 10px; color: var(--c-texto-suave); }
 .inocente-hueco b { font-family: var(--font-ui); font-size: 44px; font-weight: var(--fw-black); line-height: 1; }
 .inocentes-resto { display: grid; gap: var(--sp-3); margin-top: var(--sp-4); text-align: center; }
+.inocentes-apertura { display: grid; }
 .inocentes-resto[hidden] { display: none; }
 .inocentes-resto h2, .inocentes-resto p { margin: 0; }
 .inocente-giro { aspect-ratio: 2 / 3; padding: 0; border: 0; background: none; cursor: pointer; perspective: 700px; }

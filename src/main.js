@@ -99,7 +99,7 @@ async function enrutar() {
     RepetidosScreen({ contenedor, onVolver: () => ir('album') });
   } else if (ruta === 'album/inocentes') {
     document.title = 'Santos Inocentes · Futrack';
-    InocentesScreen({ contenedor, onVolver: () => ir('album'), onRuta: ir });
+    InocentesScreen({ contenedor, onVolver: () => ir('album') });
   } else if (ruta.startsWith('album/')) {
     document.title = 'Álbum de cromos · Futrack';
     ClubScreen({ contenedor, club: decodeURIComponent(ruta.slice(6)).replace(/[^a-z0-9-]/g, ''), onVolver: () => ir('album') });

@@ -69,7 +69,7 @@ export const paginaClub = (d) => llamar('pagina', d);
 export const cromo = (d) => llamar('cromo', d);
 export const repetidos = () => llamar('repetidos');
 export const inocentes = () => llamar('inocentes');
-export const abrirInocentes = (d) => llamar('abrir_inocentes', d);
+export const abrirInocentes = () => llamar('abrir_inocentes');
 export const equipo = () => llamar('equipo');
 export const candidatos = (d) => llamar('candidatos', d);
 export const guardarEquipo = (d) => llamar('guardar_equipo', d);

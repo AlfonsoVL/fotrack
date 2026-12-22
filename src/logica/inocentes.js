@@ -2,11 +2,10 @@
 // propia tabla (`inocentes`), aparte de `cromos`, así que no se alinean ni cuentan para álbum, química, fichajes,
 // reciclaje, logros o ligas. Solo lo importa servicio.js: los nombres llegan al navegador al abrir los sobres.
 //
-// Dos sobres por jugador, solo el día 28 (Madrid): uno por entrar y otro por terminar el reto diario. Entre los dos traen
-// a todos los personajes, sin repetidos: quien entra y juega ese día completa la página.
+// Es una inocentada: nada lo anuncia. Quien acierta el reto del 28 (Madrid) recibe antes de sus sobres uno que parece de los
+// de siempre y trae a todos los personajes. Uno por jugador.
 
 export const DIA_INOCENTES = '2026-12-28';
-export const SOBRES_INOCENTES = ['entrada', 'reto'];
 
 // datos: [nombre, valor]; un número (0-100) pinta su barra y un texto sale tal cual. mediaLoca: la media cambia cada vez
 // que se mira. sinDibujo: aún no hay ilustración en public/inocentes/<id>.webp (sale una silueta).
@@ -31,19 +30,17 @@ export const PERSONAJES = [
 
 const huella = (t) => { let x = 0x811c9dc5; for (const c of t) { x ^= c.charCodeAt(0); x = Math.imul(x, 0x01000193) >>> 0; } return x; };
 
-/** Personajes que trae un sobre: siempre los mismos para ese jugador (abrirlo dos veces a la vez da igual). */
-export function contenidoSobre(jugador, sobre) {
-  const ids = PERSONAJES.map((p) => p.id).sort((a, b) => huella(`${jugador}|${a}`) - huella(`${jugador}|${b}`) || a.localeCompare(b));
-  const mitad = Math.ceil(ids.length / 2);
-  return sobre === 'entrada' ? ids.slice(0, mitad) : ids.slice(mitad);
+/** Personajes del sobre: todos, en un orden propio de cada jugador (el primero es el que sale con la animación). */
+export function contenidoSobre(jugador) {
+  return PERSONAJES.map((p) => p.id).sort((a, b) => huella(`${jugador}|${a}`) - huella(`${jugador}|${b}`) || a.localeCompare(b));
 }
 
 const POR_ID = new Map(PERSONAJES.map((p, i) => [p.id, { ...p, numero: i + 1 }]));
 export const personaje = (id) => POR_ID.get(id) || null;
 
 /** Página del álbum: los conseguidos con su ficha y los demás solo con el número. */
-export function paginaInocentes(filas) {
-  const mios = new Set(filas.flatMap((f) => f.personajes || []));
+export function paginaInocentes(ids) {
+  const mios = new Set(ids);
   const cartas = PERSONAJES.map((p) => (mios.has(p.id) ? personaje(p.id) : { numero: personaje(p.id).numero }));
   return { cartas, tengo: cartas.filter((c) => c.id).length, total: cartas.length };
 }

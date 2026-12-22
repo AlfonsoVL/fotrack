@@ -836,11 +836,8 @@ const almacen = {
     guardar('demo.premios', lista);
     return elegido;
   },
-  inocentes: async (jugador) => (jugador === YO ? leer('demo.inocentes', []) : []),
-  abrirInocentes: async (jugador, sobre, personajes) => {
-    const lista = leer('demo.inocentes', []);
-    if (!lista.some((x) => x.sobre === sobre)) guardar('demo.inocentes', [...lista, { sobre, personajes }]);
-  },
+  inocentes: async () => leer('demo.inocentes', null),
+  abrirInocentes: async (jugador, personajes) => { guardar('demo.inocentes', personajes); },
   charlas: async (ligaId) => leer('demo.charlas', []).filter((c) => c.liga === ligaId),
   guardarCharla: async (ligaId, jugador, semana, datos) => {
     const lista = leer('demo.charlas', []);

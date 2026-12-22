@@ -55,10 +55,10 @@ function dientes(arriba) {
   return arriba ? `polygon(0 0, 100% 0, ${pts.reverse().join(', ')})` : `polygon(${pts.join(', ')}, 100% 100%, 0 100%)`;
 }
 
-function Papel(adorno = null) {
+function Papel() {
   const logo = h('img', { class: 'abrir-sobre__logo', src: '/logo-futrack.webp', alt: '', draggable: 'false' });
   return ILUSTRACIONES.sobre
-    ? h('span', { class: 'abrir-sobre__papel is-ilustrado', style: { 'background-image': `url(${ILUSTRACIONES.sobre})` } }, logo, adorno?.())
+    ? h('span', { class: 'abrir-sobre__papel is-ilustrado', style: { 'background-image': `url(${ILUSTRACIONES.sobre})` } }, logo)
     : h('span', { class: 'abrir-sobre__papel' }, h('span', { class: 'abrir-sobre__balon' }, Ilustrado('goal', 30)), logo);
 }
 
@@ -81,9 +81,9 @@ const vibrar = (patron) => { try { navigator.vibrate?.(patron); } catch { /* sin
 
 /**
  * d = detalle del cromo (como en NuevoCromo). onAbierto se llama una vez, al quedar el cromo de frente. Para cromos que no
- * son de futbolista (Santos Inocentes): `frente` (la carta ya pintada), `adorno` (algo encima del sobre), `etiqueta` y `mensaje`.
+ * son de futbolista (Santos Inocentes): `frente` (la carta ya pintada) y `mensaje`.
  */
-export function AbrirSobre(d, { onAbierto, frente = null, adorno = null, etiqueta = 'Abrir el sobre de regalo', mensaje = null } = {}) {
+export function AbrirSobre(d, { onAbierto, frente = null, mensaje = null } = {}) {
   const luz = LUZ[d.rareza] || LUZ.bronce;
   const nombre = (RAREZA[d.rareza] || RAREZA.bronce).nombre;
   const tiempos = [];
@@ -101,9 +101,9 @@ export function AbrirSobre(d, { onAbierto, frente = null, adorno = null, etiquet
     h('div', { class: 'abrir-sobre__salida' }, h('div', { class: 'abrir-sobre__giro' },
       h('span', { class: ['abrir-sobre__cara', 'abrir-sobre__frente'] }, frente || Cromo(d, { tamano: 'grande' })),
       Reverso(d.rareza))));
-  const paquete = h('button', { class: 'abrir-sobre__paquete', type: 'button', 'aria-label': etiqueta, onclick: abrir },
-    h('span', { class: 'abrir-sobre__tira', style: { 'clip-path': dientes(true) } }, Papel(adorno)),
-    h('span', { class: 'abrir-sobre__cuerpo', style: { 'clip-path': dientes(false) } }, Papel(adorno)));
+  const paquete = h('button', { class: 'abrir-sobre__paquete', type: 'button', 'aria-label': 'Abrir el sobre de regalo', onclick: abrir },
+    h('span', { class: 'abrir-sobre__tira', style: { 'clip-path': dientes(true) } }, Papel()),
+    h('span', { class: 'abrir-sobre__cuerpo', style: { 'clip-path': dientes(false) } }, Papel()));
   escenario.append(paquete);
   const ayuda = h('p', { class: 'abrir-sobre__ayuda' }, icon('hand', { size: 18 }), ' Toca el sobre para abrirlo');
   const saltar = h('button', { class: 'abrir-sobre__saltar', type: 'button', onclick: terminar }, 'Saltar');

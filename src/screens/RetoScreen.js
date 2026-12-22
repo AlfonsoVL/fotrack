@@ -16,6 +16,7 @@ import { Resultado } from '../components/Resultado.js';
 import { Fallo } from '../components/FalloScreen.js';
 import { NuevoCromo } from '../components/NuevoCromo.js';
 import { precargarSobre } from '../components/AbrirSobre.js';
+import { AperturaInocentes, precargarInocentes } from '../components/AperturaInocentes.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast, ToastMedalla } from '../components/Toast.js';
 
@@ -100,6 +101,20 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
   // Sobres de regalo de la partida (0 en Fácil, 2 en Leyenda); los servidores viejos solo mandan `sobre`
   const sobresDe = (f) => (f?.sobres?.length ? f.sobres : f?.sobre ? [f.sobre] : []);
 
+  // Inocentada (28 dic): al acertar, antes de los sobres de verdad sale uno de broma que parece de los de siempre. Si no se
+  // puede pedir, se sigue como cualquier día (queda por abrir en el álbum)
+  async function mostrarInocentada(sobres, seguir) {
+    let cartas;
+    try { ({ cartas } = await api.abrirInocentes()); await precargarInocentes(cartas); } catch { await seguir(); return; }
+    const el = AperturaInocentes(cartas, {
+      textoSeguir: sobres === 0 ? 'Ver el resultado' : sobres === 1 ? 'Ahora sí: abrir tu sobre de verdad' : `Ahora sí: abrir tus ${sobres} sobres de verdad`,
+      onSeguir: seguir,
+    });
+    render(contenedor, h('div', { class: 'pantalla pantalla--reto pantalla--cromo pantalla--inocentes' }, el));
+    window.scrollTo({ top: 0 });
+    el.enfocar();
+  }
+
   async function mostrarCromo(futbolista, { sobre = false, numero = 0, consuelo = false } = {}) {
     let d = null;
     try { d = await api.cromo(futbolista); } catch { /* sin detalle: directo al resultado */ }
@@ -108,16 +123,20 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
     if (sobre) await precargarSobre(d.rareza, 4000);
     const sobres = consuelo ? [] : sobresDe(estado.final);
     const siguiente = sobres[sobre ? numero : 0]?.jugador;
+    const broma = !sobre && !consuelo && estado.reto?.fecha === '2026-12-28';
     const el = NuevoCromo(d, {
       sobre,
-      haySobre: !!siguiente,
+      haySobre: !!siguiente || broma,
       numeroSobre: sobre ? numero : 0,
       totalSobres: sobres.length,
       nivelReto: estado.reto?.nivel,
       consuelo,
       onSeguir: async () => {
-        if (siguiente) { await mostrarCromo(siguiente, { sobre: true, numero: (sobre ? numero : 0) + 1 }); return; }
-        pintar(); window.scrollTo({ top: 0 });
+        const seguir = async () => {
+          if (siguiente) { await mostrarCromo(siguiente, { sobre: true, numero: (sobre ? numero : 0) + 1 }); return; }
+          pintar(); window.scrollTo({ top: 0 });
+        };
+        await (broma ? mostrarInocentada(sobres.length, seguir) : seguir());
       },
     });
     render(contenedor, h('div', { class: 'pantalla pantalla--reto pantalla--cromo' }, el));

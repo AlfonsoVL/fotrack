@@ -1,5 +1,4 @@
 // Inicio (diseño 1): ajustes, logo, rachas, reto del día, los cuatro niveles, cuenta atrás y accesos.
-import { Monigote } from '../components/CartaInocente.js';
 import { TarjetaPuntos } from '../components/PuntosEntrenador.js';
 import { TarjetaJugadorSemana } from '../components/JugadorSemana.js';
 import { h } from '../lib/dom.js';
@@ -93,11 +92,6 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
     h('h1', { class: 'inicio__logo' }, Logo()),
     RachaCards(stats || {}),
     TarjetaInstalar(),
-    // Santos Inocentes: solo el 28 de diciembre (avisos.inocentes) y hasta que abre los dos sobres
-    avisos?.inocentes && !avisos.inocentes.completo ? h('button', { class: 'enlace-inocentes', type: 'button', onclick: () => onRuta('album/inocentes') }, Monigote(),
-      h('span', {}, h('strong', {}, '¡Inocente, inocente!'),
-        h('small', {}, avisos.inocentes.porAbrir ? 'Tienes un sobre muy especial por abrir. Solo hoy' : 'Juega el reto de hoy y llévate el segundo sobre especial')),
-      icon('chevron-right', { size: 20 })) : null,
     avisos?.entrenador ? TarjetaPuntos(avisos.entrenador, { onClick: () => onRuta(avisos.entrenador.creado ? 'equipo/entrenador/habilidades' : 'equipo/entrenador') }) : null,
     ...(avisos?.directo || []).slice(0, 2).map((l) => h('button', { class: 'aviso-fichajes aviso-directo', type: 'button', onclick: () => onRuta(`directo/${encodeURIComponent(l.id)}`) },
       h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, h('span', { class: 'directo__punto' })),
