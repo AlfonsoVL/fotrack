@@ -15,6 +15,7 @@ export const coleccion = no;
 export const paginaClub = no;
 export const cromo = no;
 export const repetidos = no;
+export const apoyo = no;
 export const equipo = no;
 export const candidatos = no;
 export const guardarEquipo = no;

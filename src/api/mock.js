@@ -20,6 +20,7 @@ import { leer, guardar, borrar } from '../lib/storage.js';
 export const nombre = 'mock';
 
 import { NIVELES, MAX_INTENTOS } from './constantes.js';
+import { cuentasApoyo } from '../logica/apoyo.js';
 
 export { NIVELES, MAX_INTENTOS };
 const PRIMER_DIA = '2026-11-30';
@@ -911,6 +912,12 @@ export const pushEstado = async () => ({ registrada: false, tipos: [] });
 export const pushTipos = async () => ({ ok: true });
 export const fichajes = conEspera(servicio.fichajes);
 export const avisos = conEspera(servicio.avisos);
+// Contador de gastos con cifras de ejemplo (en el juego real salen de Neon y de Ko-fi, api/_apoyo.js)
+export const apoyo = conEspera(async () => {
+  const mes = new Date().toISOString().slice(0, 7);
+  return { activo: true, pagina: 'ejemplo', actualizado: new Date().toISOString(),
+    ...cuentasApoyo([{ mes, base: 4.1, cronicas: 0.12 }], [{ mes, euros: 3, cuantas: 1 }], mes) };
+});
 export const directo = conEspera(servicio.directo);
 export const cronica = conEspera(servicio.cronica);
 export const charla = conEspera(servicio.charla);

@@ -15,7 +15,7 @@ export const configurado = (() => {
 // antes y después de ella se avisa a quien guarde respuestas (`alEscribir`; lo usa index.js con los avisos).
 const LECTURAS = new Set(['sesion', 'hoy', 'estadisticas', 'cromos', 'logros', 'album', 'coleccion', 'pagina', 'cromo', 'repetidos',
   'equipo', 'candidatos', 'ligas', 'liga', 'entrenador', 'fichajes', 'avisos', 'directo', 'cronica', 'premios', 'jugador_semana', 'reciclaje',
-  'carrera', 'carrera_directo', 'carrera_partido', 'carrera_invitacion', 'push_clave', 'push_estado']);
+  'carrera', 'carrera_directo', 'carrera_partido', 'carrera_invitacion', 'push_clave', 'push_estado', 'apoyo']);
 let trasEscribir = () => {};
 export const alEscribir = (f) => { trasEscribir = f; };
 
@@ -114,6 +114,7 @@ export const jugadorSemana = () => llamar('jugador_semana');
 export const abrirSobreSemana = (d) => llamar('abrir_sobre_semana', d);
 export const guardarQuiniela = (d) => llamar('guardar_quiniela', d);
 export const premios = () => llamar('premios');
+export const apoyo = () => llamar('apoyo');
 export const abrirPremio = (d) => llamar('abrir_premio', d);
 export const ofrecerCromo = (d) => llamar('ofrecer_cromo', d);
 export const proponerFichaje = (d) => llamar('proponer_fichaje', d);

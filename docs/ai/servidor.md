@@ -12,9 +12,10 @@ Vercel Functions en `api/` (Node, módulos ES, región `fra1`). Dependencias: `@
 | `GET /p/<liga>/<jornada>/<local>/<visitante>[/imagen.jpg]` | `api/partido.js` | Página e imagen (JPEG con `sharp`) para compartir un partido. La leen rastreadores: excepción a «mismo origen». Nunca enseña el marcador. |
 | `GET /r/<nivel>/<número>/<resultado>` | `api/r.js` | Página para compartir un resultado del reto. No toca la base. |
 | `GET /api/cron/avisos` | `api/cron/avisos.js` | Manda los avisos al móvil que tocan. Lo llama GitHub Actions. |
+| `POST /api/kofi` | `api/kofi.js` | Aviso de cada pago de Ko-fi. Excepción a «mismo origen»: se reconoce por `KOFI_TOKEN`. |
 | `GET /api/admin/escudos · importar · nombres` | `api/admin/*.js` | Carga de datos (TheSportsDB, Wikidata). Piden `?clave=<ADMIN_CLAVE>`. |
 
-Módulos compartidos: `_comun.js` (conexión, sesión, respuestas, errores), `_futrack.js` (almacén de Neon + instancia del servicio), `_push.js` (Web Push sin dependencias), `_wikidata.js` (importador), `_fuentes/` (tipografía para `sharp`).
+Módulos compartidos: `_comun.js` (conexión, sesión, respuestas, errores), `_futrack.js` (almacén de Neon + instancia del servicio), `_push.js` (Web Push sin dependencias), `_apoyo.js` (gasto del mes en Neon y donaciones), `_wikidata.js` (importador), `_fuentes/` (tipografía para `sharp`).
 
 ## `api/_comun.js`
 
@@ -101,7 +102,7 @@ Una instancia de función vive de minutos a horas y atiende muchas peticiones; l
 ## Seguridad (resumen)
 
 - Secretos solo en el servidor; nunca con prefijo `VITE_`.
-- `/api`: mismo origen y `private`. Excepciones deliberadas: `/r/` y `/p/` (rastreadores), que validan con listas cerradas y no exponen nada del reto ni marcadores.
+- `/api`: mismo origen y `private`. Excepciones deliberadas: `/api/kofi` (token de verificación) y `/r/` y `/p/` (rastreadores), que validan con listas cerradas y no exponen nada del reto ni marcadores.
 - `api/admin/*`: clave en la URL (`ADMIN_CLAVE`).
 - Entradas saneadas en el servicio (`limpio`, `…Limpio`, `validarImagen`); SQL siempre con parámetros.
 - Pendiente (ver `CLAUDE.md` › Por hacer): límite de peticiones para el buscador y un rol de base de datos con permisos mínimos.
