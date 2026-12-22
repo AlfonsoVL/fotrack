@@ -4119,3 +4119,7 @@ button.carrera-jornada__partido, a.carrera-jornada__partido { cursor: pointer; }
 .gaceta-tarjeta--heroe > p { background: linear-gradient(180deg, #ffdc4f, #eeb01f); color: #1b1300; }
 .gaceta-tarjeta--palo > p { background: rgb(4 20 38 / .92); color: #fff; }
 .gaceta-ayuda p { margin: 0 0 12px; }
+
+/* Inicio · compartir la app por WhatsApp (22 dic) */
+.inicio__whatsapp { border-color: #25d366; color: #25d366; }
+[data-theme='light'] .inicio__whatsapp { border-color: #128c4a; color: #0f7a40; }
