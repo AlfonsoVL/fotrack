@@ -424,7 +424,32 @@ george-best|Irlanda del Norte|Del|leyenda|afc-bournemouth,cork-celtic,fort-laude
 paulo-futre|Portugal|Del|leyenda|atletico,milan,olympique-de-marsella,porto,reggiana,s-l-benfica,sporting-cp,west-ham-united,yokohama-flugels
 gigi-riva|Italia|Del|leyenda|cagliari,legnano
 dragan-dzajic|Serbia|Del|leyenda|fk-crvena-zvezda,sc-bastia
-laszlo-kubala|España|Del|leyenda|barcelona,fc-zurich,ferencvaros,pro-patria,rcd-espanyol-de-barcelona,slovan-bratislava,toronto-city,toronto-falcons,vasas"""
+laszlo-kubala|España|Del|leyenda|barcelona,fc-zurich,ferencvaros,pro-patria,rcd-espanyol-de-barcelona,slovan-bratislava,toronto-city,toronto-falcons,vasas
+carlos-roa|Argentina|Por|plata|albacete-balompie,lanus,olimpo,racing-club,rcd-mallorca
+jacques-songo-o|Camerún|Por|plata|canon-yaounde,deportivo-de-a-coruna,fc-metz,sc-toulon
+sylvinho|Brasil|Def|plata|arsenal,barcelona,manchester-city,rc-celta-de-vigo,s-c-corinthians-paulista
+lucas-digne|Francia|Def|bronce|aston-villa,barcelona,everton-f-c,lille-osc,psg
+thomas-vermaelen|Bélgica|Def|plata|ajax,arsenal,barcelona,vissel-kobe
+rafael-alkorta|España|Def|plata|athletic-club,real-madrid
+sergino-dest|Estados Unidos|Def|bronce|ajax,barcelona,psv-eindhoven
+emerson|Brasil|Cen|oro|as-roma,bayer-04-leverkusen,gremio,juventus,milan,real-madrid,santos-f-c
+christian-poulsen|Dinamarca|Cen|bronce|ajax,evian,fc-copenhague,holbaek,juventus,liverpool,schalke-04,sevilla
+andre-gomes|Portugal|Cen|bronce|barcelona,columbus-crew,everton-f-c,lille-osc,s-l-benfica,valencia
+vedat-muriqi|Kosovo|Del|bronce|fenerbahce-istanbul,genclerbirligi,giresunspor,lazio,liria-prizren,rcd-mallorca,rizespor,teuta
+sonny-anderson|Brasil|Del|oro|al-gharafa,al-rayyan,barcelona,cr-vasco-da-gama,guarani-futebol-clube,monaco,olympique-de-lyon,olympique-de-marsella,servette-fc,villarreal
+nikola-zigic|Serbia|Del|bronce|backa-topola,birmingham-city-fc,fk-crvena-zvezda,kolubara,mornar,racing-de-santander,valencia
+pat-jennings|Irlanda del Norte|Por|leyenda|arsenal,tottenham-hotspur,watford
+ray-clemence|Inglaterra|Por|leyenda|liverpool,scunthorpe-united,tottenham-hotspur
+jose-santamaria|Uruguay|Def|leyenda|nacional,real-madrid
+manfred-kaltz|Alemania|Def|leyenda|fc-girondins-de-burdeos,hamburger-sv,mulhouse
+wim-suurbier|Países Bajos|Def|leyenda|ajax,fc-metz,los-angeles-aztecs,san-jose-earthquakes,schalke-04
+alan-hansen|Escocia|Def|leyenda|liverpool,partick-thistle
+marco-tardelli|Italia|Cen|leyenda|como-1907,fc-st-gallen,inter,juventus,pisa-sc
+gunter-netzer|Alemania|Cen|leyenda|borussia-monchengladbach,grasshoppers,real-madrid
+pirri|España|Cen|leyenda|granada,puebla,real-madrid
+careca|Brasil|Del|leyenda|guarani-futebol-clube,kashiwa,santos-f-c,sao-paulo-fc,ssc-napoli
+johnny-rep|Países Bajos|Del|leyenda|ajax,as-saint-etienne,fc-zwolle,feyenoord-rotterdam,hfc-haarlem,sc-bastia,valencia
+telmo-zarra|España|Del|leyenda|athletic-club,barakaldo,erandio,indautxu"""
 
 A = {}
 for line in ATTRS.split('\n'):

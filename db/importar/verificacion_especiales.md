@@ -139,3 +139,18 @@ Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu
 - **Best**: seis goles al Northampton en la FA Cup de 1970.
 - **Riva**: «Rombo di Tuono» (Gianni Brera); 35 goles con Italia, récord.
 - Sin dato a propósito: el resto (37 con habilidad en total; ver `especialistas.js`).
+
+## Lote 13 (23 dic 2026), comprobados en Wikipedia en inglés
+- **Carlos Roa**: paró el penalti decisivo contra Inglaterra en el Mundial de 1998.
+- **Jacques Songo'o**: Trofeo Zamora en la Liga 1996-97.
+- **Sonny Anderson**: 138 goles en 221 partidos de la liga francesa.
+- **Dominik Livaković**: cuatro penaltis parados en dos tandas del Mundial de 2022.
+- **Bruno Guimarães**: capitán del Newcastle que ganó la Copa de la Liga de 2025.
+- **Peter Crouch**: récord de goles de cabeza en la Premier.
+- **Ray Clemence**: 16 goles encajados en 42 partidos de la liga 1978-79.
+- **Manfred Kaltz**: 53 de sus 76 goles en la Bundesliga, de penalti.
+- **Pirri**: jugó la final de la Recopa de 1971 con un brazo escayolado.
+- **Careca**: cinco goles en el Mundial de 1986.
+- **Johnny Rep**: siete goles en Mundiales, récord de Países Bajos.
+- **Telmo Zarra**: 251 goles en la Liga, récord durante casi 60 años.
+- Sin dato a propósito: el resto (35 con habilidad en total; ver `especialistas.js`).
