@@ -163,4 +163,15 @@ export const MEDIAS = {
   'lukas-podolski': 84, 'emmanuel-adebayor': 84, 'robbie-keane': 84, 'david-seaman': 88, 'tarcisio-burgnich': 87,
   'antonio-cabrini': 89, 'hong-myung-bo': 86, 'karlheinz-forster': 87, 'osvaldo-ardiles': 87, gerson: 90,
   'dragan-stojkovic': 88, 'oleg-blokhin': 92, 'denis-law': 91, 'jimmy-greaves': 91, 'preben-elkjaer': 89,
+  // ── Lote 12 (23 dic): 6 porteros, 14 defensas, 15 medios y 15 delanteros ──
+  'german-burgos': 80, 'juliano-belletti': 82, 'giovanni-van-bronckhorst': 85, 'jorge-andrade': 84, 'amedeo-carboni': 82,
+  'diego-simeone': 86, 'phillip-cocu': 86, 'aleksandr-mostovoi': 85, 'axel-witsel': 83, 'jose-antonio-reyes': 85,
+  denilson: 83, 'finidi-george': 84, 'simao-sabrosa': 84, 'bodo-illgner': 85, 'vitor-baia': 85,
+  edmilson: 84, 'michael-reiziger': 82, 'adil-rami': 81, 'julien-escude': 82, 'valeri-karpin': 84,
+  'gustavo-poyet': 83, 'steve-mcmanaman': 85, 'antonio-cassano': 84, 'meho-kodro': 82, 'adrian-ilie': 83,
+  'rustu-recber': 84, 'edouard-mendy': 84, marquinhos: 89, 'william-saliba': 87, 'alessandro-bastoni': 87,
+  'andrea-barzagli': 85, fabinho: 85, 'dimitri-payet': 85, 'phil-foden': 88, 'roberto-firmino': 86,
+  'kai-havertz': 85, 'leroy-sane': 86, 'bukayo-saka': 89, 'michel-preud-homme': 89, 'giuseppe-bergomi': 89,
+  'karl-heinz-schnellinger': 88, 'matthias-sammer': 91, 'sandro-mazzola': 91, 'enzo-scifo': 87, 'pierre-littbarski': 88,
+  'george-best': 95, 'paulo-futre': 90, 'gigi-riva': 92, 'dragan-dzajic': 91, 'laszlo-kubala': 94,
 };

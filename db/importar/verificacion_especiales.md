@@ -129,3 +129,13 @@ Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu
 - **Blokhin**: 211 goles en la liga soviética. **Law**: 46 goles en una temporada con el Manchester United.
 - **Greaves**: 357 goles en la primera división inglesa.
 - Sin dato a propósito: el resto (32 con habilidad en total; ver `especialistas.js`).
+
+## Lote 12 (23 dic 2026), comprobados en Wikipedia en inglés
+- **Carboni**: siguió jugando en Primera con el Valencia con más de 40 años.
+- **Ilie**: doce goles en sus primeros 17 partidos con el Valencia.
+- **Reçber**: tanda contra Croacia en los cuartos de la Eurocopa de 2008 (paró el lanzamiento de Petrić).
+- **Édouard Mendy**: nueve porterías a cero en la Champions 2020-21, récord del torneo igualado.
+- **Preud'homme**: primer Premio Yashin, Mundial de 1994.
+- **Best**: seis goles al Northampton en la FA Cup de 1970.
+- **Riva**: «Rombo di Tuono» (Gianni Brera); 35 goles con Italia, récord.
+- Sin dato a propósito: el resto (37 con habilidad en total; ver `especialistas.js`).
