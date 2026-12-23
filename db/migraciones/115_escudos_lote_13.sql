@@ -1,0 +1,33 @@
+-- Escudos de 31 de los 32 clubes nuevos del lote 13 (23 dic 2026), de TheSportsDB y, si no están ahí, de Wikipedia.
+-- Imágenes en public/escudos-clubes/: aplicar después de desplegar.
+update futrack.clubes set escudo_url = '/escudos-clubes/al-ahli-doha.webp', escudo_equipo = 'thesportsdb:138049 Al-Ahli Doha' where id = 'al-ahli-doha' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/al-shahania.webp', escudo_equipo = 'thesportsdb:138030 Al-Shahaniya' where id = 'al-shahania' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/alfreton-town.webp', escudo_equipo = 'thesportsdb:134631 Alfreton Town' where id = 'alfreton-town' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/audax-osasco.webp', escudo_equipo = 'wikipedia:File:Grêmio_Osasco_Audax_Esporte_Clube.png' where id = 'audax-osasco' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/avai.webp', escudo_equipo = 'thesportsdb:134738 Avaí' where id = 'avai' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/backa-topola.webp', escudo_equipo = 'thesportsdb:137856 TSC Bačka Topola' where id = 'backa-topola' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/barakaldo.webp', escudo_equipo = 'thesportsdb:137764 Barakaldo' where id = 'barakaldo' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/besa-kavaje.webp', escudo_equipo = 'thesportsdb:140663 Besa Kavajë' where id = 'besa-kavaje' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/burton-albion.webp', escudo_equipo = 'thesportsdb:134376 Burton Albion' where id = 'burton-albion' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/carlisle-united.webp', escudo_equipo = 'thesportsdb:134360 Carlisle United' where id = 'carlisle-united' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/erandio.webp', escudo_equipo = 'thesportsdb:156503 Erandio' where id = 'erandio' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/giresunspor.webp', escudo_equipo = 'thesportsdb:138946 Giresunspor' where id = 'giresunspor' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/hereford-united.webp', escudo_equipo = 'wikipedia:File:Hereford_United_FC.svg' where id = 'hereford-united' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/holbaek.webp', escudo_equipo = 'thesportsdb:143393 Holbæk B and I' where id = 'holbaek' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/indautxu.webp', escudo_equipo = 'wikipedia:File:SD_Indautxu_logo.svg' where id = 'indautxu' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/kolubara.webp', escudo_equipo = 'thesportsdb:141775 Kolubara' where id = 'kolubara' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/liria-prizren.webp', escudo_equipo = 'thesportsdb:147685 Liria Prizren' where id = 'liria-prizren' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/lokomotiva-zagreb.webp', escudo_equipo = 'thesportsdb:137795 Lokomotiva Zagreb' where id = 'lokomotiva-zagreb' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/mornar.webp', escudo_equipo = 'thesportsdb:142321 Mornar' where id = 'mornar' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/neom.webp', escudo_equipo = 'thesportsdb:150637 Neom' where id = 'neom' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/niki-volos.webp', escudo_equipo = 'thesportsdb:134629 Niki Volos' where id = 'niki-volos' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/olimpo.webp', escudo_equipo = 'thesportsdb:135168 Olimpo' where id = 'olimpo' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/partick-thistle.webp', escudo_equipo = 'thesportsdb:134134 Partick Thistle' where id = 'partick-thistle' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/real-murcia.webp', escudo_equipo = 'thesportsdb:133878 Real Murcia' where id = 'real-murcia' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/rizespor.webp', escudo_equipo = 'thesportsdb:133885 Rizespor' where id = 'rizespor' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/royal-antwerp.webp', escudo_equipo = 'thesportsdb:134245 Antwerp' where id = 'royal-antwerp' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/shandong-taishan.webp', escudo_equipo = 'thesportsdb:134648 Shandong Taishan' where id = 'shandong-taishan' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/spartak-trnava.webp', escudo_equipo = 'thesportsdb:134004 Spartak Trnava' where id = 'spartak-trnava' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/teuta.webp', escudo_equipo = 'thesportsdb:134055 Teuta Durrës' where id = 'teuta' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/tranmere-rovers.webp', escudo_equipo = 'thesportsdb:134267 Tranmere Rovers' where id = 'tranmere-rovers' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/trencin.webp', escudo_equipo = 'thesportsdb:134353 Trenčín' where id = 'trencin' and escudo_url is null;

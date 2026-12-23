@@ -174,4 +174,15 @@ export const MEDIAS = {
   'kai-havertz': 85, 'leroy-sane': 86, 'bukayo-saka': 89, 'michel-preud-homme': 89, 'giuseppe-bergomi': 89,
   'karl-heinz-schnellinger': 88, 'matthias-sammer': 91, 'sandro-mazzola': 91, 'enzo-scifo': 87, 'pierre-littbarski': 88,
   'george-best': 95, 'paulo-futre': 90, 'gigi-riva': 92, 'dragan-dzajic': 91, 'laszlo-kubala': 94,
+  // ── Lote 13 (23 dic): 8 porteros, 18 defensas, 12 medios y 12 delanteros ──
+  'carlos-roa': 82, 'jacques-songo-o': 84, sylvinho: 82, 'lucas-digne': 80, 'thomas-vermaelen': 82,
+  'rafael-alkorta': 83, 'sergino-dest': 77, emerson: 86, 'christian-poulsen': 80, 'andre-gomes': 78,
+  'vedat-muriqi': 79, 'sonny-anderson': 86, 'nikola-zigic': 78, 'dominik-livakovic': 83, 'david-ospina': 81,
+  'davinson-sanchez': 80, 'marcos-rojo': 79, 'nicolas-tagliafico': 82, 'jan-vertonghen': 85, 'marcelo-brozovic': 84,
+  'leandro-paredes': 81, 'adrien-rabiot': 83, 'giovanni-simeone': 78, 'duvan-zapata': 82, 'raul-jimenez': 81,
+  'jordan-pickford': 83, 'peter-gulacsi': 83, 'toby-alderweireld': 85, 'martin-skrtel': 83, 'gabriel-magalhaes': 87,
+  'ledley-king': 85, 'sokratis-papastathopoulos': 83, 'bruno-guimaraes': 86, 'marouane-fellaini': 81, 'nigel-de-jong': 82,
+  'alexandre-lacazette': 84, 'dirk-kuyt': 84, 'peter-crouch': 80, 'pat-jennings': 91, 'ray-clemence': 90,
+  'jose-santamaria': 90, 'manfred-kaltz': 88, 'wim-suurbier': 86, 'alan-hansen': 89, 'marco-tardelli': 89,
+  'gunter-netzer': 91, pirri: 90, careca: 90, 'johnny-rep': 87, 'telmo-zarra': 92,
 };
