@@ -5,9 +5,11 @@
 // `paises` (QIDs de nacionalidad, P27) parte la consulta: sin ella, por debajo de 40 sitelinks pasa de 60 s.
 // `juego=1`: solo pone su fama a los futbolistas del juego (por su QID en futbolistas.wikidata), cuyo nombre en el
 // juego no siempre es el de Wikidata («Ronaldo Nazário»), para que no queden detrás de otros menos conocidos.
+// `archivo=1`: carga db/nombres/futbolistas.tsv (los mismos datos, ya bajados con tools/nombres_wikidata.py).
 // Sin guardar=1 solo cuenta y enseña una muestra. Hombres (P21 = Q6581097), como los retos. Solo para el administrador.
 import { db, enviar } from '../_comun.js';
 import { timingSafeEqual } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 export const config = { maxDuration: 60 };
 
@@ -42,6 +44,7 @@ export default async function handler(req, res) {
   const paises = (url.searchParams.get('paises') || '').split(',').map((q) => q.trim()).filter((q) => /^Q\d+$/.test(q)).slice(0, 12);
 
   const t0 = Date.now();
+  if (url.searchParams.get('archivo') === '1') return cargarArchivo(res);
   if (url.searchParams.get('juego') === '1') return famaDelJuego(res, t0);
   let datos;
   try {
@@ -76,7 +79,7 @@ export default async function handler(req, res) {
       select distinct on (futrack.normalizar(v.n)) v.n, futrack.normalizar(v.n), v.f from v
       where not exists (select 1 from futrack.nombres_buscador nb where nb.clave = futrack.normalizar(v.n))
       order by futrack.normalizar(v.n), v.f desc
-      on conflict (nombre) do nothing returning 1)
+      on conflict do nothing returning 1)
     select (select count(*) from sube) as actualizados, (select count(*) from nuevos) as nuevos,
       (select count(*) from futrack.nombres_buscador) as total`, [nombres, famas]);
   return enviar(res, 200, { ...resumen, ...r });
@@ -113,4 +116,26 @@ async function famaDelJuego(res, t0) {
       and not exists (select 1 from unnest(coalesce(fu.alias, '{}')) x where futrack.normalizar(x) = futrack.normalizar(v.a))
     returning fu.id, v.a`, [ids, alias]);
   return enviar(res, 200, { futbolistas: filas.length, con_fama: nombres.length, ms: Date.now() - t0, ...r, alias_nuevos: nuevos });
+}
+
+// Cada línea del archivo: fama <tab> nombre. Se puede repetir sin duplicar nada.
+async function cargarArchivo(res) {
+  const texto = readFileSync(new URL('../../db/nombres/futbolistas.tsv', import.meta.url), 'utf8');
+  const sql = db();
+  const filas = texto.trim().split('\n').map((l) => l.split('\t'));
+  for (let i = 0; i < filas.length; i += 10000) {
+    const lote = filas.slice(i, i + 10000);
+    // Los nombres con apellido que son un alias de alguien del juego no entran: sería la misma persona dos veces
+    await sql.query(`with alias as (
+        select distinct futrack.normalizar(a) as clave from futrack.futbolistas fu, unnest(fu.alias) a
+        except select futrack.normalizar(nombre) from futrack.futbolistas)
+      insert into futrack.nombres_buscador as nb (nombre, clave, fama)
+      select distinct on (v.clave) v.n, v.clave, v.f
+      from (select n, f, futrack.normalizar(n) as clave from unnest($1::text[], $2::int[]) as t(n, f)) v
+      where length(v.clave) >= 3 and not (v.clave like '% %' and v.clave in (select clave from alias))
+      order by v.clave, v.f desc
+      on conflict (clave) do update set fama = excluded.fama`, [lote.map((f) => f[1]), lote.map((f) => Number(f[0]))]);
+  }
+  const [{ total }] = await sql.query('select count(*)::int as total from futrack.nombres_buscador');
+  return enviar(res, 200, { archivo: filas.length, total });
 }

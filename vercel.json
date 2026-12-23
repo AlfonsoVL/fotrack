@@ -64,6 +64,10 @@
     }
   ],
   "functions": {
+    "api/admin/nombres.js": {
+      "maxDuration": 60,
+      "includeFiles": "db/nombres/**"
+    },
     "api/juego/*.js": {
       "maxDuration": 60
     },
