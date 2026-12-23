@@ -238,6 +238,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       dados.add(`${tipo}|${clave}`); nuevos += 1;
       await almacen.darPremio(jugador, tipo, clave, datos);
     };
+    // Sobre de Navidad (23 dic): uno por jugador para quien entre el 25 de diciembre (hora de Madrid); se puede abrir después
+    const hoy = diaMadrid(ahora.toISOString());
+    if (hoy.slice(5) === '12-25') await dar('regalo', `navidad|${hoy.slice(0, 4)}`, { navidad: true, motivo: 'Por pasarte por Futrack el día de Navidad' });
     for (const l of await almacen.ligasDe(jugador)) {
       const miembros = await miembrosDe(l.id);
       if (!miembros.some((m) => m.jugador === jugador)) continue;
@@ -2378,9 +2381,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const ent = await entrenadorDe(jugador, null, { conLigas: true });
       const entrenador = { creado: ent.creado, ganados: ent.puntos.ganados, disponibles: ent.puntos.disponibles, proximo: ent.puntos.proximo };
       // Sobres de premio (duelo de retos y quiniela exacta) sin abrir
-      const premios = (await premiosAlDia(jugador)).filter((p) => !p.sobreAbierto).length;
+      const porAbrir = (await premiosAlDia(jugador)).filter((p) => !p.sobreAbierto);
+      const navidad = porAbrir.some((p) => p.datos?.navidad);
+      const premios = porAbrir.length;
       const carrera = await avisoCarrera(jugador).catch(() => null);
-      return { carrera, fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, previa, inicioJornada: enPrevia ? directoDe(s.lunes, reloj()).inicio : null, copa, jugadorSemana, entrenador, premios };
+      return { carrera, fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, previa, inicioJornada: enPrevia ? directoDe(s.lunes, reloj()).inicio : null, copa, jugadorSemana, entrenador, premios, navidad };
     },
 
     /** Quiniela del domingo de una liga: { id, signo: G|E|P, mios?, suyos? }; hasta el cierre del domingo. */
@@ -2400,7 +2405,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const lista = await premiosAlDia(jugador);
       const vista = (p) => ({ tipo: p.tipo, clave: p.clave, sobreAbierto: !!p.sobreAbierto, liga: p.datos?.liga || null, semana: p.datos?.semana || null,
         puntos: p.datos?.puntos ?? null, marcador: p.datos?.marcador || null, empate: !!p.datos?.empate, numero: p.datos?.numero ?? null,
-        motivo: p.datos?.motivo || null, rareza: p.datos?.rareza || null });
+        motivo: p.datos?.motivo || null, rareza: p.datos?.rareza || null, navidad: !!p.datos?.navidad });
       const abiertos = lista.filter((p) => p.sobreAbierto).reverse().slice(0, 10);
       // 7 dic (diseño del usuario): el cromo que salió en cada sobre ya abierto
       let deCromo = () => null;
