@@ -31,4 +31,4 @@ y Hrvatski Dragovoljac.
 **País:** Hagi tenía «Rumania» y Popescu «Rumanía», y Keita «Mali» y Diarra «Malí»: no sumaban química de selección.
 Unificados en la 097.
 
-**Escudos:** 19 de los 57 clubes nuevos, de Wikipedia (migración 098, por aplicar tras desplegar; `sw.js` v41); Wikipedia cortó casi todas las demás descargas (429), así que los otros 38 llevan el genérico y están apuntados en `/mnt/project-files/futrack/clubes-sin-escudo.md`.
+**Escudos:** 19 de los 57 clubes nuevos, de Wikipedia (migración 098, aplicada en producción el 22 dic; `sw.js` v41); Wikipedia cortó casi todas las demás descargas (429), así que los otros 38 llevan el genérico y están apuntados en `/mnt/project-files/futrack/clubes-sin-escudo.md`.

@@ -152,4 +152,15 @@ export const MEDIAS = {
   'harry-kewell': 82, 'john-carew': 80, 'jan-koller': 81, 'rene-higuita': 86, 'neville-southall': 88,
   'eric-gerets': 86, 'paul-mcgrath': 87, 'morten-olsen': 87, 'carlos-valderrama': 89, 'abedi-pele': 89,
   'robert-prosinecki': 87, 'graeme-souness': 89, 'allan-simonsen': 90, 'rabah-madjer': 88, 'cha-bum-kun': 88,
+  // ── Lote 11 (22 dic): 7 porteros, 16 defensas, 15 medios y 12 delanteros ──
+  'leo-franco': 79, 'dudu-aouate': 79, 'fabricio-coloccini': 81, 'luis-amaranto-perea': 81, djene: 80,
+  'ivan-helguera': 84, 'sergi-barjuan': 84, 'david-albelda': 84, 'nabil-fekir': 83, 'giovani-lo-celso': 82,
+  'maxi-rodriguez': 83, 'martin-braithwaite': 79, 'luka-jovic': 80, 'jerzy-dudek': 82, 'andre-onana': 83,
+  'john-stones': 84, 'luke-shaw': 81, 'dayot-upamecano': 84, danilo: 82, 'nicolo-barella': 85,
+  'alexis-mac-allister': 84, 'blaise-matuidi': 84, 'thomas-muller': 90, 'lautaro-martinez': 88, 'marcus-rashford': 84,
+  'david-james': 81, 'steve-mandanda': 83, 'juan-pablo-sorin': 84, 'cristian-chivu': 85, 'willy-sagnol': 84,
+  'franck-ribery': 90, 'hidetoshi-nakata': 84, 'park-ji-sung': 83, 'alexander-hleb': 82, 'christian-eriksen': 86,
+  'lukas-podolski': 84, 'emmanuel-adebayor': 84, 'robbie-keane': 84, 'david-seaman': 88, 'tarcisio-burgnich': 87,
+  'antonio-cabrini': 89, 'hong-myung-bo': 86, 'karlheinz-forster': 87, 'osvaldo-ardiles': 87, gerson: 90,
+  'dragan-stojkovic': 88, 'oleg-blokhin': 92, 'denis-law': 91, 'jimmy-greaves': 91, 'preben-elkjaer': 89,
 };
