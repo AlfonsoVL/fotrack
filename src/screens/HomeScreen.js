@@ -88,10 +88,16 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
   const elegido = NIVELES.find((n) => estados?.[n]) || null;
   const pulsar = (n) => (elegido ? onNivel(n) : confirmarNivel(n, () => onNivel(n)));
   const sinVer = novedadesSinVer();
+  const otrosSobres = (avisos?.premios || 0) - (avisos?.navidad ? 1 : 0);
   return h('div', { class: 'pantalla pantalla--inicio' },
     h('div', { class: 'inicio__barra' }, Ajustes({ onReiniciarDemo })),
     h('h1', { class: 'inicio__logo' }, Logo()),
     RachaCards(stats || {}),
+    // Sobre de Navidad (23 dic): su propia tarjeta; los demás sobres por abrir, en la de siempre
+    avisos?.navidad ? h('button', { class: 'tarjeta-jsemana tarjeta-navidad', type: 'button', onclick: () => onRuta('premios') },
+      Ilustrado(null, 60, { dibujo: 'sobre-navidad' }),
+      h('span', {}, h('strong', {}, '¡Feliz Navidad!'), h('small', {}, 'Tienes un sobre de regalo: ¡ábrelo!')),
+      icon('chevron-right', { size: 20 })) : null,
     TarjetaInstalar(),
     avisos?.entrenador ? TarjetaPuntos(avisos.entrenador, { onClick: () => onRuta(avisos.entrenador.creado ? 'equipo/entrenador/habilidades' : 'equipo/entrenador') }) : null,
     ...(avisos?.directo || []).slice(0, 2).map((l) => h('button', { class: 'aviso-fichajes aviso-directo', type: 'button', onclick: () => onRuta(`directo/${encodeURIComponent(l.id)}`) },
@@ -119,9 +125,9 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
         h('small', {}, sinVer.length === 1 ? 'Toca para ver qué cambia' : `La última: ${sinVer[0].titulo}`)),
       icon('chevron-right', { size: 20 })) : null,
     avisos?.jugadorSemana ? TarjetaJugadorSemana(avisos.jugadorSemana, { onClick: () => onRuta('jugador-semana') }) : null,
-    avisos?.premios ? h('button', { class: 'tarjeta-jsemana is-pendiente tarjeta-premios', type: 'button', onclick: () => onRuta('premios') },
+    otrosSobres > 0 ? h('button', { class: 'tarjeta-jsemana is-pendiente tarjeta-premios', type: 'button', onclick: () => onRuta('premios') },
       h('span', { class: 'galon galon--grande', 'aria-hidden': 'true' }, icon('package', { size: 20 })),
-      h('span', {}, h('strong', {}, avisos.premios === 1 ? 'Tienes un sobre de premio' : `Tienes ${avisos.premios} sobres de premio`),
+      h('span', {}, h('strong', {}, otrosSobres === 1 ? 'Tienes un sobre de premio' : `Tienes ${otrosSobres} sobres de premio`),
         h('small', {}, 'Del duelo, la quiniela o el rescate: ¡ábrelos!')),
       icon('chevron-right', { size: 20 })) : null,
     avisos?.fichajes ? h('button', { class: 'aviso-fichajes', type: 'button', onclick: () => onRuta('fichajes/propuestas') },

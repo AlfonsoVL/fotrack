@@ -14,6 +14,9 @@ import { icon } from '../lib/icons.js';
 import { Cromo, RAREZA } from './Cromo.js';
 
 export const ILUSTRACIONES = { sobre: '/cromos/sobre.webp', reverso: '/cromos/reverso.webp' };
+// Sobres con otro papel (tools/sobre_navidad.py)
+const PAPELES = { navidad: '/cromos/sobre-navidad.webp' };
+const imagenSobre = (papel) => PAPELES[papel] || ILUSTRACIONES.sobre;
 
 // Precarga de las imágenes del sobre (y, si se pasa, del marco del cromo): así el sobre ya está dibujado al
 // abrir la pantalla. Se resuelve aunque alguna falle; con `espera` (ms) no espera más de eso.
@@ -31,8 +34,8 @@ export function precargar(urls, espera = 0) {
   }));
   return espera ? Promise.race([todas, new Promise((ok) => setTimeout(ok, espera))]) : todas;
 }
-export const precargarSobre = (rareza = null, espera = 0) => precargar([
-  ILUSTRACIONES.sobre, ILUSTRACIONES.reverso, '/logo-futrack.webp',
+export const precargarSobre = (rareza = null, espera = 0, papel = null) => precargar([
+  imagenSobre(papel), ILUSTRACIONES.reverso, '/logo-futrack.webp',
   rareza && `/cromos/marco-${rareza}.webp`, rareza && `/cromos/silueta-${rareza}.png`, rareza && '/cromos/fondo.webp',
 ], espera);
 
@@ -55,10 +58,11 @@ function dientes(arriba) {
   return arriba ? `polygon(0 0, 100% 0, ${pts.reverse().join(', ')})` : `polygon(${pts.join(', ')}, 100% 100%, 0 100%)`;
 }
 
-function Papel() {
+function Papel(papel) {
   const logo = h('img', { class: 'abrir-sobre__logo', src: '/logo-futrack.webp', alt: '', draggable: 'false' });
-  return ILUSTRACIONES.sobre
-    ? h('span', { class: 'abrir-sobre__papel is-ilustrado', style: { 'background-image': `url(${ILUSTRACIONES.sobre})` } }, logo)
+  const imagen = imagenSobre(papel);
+  return imagen
+    ? h('span', { class: 'abrir-sobre__papel is-ilustrado', style: { 'background-image': `url(${imagen})` } }, logo)
     : h('span', { class: 'abrir-sobre__papel' }, h('span', { class: 'abrir-sobre__balon' }, Ilustrado('goal', 30)), logo);
 }
 
@@ -79,8 +83,8 @@ function Confeti(rareza) {
 
 const vibrar = (patron) => { try { navigator.vibrate?.(patron); } catch { /* sin vibración */ } };
 
-/** d = detalle del cromo (como en NuevoCromo). onAbierto se llama una vez, al quedar el cromo de frente. */
-export function AbrirSobre(d, { onAbierto } = {}) {
+/** d = detalle del cromo (como en NuevoCromo). onAbierto se llama una vez, al quedar el cromo de frente. papel: clave de PAPELES. */
+export function AbrirSobre(d, { onAbierto, papel = null } = {}) {
   const luz = LUZ[d.rareza] || LUZ.bronce;
   const nombre = (RAREZA[d.rareza] || RAREZA.bronce).nombre;
   const tiempos = [];
@@ -99,8 +103,8 @@ export function AbrirSobre(d, { onAbierto } = {}) {
       h('span', { class: ['abrir-sobre__cara', 'abrir-sobre__frente'] }, Cromo(d, { tamano: 'grande' })),
       Reverso(d.rareza))));
   const paquete = h('button', { class: 'abrir-sobre__paquete', type: 'button', 'aria-label': 'Abrir el sobre de regalo', onclick: abrir },
-    h('span', { class: 'abrir-sobre__tira', style: { 'clip-path': dientes(true) } }, Papel()),
-    h('span', { class: 'abrir-sobre__cuerpo', style: { 'clip-path': dientes(false) } }, Papel()));
+    h('span', { class: 'abrir-sobre__tira', style: { 'clip-path': dientes(true) } }, Papel(papel)),
+    h('span', { class: 'abrir-sobre__cuerpo', style: { 'clip-path': dientes(false) } }, Papel(papel)));
   escenario.append(paquete);
   const ayuda = h('p', { class: 'abrir-sobre__ayuda' }, icon('hand', { size: 18 }), ' Toca el sobre para abrirlo');
   const saltar = h('button', { class: 'abrir-sobre__saltar', type: 'button', onclick: terminar }, 'Saltar');
