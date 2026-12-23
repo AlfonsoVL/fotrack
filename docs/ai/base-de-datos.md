@@ -21,7 +21,7 @@ Postgres en **Neon** (proyecto `lucky-feather-82892543`, rama `production`, base
 | `clubes` [001] | id (texto), nombre, siglas, color1, color2, patron, escudo_url + busqueda, pais, escudo_equipo, wikidata, color3, camiseta | Escudos reales de TheSportsDB en `escudo_url`. |
 | `futbolistas` [001] | id (texto), nombre, alias[], posicion, pais, bandera, nacimiento, seleccion_pais, seleccion_partidos, dato, nivel, verificado + ataque, creacion, defensa, porteria, avatar (jsonb), wikidata, media | Solo los `verificado` salen en álbum y calendario. `media` puesta a mano → rareza. |
 | `trayectorias` [001] | futbolista_id→futbolistas, orden, club_id→clubes, desde, hasta, cedido · PK (futbolista_id, orden) | La solución del reto. |
-| `nombres_buscador` [001] | nombre, clave + fama | ~20.000 nombres para el autocompletado (índice `text_pattern_ops` sobre `clave`). |
+| `nombres_buscador` [001] | nombre, clave + fama | Nombres para el autocompletado (índice único `text_pattern_ops` sobre `clave`). `fama` = artículos en Wikipedia, nunca a mano. Altas de un lote con `alta_nombres(ids)` [111]. |
 | `retos` [001] | id, fecha, nivel, futbolista_id→futbolistas · único (fecha, nivel) | Calendario: un futbolista por nivel y día (`programar_retos`). |
 | `logros` [001] | id, nombre, descripcion, metrica, umbral, icono, secreta, orden + categoria, grado | Catálogo de medallas; espejo de `src/api/logros-catalogo.js`. |
 

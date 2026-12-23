@@ -436,7 +436,8 @@ export async function buscarFuente(q) {
   const n = normalizar(q);
   const resultados = CATALOGO
     .filter((c) => c.clave.split(' ').some((p) => p.startsWith(n)) || c.clave.startsWith(n) || (n.length >= 4 && c.clave.includes(n)))
-    .slice(0, 8)
+    .sort((a, b) => b.clave.startsWith(n) - a.clave.startsWith(n) || a.clave.localeCompare(b.clave))
+    .slice(0, 30)
     .map(({ id, nombre: nom }) => ({ id, nombre: nom }));
   return { resultados };
 }
