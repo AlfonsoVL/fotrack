@@ -23,6 +23,6 @@ Al-Shahania, Neom y Erandio.
 
 **Habilidades especiales:** 35 (lista en `verificacion_especiales.md`).
 
-**Escudos:** 31 de los 32 clubes nuevos: 28 de TheSportsDB y 3 de Wikipedia (Audax Osasco, Hereford United e Indautxu;
+**Escudos:** los 32 clubes nuevos: 28 de TheSportsDB y 4 de Wikipedia (Audax Osasco, Évian, Hereford United e Indautxu;
 migración 115, por aplicar tras desplegar; `sw.js` v47). Hereford United lleva el del club desaparecido en 2014, no el del
-Hereford FC de ahora. Con el genérico, Évian: solo está el escudo del club refundado (Thonon Évian Grand Genève).
+Hereford FC de ahora. El del Évian es el de 2009-2016 (TheSportsDB solo tiene el del club refundado).

@@ -1,4 +1,4 @@
--- Escudos de 31 de los 32 clubes nuevos del lote 13 (23 dic 2026), de TheSportsDB y, si no están ahí, de Wikipedia.
+-- Escudos de los 32 clubes nuevos del lote 13 (23 dic 2026), de TheSportsDB y, si no están ahí, de Wikipedia.
 -- Imágenes en public/escudos-clubes/: aplicar después de desplegar.
 update futrack.clubes set escudo_url = '/escudos-clubes/al-ahli-doha.webp', escudo_equipo = 'thesportsdb:138049 Al-Ahli Doha' where id = 'al-ahli-doha' and escudo_url is null;
 update futrack.clubes set escudo_url = '/escudos-clubes/al-shahania.webp', escudo_equipo = 'thesportsdb:138030 Al-Shahaniya' where id = 'al-shahania' and escudo_url is null;
@@ -31,3 +31,4 @@ update futrack.clubes set escudo_url = '/escudos-clubes/spartak-trnava.webp', es
 update futrack.clubes set escudo_url = '/escudos-clubes/teuta.webp', escudo_equipo = 'thesportsdb:134055 Teuta Durrës' where id = 'teuta' and escudo_url is null;
 update futrack.clubes set escudo_url = '/escudos-clubes/tranmere-rovers.webp', escudo_equipo = 'thesportsdb:134267 Tranmere Rovers' where id = 'tranmere-rovers' and escudo_url is null;
 update futrack.clubes set escudo_url = '/escudos-clubes/trencin.webp', escudo_equipo = 'thesportsdb:134353 Trenčín' where id = 'trencin' and escudo_url is null;
+update futrack.clubes set escudo_url = '/escudos-clubes/evian.webp', escudo_equipo = 'wikipedia:File:Evian_Thonon_Gaillard_Football_Club_Croix_de_Savoie_logo_(2009–2016).svg' where id = 'evian' and escudo_url is null;
