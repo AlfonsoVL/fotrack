@@ -30,7 +30,7 @@ Usan `xmin::text` y `datos::text`; es lo que más riesgo tiene.
 
 ## 2. Catálogo con huella (`FIRMA_CATALOGO`)
 
-- [ ] **Álbum** (Por clubes y Mis cromos) y una página de club: cargan.
+- [ ] **Álbum** (Mis cromos y Por clubes) y una página de club: cargan.
 - [ ] **Mi equipo › Equipo**: campo, cromos y selector de jugador.
 - [ ] En los logs no aparece ningún error de la consulta de la huella (`sum(xmin::text::bigint)`).
 
