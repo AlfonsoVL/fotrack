@@ -57,6 +57,9 @@ def bajar(carpeta):
         time.sleep(62)
 
 
+MINIMO_LISTA = 15  # artículos de Wikipedia para entrar en el archivo
+
+
 def normalizar(t):
     """Como futrack.normalizar: sin tildes, en minúsculas y solo letras y cifras."""
     t = t.translate(str.maketrans({'ø': 'o', 'Ø': 'o', 'ł': 'l', 'Ł': 'l', 'đ': 'd', 'Đ': 'd', 'ı': 'i', 'ß': 'ss', 'æ': 'ae', 'Æ': 'ae', 'ð': 'd', 'þ': 'th'}))
@@ -101,6 +104,9 @@ def montar(carpeta, catalogo):
             otros_nombres.append((del_juego[q], nombre))
             nombre = del_juego[q]
         clave = normalizar(nombre)
+        # Menos conocidos: fuera, que con 25.000 nombres la lista ya no da pistas (los del juego, siempre)
+        if fama < MINIMO_LISTA and q not in del_juego:
+            continue
         if clave and fama > lineas.get(clave, ('', -1))[1]:
             lineas[clave] = (nombre, fama)
     destino = Path(__file__).resolve().parent.parent / 'db/nombres/futbolistas.tsv'
