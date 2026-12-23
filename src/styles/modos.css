@@ -4165,3 +4165,8 @@ button.carrera-jornada__partido, a.carrera-jornada__partido { cursor: pointer; }
 .apoyo__fila.is-total { font-weight: var(--fw-bold); }
 .apoyo__fila.is-donado dd { color: var(--c-acento); }
 .apoyo__nota { color: var(--c-texto-suave); font-size: var(--fs-xs); }
+
+/* ── Sobre de Navidad (23 dic): tarjeta del inicio ── */
+.tarjeta-navidad { color: #fff; background: radial-gradient(90% 140% at 12% 50%, rgb(255 90 90 / .45), transparent 70%), linear-gradient(120deg, #a30f1c, #5c0610); border: 2px solid #ffd34d; box-shadow: 0 0 22px rgb(255 80 80 / .35); }
+.tarjeta-navidad strong { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-xl); text-transform: uppercase; line-height: 1.1; }
+.tarjeta-navidad small { color: #ffe3e3; }
