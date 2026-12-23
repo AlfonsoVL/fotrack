@@ -501,7 +501,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
         h('span', { class: 'en-directo__cabecera' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'Se está jugando ahora'),
         h('span', { class: 'btn btn--primario btn--compacto' }, icon('play', { size: 16 }), 'Ver el directo')) : null,
       h('div', { class: 'jornada__partidos' }, partidos.map(conPuestos).map((p) => (j.jugada
-        ? ConTitular(FilaPartido(p, { jornada: j.numero, hora: hora(p), onRepeticion: () => irA(`directo/${encodeURIComponent(d.id)}/${j.numero}`) }), p, { jornada: j.numero }) : FilaPrevia(p, { ...enVivo(j, p), hora: hora(p) })))),
+        ? ConTitular(FilaPartido(p, { jornada: j.numero, hora: hora(p), onRepeticion: () => irA(`directo/${encodeURIComponent(d.id)}/${j.numero}/${encodeURIComponent(p.equipos.local.nombre)}`) }), p, { jornada: j.numero }) : FilaPrevia(p, { ...enVivo(j, p), hora: hora(p) })))),
       j.jugada ? SobresJornada(j) : null,
       j.descansa ? h('p', { class: 'texto-suave texto-centro' }, j.descansa === d.miEquipo ? (j.jugada ? 'Esta jornada tu equipo descansó.' : 'Esta jornada tu equipo descansa.') : `${j.jugada ? 'Descansó' : 'Descansa'}: ${j.descansa}`) : null,
       !j.jugada && jornadaVista === lista.findIndex((x) => !x.jugada)
