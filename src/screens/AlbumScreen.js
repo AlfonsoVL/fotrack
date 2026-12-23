@@ -67,12 +67,12 @@ function Buscador(placeholder, valor, onCambio) {
   return h('div', { class: 'album-buscador' }, icon('search', { size: 18 }), input, limpiar);
 }
 
-// Portada del álbum con dos vistas: «Por clubes» (páginas) y «Mis cromos» (todos los conseguidos).
+// Portada del álbum con dos vistas: «Mis cromos» (todos los conseguidos; la primera) y «Por clubes» (páginas).
 // Cada una con buscador, filtros y orden; la lista se repinta sola para no perder el foco del buscador.
 export function AlbumScreen({ contenedor, onInicio, onRuta }) {
   let datos = null;
   let cromos = null;
-  let vista = leer('album.vista', 'clubes') === 'cromos' ? 'cromos' : 'clubes';
+  let vista = leer('album.vista', 'cromos') === 'clubes' ? 'clubes' : 'cromos';
   const f = { texto: '', pais: '', estado: '', orden: 'progreso', textoC: '', rareza: '', pos: '', ordenC: 'recientes', efecto: '' };
   const resultados = h('div', { class: 'album-resultados', 'aria-live': 'polite' });
 
@@ -187,7 +187,7 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
             h('li', {}, h('small', {}, 'Páginas empezadas'), h('strong', {}, empezados)),
             h('li', {}, h('small', {}, 'Cromos pegados'), h('strong', {}, datos.conseguidos))))),
       EnlaceInocentes(datos.inocentes),
-      h('div', { class: 'tabs tabs--2 album-tabs', role: 'tablist', 'aria-label': 'Ver el álbum' }, tab('clubes', 'Por clubes'), tab('cromos', `Mis cromos (${datos.cromosDistintos})`)),
+      h('div', { class: 'tabs tabs--2 album-tabs', role: 'tablist', 'aria-label': 'Ver el álbum' }, tab('cromos', `Mis cromos (${datos.cromosDistintos})`), tab('clubes', 'Por clubes')),
       controles,
       h('a', { class: 'enlace-repetidos', href: '#/album/repetidos' }, Ilustrado('layers-cromos', 28), 'Cromos repetidos', icon('chevron-right', { size: 18 })),
       resultados));
