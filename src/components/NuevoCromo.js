@@ -21,7 +21,7 @@ const TEXTO_SOBRE = {
   leyenda: 'Sobre del nivel Leyenda: de plata para arriba',
 };
 
-export function NuevoCromo(d, { onSeguir, sobre = false, haySobre = false, numeroSobre = 0, totalSobres = 0, nivelReto = null, consuelo = false, titulo = null, texto = null }) {
+export function NuevoCromo(d, { onSeguir, sobre = false, haySobre = false, numeroSobre = 0, totalSobres = 0, nivelReto = null, consuelo = false, titulo = null, texto = null, papel = null }) {
   // En Leyenda hay dos sobres: el botón del primero abre el segundo
   const textoSobre = sobre ? 'Abrir el otro sobre' : totalSobres > 1 ? `Abrir ${totalSobres} sobres de regalo` : 'Abrir sobre de regalo';
   // El siguiente paso puede tardar (pedir el cromo del sobre y sus imágenes): el botón lo dice con una rueda
@@ -42,6 +42,7 @@ export function NuevoCromo(d, { onSeguir, sobre = false, haySobre = false, numer
   ].filter(Boolean);
   let abierto = !sobre;
   const apertura = sobre ? AbrirSobre(d, {
+    papel,
     onAbierto: () => {
       abierto = true;
       resto.forEach((r) => { r.hidden = false; r.classList.add('anim-fade'); });

@@ -46,12 +46,13 @@ export async function PremiosScreen({ contenedor, onVolver }) {
     try {
       const r = await api.abrirPremio(p.tipo, p.clave);
       const cromo = await api.cromo(r.futbolista);
-      await precargarSobre(cromo.rareza, 4000);
+      const papel = p.navidad ? 'navidad' : null;
+      await precargarSobre(cromo.rareza, 4000, papel);
       window.dispatchEvent(new Event('futrack:avisos'));
       const resto = d.pendientes.filter((x) => x !== p);
       const siguiente = todos && resto.length ? resto[0] : null;
       d.pendientes = resto;
-      const el = NuevoCromo(cromo, { sobre: true, onSeguir: () => (siguiente ? abrir(siguiente, null, { todos: true }) : PremiosScreen({ contenedor, onVolver })) });
+      const el = NuevoCromo(cromo, { sobre: true, papel, ...(p.navidad ? { titulo: '¡Feliz Navidad!', texto: 'Un regalo de Futrack: un cromo al azar para tu álbum' } : {}), onSeguir: () => (siguiente ? abrir(siguiente, null, { todos: true }) : PremiosScreen({ contenedor, onVolver })) });
       render(contenedor, h('div', { class: 'pantalla pantalla--cromo' }, el));
       window.scrollTo({ top: 0 });
       el.enfocar?.();
@@ -64,22 +65,24 @@ export async function PremiosScreen({ contenedor, onVolver }) {
   // Icono ilustrado de cada tipo de premio
   const DIBUJO = { quiniela: 'quiniela', rescate: 'racha', regalo: 'regalo', duelo: 'copa', copa: 'copa' };
   const iconoTipo = (tipo, tam) => (DIBUJO[tipo] ? Ilustrado(null, tam, { dibujo: DIBUJO[tipo] }) : Marca('rareza-oro', { clase: 'premio__marca' }));
+  const iconoPremio = (p, tam) => (p.navidad ? Ilustrado(null, tam, { dibujo: 'sobre-navidad' }) : iconoTipo(p.tipo, tam));
+  const tituloPremio = (p) => (p.navidad ? 'Sobre de Navidad' : TITULO_CORTO[p.tipo] || 'Premio');
   const TITULO_CORTO = { duelo: 'Duelo de retos', quiniela: 'Quiniela: marcador exacto', rescate: 'Sobre de rescate', regalo: 'Regalo', copa: 'Campeón de copa' };
   const linea = (p) => [p.liga, p.semana ? `semana del ${new Date(Date.parse(`${p.semana}T12:00:00Z`)).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' })}` : null].filter(Boolean).join(' · ');
-  const verDetalle = (p) => abrirHoja({ titulo: TITULO_CORTO[p.tipo] || 'Premio', contenido: () => h('p', {}, detalle(p)) });
+  const verDetalle = (p) => abrirHoja({ titulo: tituloPremio(p), contenido: () => h('p', {}, detalle(p)) });
 
   const FilaPendiente = (p) => h('li', { class: 'premio2' },
-    h('span', { class: 'premio2__icono', 'aria-hidden': 'true' }, iconoTipo(p.tipo, 52)),
-    h('button', { class: 'premio2__texto', type: 'button', onclick: () => verDetalle(p), 'aria-label': `${TITULO_CORTO[p.tipo] || 'Premio'}: ver por qué` },
-      h('strong', {}, TITULO_CORTO[p.tipo] || 'Premio'), h('small', {}, linea(p) || detalle(p))),
+    h('span', { class: 'premio2__icono', 'aria-hidden': 'true' }, iconoPremio(p, 52)),
+    h('button', { class: 'premio2__texto', type: 'button', onclick: () => verDetalle(p), 'aria-label': `${tituloPremio(p)}: ver por qué` },
+      h('strong', {}, tituloPremio(p)), h('small', {}, linea(p) || detalle(p))),
     h('button', { class: 'btn btn--compacto premio2__abrir', type: 'button', onclick: (e) => abrir(p, e.currentTarget) }, 'Abrir'));
 
   const diaCorto = (iso) => (iso ? new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' }) : '');
   const FilaAbierto = (p) => h('li', { class: 'abierto2' },
     p.cromo ? h('button', { class: 'abierto2__cromo', type: 'button', onclick: () => abrirCromo(p.cromo.jugador), 'aria-label': `Ver ${p.cromo.nombre}` }, Cromo(p.cromo, { tamano: 'mini' }))
-      : h('span', { class: 'abierto2__icono' }, iconoTipo(p.tipo, 40)),
-    h('strong', { class: 'abierto2__nombre' }, p.cromo?.nombre || TITULO_CORTO[p.tipo] || 'Premio'),
-    h('span', { class: 'abierto2__motivo' }, h('span', {}, TITULO_CORTO[p.tipo] || 'Premio'), p.abierto ? h('small', {}, diaCorto(p.abierto)) : null));
+      : h('span', { class: 'abierto2__icono' }, iconoPremio(p, 40)),
+    h('strong', { class: 'abierto2__nombre' }, p.cromo?.nombre || tituloPremio(p)),
+    h('span', { class: 'abierto2__motivo' }, h('span', {}, tituloPremio(p)), p.abierto ? h('small', {}, diaCorto(p.abierto)) : null));
 
   const n = d.pendientes.length;
   const COMO = [
@@ -99,7 +102,7 @@ export async function PremiosScreen({ contenedor, onVolver }) {
     TopBar({ titulo: 'Premios', onVolver, derecha: h('button', { class: 'topbar__info', type: 'button', 'aria-label': '¿Cómo se ganan?', title: '¿Cómo se ganan?', onclick: ayuda }, h('span', { 'aria-hidden': 'true' }, '?')) }),
     h('div', { class: 'premios' },
       h('section', { class: ['premios-hero', !n && 'is-vacio'] },
-        h('div', { class: 'premios-hero__sobres', 'aria-hidden': 'true' }, ...Array.from({ length: Math.max(1, Math.min(n, 3)) }, () => Ilustrado(null, 80, { dibujo: 'sobre' }))),
+        h('div', { class: 'premios-hero__sobres', 'aria-hidden': 'true' }, ...Array.from({ length: Math.max(1, Math.min(n, 3)) }, (_, i) => Ilustrado(null, 80, { dibujo: d.pendientes[i]?.navidad ? 'sobre-navidad' : 'sobre' }))),
         h('div', { class: 'premios-hero__texto' },
           n ? h('p', {}, 'Tienes ', h('strong', {}, String(n)), n === 1 ? ' sobre' : ' sobres') : h('p', {}, 'Nada por abrir'),
           n > 1 ? h('button', { class: 'btn btn--primario premios-hero__btn', type: 'button', onclick: (e) => abrir(d.pendientes[0], e.currentTarget, { todos: true }) }, 'Abrir todos')
