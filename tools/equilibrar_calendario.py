@@ -349,7 +349,57 @@ zvonimir-boban|Croacia|Cen|leyenda|bari,gnk-dinamo-zagreb,milan,rc-celta-de-vigo
 paul-gascoigne|Inglaterra|Cen|leyenda|burnley,everton-f-c,lazio,middlesbrough,newcastle-united,rangers,tottenham-hotspur
 gianfranco-zola|Italia|Del|leyenda|cagliari,chelsea,nuorese,parma,sef-torres,ssc-napoli
 gianluca-vialli|Italia|Del|leyenda|chelsea,cremonese,juventus,sampdoria
-rudi-voller|Alemania|Del|leyenda|as-roma,bayer-04-leverkusen,kickers-offenbach,olympique-de-marsella,tsv-1860-munich,werder-bremen"""
+rudi-voller|Alemania|Del|leyenda|as-roma,bayer-04-leverkusen,kickers-offenbach,olympique-de-marsella,tsv-1860-munich,werder-bremen
+carlos-kameni|Camerún|Por|bronce|fenerbahce-istanbul,le-havre,malaga,rcd-espanyol-de-barcelona
+miranda|Brasil|Def|plata|atletico,coritiba,inter,jiangsu-suning,sao-paulo-fc,sochaux
+hector-moreno|México|Def|bronce|al-gharafa,as-roma,az-alkmaar,monterrey,psv-eindhoven,pumas-unam,rcd-espanyol-de-barcelona,real-sociedad
+asier-del-horno|España|Def|bronce|athletic-club,chelsea,levante-ud,valencia
+takefusa-kubo|Japón|Cen|plata|fc-tokyo,real-sociedad
+arda-turan|Turquía|Cen|plata|atletico,barcelona,galatasaray-s-k
+andres-guardado|México|Cen|plata|atlas-f-c,betis,deportivo-de-a-coruna,leon,psv-eindhoven,valencia
+sergio-canales|España|Cen|plata|betis,monterrey,racing-de-santander,real-madrid,real-sociedad,valencia
+julio-baptista|Brasil|Cen|plata|as-roma,cfr-cluj,cruzeiro-e-c,malaga,orlando-city,real-madrid,sao-paulo-fc,sevilla
+luis-garcia|España|Cen|plata|atletico,atletico-de-kolkata,barcelona,central-coast-mariners,liverpool,panathinaikos,puebla,pumas-unam,racing-de-santander
+chicharito-hernandez|México|Del|plata|bayer-04-leverkusen,guadalajara,la-galaxy,man-utd,sevilla,west-ham-united
+memphis-depay|Países Bajos|Del|plata|atletico,barcelona,man-utd,olympique-de-lyon,psv-eindhoven,s-c-corinthians-paulista
+cedric-bakambu|RD Congo|Del|bronce|beijing-guoan,betis,bursaspor,galatasaray-s-k,olympiacos,olympique-de-marsella,san-diego-fc,sochaux,villarreal
+rene-higuita|Colombia|Por|leyenda|atletico-junior,atletico-nacional,aucas,deportivo-independiente-medellin,deportivo-pereira,millonarios,real-cartagena,valladolid,veracruz
+neville-southall|Gales|Por|leyenda|bury,doncaster-rovers,everton-f-c,stoke-city,torquay-united
+eric-gerets|Bélgica|Def|leyenda|milan,mvv-maastricht,psv-eindhoven,standard-lieja
+paul-mcgrath|Irlanda|Def|leyenda|aston-villa,derby-county,man-utd,sheffield-united,st-patricks-athletic
+morten-olsen|Dinamarca|Def|leyenda|1-fc-koln,b-1901,cercle-brugge,r-s-c-anderlecht,rwd-molenbeek
+carlos-valderrama|Colombia|Cen|leyenda|atletico-junior,colorado-rapids,deportivo-cali,deportivo-independiente-medellin,miami-fusion,millonarios,montpellier-herault,tampa-bay-mutiny,union-magdalena,valladolid
+abedi-pele|Ghana|Cen|leyenda|al-ain,al-sadd,chamois-niortais,dragons-de-l-oueme,mulhouse,olympique-de-lyon,olympique-de-marsella,real-tamale-united,torino,tsv-1860-munich
+robert-prosinecki|Croacia|Cen|leyenda|barcelona,fk-crvena-zvezda,gnk-dinamo-zagreb,hrvatski-dragovoljac,nk-zagreb,olimpija-ljubljana,portsmouth,real-madrid,sevilla,standard-lieja
+graeme-souness|Escocia|Cen|leyenda|liverpool,middlesbrough,rangers,sampdoria
+allan-simonsen|Dinamarca|Del|leyenda|barcelona,borussia-monchengladbach,charlton-athletic,vejle
+rabah-madjer|Argelia|Del|leyenda|na-hussein-dey,porto,qatar-sc,racing-club-de-france
+cha-bum-kun|Corea del Sur|Del|leyenda|bayer-04-leverkusen,darmstadt-98,eintracht-frankfurt
+leo-franco|Argentina|Por|bronce|atletico,galatasaray-s-k,independiente,rcd-mallorca,san-lorenzo-de-almagro,sd-huesca,zaragoza
+dudu-aouate|Israel|Por|bronce|deportivo-de-a-coruna,hapoel-haifa,maccabi-haifa,maccabi-tel-aviv,racing-de-santander,rcd-mallorca
+fabricio-coloccini|Argentina|Def|plata|aldosivi,boca-juniors,deportivo-de-a-coruna,milan,newcastle-united,san-lorenzo-de-almagro
+luis-amaranto-perea|Colombia|Def|plata|atletico,boca-juniors,cruz-azul,deportivo-independiente-medellin
+djene|Togo|Def|bronce|alcorcon,coton-sport,getafe,sint-truiden,tonnerre-abomey
+ivan-helguera|España|Def|plata|albacete-balompie,as-roma,manchego,rcd-espanyol-de-barcelona,real-madrid,valencia
+sergi-barjuan|España|Def|plata|atletico,barcelona
+david-albelda|España|Cen|plata|valencia
+nabil-fekir|Francia|Cen|plata|abha,al-jazira-club,betis,olympique-de-lyon
+giovani-lo-celso|Argentina|Cen|plata|atletico-rosario-central,betis,psg,tottenham-hotspur
+maxi-rodriguez|Argentina|Cen|plata|atletico,liverpool,newell-s-old-boys,penarol,rcd-espanyol-de-barcelona
+martin-braithwaite|Dinamarca|Del|bronce|barcelona,cd-leganes,esbjerg-fb,gremio,middlesbrough,rcd-espanyol-de-barcelona,toulouse-fc
+luka-jovic|Serbia|Del|bronce|aek-atenas,eintracht-frankfurt,fiorentina,fk-crvena-zvezda,milan,real-madrid,s-l-benfica
+david-seaman|Inglaterra|Por|leyenda|arsenal,birmingham-city-fc,manchester-city,peterborough-united,qpr
+tarcisio-burgnich|Italia|Def|leyenda|inter,juventus,palermo-fc,ssc-napoli,udinese
+antonio-cabrini|Italia|Def|leyenda|atalanta-bc,bologna-f-c-1909,cremonese,juventus
+hong-myung-bo|Corea del Sur|Def|leyenda|bellmare-hiratsuka,kashiwa,la-galaxy,pohang-steelers
+karlheinz-forster|Alemania|Def|leyenda|olympique-de-marsella,vfb-stuttgart
+osvaldo-ardiles|Argentina|Cen|leyenda|atletico-huracan,belgrano,blackburn-rovers,fort-lauderdale-strikers,instituto-atletico-central-cordoba,qpr,swindon-town,tottenham-hotspur
+gerson|Brasil|Cen|leyenda|botafogo,flamengo,fluminense,sao-paulo-fc
+dragan-stojkovic|Serbia|Cen|leyenda|fk-crvena-zvezda,nagoya-grampus,olympique-de-marsella,radnicki-nis
+oleg-blokhin|Ucrania|Del|leyenda|aris-limassol,fc-dynamo-kyiv,vorwarts-steyr
+denis-law|Escocia|Del|leyenda|huddersfield-town,man-utd,manchester-city,torino
+jimmy-greaves|Inglaterra|Del|leyenda|chelsea,milan,tottenham-hotspur,west-ham-united
+preben-elkjaer|Dinamarca|Del|leyenda|1-fc-koln,hellas-verona,lokeren,vanlose,vejle"""
 
 A = {}
 for line in ATTRS.split('\n'):
