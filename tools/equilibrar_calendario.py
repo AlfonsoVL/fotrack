@@ -399,7 +399,32 @@ dragan-stojkovic|Serbia|Cen|leyenda|fk-crvena-zvezda,nagoya-grampus,olympique-de
 oleg-blokhin|Ucrania|Del|leyenda|aris-limassol,fc-dynamo-kyiv,vorwarts-steyr
 denis-law|Escocia|Del|leyenda|huddersfield-town,man-utd,manchester-city,torino
 jimmy-greaves|Inglaterra|Del|leyenda|chelsea,milan,tottenham-hotspur,west-ham-united
-preben-elkjaer|Dinamarca|Del|leyenda|1-fc-koln,hellas-verona,lokeren,vanlose,vejle"""
+preben-elkjaer|Dinamarca|Del|leyenda|1-fc-koln,hellas-verona,lokeren,vanlose,vejle
+german-burgos|Argentina|Por|bronce|atletico,atletico-river-plate,ferro-carril-oeste,rcd-mallorca
+juliano-belletti|Brasil|Def|plata|barcelona,chelsea,cruzeiro-e-c,fluminense,sao-paulo-fc,villarreal
+giovanni-van-bronckhorst|Países Bajos|Def|plata|arsenal,barcelona,feyenoord-rotterdam,rangers
+jorge-andrade|Portugal|Def|plata|deportivo-de-a-coruna,estrela-amadora,juventus,porto
+amedeo-carboni|Italia|Def|plata|arezzo,as-roma,empoli,parma,sampdoria,valencia
+diego-simeone|Argentina|Cen|oro|atletico,atletico-velez-sarsfield,inter,lazio,pisa-sc,racing-club,sevilla
+phillip-cocu|Países Bajos|Cen|oro|al-jazira-club,az-alkmaar,barcelona,psv-eindhoven,sbv-vitesse
+aleksandr-mostovoi|Rusia|Cen|plata|deportivo-alaves,krasnaya-presnya,rc-celta-de-vigo,rc-estrasburgo,s-l-benfica,spartak-moscu
+axel-witsel|Bélgica|Cen|plata|atletico,borussia-dortmund,girona,ogc-niza,s-l-benfica,standard-lieja,tianjin-tianhai,zenit
+jose-antonio-reyes|España|Cen|plata|arsenal,atletico,cordoba,extremadura-ud,rcd-espanyol-de-barcelona,sevilla,xinjiang-tianshan
+denilson|Brasil|Del|plata|al-nassr,betis,fc-dallas,fc-girondins-de-burdeos,hai-phong,sao-paulo-fc,sociedade-esportiva-palmeiras
+finidi-george|Nigeria|Del|plata|ajax,betis,calabar-rovers,ipswich-town,iwuanyanwu-nationale,rcd-mallorca,sharks
+simao-sabrosa|Portugal|Del|plata|atletico,barcelona,besiktas-j-k,northeast-united,rcd-espanyol-de-barcelona,s-l-benfica,sporting-cp
+michel-preud-homme|Bélgica|Por|leyenda|malinas,s-l-benfica,standard-lieja
+giuseppe-bergomi|Italia|Def|leyenda|inter
+karl-heinz-schnellinger|Alemania|Def|leyenda|1-fc-koln,as-roma,mantova,milan,tennis-borussia-berlin
+matthias-sammer|Alemania|Cen|leyenda|borussia-dortmund,dynamo-dresden,inter,vfb-stuttgart
+sandro-mazzola|Italia|Cen|leyenda|inter
+enzo-scifo|Bélgica|Cen|leyenda|aj-auxerre,charleroi,fc-girondins-de-burdeos,inter,monaco,r-s-c-anderlecht,torino
+pierre-littbarski|Alemania|Cen|leyenda|1-fc-koln,brummell-sendai,jef-united,racing-club-de-france
+george-best|Irlanda del Norte|Del|leyenda|afc-bournemouth,cork-celtic,fort-lauderdale-strikers,fulham,hibernian,los-angeles-aztecs,man-utd,san-jose-earthquakes,stockport-county
+paulo-futre|Portugal|Del|leyenda|atletico,milan,olympique-de-marsella,porto,reggiana,s-l-benfica,sporting-cp,west-ham-united,yokohama-flugels
+gigi-riva|Italia|Del|leyenda|cagliari,legnano
+dragan-dzajic|Serbia|Del|leyenda|fk-crvena-zvezda,sc-bastia
+laszlo-kubala|España|Del|leyenda|barcelona,fc-zurich,ferencvaros,pro-patria,rcd-espanyol-de-barcelona,slovan-bratislava,toronto-city,toronto-falcons,vasas"""
 
 A = {}
 for line in ATTRS.split('\n'):
