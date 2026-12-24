@@ -923,7 +923,7 @@ export const avisos = conEspera(servicio.avisos);
 export const apoyo = conEspera(async () => {
   const mes = new Date().toISOString().slice(0, 7);
   return { activo: true, pagina: 'ejemplo', actualizado: new Date().toISOString(),
-    ...cuentasApoyo([{ mes, base: 4.1, cronicas: 0.12 }], [{ mes, euros: 3, cuantas: 1 }], mes) };
+    ...cuentasApoyo([{ mes, base: 4.1, cronicas: 0.12 }], [{ mes, importes: [3] }], mes) };
 });
 export const directo = conEspera(servicio.directo);
 export const cronica = conEspera(servicio.cronica);

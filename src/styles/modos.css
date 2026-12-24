@@ -4506,6 +4506,8 @@ button.inocente:active { transform: scale(0.97); }
 .maestria { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--c-borde); }
 .maestria > svg { flex: none; margin-top: 2px; color: var(--c-oro-2); }
 .maestria > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nota-inmediata { display: flex; gap: 8px; align-items: flex-start; text-align: left; font-size: 14px; color: var(--c-texto-suave); }
+.nota-inmediata > svg { flex: none; margin-top: 2px; color: var(--c-acento); }
 .maestria small { color: var(--c-texto-suave); }
 .maestria.is-mia { border: 1px solid #F2B632; background: rgba(242, 182, 50, .1); }
 .maestria.is-otra > svg { color: var(--c-texto-suave); }
