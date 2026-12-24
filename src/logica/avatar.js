@@ -106,6 +106,13 @@ export function avatarDe(futbolista, club) {
   };
 }
 
+/** Retrato de `avatarDe(f, null)` con la camiseta y el escudo del equipo con el que juega; el portero conserva la suya. */
+export function vestirRetrato(retrato, escudo) {
+  if (retrato.camiseta === 'portero') return { ...retrato, escudo: escudo?.url || null };
+  const [c1, c2] = escudo?.colores || ['#1d4fb8', '#ffffff'];
+  return { ...retrato, camiseta: CAMISETA_RETRATO[escudo?.patron] || 'lisa', colores: [c1, c2, c2], escudo: escudo?.url || null };
+}
+
 /** Avatar del canterano: genérico, camiseta gris. */
 export const AVATAR_CANTERANO = avatarDe({ id: 'canterano', avatar: { piel: 2, colorPelo: 'castano-oscuro', pelo: 'corto', barba: 'ninguna' } },
   { colores: ['#5a6b7d', '#8b9bab'], patron: 'liso' });

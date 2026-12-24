@@ -49,7 +49,7 @@ export function XScreen({ contenedor, onRuta }) {
 }
 ```
 
-- **`pintar()` rehace toda la pantalla** con `render(contenedor, …)`. Lo que deba sobrevivir a un repintado (pestaña elegida, scroll de una lista, foco de un buscador) se guarda en variables del cierre o en módulos (`PESTANAS` en `Partido.js`, `animarCambios` en `DirectoScreen`).
+- **`pintar()` rehace toda la pantalla** con `render(contenedor, …)`. Lo que deba sobrevivir a un repintado (pestaña elegida, scroll de una lista, foco de un buscador) se guarda en variables del cierre o en módulos (`PESTANAS` en `Partido.js`; `animarCambios` y `fija`, que reutiliza nodos ya creados, en `DirectoScreen`).
 - **Limpieza por autocomprobación**: los temporizadores y sondeos miran `contenedor.isConnected` (o el hash) en cada tic y se paran solos. **Una pantalla nueva con `setInterval`, sondeos o escuchadores en `window` debe seguir ese patrón**, y no preguntar al servidor con `document.hidden`.
 - Hojas (`components/Hoja.js`, un `<dialog>`), rótulos, toasts y el sorteo se añaden a `document.body` para no desaparecer con el repintado.
 
