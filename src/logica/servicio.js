@@ -37,7 +37,7 @@ import { calidadCromo as calidadDe, rarezaJugador } from './atributos.js';
 import { validarImagen, urlImagen } from './imagen.js';
 import { avatarEntrenadorLimpio, avatarPorDefecto } from './avatarEntrenador.js';
 import {
-  HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias, habilidadesGuardables, REDISTRIBUIR_HASTA,
+  HABILIDADES, IDS_HABILIDAD, NIVEL_MAX, TACTICAS, TACTICA_INICIAL, tactica as tacticaDe, habilidadesLimpias, habilidadesGuardables, REDISTRIBUIR_HASTA, maestriaDe, puntuacionMaestria, formaVestuario,
   puntosEntrenador, proximoPunto, familiaridades, entrenamientoLimpio, planBLimpio, formaEntrenamiento, cansancioEntrenamiento, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, COLORES_CLUB, PATRONES_CLUB, encajeTactico,
 } from './manager.js';
 import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLimpio, arbitroDe, arbitrosJornada } from './condiciones.js';
@@ -272,7 +272,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   // La forma de la semana lleva además lo del entrenamiento (suave +1, intensa −1) y, desde el 4 dic, +2 para el
   // jugador de la semana anterior (`crecido`: llega con la moral por las nubes)
   const opcionesDe = (jugador, lunes, habilidades, capitan, entrenamiento = null, crecido = null) => ({
-    habilidades, capitan, forma: (id) => formaDe(jugador, id, lunes, habilidades.vestuario || 0) + formaEntrenamiento(entrenamiento, habilidades.vestuario || 0)
+    habilidades, capitan, forma: (id) => formaDe(jugador, id, lunes, habilidades.vestuario || 0) + formaVestuario(habilidades) + formaEntrenamiento(entrenamiento, habilidades.vestuario || 0)
       + (crecido && id === crecido ? FORMA_CRECIDO : 0),
   });
   /**
@@ -1252,7 +1252,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     // Un suplente sancionado tampoco puede salir del banquillo
     ficha.suplentes = ficha.suplentes.filter((s) => !sancionados.has(s.id));
     // La fuerza del equipo cambia con el que entra (la media de los siete; la química se deja como estaba)
-    if (hechos.length) ficha.puntuacion = Math.round(ficha.jugadores.reduce((t, j) => t + (j.media || 0), 0) / ficha.jugadores.length) + aporteQuimica(ficha.quimica);
+    if (hechos.length) ficha.puntuacion = Math.round(ficha.jugadores.reduce((t, j) => t + (j.media || 0), 0) / ficha.jugadores.length) + aporteQuimica(ficha.quimica) + puntuacionMaestria(ficha.habilidades);
     return hechos;
   }
 
@@ -1943,7 +1943,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
 
   const acciones = {
     /** Métricas extra de la vitrina que salen de las jornadas de liga (no es una acción del navegador). */
-    async metricasLogros(jugador) { return { ...(await metricasDeLiga(jugador)), ...(await metricasDeCarrera(jugador).catch(() => ({}))) }; },
+    async metricasLogros(jugador) { return { maestrias: maestriaDe((await almacen.entrenador(jugador))?.habilidades) ? 1 : 0, ...(await metricasDeLiga(jugador)), ...(await metricasDeCarrera(jugador).catch(() => ({}))) }; },
     async album(jugador) {
       return portadaAlbum(await almacen.catalogo(), await almacen.cromos(jugador));
     },

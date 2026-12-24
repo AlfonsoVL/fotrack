@@ -6,7 +6,7 @@
 // del entrenador (ataque, defensa, contraataque).
 
 import { mediaFuera } from './posiciones.js';
-import { tactica, ventajaTactica, cumplePlanB, LIBRETA, FISICO, BALON_MISTER, dominio } from './manager.js';
+import { tactica, ventajaTactica, cumplePlanB, LIBRETA, FISICO, BALON_MISTER, dominio, nivelHabilidad, ocasionesMaestria } from './manager.js';
 import { factorMoral } from './moral.js';
 import { cronicaPartido } from './cronica.js';
 import { elegirMvp } from './notas.js';
@@ -102,16 +102,17 @@ export function topeMister(fL, fV) {
 
 /** Multiplicador de ocasiones de un equipo frente a otro por táctica (con su encaje), moral, habilidades y, si se dan, estadio, césped y clima. */
 export function factorOcasiones(e, rival, condiciones = null) {
-  const h = e.habilidades || {}; const hr = rival.habilidades || {};
+  const nivel = (id) => nivelHabilidad(e.habilidades, id); // con la maestría del míster (24 dic)
   const v = ventajaTactica(e.tactica, rival.tactica);
   let f = tactica(e.tactica).id === 'directo' ? factorDirecto(e.encaje, rival.tactica) : factorPizarra(v, (e.encaje ?? 50) / 100);
   if (tactica(rival.tactica).id === 'directo') f *= JUEGO_DIRECTO.rival;
   f *= Math.sqrt(tactica(e.tactica).ritmo * tactica(rival.tactica).ritmo);
   f *= factorMoral(e.moral);
-  f *= 1 + 0.05 * (h.ataque || 0);
-  f *= 1 - 0.05 * (hr.defensa || 0);
-  f *= 1 + LIBRETA * (h.libreta || 0) * dominio(e.familiaridad); // Libreta táctica (22 dic): según lo que domina la táctica
-  if (['presion', 'posesion'].includes(tactica(rival.tactica).id)) f *= 1 + 0.06 * (h.contra || 0);
+  f *= 1 + 0.05 * nivel('ataque');
+  f *= 1 - 0.05 * nivelHabilidad(rival.habilidades, 'defensa');
+  f *= 1 + LIBRETA * nivel('libreta') * dominio(e.familiaridad); // Libreta táctica (22 dic): según lo que domina la táctica
+  if (['presion', 'posesion'].includes(tactica(rival.tactica).id)) f *= 1 + 0.06 * nivel('contra');
+  f *= ocasionesMaestria(e.habilidades);
   f *= factorCondiciones(tactica(e.tactica).id, condiciones);
   f *= 1 + HUECO_LATERAL * (rival.jugadores || []).filter((j) => j.rol === 'lateral').length;
   return f;
@@ -596,7 +597,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     const baseFalta = 0.05 + 0.1 * calidadLanzador(deFalta);
     const pFalta = Math.min(0.3, (nFal ? Math.max(baseFalta, 0.1) : baseFalta) * mult(0.7, nFal));
     // Balón parado del míster (22 dic): faltas y córners, no penaltis
-    const pizarraBalon = (1 + BALON_MISTER.propio * (t.e.habilidades?.balon || 0)) * (1 - BALON_MISTER.rival * (rival.e.habilidades?.balon || 0));
+    const pizarraBalon = (1 + BALON_MISTER.propio * nivelHabilidad(t.e.habilidades, 'balon')) * (1 - BALON_MISTER.rival * nivelHabilidad(rival.e.habilidades, 'balon'));
     const tiro = (tipoJugada, pGol, fallos) => {
       const lanzador = tipoJugada === 'penalti' ? dePenalti : deFalta;
       const autor = lanzador?.nombre || 'un canterano';
@@ -655,7 +656,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       for (const j of enJuego(t)) {
         const d = 1 + Math.floor(r() * 3) + ((j.forma || 0) < 0 ? 1 : 0) + (j.amarillas ? 1 : 0) + calor + (ROL_CANSA.has(j.rol) && tramo >= 4 ? 1 : 0)
           + (t.e.cansancio || 0) // entrenamiento intenso esa semana
-          - FISICO * (t.e.habilidades?.fisico || 0) // Preparación física del míster (22 dic)
+          - FISICO * nivelHabilidad(t.e.habilidades, 'fisico') // Preparación física del míster (22 dic)
           + (j.energia === 'tope' ? 1 : j.energia === 'dosificar' && tramo % 2 ? -1 : 0) // modo carrera: energía del partido
           + (j.tocado ? 2 : 0) // modo carrera: tocado del entrenamiento, se funde
           + (marcando(j, t) && tramo % 2 === 1 ? MARCAJE.desgaste : 0); // el que marca al hombre corre más (46-60 y 76-90)
