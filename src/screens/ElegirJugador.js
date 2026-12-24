@@ -1,6 +1,6 @@
 // «Elegir jugador» a pantalla completa (24 dic, diseño del usuario): quién puede ocupar un sitio del campo o del
 // banquillo, con filas bajas (ficha circular, con quién del equipo coincide y cuánto cambia la química), filtros por
-// selección, club y «Coinciden con mi equipo», y la comparación con el que sale antes de confirmar.
+// selección, club, veteranos y «Coinciden con mi equipo», y la comparación con el que sale antes de confirmar.
 // Los datos salen de `candidatos` y `candidatosBanquillo` (src/logica/equipo.js); aquí solo se pinta y se filtra.
 import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -16,6 +16,11 @@ const ORDENES = [
   { id: 'media', texto: 'Media', valor: (c) => c.mediaAqui ?? c.media },
   { id: 'quimica', texto: 'Química', valor: (c) => c.quimica },
   { id: 'puntuacion', texto: 'Total', valor: (c) => c.puntuacion },
+];
+const VETERANOS = [
+  { id: 'todos', texto: 'Con y sin veteranos', corto: 'Veteranos' },
+  { id: 'solo', texto: 'Solo veteranos', corto: 'Solo veteranos' },
+  { id: 'sin', texto: 'Sin veteranos', corto: 'Sin veteranos' },
 ];
 const claseCambio = (n) => (n > 0 ? 'is-sube' : n < 0 ? 'is-baja' : 'is-igual');
 const anios = (x) => (x.desde === x.hasta ? String(x.desde) : `${x.desde}–${x.hasta}`);
@@ -44,14 +49,17 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
   let orden = ORDENES[0];
   let elegido = null;
   let coinciden = false;
+  let veteranos = 'todos';
+  const hayVeteranos = otros.some((c) => c.veterano);
   const filtro = { pais: new Set(), club: new Set() };
 
   // ── Filtros: dentro de selección (o de club) vale cualquiera de los marcados; entre los dos, tienen que cumplirse ambos ──
   const pasa = (c, f = filtro) => (!coinciden || c.coincide?.length > 0)
+    && (veteranos === 'todos' || Boolean(c.veterano) === (veteranos === 'solo'))
     && (!f.pais.size || f.pais.has(c.pais?.nombre))
     && (!f.club.size || c.clubes.some((x) => f.club.has(x.id)));
-  const hayFiltro = () => coinciden || filtro.pais.size > 0 || filtro.club.size > 0;
-  const limpiar = () => { coinciden = false; filtro.pais.clear(); filtro.club.clear(); };
+  const hayFiltro = () => coinciden || veteranos !== 'todos' || filtro.pais.size > 0 || filtro.club.size > 0;
+  const limpiar = () => { coinciden = false; veteranos = 'todos'; filtro.pais.clear(); filtro.club.clear(); };
   // Con un filtro que vacía la pestaña abierta, se pasa a la primera que tenga a alguien
   const recolocar = () => {
     const hay = (p) => otros.some((c) => p.de(c) && pasa(c));
@@ -86,9 +94,12 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
     return h('div', { class: 'elige__filtros' },
       enCampo ? h('label', { class: ['elige__coinciden', coinciden && 'is-activo'] }, 'Coinciden con mi equipo',
         h('input', { type: 'checkbox', role: 'switch', checked: coinciden, onchange: (e) => { coinciden = e.target.checked; recolocar(); pintar('.elige__coinciden input'); } }), h('i', { 'aria-hidden': 'true' })) : null,
-      boton('pais', 'Selección'), boton('club', 'Club'),
       enCampo ? h('button', { type: 'button', class: 'elige__filtro elige__orden', 'aria-label': `Ordenados por ${orden.texto.toLowerCase()}. Cambiar el orden`,
-        onclick: () => { orden = ORDENES[(ORDENES.indexOf(orden) + 1) % ORDENES.length]; pintar('.elige__orden'); } }, icon('arrow-down', { size: 14 }), orden.texto) : null);
+        onclick: () => { orden = ORDENES[(ORDENES.indexOf(orden) + 1) % ORDENES.length]; pintar('.elige__orden'); } }, icon('arrow-down', { size: 14 }), orden.texto) : null,
+      boton('pais', 'Selección'), boton('club', 'Club'),
+      hayVeteranos ? h('label', { class: ['elige__filtro', 'elige__veteranos', veteranos !== 'todos' && 'is-activo'] }, VETERANOS.find((x) => x.id === veteranos).corto, icon('chevron-down', { size: 14 }),
+        h('select', { 'aria-label': 'Veteranos (cromos de semanas anteriores)', onchange: (e) => { veteranos = e.target.value; recolocar(); pintar('.elige__veteranos select'); } },
+          VETERANOS.map((x) => h('option', { value: x.id, selected: x.id === veteranos }, x.texto)))) : null);
   }
 
   /** Los filtros puestos, cada uno con su X. */
@@ -246,7 +257,7 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
   function pintar(foco = null, arriba = false) {
     const antes = caja.querySelector('.elige__cuerpo')?.scrollTop || 0;
     const filas = visibles();
-    const gastados = enCampo && pestana === 'puesto' ? agotados.filter((x) => x.pos === sitio.pos) : [];
+    const gastados = enCampo && pestana === 'puesto' && veteranos !== 'sin' ? agotados.filter((x) => x.pos === sitio.pos) : [];
     render(caja,
       h('header', { class: 'elige__cabecera' },
         h('button', { type: 'button', class: 'elige__volver', 'aria-label': 'Volver', onclick: cerrar }, icon('chevron-left', { size: 26 })),

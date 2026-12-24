@@ -4465,12 +4465,15 @@ button.carrera-jornada__partido, a.carrera-jornada__partido { cursor: pointer; }
 .elige .elige__vaciar { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; max-width: 104px; min-height: var(--tactil); padding: 0; border: 0; background: none; color: var(--c-acento); font-family: var(--font-ui); font-weight: var(--fw-bold); line-height: 1.05; text-align: right; }
 .elige__vaciar .icon { flex: none; }
 
-.elige__filtros { display: flex; gap: 6px; }
+.elige__filtros { display: flex; flex-wrap: wrap; gap: 6px; }
 .elige__filtro, .elige__coinciden { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: var(--tactil); padding: 0 7px; border: 1px solid var(--c-borde-fuerte); border-radius: 14px; background: var(--c-superficie); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); line-height: 1.05; white-space: nowrap; }
 .elige__filtro { flex: 1 1 auto; font-size: 14px; }
 .elige__filtro .icon { flex: none; }
+.elige__veteranos select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.elige__veteranos select option { color: #0A1626; background: #fff; }
+.elige__veteranos:focus-within { outline: 2px solid var(--c-acento); outline-offset: 2px; }
 .elige__filtro.is-activo, .elige__coinciden.is-activo { border-color: var(--c-acento); background: var(--c-acento-suave); }
-.elige__coinciden { flex: 1 0 128px; gap: 6px; font-size: 13px; white-space: normal; cursor: pointer; }
+.elige__coinciden { flex: 1 0 calc(100% - 110px); gap: 6px; font-size: 13px; white-space: normal; cursor: pointer; }
 .elige__coinciden input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .elige__coinciden:focus-within { outline: 3px solid var(--c-acento); outline-offset: 2px; }
 .elige__coinciden:has(input:not(:focus-visible)) { outline: 0; }
@@ -4578,4 +4581,4 @@ button.carrera-jornada__partido, a.carrera-jornada__partido { cursor: pointer; }
 .filtrar__cuantos b { color: var(--c-texto); font-family: var(--font-ui); font-size: var(--fs-lg); }
 .filtrar__pie { display: grid; grid-template-columns: 1fr 1.9fr; gap: var(--sp-2); }
 .filtrar__pie .btn { margin: 0; padding-inline: 8px; white-space: nowrap; }
-@media (max-width: 374px) { .elige__cuerpo, .elige__pie { padding-inline: var(--sp-3); } .elige__filtro { padding-inline: 5px; font-size: 13px; gap: 2px; } .elige__boton { column-gap: 17px; padding-left: 16px; } .elige__filtros { gap: 4px; } .elige__coinciden { flex-basis: 122px; padding-inline: 7px; font-size: 12px; } }
+@media (max-width: 374px) { .elige__cuerpo, .elige__pie { padding-inline: var(--sp-3); } .elige__filtro { padding-inline: 5px; font-size: 13px; gap: 2px; } .elige__boton { column-gap: 17px; padding-left: 16px; } .elige__filtros { gap: 4px; } }
