@@ -17,6 +17,7 @@ import { Fallo } from '../components/FalloScreen.js';
 import { NuevoCromo } from '../components/NuevoCromo.js';
 import { precargarSobre } from '../components/AbrirSobre.js';
 import { AperturaInocentes, precargarInocente } from '../components/AperturaInocentes.js';
+import { Chasquido, precargarChasquido } from '../components/Chasquido.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast, ToastMedalla } from '../components/Toast.js';
 
@@ -101,6 +102,8 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
   // Sobres de regalo de la partida (0 en Fácil, 2 en Leyenda); los servidores viejos solo mandan `sobre`
   const sobresDe = (f) => (f?.sobres?.length ? f.sobres : f?.sobre ? [f.sobre] : []);
 
+  const esInocentes = () => estado.reto?.fecha === '2026-12-28';
+
   // Inocentada (28 dic): tras el cromo del reto (o el de consolación) y antes de los sobres de verdad sale uno de broma que parece de los de siempre. Si no se
   // puede pedir, se sigue como cualquier día (queda por abrir en el álbum)
   async function mostrarInocentada(sobres, seguir) {
@@ -115,6 +118,13 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
     el.enfocar();
   }
 
+  // Inocentada (28 dic): al primer fallo, el chasquido de Maldini. Con menos de 2 cromos no hay mitad que quitar
+  async function mostrarChasquido() {
+    let cromos;
+    try { [cromos] = await Promise.all([api.coleccion(), precargarChasquido()]); } catch { return; }
+    if (cromos?.length > 1 && contenedor.querySelector('.pantalla--reto')) await Chasquido(cromos);
+  }
+
   async function mostrarCromo(futbolista, { sobre = false, numero = 0, consuelo = false } = {}) {
     let d = null;
     try { d = await api.cromo(futbolista); } catch { /* sin detalle: directo al resultado */ }
@@ -123,7 +133,7 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
     if (sobre) await precargarSobre(d.rareza, 4000);
     const sobres = consuelo ? [] : sobresDe(estado.final);
     const siguiente = sobres[sobre ? numero : 0]?.jugador;
-    const broma = !sobre && estado.reto?.fecha === '2026-12-28';
+    const broma = !sobre && esInocentes();
     const el = NuevoCromo(d, {
       sobre,
       haySobre: !!siguiente || broma,
@@ -153,7 +163,10 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
       estado = await api.responder(estado.reto.id, { id: sugerencia.id, texto: sugerencia.nombre });
       const abiertas = estado.pistas.filter((p) => !p.bloqueada);
       const nueva = abiertas.length > pistasAntes ? abiertas[abiertas.length - 1].tipo : null;
-      if (estado.estado === 'jugando') mostrarFallo(nueva, estado.trayectoria.length > clubesAntes);
+      if (estado.estado === 'jugando') {
+        if (esInocentes() && estado.intentos.length === 1) await mostrarChasquido();
+        mostrarFallo(nueva, estado.trayectoria.length > clubesAntes);
+      }
       else if (estado.estado === 'ganado' && estado.final?.cromo?.jugador) await mostrarCromo(estado.final.cromo.jugador);
       // Fallo (4 dic): cromo de consolación (bronce con −6), si el servidor lo ha dado
       else if (estado.estado === 'perdido' && estado.final?.consuelo?.jugador) await mostrarCromo(estado.final.consuelo.jugador, { consuelo: true });

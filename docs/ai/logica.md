@@ -29,7 +29,7 @@ Módulos **puros**: sin DOM, sin red, sin base de datos y sin `Date.now()` impl�
 | `contextoCronica.js` | Lo que rodea a un partido para la crónica con IA: tabla y rachas de antes, qué se jugaban, historial (`contextoCronica`) los hechos de una jornada entera (`hechosJornada`) y lo que pintan las pantallas (`vistaContexto`, `vistaJornada`). Solo lo usa el servicio. |
 | `previa.js` | Previa del partido: espectadores, crónica previa, claves. |
 | `notas.js` | Nota de cada futbolista y jugador de la semana. |
-| `inocentes.js` | Evento del 28 dic: personajes, sobres y página. Solo lo importa `servicio.js`. |
+| `inocentes.js` | Evento del 28 dic: personajes, sobres y página. El chasquido del primer fallo es solo pantalla (`components/Chasquido.js`). Solo lo importa `servicio.js`. |
 | `duelo.js` · `rescate.js` · `logrosLiga.js` | Duelo de retos y quiniela, sobre de rescate, métricas de medallas de liga. |
 | `copa.js` | Copa de la liga: cuadro, sorteo, invitados, prórroga y penaltis. |
 | `imagen.js` · `avisosTipos.js` | Validación de imágenes subidas; tipos de aviso al móvil. |
