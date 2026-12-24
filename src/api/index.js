@@ -135,7 +135,12 @@ export function avisos({ forzar = false } = {}) {
 }
 export const traspasoCrear = () => a().traspasoCrear();
 export const traspasoCanjear = (codigo) => a().traspasoCanjear(codigo);
-export const directo = (id, numero = null, { previa = false, copa = false } = {}) => a().directo({ id, ...(numero ? { numero } : {}), ...(previa ? { previa: true } : {}), ...(copa ? { copa: true } : {}) });
+export const directo = (id, numero = null, { previa = false, copa = false, amistoso = false } = {}) => a().directo({ ...(amistoso ? { amistoso: true } : {}), id, ...(numero ? { numero } : {}), ...(previa ? { previa: true } : {}), ...(copa ? { copa: true } : {}) });
+/** Amistoso del viernes: { estado, rival, recibidos, rivales… }; las otras tres devuelven la vista sin `rivales`. */
+export const amistoso = () => a().amistoso();
+export const amistosoRetar = (ref = null) => a().amistosoRetar(ref ? { ref } : {});
+export const amistosoResponder = (id, acepta) => a().amistosoResponder({ id, acepta });
+export const amistosoRetirar = () => a().amistosoRetirar();
 /** Crónica escrita de un partido terminado (`p.cronicaRef`) o portada de una jornada (j|liga|lunes): { titular, texto, vista } |
  * { pendiente } | {}; con `soloLeer`, lo que ya haya ({ vista, porEscribir }). Con t|liga|lunes, { titulares } ya escritos. */
 export const cronica = (ref, { soloLeer = false } = {}) => a().cronica({ ref, soloLeer });

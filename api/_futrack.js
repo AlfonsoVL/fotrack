@@ -515,6 +515,35 @@ export const almacen = {
     await db().query(`insert into futrack.copas (liga_id, temporada, datos) values ($1, $2, $3::jsonb)
       on conflict (liga_id, temporada) do update set datos = excluded.datos, actualizada_at = now()`, [ligaId, temporada, JSON.stringify(datos)]);
   },
+  // Amistosos del viernes (migración 119)
+  async amistososDe(jugador, semana) {
+    return grandes(`amistosos|${jugador}|${semana}`, (ya) => db().query(`select a.id::text as k, a.xmin::text as v,
+        case when (a.id || ':' || a.xmin::text) = any($3::text[]) then null
+          else json_build_object('id', a.id::text, 'de', a.de, 'para', a.para, 'estado', a.estado, 'datos', a.datos)::text end as t
+      from futrack.amistosos a where a.semana = $2 and (a.de = $1 or a.para = $1) and a.estado in ('pendiente', 'aceptado') order by a.id`, [jugador, semana, ya]));
+  },
+  async amistososOcupados(semana) {
+    const filas = await db().query("select de::text as de, para::text as para from futrack.amistosos where semana = $1 and estado = 'aceptado' and para is not null", [semana]);
+    return filas.flatMap((x) => [x.de, x.para]);
+  },
+  async retarAmistoso(de, para, semana) {
+    const [x] = await db().query('select futrack.amistoso_retar($1, $2, $3) as r', [de, para, semana]);
+    return x.r;
+  },
+  async responderAmistoso(id, jugador, acepta) {
+    const [x] = await db().query('select futrack.amistoso_responder($1, $2, $3) as r', [id, jugador, acepta]);
+    return x.r;
+  },
+  async retirarAmistoso(jugador, semana) {
+    const [x] = await db().query('select futrack.amistoso_retirar($1, $2) as r', [jugador, semana]);
+    return x.r;
+  },
+  async amistosoContraIA(id) {
+    await db().query("update futrack.amistosos set para = null, estado = 'aceptado' where id = $1 and estado = 'pendiente'", [id]);
+  },
+  async guardarAmistoso(id, datos) {
+    await db().query('update futrack.amistosos set datos = $2::jsonb where id = $1 and datos is null', [id, JSON.stringify(datos)]);
+  },
   // Crónicas escritas (migración 085): se escriben una vez y no cambian, así que se recuerdan en memoria
   async leerCronica(clave) {
     if (CRONICAS.has(clave)) return CRONICAS.get(clave);

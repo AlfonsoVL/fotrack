@@ -121,6 +121,10 @@ async function enrutar() {
   } else if (ruta === 'ligas') {
     document.title = 'Mis ligas · Futrack';
     LigasScreen({ contenedor, onInicio: inicio, onRuta: ir });
+  } else if (ruta === 'directo/amistoso' || ruta.startsWith('directo/amistoso/')) {
+    // Amistoso del viernes (24 dic): previa, directo y repetición del tuyo de esta semana
+    document.title = 'Amistoso · Futrack';
+    DirectoScreen({ contenedor, ligaId: 'amistoso', amistoso: true, onVolver: () => ir('equipo/liga') });
   } else if (ruta.startsWith('directo/')) {
     const [, ligaId, numero, local] = ruta.split('/');
     document.title = 'En directo · Futrack';

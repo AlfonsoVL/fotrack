@@ -50,6 +50,8 @@ export function rachaFinal(lista) {
 // ── La bolsa de frases ──
 // {L} local · {V} visitante · {ML}/{MV} místers · {E} estadio · {N} jornada · {X} espectadores · {PL}/{PV} puestos
 const TITULARES = {
+  // Amistosos del viernes (24 dic)
+  amistoso: ['Amistoso en {E}: {L} contra {V}', '{L} y {V} se prueban antes del domingo', 'Viernes de pruebas en {E}', '{L} recibe a {V} para coger ritmo', 'Sin puntos, pero con ganas: {L} contra {V}'],
   // Copa (6 dic): partido único, {R} = la ronda
   copa: ['{R}: {L} contra {V}, a partido único', 'Noche de copa en {E}', '{L} y {V}, sin red: {R}', 'Todo o nada en {E}', '{R}: solo puede quedar uno'],
   copaFinal: ['La final: {L} y {V} se juegan la copa', 'Noche de final en {E}', 'Una copa en juego: {L} contra {V}', '{L} y {V}, a un partido del título'],
@@ -87,6 +89,8 @@ const TITULARES = {
   ],
 };
 const CONTEXTO = {
+  amistoso: ['No hay puntos en juego, pero sí ganas de llegar bien al domingo.', 'Un ensayo con público: buen día para probar cosas y mal día para lesionarse.',
+    'Es un amistoso, aunque a ningún míster le gusta perder ni a las cartas.', 'Toca coger ritmo: los que llegan bajos de forma tienen una hora y media para despertar.'],
   copa: ['En la copa no hay mañana: el que gane sigue y el otro se despide.', 'Partido único: si hay empate, prórroga y, si hace falta, penaltis.',
     'La clasificación de la liga no cuenta esta noche: noventa minutos (o ciento veinte) deciden quién sigue.', 'Las eliminatorias no perdonan: un mal día y a casa.'],
   copaFinal: ['Noventa minutos, y si hace falta prórroga y penaltis, para levantar la copa.', 'Lo que pase esta noche quedará en el palmarés de la liga.',
@@ -188,6 +192,7 @@ const rellenar = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? Str
 const miles = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 function situacion(d) {
+  if (d.amistoso) return 'amistoso';
   if (d.copa) return d.copa.final ? 'copaFinal' : 'copa';
   const n = Math.max(2, d.equipos || 2);
   const L = d.local; const V = d.visitante;
@@ -268,6 +273,7 @@ export function clavesPartido(d) {
   if (d.visitante.estrella) out.push({ icono: 'star', texto: `A seguir en ${d.visitante.nombre}: ${d.visitante.estrella.nombre} (${d.visitante.estrella.media})` });
   for (const t of [d.local, d.visitante]) if (t.bajas?.length) out.push({ icono: 'ban', texto: `Baja en ${t.nombre}: ${t.bajas.join(', ')} (sancionado)` });
   for (const t of [d.local, d.visitante]) if (t.lesionados?.length) out.push({ icono: 'ban', texto: `Baja en ${t.nombre}: ${t.lesionados.join(', ')} (lesionado en la copa)` });
+  for (const t of [d.local, d.visitante]) if (t.lesionadosAmistoso?.length) out.push({ icono: 'ban', texto: `Baja en ${t.nombre}: ${t.lesionadosAmistoso.join(', ')} (lesionado en el amistoso)` });
   if (d.ida) out.push({ icono: 'repeat', texto: `En la ida: ${d.ida.texto}` });
   // Árbitro (6 dic): solo si no es el normal
   if (d.arbitro && d.arbitro.estilo !== 'normal') out.push({ icono: estiloArbitro(d.arbitro.estilo).icono, texto: `Árbitro ${estiloArbitro(d.arbitro.estilo).nombre.toLowerCase()}, ${d.arbitro.nombre}: ${estiloArbitro(d.arbitro.estilo).texto.charAt(0).toLowerCase()}${estiloArbitro(d.arbitro.estilo).texto.slice(1)}` });

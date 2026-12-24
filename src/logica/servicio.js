@@ -18,6 +18,9 @@
 //   ejecutarFichaje(id, { cromoPide, cromoDa, calidadPide, calidadDa }) (cambio atómico; lanza si ya no se puede)
 //   reciclaje: reciclajes(jugador) → [{ creado }], reciclar(jugador, cromoIds, rareza) → futbolista (atómico; lanza si ya no se puede)
 //   escudos subidos: guardarImagen(jugador, base64, tipo) → clave, guardarEscudoClub(jugador, clave|null), guardarEscudoLiga(ligaId, clave|null);
+//   amistosos (24 dic): amistososDe(jugador, semana) → [{ id, de, para|null, estado, datos }] (pendientes y aceptados), amistososOcupados(semana) → [jugador],
+//   retarAmistoso(de, para|null, semana), responderAmistoso(id, jugador, acepta), retirarAmistoso(jugador, semana) → código,
+//   amistosoContraIA(id) (un reto sin contestar), guardarAmistoso(id, datos) (gana el primero)
 //   entrenador() y las ligas traen `escudoImg` (clave guardada o null); avatar del míster: guardarAvatar(jugador, avatar), entrenador().avatar
 // }
 
@@ -26,7 +29,7 @@ import { contextoCronica, hechosJornada, vistaContexto, vistaJornada, fotoPortad
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista, coleccion } from './album.js';
 import { descansoDe,
   FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, candidatosBanquillo, semanaActual, limiteDe, HORA_LIMITE, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, MAX_VETERANOS_DESCANSO, calcularEquipo, alinearAutomatico, candidatos, rolesLimpios,
-  lunesDe, semanasEntre, semanaAnterior, directoDe, directoJornadaDe, partidoEnJornada, turnoPartido, horaDe, MAX_PARTIDOS_JORNADA, ESCALONADO_DESDE, TURNOS_LIGAS_DESDE, turnosSinChoques, cierreDe, DURACION_DIRECTO, limiteCopaDe, directoCopaDe, aporteQuimica,
+  lunesDe, semanasEntre, semanaAnterior, directoDe, directoJornadaDe, partidoEnJornada, turnoPartido, horaDe, MAX_PARTIDOS_JORNADA, ESCALONADO_DESDE, TURNOS_LIGAS_DESDE, turnosSinChoques, cierreDe, DURACION_DIRECTO, limiteCopaDe, directoCopaDe, limiteAmistosoDe, directoAmistosoDe, aporteQuimica,
   usosVeteranos, limitarUsosVeteranos,
 } from './equipo.js';
 import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada, lanzadorAuto, valorBalonParado } from './liga.js';
@@ -45,6 +48,7 @@ import { JUGADOR_SEMANA_DESDE, FORMA_CRECIDO, jugadorDeLaSemana, galonesDe, nota
 import { rescatesTemporada } from './rescate.js';
 import { espectadores, introPartido, clavesPartido } from './previa.js';
 import { planCopa, sortear, crucesRonda, ganadorDe, fichaInvitado, desempatar, esInvitado, invitadosDe, MIN_JORNADAS_COPA } from './copa.js';
+import { AMISTOSOS_DESDE, ERRORES_AMISTOSO, RECUPERA, formaTrasAmistoso, efectosAmistoso, ladoDe } from './amistosos.js';
 import { espSimulacion, especialesDe, ESPECIALISTAS } from './especialistas.js';
 import { DUELO_DESDE, tablaDuelo, ganadoresDuelo, quinielaLimpia, resultadoQuiniela, SIGNOS } from './duelo.js';
 import { metricasLiga } from './logrosLiga.js';
@@ -270,10 +274,14 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return { ...ent, catalogo: HABILIDADES, max: NIVEL_MAX, estadios: ESTADIOS, estadioBloqueado: enJuego.length ? enJuego : null };
   };
   // La forma de la semana lleva además lo del entrenamiento (suave +1, intensa −1) y, desde el 4 dic, +2 para el
-  // jugador de la semana anterior (`crecido`: llega con la moral por las nubes)
-  const opcionesDe = (jugador, lunes, habilidades, capitan, entrenamiento = null, crecido = null) => ({
-    habilidades, capitan, forma: (id) => formaDe(jugador, id, lunes, habilidades.vestuario || 0) + formaVestuario(habilidades) + formaEntrenamiento(entrenamiento, habilidades.vestuario || 0)
-      + (crecido && id === crecido ? FORMA_CRECIDO : 0),
+  // jugador de la semana anterior (`crecido`: llega con la moral por las nubes). Quien jugó el amistoso del viernes en
+  // mala forma (`tras`, de trasAmistoso) la recupera, como mucho hasta 0.
+  const opcionesDe = (jugador, lunes, habilidades, capitan, entrenamiento = null, crecido = null, tras = null) => ({
+    habilidades, capitan, forma: (id) => {
+      const f = formaDe(jugador, id, lunes, habilidades.vestuario || 0) + formaVestuario(habilidades) + formaEntrenamiento(entrenamiento, habilidades.vestuario || 0)
+        + (crecido && id === crecido ? FORMA_CRECIDO : 0);
+      return tras?.jugaron.has(id) ? formaTrasAmistoso(f) : f;
+    },
   });
   /**
    * Jugador de la semana anterior a `lunes` (futbolista o null): la fila guardada o, si aún no se ha calculado (quien no
@@ -300,13 +308,14 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const miembros = await almacen.miembros(ligaId);
     // Los entrenadores de todos, en una consulta si el almacén sabe (19 dic: antes, una por miembro en cada lectura de la liga)
     const todos = almacen.entrenadores ? await almacen.entrenadores(miembros.map((m) => m.jugador)) : null;
-    return Promise.all(miembros.map(async (m) => {
-      const e = todos ? todos.get(m.jugador) || null : await almacen.entrenador(m.jugador);
-      // Estadio (6 dic, ficha pública del equipo): nombre y medidas, públicos (salen en la previa y en el partido)
-      const estadio = { nombre: nombreEstadioLimpio(e?.estadioNombre) || `Estadio de ${(e && e.club) || m.equipo}`, medidas: estadioDe(e?.estadio).id };
-      if (!tieneClub(e)) return { ...m, escudo: null, mister: null, misterAvatar: null, estadio };
-      return { ...m, estadio, equipo: e.club, mister: e.nombre || null, misterAvatar: e.nombre ? avatarEntrenadorLimpio(e.avatar) || avatarPorDefecto(`${e.nombre}|${e.club}`, e.colores) : null, escudo: { siglas: siglasDe(e.club), colores: e.colores, patron: e.patron || 'liso', nombre: e.club, url: urlImagen(e.escudoImg) } };
-    }));
+    return Promise.all(miembros.map(async (m) => conClub(m, todos ? todos.get(m.jugador) || null : await almacen.entrenador(m.jugador))));
+  }
+  /** Un miembro con lo público de su club: nombre, escudo, míster y estadio. */
+  function conClub(m, e) {
+    // Estadio (6 dic, ficha pública del equipo): nombre y medidas, públicos (salen en la previa y en el partido)
+    const estadio = { nombre: nombreEstadioLimpio(e?.estadioNombre) || `Estadio de ${(e && e.club) || m.equipo}`, medidas: estadioDe(e?.estadio).id };
+    if (!tieneClub(e)) return { ...m, escudo: null, mister: null, misterAvatar: null, estadio };
+    return { ...m, estadio, equipo: e.club, mister: e.nombre || null, misterAvatar: e.nombre ? avatarEntrenadorLimpio(e.avatar) || avatarPorDefecto(`${e.nombre}|${e.club}`, e.colores) : null, escudo: { siglas: siglasDe(e.club), colores: e.colores, patron: e.patron || 'liso', nombre: e.club, url: urlImagen(e.escudoImg) } };
   }
 
   /** Compañeros de liga: Map(jugador → { equipo, escudo, liga, ligaId }) de todos los equipos de mis ligas menos el mío. */
@@ -441,7 +450,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     // Táctica, plan B y marcaje por liga (16 dic): los de esa liga si los tiene; si no, los generales
     const dl = decisionesLiga(guardado, ligaId);
     const crecido = await crecidoDe(jugador, lunes);
-    const opciones = { ...opcionesDe(jugador, lunes, ent.habilidades, guardado?.capitan || null, entrenamiento, crecido), veteranos: plantilla.veteranos,
+    const tras = await trasAmistoso(jugador, lunes, corte);
+    const opciones = { ...opcionesDe(jugador, lunes, ent.habilidades, guardado?.capitan || null, entrenamiento, crecido, tras), veteranos: plantilla.veteranos,
       ...(Array.isArray(guardado?.suplentes) ? { suplentes: guardado.suplentes } : {}), roles: rolesLimpios(formacion, guardado?.roles), tactica: dl.tactica };
     const alineacion = guardado?.alineacion?.length ? guardado.alineacion : alinearAutomatico(catalogo, plantilla.cromos, formacion, opciones);
     const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, alineacion, opciones);
@@ -452,7 +462,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     equipo.crecido = crecido;
     equipo.lanzador = guardado?.lanzador && alineacion.includes(guardado.lanzador) ? guardado.lanzador : null;
     equipo.balonParado = balonParadoDe(equipo);
-    return { equipo, semana, plantilla, todos, guardado: !!guardado, alineacion, entrenador: ent, opciones, cesped: cespedLimpio(guardado?.cesped) };
+    return { equipo, semana, plantilla, todos, guardado: !!guardado, alineacion, entrenador: ent, opciones, cesped: cespedLimpio(guardado?.cesped), tras,
+      recuperados: tras ? recuperadosDe(tras, opcionesDe(jugador, lunes, ent.habilidades, null, entrenamiento, crecido).forma, catalogo) : [] };
   }
 
   /**
@@ -1293,14 +1304,16 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       charlas = charlas || await charlasDe(liga.id);
       for (const m of presentes) {
         // Solo cuentan los cromos que ya tenía a las 19:00 (los del domingo antes de esa hora, sí)
-        const { equipo, entrenador, cesped } = await equipoDe(m.jugador, w, await catalogoDe(), limiteDe(w), liga.id);
+        const { equipo, entrenador, cesped, tras } = await equipoDe(m.jugador, w, await catalogoDe(), limiteDe(w), liga.id);
         const ficha = fichaPartido(m, equipo, entrenador);
         ficha.cansancio = cansancioEntrenamiento(equipo.entrenamiento); // entrenamiento intenso: se cansan antes
         ficha.estadio = entrenador.estadio; ficha.estadioNombre = entrenador.estadioNombre; ficha.cesped = cesped; // cuentan cuando juega en casa
         // Sancionados: expulsados en la jornada anterior de esta liga. No juegan: entra el suplente (o un canterano).
         ficha.sanciones = [...aplicarSanciones(ficha, sancionadosDe(anterior, m.jugador)),
           // Lesionados en la copa del miércoles (6 dic): se pierden la jornada de liga de ese domingo
-          ...aplicarSanciones(ficha, lesionCopa.get(m.jugador) || new Map(), 'lesion_copa')];
+          ...aplicarSanciones(ficha, lesionCopa.get(m.jugador) || new Map(), 'lesion_copa'),
+          // y los del amistoso del viernes (24 dic), en todas sus ligas
+          ...aplicarSanciones(ficha, tras?.lesionados || new Map(), 'lesion_amistoso')];
         // Moral de esta liga (resultados y charlas de la temporada) y encaje de su táctica con el once que sale
         ficha.moral = moralEnLiga(liga, jugadas, m.jugador, charlas, w).valor;
         const encajes = encajeTactico(ficha.jugadores, { quimica: ficha.quimica, moral: ficha.moral, cantera: entrenador.habilidades.cantera || 0,
@@ -1636,6 +1649,178 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     }
   }
 
+  // ── Amistosos del viernes (24 dic, amistosos.js) ──
+  const LIGA_AMISTOSO = { id: 'amistoso', nombre: 'Amistoso', temporada: 1, estado: 'jugando' };
+  const hayAmistosos = (lunes) => lunes >= AMISTOSOS_DESDE && !!almacen.amistososDe;
+  /** El partido de `jugador` entre sus filas de la semana: el aceptado o, si no, el reto que ha enviado. */
+  const miAmistoso = (filas, jugador) => filas.find((a) => a.estado === 'aceptado') || filas.find((a) => a.estado === 'pendiente' && a.de === jugador) || null;
+  /** Míster de un amistoso con lo público de su club (sin decir en qué liga juega). */
+  const clubAmistoso = async (jugador) => conClub({ jugador, equipo: 'Equipo' }, await almacen.entrenador(jugador));
+
+  /**
+   * Amistoso de `jugador` esa semana ({ id, de, para, estado, datos }) o null. Desde el cierre (viernes a las 19:00), un
+   * reto sin contestar pasa a jugarse contra la IA y el partido se simula y se guarda con la alineación de ese momento.
+   */
+  async function amistosoAlDia(jugador, lunes) {
+    if (!hayAmistosos(lunes)) return null;
+    let a = miAmistoso(await almacen.amistososDe(jugador, lunes), jugador);
+    if (!a || a.datos || reloj() < limiteAmistosoDe(lunes)) return a;
+    if (a.estado === 'pendiente') {
+      await almacen.amistosoContraIA(a.id);
+      a = miAmistoso(await almacen.amistososDe(jugador, lunes), jugador);
+      if (!a || a.datos) return a;
+    }
+    await almacen.guardarAmistoso(a.id, await jugarAmistoso(a, lunes));
+    return miAmistoso(await almacen.amistososDe(jugador, lunes), jugador); // si otra petición lo ha jugado antes, manda el suyo
+  }
+  async function jugarAmistoso(a, w) {
+    const catalogo = await almacen.catalogo();
+    const fichaDe = async (x) => {
+      const m = await clubAmistoso(x);
+      const { equipo, entrenador, cesped } = await equipoDe(x, w, catalogo, limiteAmistosoDe(w));
+      const f = fichaPartido(m, equipo, entrenador);
+      f.cansancio = cansancioEntrenamiento(equipo.entrenamiento);
+      f.estadio = entrenador.estadio; f.estadioNombre = entrenador.estadioNombre; f.cesped = cesped;
+      // Un lesionado en la copa del miércoles tampoco juega el amistoso
+      f.sanciones = [];
+      for (const l of await almacen.ligasDe(x)) {
+        if (l.estado !== 'jugando' || !semanaDeCopa(l, w)) continue;
+        f.sanciones.push(...aplicarSanciones(f, lesionadosCopa(await almacen.copa?.(l.id, l.temporada), w).get(x) || new Map(), 'lesion_copa'));
+      }
+      f.moral = MORAL_INICIAL;
+      const encajes = encajeTactico(f.jugadores, { quimica: f.quimica, moral: f.moral, cantera: entrenador.habilidades.cantera || 0, familiaridad: await familiaridadDe(x, w) });
+      const con = (t) => ({ encaje: encajes[t]?.valor ?? 50, familiaridad: encajes[t]?.familiaridad ?? null });
+      Object.assign(f, con(f.tactica));
+      if (equipo.planB) f.planB = { ...equipo.planB, ...con(equipo.planB.tactica) };
+      return { m, f };
+    };
+    // El retado juega en casa; contra la IA, tú
+    const local = await fichaDe(a.para || a.de);
+    let visitante;
+    if (a.para) visitante = await fichaDe(a.de);
+    else {
+      const { f } = local;
+      const [inv] = invitadosDe(`amistoso|${w}|${a.de}`, 1);
+      const sitios = rolesLimpios(FORMACION_INICIAL).map((zona, k) => ({ pos: FORMACIONES[FORMACION_INICIAL][k].pos, rol: zona.split(':')[0], zona }));
+      const ficha = fichaInvitado('inv:1', inv.nombre, { media: f.jugadores.reduce((t, j) => t + (j.media || MEDIA_CANTERANO), 0) / f.jugadores.length, quimica: f.quimica, sitios,
+        semilla: `amistoso|${w}|${a.de}`, escudo: inv.escudo });
+      visitante = { f: ficha, m: { jugador: 'inv:1', equipo: inv.nombre, escudo: inv.escudo } };
+    }
+    const semilla = `amistoso|${w}|${local.m.jugador}|${visitante.m.jugador}`;
+    const pv = await previaDe(LIGA_AMISTOSO, [local.m, visitante.m], [], w, local.m.jugador, visitante.m.jugador, { charlas: {}, amistoso: true });
+    const condiciones = { estadio: local.f.estadio, nombre: local.f.estadioNombre, cesped: local.f.cesped, clima: pv.condiciones.clima,
+      arbitro: pv.arbitro, espectadores: pv.espectadores.total, aforo: pv.espectadores.aforo };
+    const p = simularPartido(local.f, visitante.f, semilla, condiciones);
+    const sinAtributos = (l) => l.map(({ atributos, esp, ...j }) => j); // eslint-disable-line no-unused-vars
+    const vista = ({ f, m }) => ({ nombre: f.nombre, formacion: f.formacion, puntuacion: f.puntuacion, tactica: f.tactica, escudo: f.escudo, encaje: f.encaje, moral: f.moral,
+      jugadores: sinAtributos(f.jugadores), suplentes: sinAtributos(f.suplentes), mister: m.mister || null, misterAvatar: m.misterAvatar || null, ...(f.invitado ? { invitado: true } : {}) });
+    const previos = [...local.f.sanciones.map((x) => ({ ...x, equipo: 'local' })), ...(visitante.f.sanciones || []).map((x) => ({ ...x, equipo: 'visitante' }))];
+    return { ...p, hechos: [...previos, ...p.hechos], equipos: { local: vista(local), visitante: vista(visitante) } };
+  }
+  /**
+   * Lo que deja el amistoso de esa semana en el equipo de `jugador` (efectosAmistoso) o null. Solo cuando su directo ya ha
+   * terminado en el momento que se mira (`corte` o ahora): ni la copa del miércoles ni el propio amistoso lo notan.
+   */
+  async function trasAmistoso(jugador, lunes, corte = null) {
+    if (!hayAmistosos(lunes) || (corte || reloj()).getTime() < directoAmistosoDe(lunes).fin) return null;
+    const a = await amistosoAlDia(jugador, lunes);
+    return a?.datos ? efectosAmistoso(a.datos, jugador) : null;
+  }
+  /** Quién ha recuperado forma en el amistoso: [{ id, nombre, antes, ahora }]. */
+  const recuperadosDe = (tras, forma, catalogo) => [...tras.jugaron].filter((id) => catalogo.futbolistas[id] && !tras.lesionados.has(id) && forma(id) < 0)
+    .map((id) => ({ id, nombre: catalogo.futbolistas[id].nombre, antes: forma(id), ahora: formaTrasAmistoso(forma(id)) }));
+
+  /** Rivales de `jugador` en la jornada de liga de esa semana (no se puede jugar un amistoso con ellos). */
+  async function rivalesDomingo(jugador, lunes) {
+    const out = new Set();
+    for (const l of await almacen.ligasDe(jugador)) {
+      if (l.estado !== 'jugando' || !l.inicio) continue;
+      const k = semanasEntre(l.inicio, lunes);
+      if (k < 0 || k >= l.total) continue;
+      const presentes = (await almacen.miembros(l.id)).filter((m) => String(m.unido).slice(0, 10) <= domingoDe(lunes));
+      const par = emparejar(presentes.map((m) => m.jugador), k).partidos.find((p) => p.includes(jugador));
+      if (par) out.add(par[0] === jugador ? par[1] : par[0]);
+    }
+    return out;
+  }
+  /** Místers a los que se puede retar: los que tienen club en cualquier liga en juego, los de tus ligas primero. */
+  async function rivalesAmistoso(jugador, lunes) {
+    const [ligas, mias, ocupados, domingo] = [await almacen.ligasJugando(), await almacen.ligasDe(jugador), new Set(await almacen.amistososOcupados(lunes)), await rivalesDomingo(jugador, lunes)];
+    const propias = new Set(mias.map((l) => String(l.id)));
+    const out = new Map();
+    for (const l of [...ligas].sort((x, y) => Number(propias.has(String(y.id))) - Number(propias.has(String(x.id))))) {
+      for (const m of await miembrosDe(l.id)) {
+        if (m.jugador === jugador || !m.escudo || out.has(m.jugador)) continue;
+        out.set(m.jugador, { id: m.jugador, ref: refMiembro('amistoso', m.jugador), equipo: m.equipo, mister: m.mister, escudo: m.escudo, liga: l.nombre, tuLiga: propias.has(String(l.id)),
+          libre: !ocupados.has(m.jugador) && !domingo.has(m.jugador), motivo: domingo.has(m.jugador) ? 'domingo' : ocupados.has(m.jugador) ? 'ocupado' : null });
+      }
+    }
+    return [...out.values()];
+  }
+  /** El amistoso de esta semana para Mi equipo: estado, rival, retos recibidos y, ya jugado, el resultado. Null si aún no hay amistosos. */
+  async function vistaAmistoso(jugador, recuperados = []) {
+    const { lunes } = semanaAhora();
+    if (!hayAmistosos(lunes)) return null;
+    const ahora = reloj();
+    const abierto = ahora < limiteAmistosoDe(lunes);
+    const a = await amistosoAlDia(jugador, lunes);
+    const d = directoAmistosoDe(lunes, ahora);
+    const base = { semana: lunes, abierto, limite: limiteAmistosoDe(lunes).toISOString(), inicio: d.inicio, recupera: RECUPERA, recibidos: [], rival: null };
+    if (abierto) {
+      for (const x of (await almacen.amistososDe(jugador, lunes)).filter((f) => f.estado === 'pendiente' && f.para === jugador)) {
+        const c = await clubAmistoso(x.de);
+        base.recibidos.push({ id: x.id, equipo: c.equipo, escudo: c.escudo, mister: c.mister });
+      }
+    }
+    if (!a) return { ...base, estado: abierto ? 'libre' : 'cerrado' };
+    const enCasa = !a.para || a.para === jugador;
+    const otro = a.para ? await clubAmistoso(enCasa ? a.de : a.para) : null;
+    const [ia] = otro ? [null] : invitadosDe(`amistoso|${lunes}|${a.de}`, 1);
+    const vista = { ...base, enCasa, rival: otro ? { equipo: otro.equipo, escudo: otro.escudo, mister: otro.mister } : { equipo: ia.nombre, escudo: ia.escudo, ia: true } };
+    if (a.estado === 'pendiente') return { ...vista, estado: 'enviado' };
+    if (abierto) return { ...vista, estado: 'confirmado' };
+    if (!d.terminado) return { ...vista, estado: d.previa ? 'previa' : 'directo' };
+    const p = a.datos; const local = ladoDe(p, jugador) === 'local';
+    return { ...vista, estado: 'jugado', mios: local ? p.golesLocal : p.golesVisitante, suyos: local ? p.golesVisitante : p.golesLocal,
+      recuperados: recuperados.map(({ nombre, antes, ahora: f }) => ({ nombre, antes, ahora: f })), lesionados: [...efectosAmistoso(p, jugador).lesionados.values()] };
+  }
+  /** Comprueba plazo y club antes de tocar los retos. Devuelve el lunes de la semana. */
+  async function plazoAmistoso(jugador) {
+    const { lunes } = semanaAhora();
+    if (!hayAmistosos(lunes)) throw new ErrorServicio('Los amistosos aún no han empezado', 'terminada', 409);
+    if (reloj() >= limiteAmistosoDe(lunes)) throw new ErrorServicio(`Los amistosos se cierran el viernes a las ${HORA_LIMITE}`, 'terminada', 409);
+    if (!tieneClub(await almacen.entrenador(jugador))) throw new ErrorServicio('Primero crea tu club', 'vacio');
+    return lunes;
+  }
+  const comprobarReto = (codigo) => { if (ERRORES_AMISTOSO[codigo]) throw new ErrorServicio(ERRORES_AMISTOSO[codigo], 'terminada', 409); };
+
+  /** Directo del amistoso (viernes): previa de 19:00 a 20:00, directo y repetición. Mismo contrato que `directoCopa`, con un solo partido. */
+  async function directoAmistoso(jugador, { conPrevia }) {
+    const { lunes } = semanaAhora();
+    const ahora = reloj();
+    if (hayAmistosos(lunes)) await congelarCopa(jugador);
+    const a = await amistosoAlDia(jugador, lunes);
+    if (!a?.datos) throw new ErrorServicio('Esta semana no tienes ningún amistoso que ver', 'sin_reto', 404);
+    const p = a.datos;
+    const d = directoAmistosoDe(lunes, ahora);
+    const mio = ladoDe(p, jugador);
+    const miembro = (l) => ({ jugador: p[l], equipo: p.equipos[l].nombre, escudo: p.equipos[l].escudo, mister: p.equipos[l].mister, misterAvatar: p.equipos[l].misterAvatar });
+    const previa = conPrevia || d.previa ? await previaDe(LIGA_AMISTOSO, [miembro('local'), miembro('visitante')], [], lunes, p.local, p.visitante, { charlas: {}, amistoso: true,
+      condiciones: p.condiciones, onces: { local: p.equipos.local.jugadores, visitante: p.equipos.visitante.jugadores } }) : null;
+    const base = { amistoso: true, rotulo: 'Amistoso', liga: { id: LIGA_AMISTOSO.id, nombre: LIGA_AMISTOSO.nombre }, numero: 1, total: 1, semana: lunes, duracion: 90,
+      inicio: d.inicio, fin: d.fin, descanso: descansoDe(lunes), ahora: ahora.getTime(), descansa: null, charla: null };
+    if (d.previa) {
+      const sinTactica = ({ tactica, encaje, moral, puntuacion, ...e }) => ({ ...e, jugadores: e.jugadores.map(({ id, ...j }) => j), suplentes: (e.suplentes || []).map(({ id, ...j }) => j) }); // eslint-disable-line no-unused-vars
+      return { ...base, previa: true, enCurso: false, terminado: false, minuto: 0, partidos: [{ mio, previa, condiciones: previa.condiciones, golesLocal: 0, golesVisitante: 0, goles: [],
+        hechos: (p.hechos || []).filter((x) => x.minuto === 0 && x.tipo === 'lesion_copa').map(({ id, ...x }) => x), // eslint-disable-line no-unused-vars
+        alineaciones: true, equipos: { local: sinTactica(p.equipos.local), visitante: sinTactica(p.equipos.visitante) } }] };
+    }
+    const minuto = d.terminado ? 90 : d.minuto;
+    const completo = d.terminado || minuto + ADELANTO_DIRECTO >= 90;
+    return { ...base, enCurso: d.enCurso, terminado: d.terminado, minuto,
+      partidos: [{ ...partidoHasta(p, jugador, minuto + ADELANTO_DIRECTO, completo), completo, inicio: d.inicio, fin: d.fin, ...(previa ? { previa } : {}) }] };
+  }
+
   /** ¿Puede haber copa (sorteo o ronda) esta semana en esta liga? Sin leer nada de la base (filtro barato). */
   function semanaDeCopa(l, lunes) {
     if (l.estado !== 'jugando' || !l.inicio) return false;
@@ -1716,7 +1901,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
    * solo cuentan las de esta temporada anteriores a la semana `w`. `onces` = { local, visitante } con los jugadores de
    * cada equipo (para el mejor de cada uno), si se tienen. Nunca mira el resultado del partido.
    */
-  async function previaDe(liga, miembros, antes, w, a, b, { numero, total, charlas, onces = null, condiciones: hechas = null, arbitro: delaJornada = null, copa = null, lesionados = null, hora = null } = {}) {
+  async function previaDe(liga, miembros, antes, w, a, b, { numero, total, charlas, onces = null, condiciones: hechas = null, arbitro: delaJornada = null, copa = null, amistoso = false, lesionados = null, lesionadosAmistoso = null, hora = null } = {}) {
     const datos = { ...Object.fromEntries(miembros.map((m) => [m.jugador, m])), ...(copa?.invitados || {}) };
     const deEsta = antes.filter((j) => temporadaDe(j) === (liga.temporada || 1) && j.semana < w).sort((x, y) => x.semana.localeCompare(y.semana));
     const nombres = Object.fromEntries(miembros.map((m) => [m.jugador, m.equipo]));
@@ -1740,7 +1925,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         puesto: f.posicion || null, pts: f.pts || 0, pj: f.pj || 0, ganados: f.g || 0, empatados: f.e || 0, perdidos: f.p || 0,
         racha: rachaDe(x), moral: Math.round(moralEnLiga(liga, antes, x, charlas, w).valor),
         bajas: copa ? copa.bajas?.[x] || [] : [...sancionadosDe(anterior, x).values()], estrella: estrella(lista),
-        lesionados: copa ? [] : lesionados?.[x] || [], invitado: esInvitado(x) || undefined,
+        lesionados: copa ? [] : lesionados?.[x] || [], lesionadosAmistoso: lesionadosAmistoso?.[x] || [], invitado: esInvitado(x) || undefined,
       };
     };
     const local = lado(a, onces?.local); const visitante = lado(b, onces?.visitante);
@@ -1762,12 +1947,12 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     // Partido ya jugado con su público guardado (6 dic): ese
     const publico = hechas?.espectadores && hechas?.aforo ? { total: hechas.espectadores, aforo: hechas.aforo, lleno: hechas.espectadores >= hechas.aforo,
       ocupacion: Math.round((hechas.espectadores / hechas.aforo) * 100) } : calculado;
-    const base = { numero, total, hora, equipos: tabla.length, estadio, clima: condiciones.clima, espectadores: publico, local, visitante, ida, ...(copa ? { copa: { ronda: copa.ronda, final: copa.final } } : {}) };
+    const base = { numero, total, hora, equipos: tabla.length, estadio, clima: condiciones.clima, espectadores: publico, local, visitante, ida, ...(copa ? { copa: { ronda: copa.ronda, final: copa.final } } : {}), ...(amistoso ? { amistoso: true } : {}) };
     // 6 dic: el árbitro del partido, fijo por semilla (los partidos jugados antes de existir no tienen: ninguno)
     const arbitro = hechas ? hechas.arbitro || null : delaJornada || arbitroDe(semilla);
     base.arbitro = arbitro;
     const intro = introPartido(base, semilla);
-    return { condiciones, estadio, espectadores: publico, arbitro, intro, claves: clavesPartido(base), local, visitante, ida, ...(hora ? { hora } : {}) };
+    return { condiciones, estadio, espectadores: publico, arbitro, intro, claves: clavesPartido(base), local, visitante, ida, ...(hora ? { hora } : {}), ...(amistoso ? { amistoso: true } : {}) };
   }
 
   /**
@@ -1784,12 +1969,14 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     // Lesionados en la copa del miércoles: no juegan este domingo
     const lesCopa = lesionadosCopa(liga.temporada ? await almacen.copa?.(liga.id, liga.temporada) : null, w);
     const lesionados = Object.fromEntries([...lesCopa].map(([x, m]) => [x, [...m.values()]]));
+    const lesionadosAmistoso = {};
     const sinDatos = (l) => l.map(({ atributos, ataque, forma, id, esp, ...j }) => j); // eslint-disable-line no-unused-vars
     const once = async (x) => {
       const m = presentes.find((p) => p.jugador === x);
-      const { equipo, entrenador } = await equipoDe(x, w, catalogo, limiteDe(w), liga.id);
+      const { equipo, entrenador, tras } = await equipoDe(x, w, catalogo, limiteDe(w), liga.id);
+      if (tras?.lesionados.size) lesionadosAmistoso[x] = [...tras.lesionados.values()];
       const f = fichaPartido(m, equipo, entrenador);
-      const sanciones = [...aplicarSanciones(f, sancionadosDe(anterior, x)), ...aplicarSanciones(f, lesCopa.get(x) || new Map(), 'lesion_copa')];
+      const sanciones = [...aplicarSanciones(f, sancionadosDe(anterior, x)), ...aplicarSanciones(f, lesCopa.get(x) || new Map(), 'lesion_copa'), ...aplicarSanciones(f, tras?.lesionados || new Map(), 'lesion_amistoso')];
       return { vista: { nombre: f.nombre, formacion: f.formacion, escudo: f.escudo, jugadores: sinDatos(f.jugadores), suplentes: sinDatos(f.suplentes) }, sanciones };
     };
     const lista = [];
@@ -1801,7 +1988,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const [ol, ov] = [await once(a), await once(b)];
       const equipos = { local: ol.vista, visitante: ov.vista };
       const hechos = [...ol.sanciones.map((x) => ({ ...x, equipo: 'local' })), ...ov.sanciones.map((x) => ({ ...x, equipo: 'visitante' }))];
-      const previa = await previaDe(liga, miembros, jornadas, w, a, b, { numero: k + 1, total: liga.total, charlas, arbitro: arbitros[`${a}|${b}`], lesionados, hora: horaDe(hora.inicio),
+      const previa = await previaDe(liga, miembros, jornadas, w, a, b, { numero: k + 1, total: liga.total, charlas, arbitro: arbitros[`${a}|${b}`], lesionados, lesionadosAmistoso, hora: horaDe(hora.inicio),
         onces: equipos ? { local: equipos.local.jugadores, visitante: equipos.visitante.jugadores } : null });
       const datos = (x) => { const m = miembros.find((p) => p.jugador === x) || {}; return { nombre: m.equipo || 'Equipo', escudo: m.escudo || null }; };
       lista.push({ mio, turno: hora.turno, inicio: hora.inicio, fin: hora.fin, estado: 'espera', minuto: 0, claves: { local: refMiembro(liga.id, a), visitante: refMiembro(liga.id, b) }, previa, condiciones: previa.condiciones, golesLocal: 0, golesVisitante: 0, goles: [], hechos: hechos.map(({ id, ...x }) => x), // eslint-disable-line no-unused-vars
@@ -1970,7 +2157,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     async equipo(jugador) {
       const catalogo = await almacen.catalogo();
       const s = semanaAhora();
-      const { equipo, semana, plantilla, guardado, entrenador, cesped } = await equipoDe(jugador, s.lunes, catalogo);
+      if (hayAmistosos(s.lunes)) await congelarCopa(jugador, s); // las lesiones de copa cuentan en el amistoso
+      const { equipo, semana, plantilla, guardado, entrenador, cesped, recuperados } = await equipoDe(jugador, s.lunes, catalogo);
       equipo.cesped = cesped;
       const veteranos = [...plantilla.veteranos].filter((id) => catalogo.futbolistas[id]).length;
       const rivales = await rivalesDe(jugador, s.lunes);
@@ -2013,7 +2201,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       }
       return {
         jugadorSemana: js.ultimo ? { ultimo: js.ultimo, pendientes: js.pendientes.length } : null,
-        vestuario,
+        vestuario, amistoso: await vistaAmistoso(jugador, recuperados),
         semana: s, equipo, guardado, cromosSemana: Object.keys(mejoresCromos(semana)).length, veteranosDisponibles: veteranos,
         // Partidos como veterano (12 dic): los agotados esta temporada, con su límite, para explicar por qué no salen
         veteranosAgotados: (plantilla.veteranos.agotados || []).filter((id) => catalogo.futbolistas[id]).map((id) => ({ id, nombre: catalogo.futbolistas[id].nombre, pos: ({ Portero: 'POR', Defensa: 'DEF', Centrocampista: 'MC', Delantero: 'DEL' })[catalogo.futbolistas[id].posicion] || null, ...plantilla.veteranos.usos[id] })), maxVeteranos: equipo.maxVeteranos, descanso: equipo.maxVeteranos > MAX_VETERANOS, mediaCanterano: MEDIA_CANTERANO + 2 * (entrenador.habilidades?.cantera || 0),
@@ -2085,7 +2273,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       // Huecos: el de la automática en ese sitio, si no está ya alineado
       if (faltan > 0) {
         const ent = await entrenadorDe(jugador, todos);
-        const auto = alinearAutomatico(catalogo, plantilla.cromos, formacion, { ...opcionesDe(jugador, s.lunes, ent.habilidades, null), veteranos: plantilla.veteranos });
+        const auto = alinearAutomatico(catalogo, plantilla.cromos, formacion, { ...opcionesDe(jugador, s.lunes, ent.habilidades, null, null, null, await trasAmistoso(jugador, s.lunes)), veteranos: plantilla.veteranos });
         limpia.forEach((x, i) => { if (!x && auto[i] && !limpia.includes(auto[i])) limpia[i] = auto[i]; });
       }
       const equipo = await acciones.guardarEquipo(jugador, { formacion, alineacion: limitarVeteranos(limpia, plantilla.veteranos), tactica: fav.tactica,
@@ -2105,14 +2293,14 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         const guardado = await almacen.equipoGuardado(jugador, s.lunes);
         return candidatosBanquillo(catalogo, plantilla.cromos, (Array.isArray(alineacion) ? alineacion : []).slice(0, 7),
           (Array.isArray(suplentes) ? suplentes : []).slice(0, MAX_SUPLENTES), b,
-          { ...opcionesDe(jugador, s.lunes, ent.habilidades, guardado?.capitan || null, entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id), await crecidoDe(jugador, s.lunes)), veteranos: plantilla.veteranos });
+          { ...opcionesDe(jugador, s.lunes, ent.habilidades, guardado?.capitan || null, entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id), await crecidoDe(jugador, s.lunes), await trasAmistoso(jugador, s.lunes)), veteranos: plantilla.veteranos });
       }
       const i = Number(indice);
       if (!FORMACIONES[formacion] || !(i >= 0 && i < 7)) throw new ErrorServicio('Sitio no válido');
       const ent = await entrenadorDe(jugador, todos);
       const guardado = await almacen.equipoGuardado(jugador, s.lunes);
       return candidatos(catalogo, plantilla.cromos, formacion, Array.isArray(alineacion) ? alineacion.slice(0, 7) : [], i,
-        { ...opcionesDe(jugador, s.lunes, ent.habilidades, guardado?.capitan || null, entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id), await crecidoDe(jugador, s.lunes)), veteranos: plantilla.veteranos,
+        { ...opcionesDe(jugador, s.lunes, ent.habilidades, guardado?.capitan || null, entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id), await crecidoDe(jugador, s.lunes), await trasAmistoso(jugador, s.lunes)), veteranos: plantilla.veteranos,
           roles: rolesLimpios(formacion, guardado?.formacion === formacion ? guardado?.roles : null), tactica: tacticaDe(guardado?.tactica).id });
     },
     async guardarEquipo(jugador, { formacion, alineacion, tactica, capitan, suplentes, cesped, roles, entrenamiento, lanzador, planB, marcaje, liga }) {
@@ -2120,6 +2308,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (s.cerrada) throw new ErrorServicio('El equipo de esta semana ya está cerrado', 'terminada', 409);
       if (!FORMACIONES[formacion]) throw new ErrorServicio('Formación no válida');
       await congelarCopa(jugador, s);
+      await amistosoAlDia(jugador, s.lunes); // desde las 19:00 del viernes, el amistoso ya no cambia con el once
       const catalogo = await almacen.catalogo();
       const todos = await almacen.cromos(jugador);
       const plantilla = await plantillaDe(jugador, todos, s.lunes);
@@ -2158,7 +2347,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const ent = await entrenadorDe(jugador, todos);
       const entrenamientoAhora = entrenamientoLimpio(entGuardar, t);
       const crecido = await crecidoDe(jugador, s.lunes);
-      const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, sinDuplicados, { ...opcionesDe(jugador, s.lunes, ent.habilidades, cap, entrenamientoAhora, crecido), veteranos: plantilla.veteranos,
+      const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, sinDuplicados, { ...opcionesDe(jugador, s.lunes, ent.habilidades, cap, entrenamientoAhora, crecido, await trasAmistoso(jugador, s.lunes)), veteranos: plantilla.veteranos,
         ...(banca ? { suplentes: banca } : {}), roles: papeles, tactica: t });
       equipo.tactica = t;
       equipo.cesped = campo;
@@ -2357,7 +2546,43 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const navidad = porAbrir.some((p) => p.datos?.navidad);
       const premios = porAbrir.length;
       const carrera = await avisoCarrera(jugador).catch(() => null);
-      return { carrera, fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, previa, inicioJornada: enPrevia ? directoDe(s.lunes, reloj()).inicio : null, copa, jugadorSemana, entrenador, premios, navidad };
+      // Amistoso del viernes (24 dic): un reto recibido, la previa o el directo
+      const am = await vistaAmistoso(jugador);
+      const amistoso = am && (am.estado === 'previa' || am.estado === 'directo') ? { estado: am.estado, rival: am.rival.equipo }
+        : am?.recibidos.length ? { estado: 'reto', rival: am.recibidos[0].equipo, retos: am.recibidos.length } : null;
+      return { carrera, amistoso, fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, previa, inicioJornada: enPrevia ? directoDe(s.lunes, reloj()).inicio : null, copa, jugadorSemana, entrenador, premios, navidad };
+    },
+
+    /** Amistoso del viernes: la vista de Mi equipo y los místers a los que se puede retar. */
+    async amistoso(jugador) {
+      const v = await vistaAmistoso(jugador);
+      return v && { ...v, rivales: v.abierto ? (await rivalesAmistoso(jugador, v.semana)).map(({ id, ...m }) => m) : [] }; // eslint-disable-line no-unused-vars
+    },
+    /** Reta a un míster ({ ref }) o juega contra la IA (sin ref). Sustituye al reto anterior. */
+    async amistosoRetar(jugador, { ref = null }) {
+      const lunes = await plazoAmistoso(jugador);
+      let para = null;
+      if (ref) {
+        const m = (await rivalesAmistoso(jugador, lunes)).find((x) => x.ref === ref);
+        if (!m) throw new ErrorServicio('Ese míster ya no está disponible', 'sin_reto', 404);
+        if (m.motivo === 'domingo') throw new ErrorServicio('Es tu rival del domingo: elige a otro', 'terminada', 409);
+        para = m.id;
+      }
+      comprobarReto(await almacen.retarAmistoso(jugador, para, lunes));
+      return vistaAmistoso(jugador);
+    },
+    async amistosoResponder(jugador, { id, acepta }) {
+      const lunes = await plazoAmistoso(jugador);
+      const reto = (await almacen.amistososDe(jugador, lunes)).find((x) => String(x.id) === String(id) && x.para === jugador);
+      if (!reto) throw new ErrorServicio(ERRORES_AMISTOSO.no, 'terminada', 409);
+      // Entre el reto y la respuesta, los cruces del domingo pueden haber cambiado
+      if (acepta && (await rivalesDomingo(jugador, lunes)).has(reto.de)) throw new ErrorServicio('Ahora es tu rival del domingo: no podéis jugar un amistoso', 'terminada', 409);
+      comprobarReto(await almacen.responderAmistoso(reto.id, jugador, !!acepta));
+      return vistaAmistoso(jugador);
+    },
+    async amistosoRetirar(jugador) {
+      comprobarReto(await almacen.retirarAmistoso(jugador, await plazoAmistoso(jugador)));
+      return vistaAmistoso(jugador);
     },
 
     /** Quiniela del domingo de una liga: { id, signo: G|E|P, mios?, suyos? }; hasta el cierre del domingo. */
@@ -2438,7 +2663,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
      * Jornada en directo (o la repetición de una jugada). Mientras dura el directo solo llega lo que ha pasado hasta
      * el minuto en curso; terminada, el partido entero. numero = jornada de la temporada (sin él: la del directo o la última).
      */
-    async directo(jugador, { id, numero, previa: conPrevia = false, copa: esCopa = false }) {
+    async directo(jugador, { id, numero, previa: conPrevia = false, copa: esCopa = false, amistoso = false }) {
+      if (amistoso) return directoAmistoso(jugador, { conPrevia });
       const liga0 = await almacen.liga(id);
       const miembros = liga0 ? await miembrosDe(liga0.id) : [];
       if (!liga0 || !miembros.some((m) => m.jugador === jugador)) throw new ErrorServicio('No perteneces a esa liga', 'sin_reto', 404);

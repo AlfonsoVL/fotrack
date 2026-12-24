@@ -31,6 +31,7 @@ Módulos **puros**: sin DOM, sin red, sin base de datos y sin `Date.now()` impl�
 | `notas.js` | Nota de cada futbolista y jugador de la semana. |
 | `duelo.js` · `rescate.js` · `logrosLiga.js` | Duelo de retos y quiniela, sobre de rescate, métricas de medallas de liga. |
 | `copa.js` | Copa de la liga: cuadro, sorteo, invitados, prórroga y penaltis. |
+| `amistosos.js` | Amistoso del viernes: qué recupera quien juega, lesionados y los retos en memoria de la demo. |
 | `imagen.js` · `avisosTipos.js` | Validación de imágenes subidas; tipos de aviso al móvil. |
 
 ### Modo carrera (fútbol 11)
@@ -80,6 +81,7 @@ servicio ← casi todos
 | Domingo 19:00 | Cierre de alineaciones, quiniela, fichajes de la jornada | `CORTE_MINUTOS`, `HORA_LIMITE`, `limiteDe` |
 | Domingo 20:00 | Se simula la jornada y empieza el directo (5 min por partido, escalonados) | `CIERRE_HORA`, `DURACION_DIRECTO`, `inicioPartidoDe`, `directoDe`, `partidoEnJornada` |
 | Miércoles 19:00 / 20:00 | Cierre y directo de la copa | `cierreCopaDe`, `directoCopaDe` |
+| Viernes 19:00 / 20:00 | Cierre y directo del amistoso | `cierreAmistosoDe`, `directoAmistosoDe` |
 | Jueves 21:00 | Liga del modo carrera | `DIAS_PARTIDO` en `carreraLiga.js` |
 
 `semanaActual(fecha)` devuelve `{ lunes, hoy, cerrada, jugada, … }` y es el punto de entrada para cualquier lógica que dependa de la hora. En la demo el reloj se puede adelantar con `?simular=domingo|directo|previa`.

@@ -119,6 +119,16 @@ export function directoCopaDe(lunes, ahora = new Date(), duracion = 90) {
   return { inicio, fin, enCurso: t >= inicio && t < fin, terminado: t >= fin, previa: t >= inicio - CORTE_MINUTOS * 60000 && t < inicio,
     minuto: minutoTranscurrido(t - inicio, descansoDe(lunes), duracion) };
 }
+// ── Amistosos (24 dic, amistosos.js): el viernes a la misma hora, con el mismo directo de 90' ──
+export const cierreAmistosoDe = (lunes) => cierreDe(lunes, 4);
+export const limiteAmistosoDe = (lunes) => new Date(cierreAmistosoDe(lunes).getTime() - CORTE_MINUTOS * 60000);
+export function directoAmistosoDe(lunes, ahora = new Date()) {
+  const inicio = cierreAmistosoDe(lunes).getTime();
+  const fin = inicio + duracionRealDe(lunes);
+  const t = ahora.getTime();
+  return { inicio, fin, enCurso: t >= inicio && t < fin, terminado: t >= fin, previa: t >= inicio - CORTE_MINUTOS * 60000 && t < inicio,
+    minuto: minutoTranscurrido(t - inicio, descansoDe(lunes)) };
+}
 /** Instante (Date) en que se cierran las decisiones de la semana `lunes`: CORTE_MINUTOS antes de la jornada. */
 export function limiteDe(lunes) { return new Date(cierreDe(lunes).getTime() - CORTE_MINUTOS * 60000); }
 // ── Partidos escalonados (13 dic, a petición del usuario: «para que todos los entrenadores puedan seguir todos los
