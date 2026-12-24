@@ -8,7 +8,7 @@ const PASOS = 40;
 const DESVIOS = [0, 14, -14, 26, -26, 40, -40, 56, -56, 74, -74, 94, -94];
 const SESGOS = [0.5, 0.25, 0.75]; // dónde se abomba la curva: en el medio o más cerca de una de las dos fichas
 const VUELTAS = 4;
-const COSTE = { pisar: 30, cruce: 26, pegada: 3, desvio: 0.22, sesgo: 3, corta: 1.6, tapada: 12 };
+const COSTE = { pisar: 30, cruce: 26, pegada: 3, desvio: 0.22, sesgo: 3, corta: 1.6, tapada: 16 };
 const LARGO_MINIMO = 34; // entre dos fichas muy juntas, la línea se abomba para que se vea y quepa su pastilla
 const PEGADAS = 11; // más cerca que esto, dos líneas parecen una
 
@@ -20,9 +20,8 @@ export function pisa(f, x, y, m = 0) {
   return dy > PIE.desde && dy < PIE.hasta + m && Math.abs(dx) < (dy < PIE.nombre + m ? f.ancho : PIE.puesto) + m;
 }
 
-/** ¿Una pastilla centrada en (x, y) taparía la ficha de f, su media (arriba a la derecha) o su habilidad (a la izquierda)? */
-const tapa = (f, x, y) => pisa(f, x, y, 9) || (Math.abs(x - (f.x + 25)) < 27 && Math.abs(y - (f.y - 23)) < 18)
-  || (Math.abs(x - (f.x - 27)) < 24 && Math.abs(y - (f.y + 2)) < 18);
+/** ¿Una pastilla centrada en (x, y) taparía la ficha de f o sus marcas (capitán y media arriba; habilidad y veterano, a los lados)? */
+const tapa = (f, x, y) => pisa(f, x, y, 9) || (Math.abs(x - f.x) < 51 && y > f.y - 43 && y < f.y + 20);
 
 function curva(a, b, desvio, sesgo) {
   const dx = b.x - a.x; const dy = b.y - a.y; const l = Math.hypot(dx, dy) || 1;
@@ -47,7 +46,7 @@ function opciones(fichas, { a, b }, alto) {
   return DESVIOS.flatMap((desvio) => (desvio ? SESGOS : [0.5]).map((sesgo) => {
     const linea = visible(curva(fichas[a], fichas[b], desvio, sesgo), fichas[a], fichas[b]);
     const golpes = linea.filter(([x, y]) => x < 8 || x > 292 || y < 8 || y > alto - 8 || otras.some((f) => pisa(f, x, y, 4))).length;
-    const sinSitio = linea.every(([x, y]) => fichas.some((f) => pisa(f, x, y, 5))); // no cabría su pastilla
+    const sinSitio = linea.every(([x, y]) => fichas.some((f) => tapa(f, x, y))); // no cabría su pastilla
     return { linea, coste: golpes * COSTE.pisar + Math.max(0, LARGO_MINIMO - largo(linea)) * COSTE.corta + (sinSitio ? COSTE.tapada : 0) + Math.abs(desvio) * COSTE.desvio + (sesgo === 0.5 ? 0 : COSTE.sesgo) };
   }));
 }
