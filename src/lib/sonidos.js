@@ -87,10 +87,23 @@ export function sonarGol(mio = false) {
   grada.start(t1); grada.stop(t1 + dur + 0.1); temblor.start(t1); temblor.stop(t1 + dur + 0.1);
 }
 
-/** Chasquido de dedos con eco (inocentada del 28 de diciembre) y un viento que se lleva el polvo. */
+// Chasquido grabado (archivo del usuario); si no ha llegado o no se puede decodificar, suena el generado
+let grabado = null;
+export async function prepararChasquido() {
+  const c = audio(); if (!c || grabado) return;
+  try {
+    const r = await fetch('/inocentes/chasquido.mp3');
+    if (!r.ok) return;
+    const datos = await r.arrayBuffer();
+    grabado = await new Promise((ok, mal) => { const p = c.decodeAudioData(datos, ok, mal); p?.catch?.(mal); });
+  } catch { /* se queda el generado */ }
+}
+
+/** Chasquido de dedos (inocentada del 28 de diciembre): el grabado o, sin él, uno con eco y viento. */
 export function chasquear() {
   if (!sonidoActivo()) return;
   const c = audio(); if (!c) return;
+  if (grabado) { const s = c.createBufferSource(); s.buffer = grabado; s.connect(c.destination); s.start(); return; }
   const t0 = c.currentTime + 0.02;
   const golpe = (t, vol) => {
     const s = c.createBufferSource(); s.buffer = ruido(c);

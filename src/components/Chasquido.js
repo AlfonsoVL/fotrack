@@ -2,7 +2,7 @@
 // guantelete, chasquea los dedos y la mitad de los cromos se deshace… hasta que vuelven con el «¡Inocente!». Es solo una
 // animación: no toca ningún cromo, ni en el servidor ni en el navegador.
 import { h, prefiereMenosMovimiento, render } from '../lib/dom.js';
-import { chasquear } from '../lib/sonidos.js';
+import { chasquear, prepararChasquido } from '../lib/sonidos.js';
 import { precargar } from './AbrirSobre.js';
 import { Cromo } from './Cromo.js';
 
@@ -22,7 +22,7 @@ const GUANTE = `<svg viewBox="0 0 200 260" aria-hidden="true"><defs><linearGradi
 <path d="M50 150q-30-16-36-52-2-14 8-17 11-3 16 10 4 14 14 20z"/></g>
 <g stroke="#4a2c06" stroke-width="3"><circle cx="66" cy="112" r="8" fill="#8e44ec"/><circle cx="90" cy="110" r="8" fill="#2f7bff"/><circle cx="114" cy="110" r="8" fill="#ff3b3b"/><circle cx="138" cy="112" r="8" fill="#ff9d2e"/><circle cx="32" cy="112" r="7" fill="#36d158"/><ellipse cx="102" cy="142" rx="17" ry="13" fill="#ffe14a"/></g></svg>`;
 
-export const precargarChasquido = () => precargar([MALDINI, MALDINI_CHAS], 3000);
+export const precargarChasquido = () => { prepararChasquido(); return precargar([MALDINI, MALDINI_CHAS], 3000); };
 
 /** cromos = `api.coleccion()`. Se resuelve cuando el jugador pulsa el botón del final. */
 export async function Chasquido(cromos) {
