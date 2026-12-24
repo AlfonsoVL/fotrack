@@ -33,7 +33,7 @@ else:
     EQUIP_SAL = {k: v for k, v in EQUIPACION.items() if k in SOLO}
 filas = []
 for fid, (piel, pelo, color, barba, cara) in sorted(ASPECTO_SAL.items()):
-    assert 0 <= piel <= 5 and pelo in PELOS and barba in BARBAS and color in COLORES and cara in 'abcdef', fid
+    assert 0 <= piel <= 5 and pelo in PELOS and barba in BARBAS and color in COLORES and cara in 'abcdefghijklmnopqrstuvwx', fid
     pelo = 'largo-coleta' if pelo == 'coleta' else pelo
     filas.append(f"({q(fid)},{piel},{q(pelo)},{q(color)},{q(barba)},{q(cara)},{'true' if fid in CINTA else 'null'})")
 if filas:
