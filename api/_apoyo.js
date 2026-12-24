@@ -81,7 +81,7 @@ export async function estadoApoyo() {
     (select coalesce(jsonb_agg(x), '[]') from (select to_char(pedida_at at time zone 'utc', 'YYYY-MM') as mes,
       coalesce(sum(tokens_entrada), 0) as entrada, coalesce(sum(tokens_salida), 0) as salida from futrack.cronicas group by 1) x) as cronicas,
     (select coalesce(jsonb_agg(x), '[]') from (select to_char(donada_at at time zone 'utc', 'YYYY-MM') as mes,
-      sum(euros) as euros, count(*) as cuantas from futrack.donaciones where euros is not null group by 1) x) as donaciones`);
+      jsonb_agg(euros) as importes from futrack.donaciones where euros is not null group by 1) x) as donaciones`);
   let valor = { activo: false };
   if (f.actualizado) {
     const meses = [...new Set([...f.gastos, ...f.cronicas].map((x) => x.mes))];
