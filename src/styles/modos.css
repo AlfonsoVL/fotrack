@@ -246,33 +246,25 @@ button.cromo:active { transform: scale(0.97); }
 .campo__escudo .escudo { width: 100%; height: auto; }
 .campo__lineas { position: absolute; inset: 0; z-index: 1; }
 .campo__lineas svg { width: 100%; height: 100%; }
-/* Líneas de química en neón (Campo en EquipoScreen.js): --neon = color del tubo. Unidades del SVG ≈ px. */
+/* Líneas de química (Campo en EquipoScreen.js): --neon = su color. Unidades del SVG ≈ px. El tipo se ve también sin el
+   color: compañeros, gruesa y continua; selección, continua; otra época, a trazos; se conocen de sobra, de puntos. */
 .campo__lineas svg { overflow: visible; }
-.linea-quimica { --neon: #ffffff; fill: none; }
-.linea-quimica path { stroke-linecap: round; fill: none; }
-.linea-quimica--fuerte { --neon: #39ff7a; }
-/* Sombra oscura debajo para que el neón destaque sobre el césped */
-.neon__halo { stroke: var(--neon); stroke-width: 11; opacity: 0.5; filter: blur(4px); }
-.neon__nucleo { stroke: color-mix(in srgb, var(--neon) 45%, #fff); stroke-width: 3.5;
-  filter: drop-shadow(0 0 1.5px var(--neon)) drop-shadow(0 0 5px var(--neon)) drop-shadow(0 1px 2px rgba(0, 20, 10, 0.6));
-  stroke-dasharray: 100; stroke-dashoffset: 100; animation: trazar-neon 700ms var(--ease) calc(var(--i) * 90ms) forwards; }
-.linea-quimica--fuerte .neon__halo { stroke-width: 14; animation: latir-neon 1.8s ease-in-out infinite; }
-.linea-quimica--fuerte .neon__nucleo { stroke-width: 4; }
-.linea-quimica--debil .neon__halo { stroke-width: 9; opacity: 0.4; }
-.linea-quimica--debil .neon__nucleo { stroke-width: 3; }
-.linea-quimica--debil { animation: parpadeo-neon 5s steps(1) calc(var(--i) * 0.7s) infinite; }
-/* Chispas: puntos blancos que corren por el tubo (más rápidas y seguidas en los vínculos fuertes) */
-.neon__chispas { stroke: #fff; stroke-width: 6; stroke-dasharray: 0 25; filter: drop-shadow(0 0 4px var(--neon)) drop-shadow(0 0 2px #fff); opacity: 0;
-  animation: correr-chispas 1.4s linear calc(700ms + var(--i) * 90ms) infinite; }
-.linea-quimica--medio .neon__chispas { stroke-width: 5; stroke-dasharray: 0 50; animation-name: correr-chispas-medio; animation-duration: 2.6s; }
-@keyframes trazar-neon { to { stroke-dashoffset: 0; } }
-@keyframes latir-neon { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.85; } }
-@keyframes correr-chispas { from { stroke-dashoffset: 25; opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
-@keyframes correr-chispas-medio { from { stroke-dashoffset: 50; opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
-@keyframes parpadeo-neon { 0%, 100% { opacity: 1; } 91% { opacity: 0.35; } 93% { opacity: 1; } 95% { opacity: 0.5; } 96% { opacity: 1; } }
+.linea-quimica { --neon: #ffffff; --grosor: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; animation: salir-linea 420ms var(--ease) calc(var(--i) * 60ms) backwards; }
+.linea__borde { stroke: rgb(2 20 10 / .72); stroke-width: calc(var(--grosor) + 4px); }
+.linea__trazo { stroke: var(--neon); stroke-width: var(--grosor); }
+.linea__luz { stroke: #fff; stroke-width: 4; stroke-dasharray: 3 97; opacity: .85; animation: correr-luz 3.2s linear calc(var(--i) * 300ms) infinite; }
+.linea-quimica circle { fill: var(--neon); stroke: rgb(2 20 10 / .8); stroke-width: 1.5; }
+.linea-quimica--fuerte { --neon: #39ff7a; --grosor: 4px; filter: drop-shadow(0 0 4px rgb(57 255 122 / .55)); }
+.linea-quimica--medio { --neon: #ffd21f; --grosor: 3px; }
+.linea-quimica--debil { --neon: #ff6a1f; --grosor: 3px; }
+.linea-quimica--debil .linea__trazo { stroke-dasharray: 7 6; }
+.linea-quimica--suma { --neon: #b8ff9e; --grosor: 2.6px; }
+.linea-quimica--suma .linea__trazo { stroke-dasharray: 0 6; }
+@keyframes salir-linea { from { opacity: 0; } }
+@keyframes correr-luz { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .neon__nucleo { stroke-dashoffset: 0; }
-  .neon__chispas { display: none; }
+  .linea-quimica { animation: none; }
+  .linea__luz { display: none; }
 }
 .cierre { display: flex; align-items: center; justify-content: center; gap: var(--sp-2); font-family: var(--font-ui); font-weight: var(--fw-bold); color: var(--c-texto-suave); }
 .equipo__acciones { display: flex; flex-direction: column; gap: var(--sp-3); }
@@ -4386,15 +4378,12 @@ button.carrera-jornada__partido, a.carrera-jornada__partido { cursor: pointer; }
 .casilla:focus-visible { outline: none; }
 .casilla:focus-visible .fj__circulo { outline: 3px solid #fff; outline-offset: 3px; }
 /* Otra época en naranja rojizo y selección en amarillo, para que no se confundan */
-.linea-quimica--medio { --neon: #ffd21f; }
-.linea-quimica--debil { --neon: #ff6a1f; }
-.linea-suma { fill: none; stroke: #9dff7a; stroke-width: 2.5; stroke-linecap: round; opacity: .85; filter: drop-shadow(0 0 3px rgb(57 255 122 / .7)); }
 .campo__puntos { position: absolute; z-index: 2; transform: translate(-50%, -50%); padding: 1px 7px; border-radius: 99px; border: 1.5px solid #39ff7a; background: #06170d; color: #F3F7FB; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: .8rem; line-height: 1.25; pointer-events: none; }
 .campo__puntos.is-medio { border-color: #ffd21f; }
 .campo__puntos.is-debil { border-color: #ff6a1f; }
 .campo__puntos.is-suma { border-color: #9dff7a; font-size: .7rem; padding: 0 5px; }
 .campo__lineas path, .campo__lineas g, .campo__puntos { transition: opacity .2s; }
-.campo.tiene-elegido :is(.linea-quimica, .linea-suma, .campo__puntos):not(.is-suya) { opacity: .08; }
+.campo.tiene-elegido :is(.linea-quimica, .campo__puntos):not(.is-suya) { opacity: .08; }
 .campo.tiene-elegido .casilla:not(.is-elegida, .is-vecina) { opacity: .4; filter: saturate(.4); }
 .campo.tiene-elegido .casilla.is-elegida { z-index: 4; }
 .campo.tiene-elegido .is-elegida .fj__circulo { transform: scale(1.12); outline: 3px solid #fff; outline-offset: 2px; }
@@ -4406,10 +4395,10 @@ button.carrera-jornada__partido, a.carrera-jornada__partido { cursor: pointer; }
 
 .leyenda-quimica { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 8px 10px; border: 1px solid var(--c-borde); border-radius: 14px; background: var(--c-superficie); color: var(--c-texto); text-align: left; }
 .leyenda-quimica__tipos { display: grid; grid-template-columns: auto auto; gap: 4px 16px; font-size: .78rem; white-space: nowrap; }
-.leyenda-quimica__tipos i { display: inline-block; width: 12px; height: 4px; margin-right: 4px; border-radius: 2px; vertical-align: middle; background: #22c55e; }
+.leyenda-quimica__tipos i { display: inline-block; width: 18px; height: 4px; margin-right: 4px; border-radius: 2px; vertical-align: middle; background: #22c55e; }
 .leyenda-quimica__tipos .is-medio i { background: #ffd21f; }
-.leyenda-quimica__tipos .is-debil i { background: #ff6a1f; }
-.leyenda-quimica__tipos .is-suma i { height: 2px; background: #7ddc5c; }
+.leyenda-quimica__tipos .is-debil i { background: repeating-linear-gradient(90deg, #ff6a1f 0 5px, transparent 5px 7px); }
+.leyenda-quimica__tipos .is-suma i { height: 3px; background: repeating-linear-gradient(90deg, #7ddc5c 0 3px, transparent 3px 5px); }
 .leyenda-quimica strong { display: flex; align-items: center; justify-content: center; color: var(--c-acento); font-size: var(--fs-sm); }
 .leyenda-ficha { display: inline-flex; align-self: center; align-items: center; gap: 6px; min-height: 40px; padding: 0 var(--sp-3); border: 0; background: none; color: var(--c-texto-suave); font: inherit; font-size: var(--fs-sm); text-decoration: underline; text-underline-offset: 3px; }
 

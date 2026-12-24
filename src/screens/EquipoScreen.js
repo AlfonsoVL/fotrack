@@ -23,7 +23,7 @@ import { escudoPropio, SinClub, CabeceraEditable, TarjetaMister, PuntosYHabilida
 import { Escudo } from '../components/Escudo.js';
 import { EscudoEquipo } from '../components/EscudoEquipo.js';
 import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento, extraLibreta, nivelHabilidad, formaVestuario, PLAN_B_MINUTOS, PLAN_B_CUANDO } from '../logica/manager.js';
-import { liderazgoDe, FORMACIONES, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA, MAX_VETERANOS } from '../logica/equipo.js';
+import { liderazgoDe, FORMACIONES, FORMACION_INICIAL, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA, MAX_VETERANOS } from '../logica/equipo.js';
 import { eficaciaMarcaje } from '../logica/liga.js';
 import { IconoPartido } from '../components/IconoPartido.js';
 import { ComoSeCalculaQuimica } from '../components/ReglasLiga.js';
@@ -66,11 +66,17 @@ function retratoCantera(c, i, club) {
 // Rol de la pizarra junto al puesto (4 dic)
 const ROL_CORTO = { lateral: 'LAT', pivote: 'PIV', llegador: 'LLE', falso9: 'F9' };
 
-// El campo usa el sitio de la formación (`base`), no la zona del rol: las fichas no caben si se mueven. Se sube un poco
-// respecto a la pizarra (de 17-88 % a 11-82 %) para que el nombre del portero no pise la línea de fondo.
+// Sitio de cada ficha en el campo, en % y en el orden de FORMACIONES (24 dic): más abierto que la pizarra para que ninguna
+// pise la media, el nombre o las marcas de otra y quepan los puntos de química entre ellas, sin salirse de las líneas. El
+// rol no mueve la ficha: no cabrían.
 const ALTO_CAMPO = 450; // con 300 de ancho: la proporción 2:3 del campo
-// El central sube 3 puntos más, para que su puesto no tape la cara del portero.
-const sitioCampo = (c) => { const b = c.base || c; return { x: b.x, y: b.y - (c.pos === 'DEF' && b.x === 50 ? 9 : 6) }; };
+const SITIOS_CAMPO = {
+  '2-3-1': [[50, 82], [25, 64], [75, 64], [16, 37], [50, 43], [84, 37], [50, 10]],
+  '3-2-1': [[50, 82], [16, 66], [50, 59], [84, 66], [27, 36], [73, 36], [50, 10]],
+  '2-2-2': [[50, 82], [26, 65], [74, 65], [18, 38], [82, 38], [30, 11], [70, 11]],
+  '2-1-3': [[50, 82], [25, 64], [75, 64], [50, 41], [16, 17], [50, 10], [84, 17]],
+  '3-1-2': [[50, 82], [16, 65], [50, 59], [84, 65], [50, 35], [28, 11], [72, 11]],
+};
 
 /** Etiqueta para lectores de pantalla de una ficha del campo o del banquillo. */
 const describe = (c) => (c.cromo
@@ -78,25 +84,26 @@ const describe = (c) => (c.cromo
   : `${NOMBRE_POS[c.pos]}: canterano, media ${c.media}`);
 
 /** Campo visto desde arriba con las 7 fichas (24 dic, diseño del usuario) y las líneas de química que suman, cada una con
- * sus puntos. Cada vínculo es un tubo de neón del color de su tipo: halo difuso + núcleo brillante, que se dibuja al
- * aparecer; los fuertes y los medios llevan chispas que corren por la línea. Las relaciones que no suman no se dibujan
+ * sus puntos. El tipo se distingue por el color y por el dibujo (gruesa, continua, a trazos o de puntos) y el reparto por
+ * el campo lo hace trazosQuimica. Las relaciones que no suman no se dibujan
  * (están en la hoja de química). */
 export function Campo(e, { onCasilla, club = null, escudo = null }) {
-  const fichas = e.casillas.map((c) => {
-    const { x, y } = sitioCampo(c);
+  const sitios = SITIOS_CAMPO[e.formacion] || SITIOS_CAMPO[FORMACION_INICIAL];
+  const fichas = e.casillas.map((c, i) => {
+    const [x, y] = sitios[i];
     const nombre = c.cromo ? apellidoDe(c.cromo.nombre) : 'Canterano';
     return { x: x * 3, y: (y * ALTO_CAMPO) / 100, ancho: Math.max(18, nombre.length * 2.7) };
   });
   const lineas = [...e.vinculos.map((v) => ({ ...v, clase: v.tipo })),
     ...(e.relaciones || []).filter((v) => v.refuerzo).map((v) => ({ ...v, puntos: v.refuerzo, clase: 'suma' }))];
   const trazos = trazosQuimica(fichas, lineas, { alto: ALTO_CAMPO });
+  // Debajo, un borde oscuro que separa la línea del césped y de las que cruza; encima, la línea y un punto donde toca a cada ficha
   const svg = lineas.map((v, i) => {
-    const d = `d="${trazos[i].d}" pathLength="100"`;
-    const extremos = `data-a="${v.a}" data-b="${v.b}"`;
-    if (v.clase === 'suma') return `<path class="linea-suma" ${extremos} ${d}/>`;
-    return `<g class="linea-quimica linea-quimica--${v.clase}" ${extremos} style="--i:${i}">`
-      + `<path class="neon__halo" ${d}/><path class="neon__nucleo" ${d}/>`
-      + (v.clase === 'debil' ? '' : `<path class="neon__chispas" ${d}/>`)
+    const d = `d="${trazos[i].d}"`;
+    return `<g class="linea-quimica linea-quimica--${v.clase}" data-a="${v.a}" data-b="${v.b}" style="--i:${i}">`
+      + `<path class="linea__borde" ${d}/><path class="linea__trazo" ${d}/>`
+      + (v.clase === 'fuerte' ? `<path class="linea__luz" ${d} pathLength="100"/>` : '')
+      + trazos[i].extremos.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${v.clase === 'suma' ? 2.4 : 3.4}"/>`).join('')
       + '</g>';
   }).join('');
   return h('div', { class: 'campo', role: 'group', 'aria-label': `Alineación ${e.formacion}` },
@@ -105,7 +112,7 @@ export function Campo(e, { onCasilla, club = null, escudo = null }) {
     lineas.map((v, i) => h('span', { class: ['campo__puntos', `is-${v.clase}`], dataset: { a: v.a, b: v.b }, 'aria-hidden': 'true',
       style: { left: `${trazos[i].x / 3}%`, top: `${(trazos[i].y / ALTO_CAMPO) * 100}%` } }, `+${v.puntos}`)),
     e.casillas.map((c, i) => h('button', {
-      class: 'casilla', type: 'button', dataset: { i }, style: { left: `${sitioCampo(c).x}%`, top: `${sitioCampo(c).y}%` },
+      class: 'casilla', type: 'button', dataset: { i }, style: { left: `${sitios[i][0]}%`, top: `${sitios[i][1]}%` },
       onclick: () => onCasilla(c.indice), 'aria-label': `${describe(c)}. ${c.cromo ? 'Ver' : 'Elegir jugador'}`,
     }, FichaJugador(c, { cantera: c.cromo ? null : retratoCantera(c, i, club), rol: ROL_CORTO[c.rol] }))));
 }
