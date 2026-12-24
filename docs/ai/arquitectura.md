@@ -69,7 +69,7 @@ El almacén (`api/_futrack.js`) hace las consultas. Cada `db().query(...)` es **
 
 ## Despliegue
 
-- **Vercel**: build `vite build` → `dist/`; funciones en `api/` (región `fra1`, junto a Neon). `main` despliega producción; cada rama, un preview (que usa la misma base salvo la rama `carrera`, con su rama de Neon).
+- **Vercel**: build `vite build` → `dist/`; funciones en `api/` (región `fra1`, junto a Neon). `main` despliega producción; las demás ramas no despliegan solas (`git.deploymentEnabled` en `vercel.json`): el preview se pide cuando haga falta (usa la misma base salvo la rama `carrera`, con su rama de Neon).
 - **Variables** (Vercel, *sensitive*): `DATABASE_URL`, `ADMIN_CLAVE`, `NEON_AI_GATEWAY_TOKEN` (y `NEON_AI_GATEWAY_BASE_URL`, sin secreto; crónicas); `VITE_API=1` activa el adaptador de servidor y saca la demo del bundle (`vite.config.js` cambia `mock.js` por `sin-demo.js`). Opcionales: `CRON_SECRET`, `VAPID_PRIVATE_KEY`.
 - **Migraciones**: archivos numerados en `db/migraciones/`, aplicados a mano con el MCP de Neon (no hay herramienta de migraciones ni registro de las aplicadas; ver [base-de-datos.md](base-de-datos.md)).
 - **Reescrituras** (`vercel.json`): `/r/...` → `api/r.js` (resultado compartido) y `/p/...` → `api/partido.js` (partido compartido, con imagen generada con `sharp`).
