@@ -8,6 +8,7 @@ import { abrirHoja } from './Hoja.js';
 import { CICLO_TACTICAS as TACTICAS, FAMILIARIDAD, extraFamiliaridad } from '../logica/manager.js';
 import { CIERRE_HORA, HORA_LIMITE } from '../logica/equipo.js';
 import { ComoSeEligeJugadorSemana } from './JugadorSemana.js';
+import { CUANDO_CUENTA } from './GuiaHabilidades.js';
 import { EFECTOS } from '../logica/especiales.js';
 
 const Regla = (icono, titulo, ...texto) => h('section', { class: 'regla' },
@@ -129,6 +130,7 @@ export function abrirReglasLiga() {
           h('li', {}, h('strong', {}, 'Moral'), ' (0-100, empieza en 50 cada temporada y es distinta en cada liga): sube al ganar y baja al perder, más si el rival era mejor o peor que tú, con goleadas y con rachas de tres. Con la moral alta tienes hasta un 15 % más de ocasiones y la presión alta encaja mejor; con la moral por los suelos, al revés.'),
           h('li', {}, h('strong', {}, 'Libreta táctica, Preparación física y Balón parado'), ' (habilidades del míster): la Libreta da hasta un 5 % más de ocasiones por nivel con una táctica dominada (con la familiaridad al 40 % no da nada; al 100 %, todo). La Preparación física hace que todos se cansen menos desde el descanso. Balón parado da un 20 % más de peligro por nivel en tus faltas y córners y un 8 % menos en los del rival.'),
           h('li', {}, h('strong', {}, 'Maestría'), ': la primera habilidad del míster que llega al nivel 5 es su maestría y da un premio extra (por ejemplo, Ataque pasa del 25 al 40 % de ocasiones). Solo puedes tener una, así que elige tu camino. Cantera no tiene. Lo que da cada una está en «Mi equipo › Entrenador», al tocar la habilidad.'),
+          h('li', {}, h('strong', {}, 'Cuándo cuentan las mejoras del míster'), `: ${CUANDO_CUENTA[0].toLowerCase()}${CUANDO_CUENTA.slice(1)}`),
           h('li', {}, h('strong', {}, 'Tope del míster'), ': todo lo que pone el entrenador junto (pizarra, encaje, moral, habilidades, estadio, césped y clima) vale como mucho lo que unos 15 puntos de puntuación. Ayuda mucho, pero los cromos siguen mandando.'),
           h('li', {}, h('strong', {}, 'Diferencia de nivel'), ': con 10 puntos más de puntuación ganas algo más de la mitad de los partidos; con 30 más, casi 9 de cada 10 y la mitad por goleada. Pero con 3 goles de ventaja el que gana levanta el pie: goleadas sí, marcadores de escándalo no.'),
           h('li', {}, h('strong', {}, 'Charla tras el partido'), ': después de cada jornada puedes hablar con tus jugadores una vez, hasta el domingo siguiente a las 19:00, en «Mi equipo › Liga», en «Vestuario» (una tarjeta por liga, con su moral; también al pitido final del directo). Las opciones dependen del resultado: unas son seguras y otras arriesgadas (pueden subir mucho la moral o bajarla). Lo que sale se sabe al elegir.'),

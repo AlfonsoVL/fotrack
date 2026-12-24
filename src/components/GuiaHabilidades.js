@@ -7,6 +7,11 @@ import { icon } from '../lib/icons.js';
 import { LIBRETA, FISICO, BALON_MISTER, QUIMICA_MISTER, FORMA_VESTUARIO, costeNivel, efectoMaestria } from '../logica/manager.js';
 
 const pct = (x) => `${Math.round(100 * x)} %`;
+/** Cuándo cuenta una mejora (24 dic): el servidor lee las habilidades al jugar el partido, no en el cierre de las alineaciones. */
+export const CUANDO_CUENTA = 'Las mejoras son inmediatas: cuentan desde tu próximo partido, sin volver a guardar el equipo. Llegas a tiempo si mejoras antes de las 20:00 del domingo en la liga y antes de las 19:00 del miércoles en la copa. Los partidos ya jugados no cambian.';
+/** El mismo aviso, en una línea con icono. */
+export const NotaInmediata = () => h('p', { class: 'nota-inmediata' }, icon('zap', { size: 18 }), h('span', {}, CUANDO_CUENTA));
+
 const num = (x) => String(Math.round(10 * x) / 10).replace('.', ',');
 
 /** `filas`: [qué se mide, valor en el nivel n]. */
@@ -14,7 +19,7 @@ export const GUIA_HABILIDADES = {
   vestuario: {
     resumen: 'Tus jugadores llevan mejor las malas semanas y las charlas te salen mejor.',
     beneficios: ['Desde el nivel 2 sube la forma de todos tus jugadores.', 'Cada nivel suaviza un punto la mala forma, aunque un bajón se queda como poco en −1 (a eso se le suma la forma que ganan todos).',
-      'Las charlas arriesgadas salen bien más veces, suben más la moral y, si salen mal, la bajan menos.',
+      'Las charlas arriesgadas salen bien más veces, suben más la moral y, si salen mal, la bajan menos. Cuenta para las charlas que des después de mejorar.',
       'Desde el nivel 3, el entrenamiento intenso ya no te quita forma.'],
     ideal: 'Te interesa si das charlas arriesgadas, entrenas fuerte o rotas poco.',
     filas: [['Forma de más para todos', (n) => `+${FORMA_VESTUARIO[n]}`], ['Peor forma de la semana', (n) => { const f = FORMA_VESTUARIO[n] - Math.max(1, 4 - n); return f > 0 ? `+${f}` : f < 0 ? `−${-f}` : '0'; }], ['Charla arriesgada que sale bien', (n) => `+${6 * n} %`]],
@@ -96,5 +101,6 @@ export function ExplicacionHabilidad(id, nivel, max, maestria = null) {
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Nivel'), niveles.map((n) => h('th', { scope: 'col', class: n === nivel && 'is-actual', 'aria-label': n === nivel ? `${n}, tu nivel` : String(n) }, String(n))))),
       h('tbody', {},
         g.filas.map(([que, valor]) => h('tr', {}, h('th', { scope: 'row' }, que), niveles.map((n) => h('td', { class: n === nivel && 'is-actual' }, valor(n))))),
-        h('tr', { class: 'guia-hab__coste' }, h('th', { scope: 'row' }, 'Puntos que cuesta'), niveles.map((n) => h('td', { class: n === nivel && 'is-actual' }, String(costeNivel(n))))))));
+        h('tr', { class: 'guia-hab__coste' }, h('th', { scope: 'row' }, 'Puntos que cuesta'), niveles.map((n) => h('td', { class: n === nivel && 'is-actual' }, String(costeNivel(n))))))),
+    NotaInmediata());
 }
