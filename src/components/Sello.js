@@ -22,6 +22,7 @@ const numero = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '+0');
 const TITULO = {
   consuelo: `Cromo de consolación por fallar un reto: ${numero(SELLO_CONSUELO.extra)} de media`,
   reciclaje: 'Cromo reciclado de tus repetidos: sin extra de media',
+  sobre: 'Salió de un sobre: sin extra de media',
 };
 
 /** Sello del nivel del reto donde se consiguió (la dificultad suma a la media; el color es la calidad del jugador). */

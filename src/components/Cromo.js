@@ -51,7 +51,7 @@ export function Cromo(c, { tamano = 'medio', onClick = null, etiqueta = null } =
         h('span', { class: 'cromo__linea' }, c.posicion, c.nacionalidad ? h('span', { class: 'cromo__bandera', 'aria-hidden': 'true' }, c.nacionalidad.bandera) : null)));
   const props = {
     class: ['cromo', `cromo--${tamano}`, `rareza-${c.rareza}`],
-    'aria-label': etiqueta || `${c.nombre}, ${c.posicion}, cromo ${r.nombre} de ${c.calidad || 2} ${c.calidad === 1 ? 'estrella' : 'estrellas'}${c.nivel ? `, del reto ${NOMBRE_NIVEL[c.nivel]}` : ''}, media ${c.atributos?.media}`,
+    'aria-label': etiqueta || `${c.nombre}, ${c.posicion}, cromo ${r.nombre} de ${c.calidad || 2} ${c.calidad === 1 ? 'estrella' : 'estrellas'}${NOMBRE_NIVEL[c.nivel] ? `, del reto ${NOMBRE_NIVEL[c.nivel]}` : ''}, media ${c.atributos?.media}`,
   };
   return onClick ? h('button', { ...props, type: 'button', onclick: onClick }, contenido) : h('div', { ...props, role: 'img' }, contenido);
 }

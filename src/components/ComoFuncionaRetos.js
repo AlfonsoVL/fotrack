@@ -62,7 +62,7 @@ export function abrirComoFuncionaRetos() {
         h('li', {}, IconoPartido('trayectoria', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Adivina por su trayectoria. '), 'Los escudos van del primer club (arriba) al último. Tienes 6 intentos y eliges el nombre de la lista.')),
         h('li', {}, IconoPartido('pista', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Pistas. '), 'Cada fallo abre una: posición, nacionalidad, década de nacimiento, selección y partidos, e iniciales.')),
         h('li', {}, Marca('estrella', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Estrellas. '), `Cuanto antes aciertes, mejor cromo: a la primera 3★ (+${CALIDAD_EXTRA[3]}), en 2-3 intentos 2★ (+${CALIDAD_EXTRA[2]}), en 4-6, 1★.`)),
-        h('li', {}, Marca('rareza-oro', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'El color es el futbolista. '), 'Bronce, plata, oro o leyenda depende de lo bueno que fue, no del nivel: un crack es oro también en Fácil. El nivel da el sello, que suma media, y los sobres.')),
+        h('li', {}, Marca('rareza-oro', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'El color es el futbolista. '), 'Bronce, plata, oro o leyenda depende de lo bueno que fue, no del nivel: un crack es oro también en Fácil. El nivel da el sello, que suma media al cromo que aciertas, y los sobres. Los cromos de los sobres abiertos desde el 28 de diciembre no llevan ese extra.')),
         h('li', {}, Marca('nivel-consuelo', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Si fallas, '), 'te llevas un cromo de consolación (un bronce para tu equipo).'))),
       h('h3', { class: 'como-retos__titulo' }, 'Cada nivel'),
       ...NIVELES.map(FichaNivel),
