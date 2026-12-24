@@ -6,12 +6,14 @@ import { chasquear } from '../lib/sonidos.js';
 import { precargar } from './AbrirSobre.js';
 import { Cromo } from './Cromo.js';
 
+// Las dos poses, con el mismo encuadre: antes y después de chasquear
 export const MALDINI = '/inocentes/maldini.webp';
+const MALDINI_CHAS = '/inocentes/maldini-chas.webp';
 const EN_PANTALLA = 12; // cromos que se ven; el contador cuenta todos
 
 const espera = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
 
-// Guantelete propio, para mientras no esté la ilustración (o si no carga)
+// Guantelete propio, por si no carga la ilustración
 const GUANTE = `<svg viewBox="0 0 200 260" aria-hidden="true"><defs><linearGradient id="gt-oro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset=".45" stop-color="#e0a52c"/><stop offset="1" stop-color="#8a5510"/></linearGradient></defs>
 <g fill="url(#gt-oro)" stroke="#4a2c06" stroke-width="5" stroke-linejoin="round">
 <path d="M52 178h98l14 74H38z"/><path d="M44 164h114v26H44z"/>
@@ -20,7 +22,7 @@ const GUANTE = `<svg viewBox="0 0 200 260" aria-hidden="true"><defs><linearGradi
 <path d="M50 150q-30-16-36-52-2-14 8-17 11-3 16 10 4 14 14 20z"/></g>
 <g stroke="#4a2c06" stroke-width="3"><circle cx="66" cy="112" r="8" fill="#8e44ec"/><circle cx="90" cy="110" r="8" fill="#2f7bff"/><circle cx="114" cy="110" r="8" fill="#ff3b3b"/><circle cx="138" cy="112" r="8" fill="#ff9d2e"/><circle cx="32" cy="112" r="7" fill="#36d158"/><ellipse cx="102" cy="142" rx="17" ry="13" fill="#ffe14a"/></g></svg>`;
 
-export const precargarChasquido = () => precargar([MALDINI], 3000);
+export const precargarChasquido = () => precargar([MALDINI, MALDINI_CHAS], 3000);
 
 /** cromos = `api.coleccion()`. Se resuelve cuando el jugador pulsa el botón del final. */
 export async function Chasquido(cromos) {
@@ -38,7 +40,10 @@ export async function Chasquido(cromos) {
   const cifra = h('strong', {}, String(total));
   const cuenta = h('p', { class: 'chasquido__cuenta' }, cifra, ' cromos en tu álbum');
   const figura = h('div', { class: 'chasquido__figura' },
-    h('img', { src: MALDINI, alt: 'El comentarista Maldini con un guantelete de gemas', draggable: 'false', onerror: () => { figura.innerHTML = GUANTE; } }));
+    h('img', { src: MALDINI, alt: 'El comentarista Maldini con un guantelete de gemas', draggable: 'false', onerror: () => { figura.innerHTML = GUANTE; } }),
+    // Si falla la segunda pose, se queda la primera
+    h('img', { class: 'chasquido__chas', src: MALDINI_CHAS, alt: '', draggable: 'false', onerror: (e) => { e.target.remove(); figura.classList.add('sin-chas'); } }),
+    h('span', { class: 'chasquido__chispa', 'aria-hidden': 'true' }));
   const frase = h('p', { class: 'chasquido__frase', role: 'status' }, 'Has fallado. El álbum está desequilibrado…');
   const pie = h('div', { class: 'chasquido__pie' });
   const capa = h('div', { class: 'chasquido', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Inocentada', tabindex: '-1' },

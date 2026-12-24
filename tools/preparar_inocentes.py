@@ -4,6 +4,8 @@
   python3 -I tools/preparar_inocentes.py carta <carpeta>   cartas enteras <id>.png, con su marco y su nombre, sobre un fondo liso
                                                            de cualquier color (las del usuario del 22 dic); llevan `entera: true`
   python3 -I tools/preparar_inocentes.py monigote <imagen.png>   monigote de papel (blanco, sobre verde liso) → monigote.webp
+  python3 -I tools/preparar_inocentes.py maldini <carpeta>   las dos poses del chasquido (maldini-antes.png y maldini-despues.png,
+                                                             sobre magenta liso) → maldini.webp y maldini-chas.webp
   python3 -I tools/preparar_inocentes.py lamina <lamina.png>   recorta los 12 de la lámina del usuario (provisionales, 1536×1024)
 
 Los ids son los de src/logica/inocentes.js. Al llegar la ilustración de uno con `sinDibujo`, quitarle esa marca.
@@ -76,6 +78,20 @@ def recortar_carta(im):
     return im.crop(caja).resize((ANCHO, ANCHO * 4 // 3), Image.LANCZOS)
 
 
+def recortar_maldini(im):
+    """Fondo magenta fuera (también el hueco entre los dedos), sin tocar las gemas, y mismo encuadre para las dos poses."""
+    a = np.asarray(im.convert('RGB')).astype(np.int32)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    magenta = np.minimum(r, b) - g
+    fondo = Image.fromarray(((magenta > 200) * 255).astype(np.uint8))
+    cerca = np.asarray(fondo.filter(ImageFilter.MaxFilter(9))) > 0
+    alfa = np.where(cerca, 255 - np.clip((magenta - 25) * 255 // 200, 0, 255), 255)
+    sobra = np.where(cerca, np.clip(magenta, 0, None), 0)  # reflejo magenta del borde
+    color = np.stack([r - sobra, g, b - sobra], -1).clip(0, 255)
+    salida = Image.fromarray(np.dstack([color, alfa]).astype(np.uint8), 'RGBA')
+    return salida.crop((10, 115, 1010, 1195)).resize((750, 810), Image.LANCZOS)
+
+
 def guardar(im, nombre):
     im = im.resize((ANCHO, round(im.height * ANCHO / im.width)), Image.LANCZOS)
     im.save(DESTINO / f'{nombre}.webp', quality=86, method=6)
@@ -92,6 +108,9 @@ def main(modo, ruta):
             guardar(im.crop((caja[0], caja[1] - aire, caja[2], caja[3])), f.stem)
     elif modo == 'monigote':
         recortar_monigote(Image.open(ruta)).save(DESTINO / 'monigote.webp', quality=88, method=6)
+    elif modo == 'maldini':
+        for f, nombre in (('maldini-antes.png', 'maldini'), ('maldini-despues.png', 'maldini-chas')):
+            recortar_maldini(Image.open(Path(ruta) / f)).save(DESTINO / f'{nombre}.webp', quality=88, method=6)
     elif modo == 'carta':
         for f in sorted(Path(ruta).glob('*.png')):
             guardar(recortar_carta(Image.open(f)), f.stem)
