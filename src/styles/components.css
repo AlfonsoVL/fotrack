@@ -5,7 +5,7 @@
 .nivel-normal { --n: var(--nivel-normal); --n2: var(--nivel-normal-2); }
 .nivel-dificil { --n: var(--nivel-dificil); --n2: var(--nivel-dificil-2); }
 .nivel-leyenda { --n: var(--nivel-leyenda); --n2: var(--nivel-leyenda-2); }
-.icono-oro { color: var(--nivel-leyenda); }
+.icono-oro { color: var(--c-oro-2); }
 
 /* Panel genérico: azul marino con borde fino y brillo superior */
 .pistas, .trayectoria-panel, .reto-diario, .ficha, .stats-nivel, .racha-card, .stat, .countdown, .dato, .fallo__pista, .medallas__pie {
@@ -66,7 +66,7 @@ img.escudo { object-fit: contain; }
 .racha-card__titulo { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-md); text-transform: uppercase; letter-spacing: 0.02em; color: var(--c-acento); }
 .racha-card__valor { display: inline-flex; align-items: center; gap: var(--sp-2); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 2.75rem; line-height: 1; }
 .racha-card__fuego { color: var(--c-fuego); }
-.racha-card__copa { color: var(--nivel-leyenda); }
+.racha-card__copa { color: var(--c-oro-2); }
 .racha-card__pie { font-size: var(--fs-sm); color: var(--c-texto-suave); }
 
 /* ── Reto diario ── */
@@ -162,7 +162,7 @@ img.escudo { object-fit: contain; }
 /* ── Pistas ── */
 .pistas { padding: var(--sp-3) var(--sp-4); }
 .pistas__titulo { display: flex; align-items: center; gap: var(--sp-2); font-family: var(--font-ui); font-size: var(--fs-xl); font-weight: var(--fw-black); color: var(--c-texto); margin-bottom: var(--sp-3); }
-.pistas__bombilla { color: var(--nivel-leyenda); }
+.pistas__bombilla { color: var(--c-oro-2); }
 .pistas__fichas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .ficha-pista {
   display: inline-flex; align-items: center; gap: var(--sp-1); padding: 2px var(--sp-2); border-radius: var(--r-pill);
@@ -195,7 +195,7 @@ img.escudo { object-fit: contain; }
 .fallo__texto { font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-xl); }
 .fallo__pista { width: 100%; margin: var(--sp-4) 0; padding: var(--sp-4); border-color: color-mix(in srgb, var(--nivel-normal) 70%, var(--c-borde)); box-shadow: 0 0 16px rgba(47, 124, 246, 0.2); text-align: left; }
 .fallo__pista-titulo { display: flex; align-items: center; gap: var(--sp-2); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-lg); }
-.fallo__pista-titulo .icon { color: var(--nivel-leyenda); }
+.fallo__pista-titulo .icon { color: var(--c-oro-2); }
 .fallo__pista-valor { margin-top: var(--sp-2); padding-left: calc(22px + var(--sp-2)); font-size: var(--fs-lg); color: var(--c-texto-suave); }
 .fallo__pista-valor strong { display: block; color: var(--c-texto); font-family: var(--font-ui); font-size: var(--fs-2xl); }
 .fallo__pista-extra { margin-top: var(--sp-2); padding-left: calc(22px + var(--sp-2)); font-size: var(--fs-sm); color: var(--c-texto-suave); }
@@ -209,15 +209,15 @@ img.escudo { object-fit: contain; }
   border: 2px solid color-mix(in srgb, var(--nivel-normal) 45%, transparent); box-shadow: var(--sombra-2);
 }
 .buscador__caja:focus-within { border-color: var(--nivel-normal); box-shadow: 0 0 0 3px rgba(47, 124, 246, 0.35); }
-.buscador__lupa { color: #4a6580; flex: none; }
+.buscador__lupa { color: var(--c-texto-suave); flex: none; }
 .buscador__input { flex: 1; min-width: 0; height: 48px; border: 0; background: none; color: var(--c-input-texto); font-size: max(16px, var(--fs-lg)); outline: none; -webkit-appearance: none; appearance: none; border-radius: 0; }
-.buscador__input::placeholder { color: #6a819a; }
+.buscador__input::placeholder { color: var(--c-texto-suave); }
 .buscador__input::-webkit-search-cancel-button { display: none; }
-.buscador__limpiar { display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: none; color: #0b1a2a; border-radius: var(--r-pill); }
+.buscador__limpiar { display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: none; color: inherit; border-radius: var(--r-pill); }
 .buscador__lista {
   position: absolute; left: var(--sp-2); right: var(--sp-2); top: calc(100% + var(--sp-1)); z-index: 40; max-height: 320px; overflow-y: auto;
   overscroll-behavior: contain; -webkit-overflow-scrolling: touch; margin: 0; list-style: none;
-  border-radius: var(--r-md); background: var(--c-input); color: var(--c-input-texto); box-shadow: var(--sombra-3); padding: var(--sp-1) 0;
+  border-radius: var(--r-md); border: 1px solid var(--c-borde-fuerte); background: var(--c-input); color: var(--c-input-texto); box-shadow: var(--sombra-3); padding: var(--sp-1) 0;
 }
 .buscador__opcion, .buscador__vacio {
   display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2);
@@ -233,11 +233,11 @@ img.escudo { object-fit: contain; }
   box-shadow: 0 0 12px rgba(46, 230, 107, 0.5); animation: latido var(--t-media) var(--ease) backwards;
 }
 .buscador__probar[hidden] { display: none; }
-.buscador__opcion:nth-child(even) { background: #eef2f6; }
-.buscador__opcion.is-activa, .buscador__opcion:hover { background: #dcebfb; }
+.buscador__opcion:nth-child(even) { background: var(--c-superficie); }
+.buscador__opcion.is-activa, .buscador__opcion:hover { background: color-mix(in srgb, var(--nivel-normal) 32%, var(--c-input)); }
 .buscador__opcion.is-probado { opacity: 0.5; cursor: not-allowed; }
-.buscador__ya { font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: #6a819a; }
-.buscador__vacio { color: #6a819a; cursor: default; }
+.buscador__ya { font-size: var(--fs-xs); font-weight: var(--fw-semibold); color: var(--c-texto-suave); }
+.buscador__vacio { color: var(--c-texto-suave); cursor: default; }
 .buscador__aviso { font-size: var(--fs-sm); color: var(--c-aviso); margin-top: var(--sp-1); }
 .buscador__aviso:empty { display: none; }
 
@@ -318,8 +318,8 @@ img.escudo { object-fit: contain; }
 .silueta--redonda { width: 132px; height: 132px; border-radius: 50%; border: 3px solid #ffffff; box-shadow: var(--sombra-2); }
 
 .dato { display: flex; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-color: color-mix(in srgb, var(--nivel-leyenda) 50%, var(--c-borde)); }
-.dato__icono { color: var(--nivel-leyenda); flex: none; }
-.dato__titulo { color: var(--nivel-leyenda); font-family: var(--font-ui); font-size: var(--fs-lg); }
+.dato__icono { color: var(--c-oro-2); flex: none; }
+.dato__titulo { color: var(--c-oro-2); font-family: var(--font-ui); font-size: var(--fs-lg); }
 .dato p { font-size: var(--fs-md); }
 
 .confeti { position: absolute; inset: -10px 0 auto; height: 0; pointer-events: none; z-index: 0; }
@@ -338,7 +338,7 @@ img.escudo { object-fit: contain; }
 .toast.is-saliendo { opacity: 0; }
 .toast--error { border-color: var(--c-error); }
 .toast--medalla { border-color: var(--nivel-leyenda); }
-.toast--medalla .icon { color: var(--nivel-leyenda); }
+.toast--medalla .icon { color: var(--c-oro-2); }
 .toast__titulo { display: block; font-family: var(--font-ui); font-size: var(--fs-md); }
 
 /* ── Estados ── */
@@ -356,7 +356,7 @@ img.escudo { object-fit: contain; }
 .stats-rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
 .stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--sp-3); }
 .stat__icono { color: var(--c-acento); }
-.stat__icono.icon-trophy { color: var(--nivel-leyenda); }
+.stat__icono.icon-trophy { color: var(--c-oro-2); }
 .stat__valor { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-3xl); line-height: 1; }
 .stat__etiqueta { font-size: var(--fs-xs); color: var(--c-texto-suave); }
 .stats-titulo { font-family: var(--font-ui); font-size: var(--fs-lg); margin: var(--sp-5) 0 var(--sp-3); }
