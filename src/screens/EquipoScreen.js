@@ -259,19 +259,29 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
   async function guardarDec(extra) {
     const x = dec();
     if (!x.liga) return guardar(d.equipo.formacion, alineacion(), extra);
-    await guardar(d.equipo.formacion, alineacion(), { tactica: x.tactica, ...extra, liga: x.liga.id });
-    if (d.equipo.porLiga?.[x.liga.id]) Toast(`Guardado para ${x.liga.nombre}`, { icono: 'circle-check' });
+    const guardado = await guardar(d.equipo.formacion, alineacion(), { tactica: x.tactica, ...extra, liga: x.liga.id });
+    if (guardado) Toast(`Guardado para ${x.liga.nombre}`, { icono: 'circle-check' });
   }
 
+  /** Guarda y repinta. Devuelve true solo si el servidor lo ha guardado (23 dic: antes salía «Guardado» también al fallar). */
   async function guardar(formacion, lista, extra = {}) {
-    if (guardando) return;
+    if (guardando) return false;
     guardando = true;
+    const enviar = () => api.guardarEquipo(formacion, lista, { tactica: d.equipo.tactica, capitan: d.equipo.capitan, ...extra });
     try {
-      d.equipo = await api.guardarEquipo(formacion, lista, { tactica: d.equipo.tactica, capitan: d.equipo.capitan, ...extra });
-      pintar();
+      // Un corte de red o un fallo del servidor se reintenta una vez: guardar dos veces lo mismo no cambia nada
+      d.equipo = await enviar().catch(async (e) => {
+        if (e?.tipo !== 'red' && !(e?.estado >= 500)) throw e;
+        await new Promise((ok) => { setTimeout(ok, 800); });
+        return enviar();
+      });
     } catch (e) {
-      Toast(e?.tipo === 'terminada' ? 'El equipo de esta semana ya está cerrado.' : 'No se ha podido guardar el equipo.', { tipo: 'error' });
+      Toast(e?.tipo === 'terminada' ? 'El equipo de esta semana ya está cerrado.'
+        : `No se ha podido guardar el equipo${e?.message ? `: ${e.message}` : ''}.`, { tipo: 'error', duracion: 6000 });
+      return false;
     } finally { guardando = false; }
+    pintar();
+    return true;
   }
 
   // ── Pizarra (4 dic): formación y roles con fichas que se arrastran a su zona ──
@@ -451,7 +461,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
               if (antes >= 0) l[antes] = l[indice];
               l[indice] = elegido; cerrar(); guardar(d.equipo.formacion, l);
             } }, 'Alinear jugador') : null,
-            sitio.cromo && !sitio.capitan ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { cerrar(); guardar(d.equipo.formacion, alineacion(), { capitan: sitio.cromo.jugador }); Toast(liderazgoSitio ? `${sitio.cromo.nombre} lleva el brazalete: +${liderazgoSitio} de química por sus relaciones en el vestuario.` : `${sitio.cromo.nombre} lleva el brazalete, pero no tiene relación con nadie del equipo: no suma química.`); } }, h('span', { class: 'casilla__capitan casilla__capitan--boton' }, 'C'), `Hacer capitán · +${liderazgoSitio}`) : null,
+            sitio.cromo && !sitio.capitan ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: async () => { cerrar(); if (await guardar(d.equipo.formacion, alineacion(), { capitan: sitio.cromo.jugador })) Toast(liderazgoSitio ? `${sitio.cromo.nombre} lleva el brazalete: +${liderazgoSitio} de química por sus relaciones en el vestuario.` : `${sitio.cromo.nombre} lleva el brazalete, pero no tiene relación con nadie del equipo: no suma química.`); } }, h('span', { class: 'casilla__capitan casilla__capitan--boton' }, 'C'), `Hacer capitán · +${liderazgoSitio}`) : null,
             sitio.cromo ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { const l = alineacion(); l[indice] = null; cerrar(); guardar(d.equipo.formacion, l); } }, 'Poner un canterano') : null));
       },
     });
@@ -527,7 +537,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
           h('li', {}, h('button', { class: ['lanzador__opcion', !bp.elegido && 'is-activa'], type: 'button', onclick: () => { cerrar(); guardar(d.equipo.formacion, alineacion(), { lanzador: null }); } },
             icon('sparkle', { size: 18 }), h('span', {}, h('strong', {}, 'Automático'), h('small', {}, especialistaP || especialistaF ? 'Cada uno lo suyo: los especialistas tiran lo suyo' : 'El mejor a balón parado del once')))),
           bp.opciones.map((o) => h('li', {}, h('button', { class: ['lanzador__opcion', bp.elegido === o.id && 'is-activa'], type: 'button',
-            onclick: () => { cerrar(); guardar(d.equipo.formacion, alineacion(), { lanzador: o.id }); Toast(`${o.nombre} tirará las faltas y los penaltis.`); } },
+            onclick: async () => { cerrar(); if (await guardar(d.equipo.formacion, alineacion(), { lanzador: o.id })) Toast(`${o.nombre} tirará las faltas y los penaltis.`); } },
           h('b', { class: 'lanzador__valor' }, String(o.valor)), h('span', {}, h('strong', {}, o.nombre), h('small', {}, `${o.pos}${o.id === bp.auto ? ' · el mejor' : ''}${o.especial ? ` · ✦ ${o.especial}` : ''}`))))))),
     });
     const nombreDe = (x) => bp.opciones.find((o) => o.id === x)?.nombre;
@@ -851,8 +861,8 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const otras = ls.filter((x) => x.id !== l.id);
     const copiar = async (o) => {
       const src = d.equipo.porLiga[o.id];
-      await guardar(d.equipo.formacion, alineacion(), { liga: l.id, tactica: src.tactica, planB: src.planB || null, marcaje: src.marcaje || null });
-      Toast(`Copiado de ${o.nombre} a ${l.nombre}`, { icono: 'circle-check' });
+      const guardado = await guardar(d.equipo.formacion, alineacion(), { liga: l.id, tactica: src.tactica, planB: src.planB || null, marcaje: src.marcaje || null });
+      if (guardado) Toast(`Copiado de ${o.nombre} a ${l.nombre}`, { icono: 'circle-check' });
     };
     const escudo = (x) => (x.escudo ? h('img', { class: 'liga-chip__escudo', src: x.escudo, alt: '', loading: 'lazy' }) : Ilustrado('users', 26, { clase: 'liga-chip__escudo' }));
     return h('div', { class: 'decisiones-liga' },

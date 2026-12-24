@@ -28,6 +28,9 @@ const PATRON_CAMISETA = { liso: 'lisa', rayas: 'rayas', mitad: 'mitad', banda: '
 const CAMISETA_RETRATO = { liso: 'lisa', rayas: 'rayas-anchas', mitad: 'mitades', banda: 'banda', franja: 'franja-pecho', cuadros: 'lisa' };
 const PELO_RETRATO = { 'largo-coleta': 'coleta', calvo: null };
 const CARAS = ['a', 'b', 'c', 'd', 'e', 'f'];
+// Rostros añadidos el 24 dic: a mano en futbolistas.avatar, nunca por defecto
+export const CARAS_NUEVAS = ['g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', // sacadas de las seis
+  'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9', 'r10']; // dibujadas (tools/rostros_dibujados.py)
 // Las leyendas de antes de los años 70 llevan la camiseta lisa de su club en versión retro (cuello de polo)
 const retro = (camiseta, nacimiento) => (camiseta === 'lisa' && Number(nacimiento) && Number(nacimiento) < 1955 ? 'retro' : camiseta);
 // Porteros: sudadera de portero con colores de portero (no los del club), fijos para cada futbolista
@@ -76,11 +79,11 @@ export function avatarDe(futbolista, club) {
     `av-barba-${barba}`,
     `av-pelo-${PELO_SVG[peinado] || peinado}`,
   ];
-  // Retrato ilustrado: misma piel, peinado, color y barba; una de las 6 caras; camiseta del club con su escudo
+  // Retrato ilustrado: misma piel, peinado, color y barba; una de las 6 caras (o la que se le ponga a mano); camiseta del club con su escudo
   // (los porteros, sudadera de portero)
   const portero = futbolista.posicion === 'Portero' && !a.camiseta;
   const retrato = {
-    cara: CARAS.includes(a.cara) ? a.cara : CARAS[hash(`${s}|cara`) % CARAS.length],
+    cara: CARAS.includes(a.cara) || CARAS_NUEVAS.includes(a.cara) ? a.cara : CARAS[hash(`${s}|cara`) % CARAS.length],
     piel: PIELES.indexOf(piel),
     pelo: peinado in PELO_RETRATO ? PELO_RETRATO[peinado] : peinado,
     colorPelo: colorPelo[0],

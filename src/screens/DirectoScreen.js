@@ -5,7 +5,8 @@
 // igual para todos. En directo el servidor solo manda lo que ha pasado hasta el minuto en curso: se pregunta cada
 // SONDEO ms y el reloj corre en el móvil entre medias (desde el 20 dic manda unos minutos por delante, que el móvil
 // enseña al llegar su minuto, y el partido entero cerca del final). Terminada, se puede ver la repetición entera (×1, ×2, ×4) o
-// saltar al final. Cuando alguien ve el final, la jornada queda vista (jornadaVista) y la liga ya no la tapa.
+// saltar al final. La repetición es de un solo partido (23 dic): el elegido, sin los goles ni los marcadores de los
+// demás; los otros se eligen antes de empezar o al acabar, siempre sin su resultado. Cuando alguien ve el final, la jornada queda vista (jornadaVista) y la liga ya no la tapa.
 // Partidos escalonados (13 dic, desde la jornada del 13 dic): cada partido de la jornada empieza cuando ha acabado el
 // anterior (20:00, 20:06…; `inicio` de cada partido). El reloj de cada uno corre desde su `inicio`; el que aún no ha
 // empezado se ve como su previa con su cuenta atrás. Sin un partido pedido, la pantalla «sigue la jornada»: salta al
@@ -69,6 +70,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   let modo = null;         // 'previa' | 'directo' | 'pregunta' | 'repeticion' | 'final'
   let elegido = 0;         // partido que se ve en grande
   let velocidad = 1;
+  let deRepeticion = false; // se está viendo (o se acaba de ver) la repetición de un partido: nada de los demás
   let minutoRepe = 0;      // minuto de la repetición (decimal)
   let desfase = 0;         // reloj del servidor − reloj del móvil
   let ultimoTic = 0;
@@ -94,7 +96,8 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   const vivo = () => contenedor.isConnected;
   const parar = () => { clearInterval(temporizador); clearTimeout(sondeo); temporizador = null; sondeo = null; };
   // Copa (6 dic): ronda del miércoles, hasta 120' si algún partido va a la prórroga; se marca vista aparte de la liga
-  const dur = () => d?.duracion || 90;
+  // La repetición es de un solo partido: dura lo que duró ese
+  const dur = () => (deRepeticion ? actual()?.duracion : d?.duracion) || 90;
   const titulo = () => (d.rotulo ? d.rotulo.replace(/^Copa · /, '') : `Jornada ${d.numero}${d.total ? ` de ${d.total}` : ''}`);
   const claveVista = () => (copa ? `${d.liga.id}:copa` : d.liga.id);
   const pedir = (n, opciones = {}) => api.directo(ligaId, n, { ...opciones, copa });
@@ -255,6 +258,21 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       h('span', {}, p.equipos.visitante.nombre, escudoDe(p.equipos.visitante, 'sm')))))));
   }
 
+  /** Los partidos de la jornada sin su resultado, para elegir de cuál ver la repetición. */
+  function ElegirRepeticion(titulo, indices, alElegir) {
+    if (!indices.length) return null;
+    return h('section', { class: 'directo__otros' },
+      h('h3', { class: 'seccion-titulo seccion-titulo--icono' }, icon('play', { size: 18 }), titulo),
+      h('ul', {}, indices.map((i) => {
+        const p = d.partidos[i];
+        return h('li', {}, h('button', {
+          class: ['directo__otro', i === elegido && 'is-actual', p.mio && 'is-mio'], type: 'button', 'aria-pressed': String(i === elegido),
+          onclick: () => { elegido = i; seguir = false; fijarHash(); alElegir(); },
+        }, h('span', {}, escudoDe(p.equipos.local, 'sm'), p.equipos.local.nombre), h('b', {}, 'vs'),
+        h('span', {}, p.equipos.visitante.nombre, escudoDe(p.equipos.visitante, 'sm'))));
+      })));
+  }
+
   function pintar() {
     if (!vivo()) { parar(); return; }
     if (modo === 'pregunta') { pintarPregunta(); return; }
@@ -265,7 +283,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     const nuevos = []; const ocasiones = [];
     for (const p of lista) for (const x of eventosDe(p)) {
       const k = claveEvento(p, x);
-      if (!vistos.has(k)) { vistos.add(k); if (x.tipo === 'gol' && ultimoTic) nuevos.push([p, x]); else if (ultimoTic && ocasionDe(x)) ocasiones.push([p, x]); }
+      if (!vistos.has(k)) { vistos.add(k); if (x.tipo === 'gol' && ultimoTic) { if (!deRepeticion || p === lista[elegido]) nuevos.push([p, x]); } else if (ultimoTic && ocasionDe(x)) ocasiones.push([p, x]); }
     }
     const p = lista[elegido] || lista[0];
     // Paradas, palos, lesiones y rojas nuevos del partido que se está viendo: la voz del narrador (si no hay gol nuevo, que manda)
@@ -322,7 +340,8 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
         eventos.length ? h('ol', { class: 'cronologia cronologia--directo' }, eventos.map((x) => filaHecho(p, x)))
           : h('p', { class: 'texto-suave' }, acabado ? 'Sin ocasiones claras.' : m === 0 ? 'Rueda el balón…' : 'De momento, sin ocasiones claras.')),
       p.previa ? PreviaPlegada(p.previa) : null,
-      OtrosPartidos(lista),
+      !deRepeticion ? OtrosPartidos(lista)
+        : modo === 'final' ? ElegirRepeticion('Ver otra repetición', d.partidos.map((_, i) => i).filter((i) => i !== elegido), () => { empezarRepeticion(); window.scrollTo(0, 0); }) : null,
       Estadisticas(p),
       Alineaciones(p)));
     animarCambios();
@@ -422,16 +441,16 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   }
 
   function pintarPregunta() {
-    const mio = d.partidos.find((p) => p.mio);
+    const p = actual();
     render(contenedor, h('div', { class: 'pantalla pantalla--directo' },
       TopBar({ titulo: titulo(), onVolver: () => { parar(); onVolver(); } }),
       h('section', { class: 'directo__pregunta' },
         Ilustrado('radio', 44),
         h('h2', {}, copa ? `${d.rotulo.replace(/^Copa · /, '')}: ya se ha jugado` : `La jornada ${d.numero} ya se ha jugado`),
-        mio ? h('p', {}, `${mio.equipos.local.nombre} contra ${mio.equipos.visitante.nombre}. Puedes verla como si fuera en directo o ir directamente al resultado.`)
-          : h('p', {}, 'Puedes verla como si fuera en directo o ir directamente al resultado.'),
-        h('button', { class: 'btn btn--primario', type: 'button', onclick: () => empezarRepeticion() }, icon('play', { size: 18 }), `Ver la repetición (${dur() > 90 ? '7' : '5'} min)`),
-        h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => alFinal() }, 'Ver el resultado'))));
+        h('p', {}, `${p.equipos.local.nombre} contra ${p.equipos.visitante.nombre}. Puedes ver el partido como si fuera en directo o ir directamente al resultado.`),
+        h('button', { class: 'btn btn--primario', type: 'button', onclick: () => empezarRepeticion() }, icon('play', { size: 18 }), dur() > 90 ? 'Ver la repetición' : 'Ver la repetición (5 min)'),
+        h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => alFinal() }, 'Ver el resultado')),
+      d.partidos.length > 1 ? ElegirRepeticion('¿Qué partido quieres ver?', d.partidos.map((_, i) => i), pintar) : null));
   }
 
   /** `pitido`: el partido ha llegado al 90' en directo o en la repetición (no al saltar ni al entrar ya terminado). */
@@ -447,7 +466,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
 
   function empezarRepeticion() {
     parar();
-    modo = 'repeticion'; minutoRepe = 0; vistos = new Set(); ultimoTic = 0; iniciados.clear(); finales.clear(); cunas.clear(); ultimos.clear(); pausaHasta = 0;
+    modo = 'repeticion'; deRepeticion = true; minutoRepe = 0; vistos = new Set(); ultimoTic = 0; iniciados.clear(); finales.clear(); cunas.clear(); ultimos.clear(); pausaHasta = 0;
     pintar();
     // La intro hablada antes del pitido: el rótulo de inicio sale cuando ya está en cola (su frase la espera)
     const intro = narrarIntro(actual()?.previa).catch(() => false);
