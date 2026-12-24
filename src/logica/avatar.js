@@ -28,8 +28,9 @@ const PATRON_CAMISETA = { liso: 'lisa', rayas: 'rayas', mitad: 'mitad', banda: '
 const CAMISETA_RETRATO = { liso: 'lisa', rayas: 'rayas-anchas', mitad: 'mitades', banda: 'banda', franja: 'franja-pecho', cuadros: 'lisa' };
 const PELO_RETRATO = { 'largo-coleta': 'coleta', calvo: null };
 const CARAS = ['a', 'b', 'c', 'd', 'e', 'f'];
-// Rostros sacados de los seis de arriba (24 dic, tools/rostros_variantes.py): a mano en futbolistas.avatar, nunca por defecto
-export const CARAS_NUEVAS = ['g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x'];
+// Rostros añadidos el 24 dic: a mano en futbolistas.avatar, nunca por defecto
+export const CARAS_NUEVAS = ['g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', // sacadas de las seis
+  'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9', 'r10']; // dibujadas (tools/rostros_dibujados.py)
 // Las leyendas de antes de los años 70 llevan la camiseta lisa de su club en versión retro (cuello de polo)
 const retro = (camiseta, nacimiento) => (camiseta === 'lisa' && Number(nacimiento) && Number(nacimiento) < 1955 ? 'retro' : camiseta);
 // Porteros: sudadera de portero con colores de portero (no los del club), fijos para cada futbolista

@@ -254,7 +254,7 @@ def main():
         piezas['orejas'][ident] = piezas['orejas'][base]
         piezas['gafas'][ident] = {**piezas['gafas'][base], 'dy': round(piezas['gafas'][base]['dy'] + v.get('ojo_dy', 0) / 5.12, 2)}
         piezas['barbilla'][ident] = barbilla(m)
-    piezas['rostros'] = [*MEDIDAS, *VARIANTES]
+    piezas['rostros'] = [*MEDIDAS, *VARIANTES, *[r for r in piezas['rostros'] if r not in MEDIDAS and r not in VARIANTES]]  # las dibujadas se quedan
     if not prueba:
         nuevo = json.dumps(piezas, ensure_ascii=False)
         DATOS.write_text(re.sub(r'PIEZAS = \{.*\};', lambda _: f'PIEZAS = {nuevo};', texto))

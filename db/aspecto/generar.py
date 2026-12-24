@@ -15,6 +15,7 @@ PELOS = {'rapado', 'corto', 'tupe', 'rizado', 'afro', 'coleta', 'melena', 'crest
          'media-luna', 'afro-xl', 'coletita', 'melena-rizada', 'melena-lisa', 'cresta-alta', 'rizos-80', 'trenzas-pegadas', 'pinchos', 'cortinilla', 'mono-alto', 'rapado-raya'}
 BARBAS = {'ninguna', 'sombra', 'perilla', 'corta', 'poblada', 'bigote', 'larga', 'frondosa'}
 COLORES = {'negro', 'castano-oscuro', 'castano', 'rubio', 'pelirrojo', 'canoso', 'platino', 'ceniza', 'caoba', 'azul', 'rosa'}
+CARAS = {*'abcdefghijklmnopqrstuvwx', *(f'r{i}' for i in range(1, 11))}
 MODELOS = {'lisa', 'mangas', 'rayas-anchas', 'rayas-finas', 'franja-central', 'franjas-horizontales', 'franja-pecho',
            'banda', 'v-pecho', 'mitades', 'retro'}
 SOLO = set(sys.argv[sys.argv.index('--solo') + 1].split(',')) if '--solo' in sys.argv else None
@@ -33,7 +34,7 @@ else:
     EQUIP_SAL = {k: v for k, v in EQUIPACION.items() if k in SOLO}
 filas = []
 for fid, (piel, pelo, color, barba, cara) in sorted(ASPECTO_SAL.items()):
-    assert 0 <= piel <= 5 and pelo in PELOS and barba in BARBAS and color in COLORES and cara in 'abcdefghijklmnopqrstuvwx', fid
+    assert 0 <= piel <= 5 and pelo in PELOS and barba in BARBAS and color in COLORES and cara in CARAS, fid
     pelo = 'largo-coleta' if pelo == 'coleta' else pelo
     filas.append(f"({q(fid)},{piel},{q(pelo)},{q(color)},{q(barba)},{q(cara)},{'true' if fid in CINTA else 'null'})")
 if filas:
