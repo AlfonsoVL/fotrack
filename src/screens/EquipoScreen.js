@@ -78,8 +78,8 @@ const describe = (c) => (c.cromo
   : `${NOMBRE_POS[c.pos]}: canterano, media ${c.media}`);
 
 /** Campo visto desde arriba con las 7 fichas (24 dic, diseño del usuario) y las líneas de química que suman, cada una con
- * sus puntos. Cada vínculo es un tubo de neón del color de su tipo: halo difuso + núcleo brillante, que se dibuja al
- * aparecer; los fuertes y los medios llevan chispas que corren por la línea. Las relaciones que no suman no se dibujan
+ * sus puntos. El tipo se distingue por el color y por el dibujo (gruesa, continua, a trazos o de puntos) y el reparto por
+ * el campo lo hace trazosQuimica. Las relaciones que no suman no se dibujan
  * (están en la hoja de química). */
 export function Campo(e, { onCasilla, club = null, escudo = null }) {
   const fichas = e.casillas.map((c) => {
@@ -90,13 +90,13 @@ export function Campo(e, { onCasilla, club = null, escudo = null }) {
   const lineas = [...e.vinculos.map((v) => ({ ...v, clase: v.tipo })),
     ...(e.relaciones || []).filter((v) => v.refuerzo).map((v) => ({ ...v, puntos: v.refuerzo, clase: 'suma' }))];
   const trazos = trazosQuimica(fichas, lineas, { alto: ALTO_CAMPO });
+  // Debajo, un borde oscuro que separa la línea del césped y de las que cruza; encima, la línea y un punto donde toca a cada ficha
   const svg = lineas.map((v, i) => {
-    const d = `d="${trazos[i].d}" pathLength="100"`;
-    const extremos = `data-a="${v.a}" data-b="${v.b}"`;
-    if (v.clase === 'suma') return `<path class="linea-suma" ${extremos} ${d}/>`;
-    return `<g class="linea-quimica linea-quimica--${v.clase}" ${extremos} style="--i:${i}">`
-      + `<path class="neon__halo" ${d}/><path class="neon__nucleo" ${d}/>`
-      + (v.clase === 'debil' ? '' : `<path class="neon__chispas" ${d}/>`)
+    const d = `d="${trazos[i].d}"`;
+    return `<g class="linea-quimica linea-quimica--${v.clase}" data-a="${v.a}" data-b="${v.b}" style="--i:${i}">`
+      + `<path class="linea__borde" ${d}/><path class="linea__trazo" ${d}/>`
+      + (v.clase === 'fuerte' ? `<path class="linea__luz" ${d} pathLength="100"/>` : '')
+      + trazos[i].extremos.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${v.clase === 'suma' ? 2.4 : 3.4}"/>`).join('')
       + '</g>';
   }).join('');
   return h('div', { class: 'campo', role: 'group', 'aria-label': `Alineación ${e.formacion}` },
