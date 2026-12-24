@@ -15,11 +15,11 @@ export const PUNTOS_TITULO = 3;
 export const NIVEL_MAX = 5;
 export const costeNivel = (n) => n;
 /** Puntos gastados en unas habilidades: cada nivel cuesta su número. */
-export const costeHabilidades = (h = {}) => Object.values(h).reduce((t, n) => t + (n * (n + 1)) / 2, 0);
+export const costeHabilidades = (h = {}) => IDS_HABILIDAD.reduce((t, id) => t + ((h?.[id] || 0) * ((h?.[id] || 0) + 1)) / 2, 0);
 
 export const HABILIDADES = [
-  { id: 'vestuario', nombre: 'Gestión de vestuario', icono: 'users', descripcion: 'Cada nivel suaviza un punto la mala forma de la semana (sin bajar de −1), saca más de las charlas tras el partido y amortigua las que salen mal.' },
-  { id: 'quimica', nombre: 'Coordinación', icono: 'flask', descripcion: 'Cada nivel hace que la química entre jugadores valga un 15 % más.' },
+  { id: 'vestuario', nombre: 'Gestión de vestuario', icono: 'users', descripcion: 'Cada nivel suaviza un punto la mala forma de la semana (sin bajar de −1), sube la forma de todos desde el nivel 2, saca más de las charlas tras el partido y amortigua las que salen mal.' },
+  { id: 'quimica', nombre: 'Coordinación', icono: 'flask', descripcion: 'Cada nivel hace que la química entre jugadores valga un 25 % más.' },
   { id: 'ataque', nombre: 'Ataque', icono: 'goal', descripcion: 'Cada nivel, un 5 % más de ocasiones de gol.' },
   { id: 'defensa', nombre: 'Defensa', icono: 'shield', descripcion: 'Cada nivel, un 5 % menos de ocasiones para el rival.' },
   { id: 'contra', nombre: 'Contraataque', con: 'el contraataque', icono: 'zap', descripcion: 'Cada nivel, un 6 % más de goles contra rivales que juegan con presión alta o posesión.' },
@@ -33,15 +33,42 @@ export const HABILIDADES = [
 // de ataque o defensa vale +0,05 puntos por partido; libreta con la táctica dominada, +0,05; balón parado, +0,04;
 // físico, +0,03-0,04. Subir el encaje o la familiaridad a secas no servía: casi todos llegan ya al 100 % de encaje.
 export const LIBRETA = 0.05;
+export const QUIMICA_MISTER = 0.25; // Coordinación: lo que suma cada nivel a la química (0,15 hasta el 24 dic)
+export const FORMA_VESTUARIO = [0, 0, 1, 2, 3, 3]; // Gestión de vestuario (24 dic): forma de más para todos en cada nivel
 export const FISICO = 0.3; // puntos de desgaste que quita cada nivel, por jugador y tramo
 export const BALON_MISTER = { propio: 0.2, rival: 0.08 };
 /** Parte de la Libreta que se aprovecha con una familiaridad (40 → 0, 100 → 1). */
 export const dominio = (familiaridad) => Math.max(0, Math.min(1, ((familiaridad ?? 40) - 40) / 60));
 /** % de ocasiones de más que da la Libreta con esa familiaridad (para pintarlo). */
 export const extraLibreta = (nivel, familiaridad) => Math.round(100 * LIBRETA * (nivel || 0) * dominio(familiaridad));
+
+// ── Maestría (24 dic, a petición del usuario: «si los jugadores eligen caminos distintos») ──
+// La primera habilidad que llega al nivel 5 es la maestría del míster y da un premio extra; solo hay una por míster (las
+// demás pueden llegar al 5, sin premio). Antes, repartir los puntos ganaba siempre a especializarse, porque los niveles
+// altos cuestan más y dan lo mismo. `nivel` = lo que rinde ese 5 en el partido (ataque: como un nivel 8, +40 %). Cantera
+// no tiene. La elegida se guarda en `entrenadores.habilidades.maestria` (sin migración); medido en CLAUDE.md.
+export const MAESTRIA = {
+  ataque: { nivel: 8 }, defensa: { nivel: 6.5 }, contra: { nivel: 11 }, libreta: { nivel: 10 }, balon: { nivel: 7.5 },
+  fisico: { nivel: 9, ocasiones: 0.075 }, quimica: { puntuacion: 3 }, vestuario: { forma: 3 },
+};
+/** Id de la habilidad en la que el míster es maestro (la guardada o, si no hay, la primera al máximo) o null. */
+export function maestriaDe(h) {
+  const vale = (id) => !!MAESTRIA[id] && h?.[id] >= NIVEL_MAX;
+  return vale(h?.maestria) ? h.maestria : IDS_HABILIDAD.find(vale) || null;
+}
+const premioMaestria = (h, id, que) => (maestriaDe(h) === id ? MAESTRIA[id][que] || 0 : 0);
+/** Nivel con el que rinde una habilidad en el partido: el suyo o, con la maestría, el del premio. */
+export const nivelHabilidad = (h, id) => premioMaestria(h, id, 'nivel') || h?.[id] || 0;
+/** Multiplicador de ocasiones de la maestría en Preparación física. */
+export const ocasionesMaestria = (h) => 1 + premioMaestria(h, 'fisico', 'ocasiones');
+/** Puntuación que suma la maestría en Coordinación, aparte de la química. */
+export const puntuacionMaestria = (h) => premioMaestria(h, 'quimica', 'puntuacion');
+/** Forma de más para todos por Gestión de vestuario (nivel y maestría). */
+export const formaVestuario = (h) => (FORMA_VESTUARIO[h?.vestuario || 0] || 0) + premioMaestria(h, 'vestuario', 'forma');
 // Redistribución gratis (22 dic): al salir las tres nuevas, cada míster puede recuperar una vez los puntos gastados.
+// Hasta el 31 de enero desde el 24 dic (antes, el 10): llegar a una maestría cuesta 15 puntos y nadie los tenía aún.
 // La marca `redistribuido` va dentro de `entrenadores.habilidades` (sin migración).
-export const REDISTRIBUIR_HASTA = '2027-01-10';
+export const REDISTRIBUIR_HASTA = '2027-01-31';
 export const IDS_HABILIDAD = HABILIDADES.map((x) => x.id);
 
 // Cada táctica gana a la siguiente del círculo y pierde con la anterior:
@@ -232,10 +259,12 @@ export const COLORES_CLUB = ['#d6202a', '#1d4fa3', '#0f8a3c', '#f2c200', '#11111
 export const PATRONES_CLUB = ['liso', 'rayas', 'mitad', 'banda', 'franja'];
 
 export function habilidadesLimpias(h = {}) {
-  return Object.fromEntries(IDS_HABILIDAD.map((id) => [id, Math.max(0, Math.min(NIVEL_MAX, Math.floor(Number(h?.[id]) || 0)))]));
+  const niveles = Object.fromEntries(IDS_HABILIDAD.map((id) => [id, Math.max(0, Math.min(NIVEL_MAX, Math.floor(Number(h?.[id]) || 0)))]));
+  const maestria = maestriaDe({ ...niveles, maestria: h?.maestria });
+  return maestria ? { ...niveles, maestria } : niveles;
 }
 
-/** Lo que se guarda en la base: las habilidades y, si ya la usó, la marca de la redistribución gratis. */
+/** Lo que se guarda en la base: las habilidades (con la maestría, si la hay) y, si ya la usó, la marca de la redistribución gratis. */
 export const habilidadesGuardables = (h = {}, cambios = {}) => ({ ...habilidadesLimpias({ ...h, ...cambios }), ...(h?.redistribuido || cambios.redistribuido ? { redistribuido: true } : {}) });
 
 /**
@@ -273,8 +302,8 @@ export function proximoPunto(p) {
 /** Qué da una habilidad en el nivel `n` (para «Mejorar» en Mi club). Mismos números que la simulación. */
 export function efectoNivel(id, n) {
   switch (id) {
-    case 'vestuario': return `forma más estable y charlas mejores (+${6 * n} % de que salga bien una arriesgada)`;
-    case 'quimica': return `la química vale un ${15 * n} % más`;
+    case 'vestuario': return `${FORMA_VESTUARIO[n] ? `+${FORMA_VESTUARIO[n]} de forma a todos, ` : ''}forma más estable y charlas mejores (+${6 * n} % de que salga bien una arriesgada)`;
+    case 'quimica': return `la química vale un ${Math.round(100 * QUIMICA_MISTER * n)} % más`;
     case 'ataque': return `+${5 * n} % de ocasiones de gol`;
     case 'defensa': return `−${5 * n} % de ocasiones para el rival`;
     case 'contra': return `+${6 * n} % de goles contra presión alta o posesión`;
@@ -283,6 +312,22 @@ export function efectoNivel(id, n) {
     case 'fisico': return `cada jugador se cansa ${String(Math.round(3 * n) / 10).replace('.', ',')} puntos menos cada cuarto de hora desde el descanso`;
     case 'balon': return `+${20 * n} % de peligro en tus faltas y córners y −${8 * n} % en los del rival`;
     default: return '';
+  }
+}
+
+/** Qué da la maestría de una habilidad, en total con su nivel 5 (null = no tiene). Mismos números que la simulación. */
+export function efectoMaestria(id) {
+  const m = MAESTRIA[id]; const x = (n) => String(Math.round(10 * n) / 10).replace('.', ',');
+  switch (id) {
+    case 'vestuario': return `+${FORMA_VESTUARIO[NIVEL_MAX] + m.forma} de forma a todos, en vez de +${FORMA_VESTUARIO[NIVEL_MAX]}`;
+    case 'quimica': return `además de la química, +${m.puntuacion} de puntuación al equipo`;
+    case 'ataque': return `+${x(5 * m.nivel)} % de ocasiones de gol, en vez de +25 %`;
+    case 'defensa': return `−${x(5 * m.nivel)} % de ocasiones para el rival, en vez de −25 %`;
+    case 'contra': return `+${x(6 * m.nivel)} % de ocasiones contra presión alta o posesión, en vez de +30 %`;
+    case 'libreta': return `hasta +${x(100 * LIBRETA * m.nivel)} % de ocasiones con una táctica dominada, en vez de +25 %`;
+    case 'fisico': return `cada jugador se cansa ${x(FISICO * m.nivel)} puntos menos cada cuarto de hora, en vez de 1,5, y +${x(100 * m.ocasiones)} % de ocasiones`;
+    case 'balon': return `+${x(100 * BALON_MISTER.propio * m.nivel)} % de peligro en tus faltas y córners y −${x(100 * BALON_MISTER.rival * m.nivel)} % en los del rival, en vez de +100 % y −40 %`;
+    default: return null;
   }
 }
 

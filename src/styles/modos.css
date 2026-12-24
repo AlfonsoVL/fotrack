@@ -4440,3 +4440,13 @@ button.carrera-jornada__partido, a.carrera-jornada__partido { cursor: pointer; }
 @media (max-width: 370px) { .directo__mini img { width: 24px; height: 24px; } .directo__mini b { font-size: .95rem; } }
 @media (min-width: 560px) { .directo__otros li { flex-basis: 150px; } }
 @media (prefers-reduced-motion: reduce) { .directo__eventos .hecho.is-nuevo { animation: none; } }
+
+/* ── Maestría del míster (24 dic): la habilidad que llega antes al nivel 5 ── */
+.maestria { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--c-borde); }
+.maestria > svg { flex: none; margin-top: 2px; color: var(--c-oro-2); }
+.maestria > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.maestria small { color: var(--c-texto-suave); }
+.maestria.is-mia { border: 1px solid #F2B632; background: rgba(242, 182, 50, .1); }
+.maestria.is-otra > svg { color: var(--c-texto-suave); }
+.habilidad-ficha.is-maestria { border-color: #F2B632; box-shadow: 0 0 10px rgba(242, 182, 50, .3); }
+.habilidad-ficha__corona { display: inline-flex; align-items: center; gap: 3px; font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: 11px; text-transform: uppercase; color: var(--c-oro-2); }
