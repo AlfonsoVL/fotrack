@@ -1,8 +1,7 @@
 // Jugador de la semana (4 dic): tarjeta para el inicio y Mi equipo, explicación de la nota y notas de un partido.
 import { h } from '../lib/dom.js';
-import { icon } from '../lib/icons.js';
 import { Marca } from './Sello.js';
-import { notasPartido, textoNota, GOL_POR_POS, PLUS_RAREZA, NOTA, NOTA_BASE } from '../logica/notas.js';
+import { textoNota, GOL_POR_POS, PLUS_RAREZA, NOTA, NOTA_BASE } from '../logica/notas.js';
 
 const num = (x) => textoNota(x);
 const signo = (x) => (x > 0 ? `+${num(x)}` : `−${num(-x)}`);
@@ -46,18 +45,4 @@ export function ComoSeEligeJugadorSemana() {
       h('li', {}, 'El galón es un recuerdo en la carta: no suma media. Y el sobre de regalo es como el de un reto Normal (sello +2).'),
       h('li', {}, 'La semana siguiente llega crecido: +2 de forma si lo alineas.'),
       h('li', {}, 'Los canteranos no tienen nota: no son cromos tuyos.')));
-}
-
-/** Las mejores notas de cada equipo en la ficha de un partido (solo partidos desde el 3 dic, con ids). */
-export function NotasPartido(p) {
-  const lados = (p.mio === 'visitante' ? ['visitante', 'local'] : ['local', 'visitante'])
-    .map((lado) => ({ lado, notas: notasPartido(p, lado).slice(0, 3) })).filter((x) => x.notas.length);
-  if (!lados.length) return null;
-  return h('section', { class: 'partido-seccion' },
-    h('h3', {}, icon('medal', { size: 18 }), 'Mejores notas'),
-    h('div', { class: 'notas-partido' }, lados.map(({ lado, notas }) => h('div', { class: 'notas-partido__equipo' },
-      h('h4', {}, p.equipos[lado].nombre),
-      h('ol', {}, notas.map((n) => h('li', {},
-        h('strong', {}, n.nombre), h('span', { class: 'nota' }, num(n.nota)),
-        n.motivo.length ? h('small', {}, n.motivo.join(' · ')) : null)))))));
 }

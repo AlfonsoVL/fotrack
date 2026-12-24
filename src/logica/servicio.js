@@ -3160,6 +3160,18 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       return { ...p, jornada: j.numero, fecha: j.fecha, cronicaRef: `c|${cd.club.temporada}|${j.numero}|${j.partidos.indexOf(p)}` };
     },
     /**
+     * Retrato de los futbolistas de un partido por su nombre: { caras: { nombre: retrato sin camiseta de equipo } }. Solo
+     * lee el catálogo (en memoria). Un nombre que no es del juego recibe uno por defecto, así no se sabe cuáles lo son.
+     */
+    async caras(jugador, { nombres } = {}) {
+      const pedidos = [...new Set((Array.isArray(nombres) ? nombres : []).filter((n) => typeof n === 'string' && n && n.length <= 60))].slice(0, 60);
+      if (!pedidos.length) return { caras: {} };
+      const { futbolistas } = await almacen.catalogo();
+      const porNombre = new Map(Object.values(futbolistas).map((f) => [f.nombre, f]));
+      return { caras: Object.fromEntries(pedidos.map((n) => [n, avatarDe(porNombre.get(n) || { nombre: n }, null).retrato])) };
+    },
+
+    /**
      * Crónica escrita de un partido terminado: { titular, texto }. La primera vez que alguien la pide se escribe y se
      * guarda; mientras la escribe otra petición, { pendiente: true }. {} = no hay (la pantalla deja la de siempre).
      */

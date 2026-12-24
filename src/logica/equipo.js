@@ -96,6 +96,8 @@ export function minutoTranscurrido(ms, descanso = 0, duracion = 90) {
   const t = ms <= mitad ? ms : ms <= mitad + descanso ? mitad : ms - descanso;
   return Math.max(0, Math.min(duracion, Math.floor((t / (DURACION_DIRECTO * 1000)) * 90)));
 }
+/** Domingo de la semana que empieza en `lunes`. */
+export const domingoDe = (lunes) => sumar(lunes, 6);
 /** Instante (Date) del cierre de la semana que empieza en `lunes`: su domingo a las CIERRE_HORA de Madrid. */
 export function cierreDe(lunes, dia = 6) {
   const [y, m, d] = sumar(lunes, dia).split('-').map(Number);

@@ -20,11 +20,12 @@ import { TarjetaVestuario } from '../components/Vestuario.js';
 import { climaPorId, nombreEstadioDe } from '../logica/condiciones.js';
 import { TopBar } from '../components/TopBar.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
-import { escudoDe, nombreDe, Puesto, filaHecho, eventosDe, Estadisticas, Alineaciones, AlineacionesPrevia, abrirPartido, textoDesempate, TandaPenaltis } from '../components/Partido.js';
+import { escudoDe, nombreDe, Puesto, Goleadores, filaHecho, eventosDe, Estadisticas, Alineaciones, AlineacionesPrevia, abrirPartido, textoDesempate, TandaPenaltis } from '../components/Partido.js';
 import { DURACION_DIRECTO, horaDe, minutoTranscurrido } from '../logica/equipo.js';
 import { CaraACara, DatosPartido, CronicaPrevia, ClavesPartido, textoCuenta } from '../components/Previa.js';
 import { rotulo } from '../components/Rotulo.js';
-import { precargarIconosRotulo, Ilustrado } from '../components/IconoPartido.js';
+import { miles } from '../components/CondicionesPartido.js';
+import { precargarIconosRotulo, IconoPartido, Ilustrado } from '../components/IconoPartido.js';
 import { prepararAudio, sonidoActivo, ponerSonido } from '../lib/sonidos.js';
 import { prepararNarrador, jugadaMarcador, ocasionDe, ocasionPrincipal, narrarOcasion, narrarIntro, narrarCuna, finalApretado, narrarUltimo } from '../lib/narrador.js';
 import { compartir } from '../lib/share.js';
@@ -32,6 +33,8 @@ import { Toast } from '../components/Toast.js';
 
 const SONDEO = 8000; // 20 dic: antes 4000; cada pregunta baja datos de Neon y el reloj corre en el móvil
 const MS_MINUTO = (DURACION_DIRECTO * 1000) / 90;
+/** Día de Madrid (AAAA-MM-DD) de un instante. */
+const diaDe = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
 const INTRO_ANTES = 12000; // la intro hablada del narrador suena a falta de 12 s para el pitido
 
 /** Jornada de una liga ya vista (en directo, en la repetición o al elegir «ver el resultado»). */
@@ -207,70 +210,132 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     return b;
   }
 
+  /** Título de la pantalla: qué se está viendo; debajo, la liga y la jornada. */
+  const Cabecera = (texto) => [
+    TopBar({ titulo: texto, onVolver: () => { parar(); onVolver(); }, derecha: Acciones() }),
+    h('p', { class: 'directo__liga' }, copa ? `Copa de ${d.liga.nombre} · ${titulo()}` : `${d.liga.nombre} · ${titulo()}`)];
+
   function Marcador(p, m) {
     const pct = Math.min(100, (m / dur()) * 100);
     // En la copa, el partido que no fue a la prórroga ya ha acabado mientras los demás la juegan
     const acabado = modo === 'final' || estadoDe(p) === 'final' || (dur() > 90 && m > 90 && (p.duracion || 90) <= 90);
     const etiqueta = acabado ? 'Final' : m >= 45 && m < 46 ? 'Descanso' : m >= 90 && p.prorroga && m < 91 ? 'Prórroga' : `${m}'`;
     const desempate = acabado ? textoDesempate(p) : m > 90 && p.prorroga ? 'Prórroga' : null;
-    return h('section', { class: ['directo__marcador', p.mio && 'is-mio'] },
-      h('div', { class: 'directo__estado' },
-        modo === 'directo' && !acabado ? h('span', { class: 'directo__envivo' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'En directo')
-          : modo === 'repeticion' ? h('span', { class: 'directo__repe' }, icon('play', { size: 12 }), 'Repetición')
-            : h('span', { class: 'directo__repe' }, 'Final del partido'),
-        h('span', { class: 'directo__reloj', 'aria-live': 'off' }, etiqueta)),
-      p.condiciones ? h('p', { class: 'directo__sede' }, icon(climaPorId(p.condiciones.clima).icono, { size: 14 }),
-        `${nombreEstadioDe(p.condiciones, p.equipos.local?.nombre)} · ${climaPorId(p.condiciones.clima).nombre.toLowerCase()}`
-        + (p.previa?.espectadores ? ` · ${String(p.previa.espectadores.total).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} espectadores` : '')) : null,
+    const enVivo = modo === 'directo' && !acabado;
+    const clima = p.condiciones ? climaPorId(p.condiciones.clima).nombre.toLowerCase() : null;
+    return h('section', { class: ['directo__marcador', enVivo ? 'is-vivo' : modo === 'repeticion' ? 'is-repe' : 'is-final'] },
       h('div', { class: 'directo__equipos' },
         h('div', { class: 'directo__equipo' }, escudoDe(p.equipos.local, 'lg'), h('strong', {}, nombreDe(p, 'local')), Puesto(p, 'local')),
-        h('span', { class: 'directo__goles', 'aria-label': `${p.golesLocal} a ${p.golesVisitante}` }, `${p.golesLocal} - ${p.golesVisitante}`),
+        h('div', { class: 'directo__centro' },
+          h('div', { class: 'directo__estado' },
+            enVivo ? h('span', { class: 'directo__chapa' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'En directo')
+              : modo === 'repeticion' ? h('span', { class: 'directo__chapa' }, icon('play', { size: 13, fill: true }), 'Repetición') : null,
+            h('span', { class: 'directo__reloj', 'aria-live': 'off' }, etiqueta)),
+          h('span', { class: 'directo__goles', 'aria-label': `${p.golesLocal} a ${p.golesVisitante}` }, `${p.golesLocal} - ${p.golesVisitante}`),
+          desempate ? h('p', { class: 'directo__desempate' }, desempate) : null),
         h('div', { class: 'directo__equipo' }, escudoDe(p.equipos.visitante, 'lg'), h('strong', {}, nombreDe(p, 'visitante')), Puesto(p, 'visitante'))),
-      desempate ? h('p', { class: 'directo__desempate' }, desempate) : null,
-      h('div', { class: 'directo__barra', 'aria-hidden': 'true' }, h('span', { style: { width: `${pct}%` } }), h('i', {})));
+      p.goles.length ? h('div', { class: 'directo__goleadores' }, Goleadores(p, 'local'), Goleadores(p, 'visitante')) : null,
+      clima ? h('p', { class: 'directo__sede' }, IconoPartido('estadio', { perezoso: false }),
+        [nombreEstadioDe(p.condiciones, p.equipos.local?.nombre), clima, p.previa?.espectadores ? `${miles(p.previa.espectadores.total)} espectadores` : null].filter(Boolean).join(' · ')) : null,
+      h('div', { class: 'directo__tiempo', 'aria-hidden': 'true' },
+        h('div', { class: 'directo__barra' }, h('span', { style: { width: `${pct}%` } }), h('i', { style: { left: `${(45 / dur()) * 100}%` } })),
+        p.goles.map((g) => h('img', { class: 'directo__barra-gol', src: '/sellos/balon.webp', alt: '', style: { left: `${Math.min(100, (g.minuto / dur()) * 100)}%` } })),
+        [0, 45, 90, ...(dur() > 90 ? [dur()] : [])].map((n) => h('small', { style: { left: `${(n / dur()) * 100}%` } }, `${n}'`, n === 45 ? h('em', {}, 'Descanso') : null))));
+  }
+
+  /** Posesión, tiros y córners a la vista; el resto, en Estadísticas. */
+  function MiniEstadisticas(p) {
+    const e = p.estadisticas;
+    if (!e) return null;
+    const mini = (img, texto, valor) => h('li', {}, img, h('p', {}, h('small', {}, texto), h('b', {}, valor)));
+    return h('ul', { class: 'directo__mini' },
+      mini(h('img', { src: '/sellos/balon.webp', alt: '' }), 'Posesión', e.posesion.map((n) => `${n}%`).join(' - ')),
+      mini(IconoPartido('bota', { perezoso: false }), 'Tiros', e.tiros.join(' - ')),
+      e.corners ? mini(IconoPartido('corner', { perezoso: false }), 'Córners', e.corners.join(' - ')) : null);
   }
 
   function Controles() {
     if (modo !== 'repeticion') return null;
     return h('div', { class: 'directo__controles' },
-      h('div', { class: 'directo__velocidad' },
-        h('small', { id: 'velocidad-repe' }, 'Velocidad de reproducción'),
-        h('div', { class: 'tabs', role: 'radiogroup', 'aria-labelledby': 'velocidad-repe' }, [1, 2, 4].map((v) => h('button', {
-          class: ['tab', velocidad === v && 'is-activa'], type: 'button', role: 'radio', 'aria-checked': String(velocidad === v),
-          onclick: () => { velocidad = v; pintar(); },
-        }, `×${v}`)))),
-      h('button', { class: 'directo__saltar', type: 'button', onclick: () => alFinal() }, icon('skip-forward', { size: 20 }), h('span', {}, 'Saltar', h('br'), 'al final')));
+      h('small', { id: 'velocidad-repe' }, 'Velocidad'),
+      h('div', { class: 'directo__velocidad', role: 'radiogroup', 'aria-labelledby': 'velocidad-repe' }, [1, 2, 4].map((v) => h('button', {
+        class: velocidad === v && 'is-activa', type: 'button', role: 'radio', 'aria-checked': String(velocidad === v),
+        onclick: () => { velocidad = v; pintar(); },
+      }, `×${v}`))),
+      h('button', { class: 'directo__saltar', type: 'button', onclick: () => alFinal() }, icon('skip-forward', { size: 18, fill: true }), 'Saltar al final'));
+  }
+
+  // Lo que pasa en el partido: las últimas líneas y un botón para verlas todas
+  const LINEAS = 6;
+  let verTodo = false;
+  let lineasVistas = new Set(); // las ya pintadas no vuelven a entrar con animación
+  function Eventos(p, m, acabado) {
+    const eventos = eventosDe(p).slice().reverse();
+    const lista = verTodo ? eventos : eventos.slice(0, LINEAS);
+    const antesDe = lineasVistas; lineasVistas = new Set(eventos.map((x) => claveEvento(p, x)));
+    const mismo = eventos.some((x) => antesDe.has(claveEvento(p, x)));
+    return h('section', { class: 'partido-seccion directo__eventos' }, h('h3', {}, acabado ? 'Lo que pasó' : 'Lo que está pasando'),
+      modo === 'final' && p.penaltis ? h('ol', { class: 'cronologia cronologia--directo' }, TandaPenaltis(p)) : null,
+      lista.length ? h('ol', { class: 'cronologia cronologia--directo' }, lista.map((x) => {
+        const li = filaHecho(p, x, { ilustrado: true });
+        if (mismo && !antesDe.has(claveEvento(p, x))) li.classList.add('is-nuevo');
+        return li;
+      })) : h('p', { class: 'texto-suave' }, acabado ? 'Sin ocasiones claras.' : m === 0 ? 'Rueda el balón…' : 'De momento, sin ocasiones claras.'),
+      eventos.length > LINEAS ? h('button', { class: 'directo__ver-todo', type: 'button', onclick: () => { verTodo = !verTodo; pintar(); } },
+        verTodo ? 'Ver menos' : `Ver todo (${eventos.length})`, icon(verTodo ? 'chevron-up' : 'chevron-down', { size: 18 })) : null);
+  }
+
+  // La pantalla se repinta entera cada minuto de partido: las piezas pesadas (caras, previa) se reutilizan mientras no
+  // cambie su clave, para que no parpadeen ni se cierre lo que esté abierto.
+  const fijas = new Map(); // hueco → { clave, nodo }
+  function fija(hueco, clave, crear) {
+    const ya = fijas.get(hueco);
+    if (ya?.clave === clave) return ya.nodo;
+    const nodo = crear();
+    fijas.set(hueco, { clave, nodo });
+    return nodo;
   }
 
   /** ¿Los partidos de esta jornada empiezan a distintas horas? */
   const escalonada = () => new Set(d.partidos.map(inicioDe)).size > 1;
+  /** Tarjeta de un partido en el carrusel: estado u hora, escudos y marcador (o VS). */
+  const TarjetaPartido = (p, i, { estado, marcador, enJuego = false, alTocar }) => h('li', {}, h('button', {
+    class: ['directo__otro', i === elegido && 'is-actual', p.mio && 'is-mio', enJuego && 'is-vivo'], type: 'button', 'aria-pressed': String(i === elegido),
+    'aria-label': `${p.equipos.local.nombre} contra ${p.equipos.visitante.nombre}, ${estado || ''} ${marcador}`,
+    onclick: () => { elegido = i; seguir = false; fijarHash(); alTocar(); },
+  }, h('span', { class: 'directo__otro-estado' }, estado || (p.mio ? 'Tu partido' : '\u00a0')),
+  h('span', { class: 'directo__otro-escudos' }, escudoDe(p.equipos.local, 'sm'), escudoDe(p.equipos.visitante, 'sm')),
+  h('b', {}, marcador),
+  h('small', {}, p.equipos.local.nombre), h('small', {}, p.equipos.visitante.nombre)));
+
   function OtrosPartidos(lista) {
     if (lista.length < 2) return null;
-    return h('section', { class: 'directo__otros' },
-      h('h3', { class: 'seccion-titulo' }, icon('radio', { size: 18 }), copa ? 'Carrusel de la ronda' : escalonada() ? 'Los partidos de la jornada' : 'Carrusel de la jornada'),
+    return h('section', { class: 'partido-seccion directo__otros' },
+      h('h3', {}, copa ? 'Los partidos de la ronda' : 'Los partidos de la jornada'),
       escalonada() && (modo === 'previa' || modo === 'directo') ? h('p', { class: 'texto-suave directo__otros-nota' }, 'Uno detrás de otro, para que puedas verlos todos.') : null,
-      h('ul', {}, lista.map((p, i) => h('li', {}, h('button', {
-        class: ['directo__otro', i === elegido && 'is-actual', p.mio && 'is-mio', modo === 'directo' && estadoDe(p) === 'vivo' && 'is-vivo'], type: 'button',
-        onclick: () => { elegido = i; seguir = false; fijarHash(); pintar(); },
-      }, h('span', {}, escudoDe(p.equipos.local, 'sm'), p.equipos.local.nombre),
-      h('b', {}, estadoDe(p) === 'espera' ? (escalonada() ? horaP(p) : 'vs') : `${p.golesLocal} - ${p.golesVisitante}`,
-        modo === 'directo' && escalonada() ? h('small', { class: 'directo__otro-estado' }, estadoDe(p) === 'vivo' ? `${minutoDe(p)}'` : estadoDe(p) === 'final' ? 'Final' : '') : null),
-      h('span', {}, p.equipos.visitante.nombre, escudoDe(p.equipos.visitante, 'sm')))))));
+      h('ul', {}, lista.map((p, i) => {
+        const e = estadoDe(p);
+        return TarjetaPartido(p, i, { enJuego: modo === 'directo' && e === 'vivo', marcador: e === 'espera' ? 'VS' : `${p.golesLocal} - ${p.golesVisitante}`,
+          estado: e === 'espera' ? horaP(p) : e === 'final' ? 'Final' : `En juego ${minutoDe(p)}'`, alTocar: () => pintar() });
+      })));
   }
 
   /** Los partidos de la jornada sin su resultado, para elegir de cuál ver la repetición. */
-  function ElegirRepeticion(titulo, indices, alElegir) {
+  function ElegirRepeticion(texto, indices, alElegir) {
     if (!indices.length) return null;
-    return h('section', { class: 'directo__otros' },
-      h('h3', { class: 'seccion-titulo seccion-titulo--icono' }, icon('play', { size: 18 }), titulo),
-      h('ul', {}, indices.map((i) => {
-        const p = d.partidos[i];
-        return h('li', {}, h('button', {
-          class: ['directo__otro', i === elegido && 'is-actual', p.mio && 'is-mio'], type: 'button', 'aria-pressed': String(i === elegido),
-          onclick: () => { elegido = i; seguir = false; fijarHash(); alElegir(); },
-        }, h('span', {}, escudoDe(p.equipos.local, 'sm'), p.equipos.local.nombre), h('b', {}, 'vs'),
-        h('span', {}, p.equipos.visitante.nombre, escudoDe(p.equipos.visitante, 'sm'))));
-      })));
+    return h('section', { class: 'partido-seccion directo__otros' }, h('h3', {}, texto),
+      h('ul', {}, indices.map((i) => TarjetaPartido(d.partidos[i], i, { marcador: 'VS', alTocar: alElegir }))));
+  }
+  /** Al repintar, el carrusel sigue donde estaba; al cambiar de partido, el elegido queda a la vista. */
+  let carrusel = { x: 0, elegido: null };
+  const guardarCarrusel = () => { const ul = contenedor.querySelector('.directo__otros ul'); if (ul) carrusel.x = ul.scrollLeft; };
+  function ponerCarrusel() {
+    const ul = contenedor.querySelector('.directo__otros ul');
+    if (!ul) return;
+    ul.scrollLeft = carrusel.x;
+    const li = ul.querySelector('.is-actual')?.parentElement;
+    if (li && carrusel.elegido !== elegido) ul.scrollLeft = li.offsetLeft - ul.offsetLeft - (ul.clientWidth - li.offsetWidth) / 2;
+    carrusel = { x: ul.scrollLeft, elegido };
   }
 
   function pintar() {
@@ -317,33 +382,33 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
         .sort((a, b) => +new Date(inicioDe(a)) - +new Date(inicioDe(b)))[0] || null
       : null;
     const irA = (q) => { elegido = d.partidos.indexOf(q); seguir = true; fijarHash(); pintar(); };
-    const eventos = eventosDe(p).slice().reverse();
+    // Lo que cambia la alineación pintada: goles, tarjetas, cambios y lesiones
+    const marcas = p.goles.length + (p.hechos || []).filter((x) => ['cambio', 'amarilla', 'roja', 'lesion'].includes(x.tipo)).length;
+    guardarCarrusel();
     render(contenedor, h('div', { class: 'pantalla pantalla--directo' },
-      TopBar({ titulo: titulo(), onVolver: () => { parar(); onVolver(); }, derecha: Acciones() }),
-      h('p', { class: 'directo__liga texto-suave' }, copa ? `Copa de ${d.liga.nombre}` : d.liga.nombre),
+      Cabecera(modo === 'repeticion' ? 'Repetición' : acabado ? 'Final' : 'En directo'),
       Marcador(p, m),
       Controles(),
+      acabado ? null : MiniEstadisticas(p),
       acabado ? h('section', { class: 'directo__fin' },
         RecorteCronica(p),
         // Jornada escalonada aún en juego: el siguiente partido (la clasificación cambia al acabar el último)
         siguiente ? SiguientePartido(siguiente, () => irA(siguiente)) : null,
         h('div', { class: 'directo__fin-botones' },
-          h('button', { class: 'btn btn--primario', type: 'button', onclick: () => abrirPartido(p, copa ? { titulo: d.rotulo } : { jornada: d.numero }) }, icon('list-ordered', { size: 18 }), 'Ficha del partido'),
+          h('button', { class: 'btn btn--primario', type: 'button', onclick: () => abrirPartido(p, copa ? { titulo: d.rotulo, fecha: diaDe(inicioDe(p)) } : { jornada: d.numero, fecha: diaDe(inicioDe(p)) }) }, icon('list-ordered', { size: 18 }), 'Ficha del partido'),
           modo === 'directo'
             ? null
             : h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { parar(); onVolver(); } }, icon('trophy', { size: 18 }), copa ? 'Ver el cuadro de la copa' : 'Ver la clasificación'))) : null,
       // Al pitido final, la charla con el vestuario (solo en tu último partido y mientras se pueda dar)
       modo === 'final' && d.charla && actual()?.mio
         ? TarjetaVestuario({ ligaId: d.liga.id, charla: d.charla, soloCharla: true, onCambio: (r) => { d.charla = r.charla; pintar(); } }) : null,
-      h('section', { class: 'partido-seccion directo__eventos' }, h('h3', {}, icon('list-ordered', { size: 18 }), 'Lo que está pasando'),
-        modo === 'final' && p.penaltis ? h('ol', { class: 'cronologia cronologia--directo' }, TandaPenaltis(p)) : null,
-        eventos.length ? h('ol', { class: 'cronologia cronologia--directo' }, eventos.map((x) => filaHecho(p, x)))
-          : h('p', { class: 'texto-suave' }, acabado ? 'Sin ocasiones claras.' : m === 0 ? 'Rueda el balón…' : 'De momento, sin ocasiones claras.')),
-      p.previa ? PreviaPlegada(p.previa) : null,
+      Eventos(p, m, acabado),
+      p.previa ? fija('previa', `${elegido}`, () => PreviaPlegada(p.previa)) : null,
       !deRepeticion ? OtrosPartidos(lista)
         : modo === 'final' ? ElegirRepeticion('Ver otra repetición', d.partidos.map((_, i) => i).filter((i) => i !== elegido), () => { empezarRepeticion(); window.scrollTo(0, 0); }) : null,
       Estadisticas(p),
-      Alineaciones(p)));
+      fija('alineaciones', `${elegido}|${acabado}|${marcas}`, () => Alineaciones(p, { caras: true }))));
+    ponerCarrusel();
     animarCambios();
     celebrarNuevos();
   }
@@ -374,7 +439,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   /** La previa dentro del directo y la repetición: plegada, con el titular a la vista. */
   function PreviaPlegada(pv) {
     return h('details', { class: 'partido-seccion previa-plegada' },
-      h('summary', {}, icon('newspaper', { size: 18 }), h('span', {}, h('small', {}, 'La previa'), pv.intro.titular)),
+      h('summary', {}, Ilustrado('newspaper', 34), h('span', {}, h('small', {}, 'La previa'), pv.intro.titular)),
       CaraACara(pv), CronicaPrevia(pv), DatosPartido(pv), ClavesPartido(pv));
   }
 
@@ -383,23 +448,24 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   function pintarPrevia() {
     const p = actual();
     const pv = p.previa;
+    guardarCarrusel();
     const cuenta = h('div', { class: 'previa__cuenta', role: 'timer', 'aria-live': 'off' },
-      h('small', {}, 'Empieza en'), h('strong', {}, textoCuenta(faltan())), h('small', {}, `a las ${horaP(p)}`));
+      h('strong', {}, textoCuenta(faltan())), h('small', {}, `Empieza a las ${horaP(p)}`));
     render(contenedor, h('div', { class: 'pantalla pantalla--directo pantalla--previa' },
-      TopBar({ titulo: titulo(), onVolver: () => { parar(); onVolver(); }, derecha: Acciones() }),
-      h('p', { class: 'directo__liga texto-suave' }, copa ? `Copa de ${d.liga.nombre}` : d.liga.nombre),
+      Cabecera('Previa'),
       modo === 'directo'
-        ? h('p', { class: 'previa__aviso' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), `La jornada ya está en juego · este partido empieza a las ${horaP(p)}`)
-        : h('p', { class: 'previa__aviso' }, icon('lock', { size: 14 }), 'Alineaciones cerradas · previa del partido'),
+        ? h('p', { class: 'previa__aviso is-vivo' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), `La jornada ya está en juego · este partido empieza a las ${horaP(p)}`)
+        : h('p', { class: 'previa__aviso' }, IconoPartido('candado', { perezoso: false }), 'Alineaciones cerradas'),
       pv ? CaraACara(pv, cuenta) : h('section', { class: 'partido-seccion' }, cuenta),
-      pv ? CronicaPrevia(pv, { fecha: copa ? d.rotulo : `Jornada ${d.numero}` }) : null,
-      pv ? DatosPartido(pv) : null,
+      pv ? CronicaPrevia(pv) : null,
+      pv ? fija('datos', `${elegido}`, () => DatosPartido(pv)) : null,
       pv ? ClavesPartido(pv) : null,
-      p.alineaciones || p.equipos?.local?.jugadores ? AlineacionesPrevia(p)
-        : h('section', { class: 'partido-seccion' }, h('h3', {}, icon('shirt', { size: 18 }), 'Alineaciones'),
+      p.alineaciones || p.equipos?.local?.jugadores ? fija('once', `${elegido}`, () => AlineacionesPrevia(p))
+        : h('section', { class: 'partido-seccion' }, h('h3', {}, 'Alineaciones'),
           h('p', { class: 'texto-suave' }, 'Las alineaciones de este partido se verán al empezar. Mientras, mira las del tuyo.')),
       d.descansa ? h('p', { class: 'texto-suave texto-centro' }, `Descansa: ${d.descansa}`) : null,
       OtrosPartidos(modo === 'directo' ? partidosAhora() : d.partidos)));
+    ponerCarrusel();
   }
   /** Cuenta atrás del partido que espera, sin repintar la pantalla. */
   function contarAtras() {
@@ -445,7 +511,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     render(contenedor, h('div', { class: 'pantalla pantalla--directo' },
       TopBar({ titulo: titulo(), onVolver: () => { parar(); onVolver(); } }),
       h('section', { class: 'directo__pregunta' },
-        Ilustrado('radio', 44),
+        Ilustrado('radio', 56),
         h('h2', {}, copa ? `${d.rotulo.replace(/^Copa · /, '')}: ya se ha jugado` : `La jornada ${d.numero} ya se ha jugado`),
         h('p', {}, `${p.equipos.local.nombre} contra ${p.equipos.visitante.nombre}. Puedes ver el partido como si fuera en directo o ir directamente al resultado.`),
         h('button', { class: 'btn btn--primario', type: 'button', onclick: () => empezarRepeticion() }, icon('play', { size: 18 }), dur() > 90 ? 'Ver la repetición' : 'Ver la repetición (5 min)'),

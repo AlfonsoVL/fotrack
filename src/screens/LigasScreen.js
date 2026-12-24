@@ -19,7 +19,7 @@ import { FilaPartido, FilaPrevia, abrirPartido, escudoDe } from '../components/P
 import { ConTitular, rellenarTitulares } from '../components/Cronica.js';
 import { abrirEquipoLiga } from '../components/FichaEquipoLiga.js';
 import { jornadaVista as yaVista, marcarVista } from './DirectoScreen.js';
-import { directoDe, horaDe, semanaActual } from '../logica/equipo.js';
+import { directoDe, domingoDe, horaDe, semanaActual } from '../logica/equipo.js';
 import { leer, guardar } from '../lib/storage.js';
 import { abrirSorteo } from '../components/SorteoCopa.js';
 
@@ -504,7 +504,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
         h('span', { class: 'en-directo__cabecera' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'Se está jugando ahora'),
         h('span', { class: 'btn btn--primario btn--compacto' }, icon('play', { size: 16 }), 'Ver el directo')) : null,
       h('div', { class: 'jornada__partidos' }, partidos.map(conPuestos).map((p) => (j.jugada
-        ? ConTitular(FilaPartido(p, { jornada: j.numero, hora: hora(p), onRepeticion: () => irA(`directo/${encodeURIComponent(d.id)}/${j.numero}/${encodeURIComponent(p.equipos.local.nombre)}`) }), p, { jornada: j.numero }) : FilaPrevia(p, { ...enVivo(j, p), hora: hora(p) })))),
+        ? ConTitular(FilaPartido(p, { jornada: j.numero, fecha: domingoDe(j.semana), hora: hora(p), onRepeticion: () => irA(`directo/${encodeURIComponent(d.id)}/${j.numero}/${encodeURIComponent(p.equipos.local.nombre)}`) }), p, { jornada: j.numero }) : FilaPrevia(p, { ...enVivo(j, p), hora: hora(p) })))),
       j.jugada ? SobresJornada(j) : null,
       j.descansa ? h('p', { class: 'texto-suave texto-centro' }, j.descansa === d.miEquipo ? (j.jugada ? 'Esta jornada tu equipo descansó.' : 'Esta jornada tu equipo descansa.') : `${j.jugada ? 'Descansó' : 'Descansa'}: ${j.descansa}`) : null,
       !j.jugada && jornadaVista === lista.findIndex((x) => !x.jugada)
@@ -627,7 +627,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
 
   function FilaCruce(r, i, c, rondas) {
     const enlace = r.estado === 'previa' || r.estado === 'directo';
-    if (c.jugado && c.partido) return FilaPartido(c.partido, { titulo: `Copa · ${r.nombre}` });
+    if (c.jugado && c.partido) return FilaPartido(c.partido, { titulo: `Copa · ${r.nombre}`, fecha: r.fecha });
     const eq = (e, lado) => e || { nombre: ganadorDeCruce(rondas, i, c.de?.[lado === 'local' ? 0 : 1]), escudo: null, porDecidir: true };
     const p = { mio: c.mio, equipos: { local: eq(c.local, 'local'), visitante: eq(c.visitante, 'visitante') } };
     if (c.jugado && c.sinJugar) {
@@ -684,7 +684,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
           ev.enlace ? h('a', { class: 'btn btn--primario', href: ev.enlace, onclick: cerrar }, icon('radio', { size: 18 }), ev.enlaceTexto) : null,
           ev.cruces.length > 1 || (!mio && ev.cruces.length) ? h('section', { class: 'cal-hoja__resto' },
             h('h4', {}, ev.tipo === 'copa' ? 'Toda la ronda' : 'Toda la jornada'),
-            h('div', { class: 'jornada__partidos' }, ev.cruces.filter((x) => x !== mio).map((x) => (x.jugado ? FilaPartido(x, { jornada: ev.numero, titulo: ev.tipo === 'copa' ? ev.titulo : null }) : FilaPrevia(x))))) : null);
+            h('div', { class: 'jornada__partidos' }, ev.cruces.filter((x) => x !== mio).map((x) => (x.jugado ? FilaPartido(x, { fecha: ev.fecha, jornada: ev.numero, titulo: ev.tipo === 'copa' ? ev.titulo : null }) : FilaPrevia(x))))) : null);
       },
     });
   }
@@ -708,7 +708,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
       const ev = { fecha: sumaDias(j.semana, 6), tipo: 'liga', numero: j.numero, etiqueta: `J${j.numero}`, titulo: `Jornada ${j.numero}`, rival, res,
         cruces: (j.partidos || []).map((x) => ({ ...x, jugado: !!j.jugada })), nota: j.descansa ? `Descansa ${j.descansa}.` : null,
         enlace: vivo ? `#/directo/${encodeURIComponent(d.id)}` : null, enlaceTexto: vivo === 'directo' ? 'Ver el directo' : 'Ver la previa' };
-      ev.abrir = () => (j.jugada && p ? abrirPartido(p, { jornada: j.numero }) : abrirFecha(ev));
+      ev.abrir = () => (j.jugada && p ? abrirPartido(p, { jornada: j.numero, fecha: ev.fecha }) : abrirFecha(ev));
       out.push(ev);
     }
     // Mi cruce en cada ronda: el conocido o, si sigo vivo, el que me toca si paso (por el cuadro)
@@ -744,7 +744,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
         nota: !c.sorteada ? `Los cruces salen en el sorteo del ${fechaLarga(c.sorteo)}.` : c.eliminado ? 'Ya estás eliminado.' : 'No juegas esta ronda.',
         enlace: enVivo ? `#/directo/${encodeURIComponent(d.id)}/copa-vivo` : null, enlaceTexto: r.estado === 'directo' ? 'Ver el directo' : 'Ver la previa' };
       const mioJugado = cr?.jugado && cr.partido;
-      ev.abrir = () => (mioJugado ? abrirPartido(cr.partido, { titulo: ev.titulo }) : abrirFecha(ev));
+      ev.abrir = () => (mioJugado ? abrirPartido(cr.partido, { titulo: ev.titulo, fecha: ev.fecha }) : abrirFecha(ev));
       out.push(ev);
     }
     return out.sort((a, b) => a.fecha.localeCompare(b.fecha));
