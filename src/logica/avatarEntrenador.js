@@ -3,11 +3,11 @@
 // peinado y color de pelo, barba, prenda y sus tres colores, y si lleva el escudo del club en el pecho.
 // Se guarda en `entrenadores.avatar` (jsonb). Funciones puras: sirven en el servidor, la demo y el editor.
 
-import { COLORES_PELO, TENIDOS } from './avatar.js';
+import { CARAS_NUEVAS, COLORES_PELO, TENIDOS } from './avatar.js';
 import { COLORES_CLUB } from './manager.js';
 
 export const PIEL_ENTRENADOR = [0, 1, 2, 3, 4, 5];
-export const CARAS_ENTRENADOR = ['a', 'b', 'c', 'd', 'e', 'f'];
+export const CARAS_ENTRENADOR = ['a', 'b', 'c', 'd', 'e', 'f', ...CARAS_NUEVAS];
 // Peinados del retrato (29 piezas: 17 y los 12 «míticos» del 20 dic) más «calvo» (sin pieza de pelo)
 export const PEINADOS_ENTRENADOR = ['corto', 'engominado', 'entradas', 'semicalvo', 'calvo', 'rapado', 'tupe', 'flequillo', 'rizado', 'media-melena',
   'melena', 'mullet', 'mono', 'coleta', 'afro', 'rastas', 'trenzas', 'cresta',
