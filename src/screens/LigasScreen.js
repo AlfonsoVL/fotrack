@@ -12,6 +12,7 @@ import { abrirHoja } from '../components/Hoja.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
 import { compartir } from '../lib/share.js';
+import { conLimite, esperaSondeo, alVolver } from '../lib/sondeo.js';
 import { SubirEscudo } from '../components/SubirEscudo.js';
 import { RetratoMister } from '../components/AvatarEntrenador.js';
 import { BotonReglasLiga, TarjetaReglasLiga } from '../components/ReglasLiga.js';
@@ -25,6 +26,7 @@ import { abrirSorteo } from '../components/SorteoCopa.js';
 
 // Antispoiler: una jornada jugada hace 3 días o menos que aún no se ha visto (ni en directo ni en la repetición)
 const DIAS_SIN_DESTRIPAR = 3;
+const SONDEO_MARCADORES = 5000; // marcadores en vivo de Jornadas
 const recienJugada = (semana) => !!semana && Date.now() - directoDe(semana).fin < DIAS_SIN_DESTRIPAR * 86400000;
 const porVer = (l) => recienJugada(l.ultimaSemana) && !yaVista(l.id, l.ultimaSemana);
 const irA = (ruta) => { document.querySelectorAll('dialog.hoja').forEach((x) => { x.close(); x.remove(); }); window.location.hash = `#/${ruta}`; };
@@ -192,6 +194,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
   // Marcadores en vivo (6 dic): tapados por defecto, para quien quiere ver la repetición sin saber nada; la elección se recuerda
   let verMarcadores = leer('marcadoresEnVivo', false) === true;
   let sondeo = null;
+  let recibida = Date.now(); // cuándo llegó la última respuesta (para el reloj del servidor)
 
   /** Últimos 5 resultados de mi equipo (V/E/D), del más antiguo al más reciente. */
   function misUltimos() {
@@ -417,18 +420,31 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
   const BotonMarcadores = () => h('button', { class: 'btn btn--secundario btn--compacto jornada__marcadores', type: 'button', 'aria-pressed': verMarcadores ? 'true' : 'false', onclick: cambiarMarcadores },
     icon(verMarcadores ? 'eye-off' : 'eye', { size: 16 }), verMarcadores ? 'Ocultar los marcadores' : 'Ver los marcadores en vivo');
 
-  /** Mientras hay directo, recarga la liga cada 20 s sin pantalla de carga (marcadores y, al acabar, los resultados). */
-  function sondear() {
+  /**
+   * Mientras hay directo, pide los marcadores cada 5 s y justo al empezar o acabar un partido (24 dic; antes, la liga
+   * entera cada 20 s). Al acabar la jornada, el servidor manda la liga entera, con los resultados.
+   */
+  const estadoMarcadores = () => JSON.stringify((d?.directo?.partidos || []).map((p) => [p.estado, p.golesLocal, p.golesVisitante]));
+  const enLiga = () => contenedor.isConnected && window.location.hash.startsWith(`#/liga/${encodeURIComponent(id)}`);
+  function sondear(ya = false) {
     clearTimeout(sondeo);
-    // En la previa, una sola recarga al pitido (20:00) para que salga LIVE; en directo, cada 20 s
-    const espera = d?.directo ? 20000 : d?.previa ? Math.max(2000, d.previa.inicio - d.previa.ahora + 2000) : null;
+    // En la previa, una sola recarga al pitido (20:00) para que salga LIVE
+    const espera = d?.directo ? esperaSondeo(d.directo.ahora + (Date.now() - recibida), SONDEO_MARCADORES, [d.directo.fin, ...d.directo.partidos.flatMap((p) => [p.inicio, p.fin])].filter(Boolean)) : d?.previa ? Math.max(2000, d.previa.inicio - d.previa.ahora + 2000) : null;
     if (espera == null) return;
     sondeo = setTimeout(async () => {
-      if (!contenedor.isConnected || !window.location.hash.startsWith(`#/liga/${encodeURIComponent(id)}`)) return;
-      // Con la pestaña oculta no se pregunta (19 dic); se vuelve a mirar en 5 s por si ya se ve
-      if (document.hidden) { sondeo = setTimeout(() => { if (d?.directo || d?.previa) sondear(); }, 5000); return; }
+      if (!enLiga()) return;
+      if (document.hidden) return; // con la pestaña oculta no se pregunta; al volver, `alVolver` pregunta al momento
       try {
-        const n = await api.liga(id);
+        const n = await conLimite(api.liga(id, { soloDirecto: !!d.directo }));
+        if (!enLiga()) return;
+        recibida = Date.now();
+        if (n.soloDirecto) {
+          const antes = estadoMarcadores();
+          d = { ...d, directo: n.directo };
+          if (estadoMarcadores() !== antes) pintar();
+          sondear();
+          return;
+        }
         const terminado = d.directo && !n.directo;
         d = n;
         // Quien seguía los marcadores ya ha visto la jornada; quien no, recibe la pregunta de siempre (repetición o resultado)
@@ -440,7 +456,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
         pintar();
       } catch { /* se reintenta en el siguiente */ }
       sondear();
-    }, espera);
+    }, ya ? 0 : espera);
   }
 
   /** Quién se llevó sobre en esa jornada y por qué (6 dic, a petición del usuario). */
@@ -884,6 +900,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
     render(contenedor, LoadingState());
     try {
       d = await api.liga(id);
+      recibida = Date.now();
       jornadaVista = jornadaInicial();
       const ultima = d.jornadas[d.jornadas.length - 1];
       if (!d.directo && ultima && recienJugada(ultima.semana) && !yaVista(d.id, ultima.semana)) { pintarPregunta(ultima); return; }
@@ -891,5 +908,6 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
       sondear();
     } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); }
   }
+  alVolver(() => sondear(true), enLiga);
   cargar();
 }

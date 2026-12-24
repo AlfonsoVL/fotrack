@@ -89,7 +89,7 @@ export const carreraPartido = (d) => llamar('carrera_partido', d);
 export const decidirCarrera = (d) => llamar('carrera_decidir', d);
 export const preferenciasCarrera = (d) => llamar('carrera_preferencias', d);
 export const ordenCarrera = (d) => llamar('carrera_orden', d);
-export const carreraDirecto = () => llamar('carrera_directo', {});
+export const carreraDirecto = (d) => llamar('carrera_directo', d);
 export const amistosoCarrera = (d) => llamar('carrera_amistoso', d);
 export const salirCarrera = () => llamar('carrera_salir', {});
 export const habilidadesCarrera = (d) => llamar('carrera_habilidades', d);

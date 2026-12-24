@@ -272,10 +272,10 @@ export const almacen = {
     return x ? this.carreraClub(x.club_id) : null;
   },
   /** Apunta que `jugador` está mirando el directo (como mucho una escritura cada 5 s) y devuelve hace cuántos segundos se vio a cada uno del club. */
-  async carreraVisto(clubId, jugador) {
+  async carreraVisto(clubId, jugador, marcar = true) {
     return db().query(`with u as (update futrack.carrera_futbolistas set visto_at = now()
-        where jugador_id = $2 and (visto_at is null or visto_at < now() - interval '5 seconds') returning jugador_id)
-      select jugador_id::text as jugador, extract(epoch from now() - visto_at)::int as hace from futrack.carrera_futbolistas where club_id = $1`, [clubId, jugador]);
+        where $3::boolean and jugador_id = $2 and (visto_at is null or visto_at < now() - interval '5 seconds') returning jugador_id)
+      select jugador_id::text as jugador, extract(epoch from now() - visto_at)::int as hace from futrack.carrera_futbolistas where club_id = $1`, [clubId, jugador, marcar]);
   },
   async carreraPorCodigo(codigo) {
     const [c] = await db().query(`select id, codigo, nombre, colores, patron, escudo_img as "escudoImg", capitan::text as capitan, estado, temporada, to_char(inicio, 'YYYY-MM-DD') as inicio, plan, rivales, palmares, amistosos

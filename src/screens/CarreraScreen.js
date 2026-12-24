@@ -30,6 +30,7 @@ import {
 } from '../logica/carrera.js';
 import { primeraFecha, FORMACIONES_11, ROLES_11, JORNADAS, NIVELES_RIVAL, DIA_PARTIDO_NOMBRE, ESPECIAL_DE, UMBRAL_ESPECIAL, REFUERZO_RIVAL } from '../logica/carreraLiga.js';
 import { EFECTOS } from '../logica/especiales.js';
+import { conLimite, esperaSondeo, alVolver } from '../lib/sondeo.js';
 import { PlacaEspecial } from '../components/PlacaEspecial.js';
 import { HUECOS, PESO_PREMIO } from '../logica/carreraHabilidades.js';
 import { factorProgreso, costeSubir, atributosDe as atributosFutbolista, mediaDe as mediaFutbolista, costeReparto, gastoReparto, repartoAuto, PUNTOS_REPARTO, MAX_REPARTO } from '../logica/carrera.js';
@@ -65,6 +66,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   let pestanaLiga = null; // pestaña de la liga (Clasificación · Jornada · Calendario)
   let jornadaVista = null; // jornada elegida en la pestaña Jornada (null = la actual)
   let sondeoLiga = null;
+  let pidiendoLiga = false;
   const narrados = new Set(); // partidos (por su inicio) en los que ya habló el narrador
   let enVivo = null; // inicio del partido que se está viendo en directo
   const finalizados = new Set(); // partidos en los que ya sonó el final (solo si se estaba viendo en directo)
@@ -83,7 +85,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     try {
       d = await api.carrera();
       pintar();
-      if (vista === 'directo' && d.club) { prepararAudio(); prepararNarrador(); cargarDirecto(); }
+      if (vista === 'directo' && d.club) { prepararAudio(); prepararNarrador(); alVolver(cargarDirecto, enDirectoC); cargarDirecto(); }
       if (vista === 'partido' && d.club) programarDirecto();
       // Invitación: si aún no juegas en ningún club, abre directamente «Unirme» con el código
       if (codigo && !d.club) { const c = codigo; codigo = null; window.history.replaceState(null, '', '#/carrera'); abrirUnirse(c); }
@@ -448,7 +450,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       // Momento extra (15 dic): premio por estar mirando el directo con pocos compañeros conectados
       m.extra ? h('p', { class: 'carrera-momento__extra' }, icon('sparkles', { size: 14 }), 'Momento extra por estar conectado') : null,
       enDirecto ? h('p', { class: 'carrera-momento__cabeza is-directo' }, icon(t.icono, { size: 20 }),
-        h('strong', {}, `¡Tu momento! · ${m.minuto}'`), segundos != null ? h('b', { class: 'carrera-reloj' }, icon('clock', { size: 16 }), reloj(segundos)) : null)
+        h('strong', {}, `¡Tu momento! · ${m.minuto}'`), segundos != null ? h('b', { class: 'carrera-reloj' }, icon('clock', { size: 16 }), h('span', { 'data-minuto': m.minuto }, reloj(segundos))) : null)
         : h('p', { class: 'carrera-momento__cabeza' }, icon(t.icono, { size: 18 }),
           h('strong', {}, t.nombre), h('small', {}, m.minuto != null ? `minuto ${m.minuto}` : `${m.parte}.ª parte`),
           segundos != null ? h('b', { class: 'carrera-momento__reloj' }, `${segundos} s`) : null),
@@ -831,18 +833,45 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
 
   // ── Directo del partido del club ──
   let pidiendoDirecto = false; // un sondeo no pisa a otro si la red va lenta
+  let otraVez = false; // se ha pedido mientras había otro en marcha (una decisión, volver a la app): se repite al acabar
+  let sinRed = false; // para avisar del corte una vez, no en cada reintento
+  let desfaseVivo = 0; // reloj del móvil − reloj del servidor, al llegar la última respuesta
+  const enDirectoC = () => document.body.contains(contenedor) && window.location.hash.startsWith('#/carrera/directo');
+  /**
+   * Siguiente pregunta: justo al cambiar de minuto (cada 3,3 s), que es cuando puede pasar algo, así cada jugada sale en
+   * su momento con las mismas preguntas (24 dic; antes, cada 3 s sin mirar el minuto). En la cuenta atrás, cada 3 s.
+   */
+  function programarSondeo(espera = null) {
+    clearTimeout(sondeo);
+    const dv = vivo?.directo;
+    const ms = espera ?? (dv && !dv.antes && dv.minuto < 90
+      ? Math.max(400, esperaSondeo(Date.now() - desfaseVivo, 3500, [dv.inicio + ((dv.minuto + 1) / 90) * dv.duracion], 150)) : 3000);
+    sondeo = setTimeout(() => { if (enDirectoC()) cargarDirecto(); else pararSondeo(); }, ms);
+  }
   async function cargarDirecto() {
-    if (pidiendoDirecto) return;
+    if (pidiendoDirecto) { otraVez = true; return; }
+    clearTimeout(sondeo);
     pidiendoDirecto = true;
     try {
-      vivo = await api.carreraDirecto();
+      // En segundo plano se sigue preguntando para que hable el narrador, pero no cuenta como conectado
+      vivo = await conLimite(api.carreraDirecto({ oculta: document.hidden }));
+      if (!enDirectoC()) { pararSondeo(); return; }
+      sinRed = false;
+      if (vivo.directo) desfaseVivo = Date.now() - vivo.directo.ahora;
       vozInicio(vivo.directo);
       relojCuentaAtras(vivo.directo);
       if (vivo.decisiones && !vivo.directo?.amistoso) d = { ...d, decisiones: vivo.decisiones };
       pintar();
       if (!vivo.directo) { pararSondeo(); return; }
-      if (!sondeo) sondeo = setInterval(() => { if (!document.body.contains(contenedor) || !window.location.hash.startsWith('#/carrera/directo')) { pararSondeo(); return; } if (!document.hidden) cargarDirecto(); }, 3000); // cada 3 s (6 s del 20 al 21 dic por la transferencia de Neon; vuelto a 3 s al pasar Neon a pago por uso); con la pestaña oculta no se pregunta (ni cuenta como conectado)
-    } catch (e) { Toast(e?.message || 'Se ha cortado la conexión.', { tipo: 'error' }); } finally { pidiendoDirecto = false; }
+      programarSondeo();
+    } catch (e) {
+      if (!sinRed) Toast(e?.message || 'Se ha cortado la conexión.', { tipo: 'error' });
+      sinRed = true;
+      if (enDirectoC()) programarSondeo(2000);
+    } finally {
+      pidiendoDirecto = false;
+      if (otraVez) { otraVez = false; if (enDirectoC()) cargarDirecto(); }
+    }
   }
   // Voz del narrador (13 dic): al arrancar, una vez por partido (su `inicio`) si se ve empezar (hasta el 2'), en cada gol nuevo y al final
   function vozInicio(dv) {
@@ -875,18 +904,26 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     narrados.add(dv.inicio);
     narrar('inicio');
   }
-  function pararSondeo() { if (sondeo) clearInterval(sondeo); sondeo = null; clearInterval(tic); tic = null; }
+  function pararSondeo() { clearTimeout(sondeo); sondeo = null; clearInterval(tic); tic = null; }
   // Lo que cuenta la intro (21 dic): el amistoso y un partido de liga sin nada especial llevan su frase propia
   function previaVoz(dv) {
     if (dv.amistoso) return { intro: { situacion: 'amistoso' }, condiciones: dv.partido?.condiciones };
     return dv.previa?.intro?.situacion === 'normal' ? { ...dv.previa, intro: { situacion: 'carrera' } } : dv.previa;
   }
+  /** Entre preguntas, los segundos de tu momento o de la orden del capitán siguen corriendo en el móvil. */
+  function relojesVivos() {
+    const dv = vivo?.directo;
+    if (!enDirectoC() || !dv) { clearInterval(tic); tic = null; return; }
+    for (const el of contenedor.querySelectorAll('.carrera-reloj [data-minuto]')) el.textContent = reloj(segundosHasta(dv, Number(el.dataset.minuto)));
+  }
+  const segundosHasta = (dv, min) => Math.max(0, Math.ceil((dv.inicio + (min / 90) * dv.duracion - (Date.now() - desfaseVivo)) / 1000));
   // Cuenta atrás (liga y amistoso): el reloj corre cada segundo, la intro del narrador suena a falta de 12 s y al llegar
   // a cero se pide el directo sin esperar al sondeo
   function relojCuentaAtras(dv) {
     clearInterval(tic); tic = null;
-    if (!dv?.antes) return;
-    const desfase = Date.now() - dv.ahora;
+    if (!dv) return;
+    if (!dv.antes) { tic = setInterval(relojesVivos, 500); return; }
+    const desfase = desfaseVivo;
     const paso = () => {
       if (!document.body.contains(contenedor) || !window.location.hash.startsWith('#/carrera/directo')) { clearInterval(tic); tic = null; return; }
       const ms = dv.inicio - (Date.now() - desfase);
@@ -951,12 +988,11 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('a', { class: 'btn btn--primario', href: '#/carrera' }, 'Volver al club')));
     }
     const p = dv.partido; const dec = vivo.decisiones;
-    const desfase = Date.now() - dv.ahora;
-    const segHasta = (min) => Math.max(0, Math.ceil((dv.inicio + (min / 90) * dv.duracion - (Date.now() - desfase)) / 1000));
+    const segHasta = (min) => segundosHasta(dv, min);
     // Momento a la vista: desde 5 minutos de partido antes (unos 17 s) hasta su minuto
     const proximos = dv.antes ? [] : (dec?.momentos || []).filter((m) => !m.cerrado && m.minuto != null && dv.minuto >= m.minuto - 5);
     const ordenes = dv.antes ? [] : (dec?.ordenes || []).filter((o) => !o.cerrado && dv.minuto >= o.minuto - 7);
-    const faltan = Math.max(0, Math.ceil((dv.inicio - (Date.now() - desfase)) / 1000));
+    const faltan = Math.max(0, Math.ceil((dv.inicio - (Date.now() - desfaseVivo)) / 1000));
     const eventos = eventosDe(p).reverse();
     return h('div', { class: 'carrera carrera-directo' },
       h('section', { class: 'carrera-marcador' },
@@ -988,7 +1024,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       ] : [
       ...proximos.map((m) => TarjetaMomento(m, dec, { enDirecto: true, segundos: segHasta(m.minuto) })),
       ...ordenes.map((o) => h('section', { class: 'carrera-caja carrera-orden is-orden' },
-        h('h3', { class: 'carrera-orden__titulo' }, h('span', { class: 'carrera-capitan' }, 'C'), h('span', {}, o.tramo === 3 ? 'Orden del descanso' : `Orden del ${o.minuto}'`), h('b', { class: 'carrera-reloj' }, reloj(segHasta(o.minuto)))),
+        h('h3', { class: 'carrera-orden__titulo' }, h('span', { class: 'carrera-capitan' }, 'C'), h('span', {}, o.tramo === 3 ? 'Orden del descanso' : `Orden del ${o.minuto}'`), h('b', { class: 'carrera-reloj' }, h('span', { 'data-minuto': o.minuto }, reloj(segHasta(o.minuto))))),
         h('p', { class: 'carrera-orden__fila' }, h('span', {}, 'Táctica:'), h('strong', {}, o.orden?.tactica ? tacticaNombre(o.orden.tactica) : `seguir con ${tacticaNombre(d.alineacion?.tactica)}`)),
         h('p', { class: 'carrera-orden__fila' }, h('span', {}, 'Cambio:'), h('strong', {}, o.orden?.cambio ? `entra ${o.orden.cambio.entra} por ${o.orden.cambio.sale}` : 'ninguno')),
         h('p', { class: 'texto-suave', hidden: !o.orden }, 'Orden dada: puedes cambiarla hasta su minuto.'),
@@ -1451,7 +1487,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
             : h('p', { class: 'texto-suave carrera-jornada__nota' }, 'Todos los partidos de la jornada se juegan a la vez, a las 21:00. Mientras dure, aquí verás cómo van.'),
       jornadaVista && jornadaVista !== jornadaPorDefecto(l, prox) ? h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => ir(null) }, 'Volver a la jornada actual') : null);
   }
-  /** Mientras se juega la jornada y se mira la pestaña, recarga la liga cada 15 s (marcadores de los demás y el final). */
+  /** Mientras se juega la jornada y se mira la pestaña, recarga la liga cada 5 s (15 hasta el 24 dic; marcadores de los demás y el final). */
   function vigilarJornada(l) {
     const hace = vista === 'club' && pestanaLiga === 'jornada' && l.enJuego;
     if (!hace) { if (sondeoLiga) { clearInterval(sondeoLiga); sondeoLiga = null; } return; }
@@ -1459,8 +1495,10 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     sondeoLiga = setInterval(async () => {
       if (!document.body.contains(contenedor) || window.location.hash !== '#/carrera') { clearInterval(sondeoLiga); sondeoLiga = null; return; }
       if (document.hidden) return; // con la pestaña oculta no se pregunta
-      try { d = await api.carrera(); pintar(); } catch { /* el siguiente sondeo lo vuelve a intentar */ }
-    }, 15000);
+      if (pidiendoLiga) return;
+      pidiendoLiga = true;
+      try { d = await conLimite(api.carrera()); pintar(); } catch { /* el siguiente sondeo lo vuelve a intentar */ } finally { pidiendoLiga = false; }
+    }, 5000);
   }
 
   function MiFutbolista() {
