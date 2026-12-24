@@ -156,6 +156,6 @@ export function BotonReglasLiga() {
 export function TarjetaReglasLiga() {
   return h('button', { class: 'reglas-tarjeta', type: 'button', onclick: abrirReglasLiga },
     icon('info', { size: 22 }),
-    h('span', {}, h('strong', {}, '¿Cómo funciona la liga?'), h('small', {}, `Una jornada cada domingo a las ${CIERRE_HORA}:00 · equipo con los cromos de la semana y hasta 2 anteriores`)),
+    h('span', {}, h('strong', {}, '¿Cómo funciona la liga?'), h('small', {}, `Una jornada cada domingo a las ${CIERRE_HORA}:00 · equipo con los cromos de la semana y hasta ${MAX_VETERANOS} anteriores`)),
     icon('chevron-right', { size: 20 }));
 }

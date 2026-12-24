@@ -244,20 +244,23 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
     if (!du) return null;
     const dias = Math.max(0, Math.round((Date.parse(`${du.fin}T00:00:00`) - Date.now()) / 86400000));
     const ant = du.anterior;
+    const jugado = du.tabla.some((x) => x.puntos > 0);
     return h('section', { class: 'duelo' },
-      h('p', { class: 'duelo__intro' }, icon('swords', { size: 18 }),
-        h('span', {}, 'Cada reto que aciertas esta semana suma: 6 puntos a la primera, 5 a la segunda… 1 a la sexta, y además +1 en Normal, +2 en Difícil y +3 en Leyenda. ',
-          h('strong', {}, 'El que más sume el domingo se lleva un sobre.'))),
-      h('div', { class: 'tabla-scroll' }, h('table', { class: 'tabla tabla--duelo' },
-        h('thead', {}, h('tr', {}, ['#', 'Equipo', 'Pts', 'Retos'].map((t) => h('th', { scope: 'col' }, t)))),
+      h('div', { class: 'duelo__premio' }, Ilustrado('gift', 64, { dibujo: 'regalo' }),
+        h('div', {}, h('h3', {}, 'El mejor de la semana se lleva un ', h('strong', {}, 'sobre')),
+          h('p', {}, dias <= 1 ? 'Se cierra esta noche, cuando acaba el reto del domingo.' : `Quedan ${dias} días: se cierra el domingo a medianoche.`))),
+      h('ul', { class: 'duelo__puntos', 'aria-label': 'Puntos por cada reto acertado' },
+        [['6 a 1', 'según los intentos'], ['+1', 'reto Normal'], ['+2', 'reto Difícil'], ['+3', 'reto Leyenda']].map(([n, t]) => h('li', {}, h('strong', {}, n), h('small', {}, t)))),
+      h('div', { class: 'tabla-scroll tabla-liga' }, h('table', { class: 'tabla tabla--duelo' },
+        h('thead', {}, h('tr', {}, ['#', 'Equipo', 'Retos', 'PTS'].map((t) => h('th', { scope: 'col' }, t)))),
         h('tbody', {}, du.tabla.map((x) => h('tr', { class: x.soyYo ? 'is-yo' : null },
-          h('td', {}, String(x.puesto)),
+          h('td', { class: 'tabla__puesto' }, jugado && x.puntos > 0 && x.puesto <= 3 ? h('span', { class: ['tabla__medalla', `is-${x.puesto}`] }, String(x.puesto)) : String(x.puesto)),
           h('td', { class: 'tabla__equipo' }, x.escudo ? Escudo(x.escudo, { tamano: 'sm', etiqueta: `Escudo de ${x.equipo}` }) : EscudoEquipo(x.equipo, { tamano: 'sm' }),
-            h('span', {}, x.soyYo ? `${x.equipo} (tú)` : x.equipo)),
-          h('td', { class: 'tabla__pts' }, String(x.puntos)),
-          h('td', {}, `${x.aciertos}/${x.jugados}`)))))),
-      h('p', { class: 'texto-suave duelo__nota' }, dias <= 1 ? 'Se cierra esta noche, cuando acaba el reto del domingo.' : `Quedan ${dias} días: se cierra el domingo a medianoche.`, ' «Retos» = aciertos / jugados.'),
-      ant && ant.ganadores.length ? h('p', { class: 'duelo__anterior' }, icon('trophy', { size: 16 }),
+            h('span', { class: 'tabla__club' }, x.soyYo ? `${x.equipo} (tú)` : x.equipo)),
+          h('td', {}, `${x.aciertos}/${x.jugados}`),
+          h('td', { class: 'tabla__pts' }, String(x.puntos)))))),
+        h('p', { class: 'texto-suave tabla__nota' }, '«Retos» = aciertos / jugados.')),
+      ant && ant.ganadores.length ? h('p', { class: 'duelo__anterior' }, Ilustrado('trophy', 28),
         h('span', {}, 'La semana pasada ganó ', h('strong', {}, ant.ganadores.map((g) => (g.soyYo ? `${g.equipo} (tú)` : g.equipo)).join(' y ')), ` con ${ant.ganadores[0].puntos} puntos.`,
           ant.ganadores.some((g) => g.soyYo) ? ' ¡Tu sobre te espera en el inicio!' : '')) : null);
   }

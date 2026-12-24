@@ -94,8 +94,18 @@
   --c-aviso: #f2b632;
   --c-info: #3ea6ff;
   --c-fuego: #ff7a1a;
-  --c-input: #eef3f8;
-  --c-input-texto: #0b1a2a;
+  --c-input: #081727;
+  --c-input-texto: #f3f7fb;
+  --c-oro: #ffd34d; /* dorado como color de TEXTO; en claro, más oscuro para que se lea */
+  --c-oro-2: #f2b632;
+  --c-acento-3: #4dff8a; /* arranque de los degradados verdes */
+  --c-celeste: #8ecbff;
+  --c-naranja: #ff9f2e;
+  --c-error-texto: #ff8a94;
+  --c-panel: #0b1c2e;
+  --c-panel-rgb: 14 34 54;
+  --c-velo: 4 18 32;
+  --fondo-hoja: radial-gradient(120% 60% at 50% 0%, #12304d 0%, #0a1a2c 55%, #07111e 100%);
   --c-cesped: #12783a;
   --c-cesped-2: #0b4f25;
 
@@ -140,6 +150,16 @@
   --c-info: #1c6fd1;
   --c-input: #ffffff;
   --c-input-texto: #0b1a2a;
+  --c-oro: #855600;
+  --c-oro-2: #855600;
+  --c-acento-3: #17994a;
+  --c-celeste: #1c6fd1;
+  --c-naranja: #b05300;
+  --c-error-texto: #c81f2c;
+  --c-panel: #f1f6fa;
+  --c-panel-rgb: 255 255 255;
+  --c-velo: 205 220 234;
+  --fondo-hoja: linear-gradient(180deg, #ffffff 0%, #f6f9fc 40%, #eaf1f7 100%);
 
   --fondo-app:
     radial-gradient(120% 50% at 50% -10%, rgba(47, 124, 246, 0.16), transparent 60%),
