@@ -10,7 +10,7 @@ import { Escudo } from '../components/Escudo.js';
 import { abrirHoja } from '../components/Hoja.js';
 import { Toast } from '../components/Toast.js';
 import { SubirEscudo } from '../components/SubirEscudo.js';
-import { ExplicacionHabilidad, CajaMaestria, GUIA_HABILIDADES } from '../components/GuiaHabilidades.js';
+import { NotaInmediata, ExplicacionHabilidad, CajaMaestria, GUIA_HABILIDADES } from '../components/GuiaHabilidades.js';
 import { RetratoMister, abrirEditorAvatar, escudoDeEntrenador } from '../components/AvatarEntrenador.js';
 import { COLORES_CLUB, PATRONES_CLUB, siglasDe, efectoNivel } from '../logica/manager.js';
 
@@ -109,6 +109,7 @@ export function confirmarMejora(dc, hab, actualizar) {
       h('p', {}, hab.descripcion),
       h('p', {}, `Pasa del nivel ${actual} al ${actual + 1}. Cuesta ${coste} ${coste === 1 ? 'punto' : 'puntos'} (cada nivel cuesta su número).`),
       coste === dc.max ? maestriaDeHab(dc, hab) : null,
+      NotaInmediata(),
       h('p', { class: 'texto-suave' }, icon('lock', { size: 14 }), ' Los puntos gastados no se pueden recolocar: así cada míster tiene su estilo.'),
       h('button', { class: 'btn btn--primario', type: 'button', onclick: async () => {
         try { const r = await api.mejorarHabilidad(hab.id); cerrar(); Toast(r.habilidades.maestria === hab.id && dc.habilidades.maestria !== hab.id ? `¡Maestría en ${hab.nombre}!` : `${hab.nombre}: nivel ${r.habilidades[hab.id]}`); actualizar(r); window.dispatchEvent(new Event('futrack:avisos')); } catch (e) { Toast(e?.message || 'No se ha podido mejorar.', { tipo: 'error' }); }
@@ -171,6 +172,7 @@ function abrirGuia(dc, actualizar) {
     titulo: '¿Qué hace cada habilidad?',
     contenido: ({ cerrar }) => h('div', { class: 'guia-lista' },
       h('p', { class: 'texto-suave' }, 'Cuentan en todos tus partidos de liga y de copa. Toca una para ver sus beneficios y lo que da cada nivel. La primera que lleves al nivel 5 será tu maestría y te dará un premio extra: solo puedes tener una.'),
+      NotaInmediata(),
       h('ul', {}, dc.catalogo.map((hab) => h('li', {}, h('button', { type: 'button', onclick: () => { cerrar(); abrirHabilidad(dc, hab, actualizar); } },
         IconoHabilidad(hab, 34), h('span', {}, h('strong', {}, hab.nombre), h('small', {}, GUIA_HABILIDADES[hab.id].resumen)), icon('chevron-right', { size: 18 })))))),
   });
@@ -181,6 +183,7 @@ function abrirMejorar(dc, actualizar) {
     titulo: 'Mejorar habilidades',
     contenido: ({ cerrar }) => h('div', { class: 'habilidades-mejorar' },
       h('p', { class: 'texto-suave' }, `Tienes ${p.disponibles} ${p.disponibles === 1 ? 'punto' : 'puntos'}. Cada nivel cuesta su número: el 1 cuesta 1 punto y el 5 cuesta 5.`),
+      NotaInmediata(),
       h('ul', { class: 'habilidades' }, dc.catalogo.map((hab) => {
         const n = dc.habilidades[hab.id]; const coste = n + 1; const puede = n < dc.max && p.disponibles >= coste;
         return h('li', { class: ['habilidad', puede && 'is-puede'] },
