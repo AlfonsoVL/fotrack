@@ -3,6 +3,7 @@
 // enseña en la pestaña Jornadas (partidos jugados y terminados de esta temporada): nada de la semana en curso (ni
 // alineación, ni táctica, ni plan B, ni marcaje, ni entrenamiento, ni quiniela, ni habilidades del míster). El césped
 // solo el de partidos ya jugados en casa (el de esta semana no se ve hasta el partido).
+import { domingoDe } from '../logica/equipo.js';
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { abrirHoja } from './Hoja.js';
@@ -104,7 +105,7 @@ export function abrirEquipoLiga(fila, d) {
         h('h3', {}, icon('list-ordered', { size: 16 }), 'Resultados'),
         h('ul', { class: 'ficha-equipo__resultados' }, [...lista].reverse().map((x) => (x.descansa
           ? h('li', { class: 'is-descanso' }, h('span', { class: 'ficha-equipo__j' }, `J${x.jornada.numero}`), h('span', {}, 'Descansó'))
-          : h('li', {}, h('button', { type: 'button', onclick: () => { cerrar(); abrirPartido(x.p, { jornada: x.jornada.numero }); } },
+          : h('li', {}, h('button', { type: 'button', onclick: () => { cerrar(); abrirPartido(x.p, { jornada: x.jornada.numero, fecha: domingoDe(x.jornada.semana) }); } },
             h('span', { class: 'ficha-equipo__j' }, `J${x.jornada.numero}`),
             h('span', { class: 'ficha-equipo__rival' }, x.lado === 'local' ? 'vs ' : 'en ', x.rival.escudo ? Escudo(x.rival.escudo, { tamano: 'xs', etiqueta: '' }) : null, x.rival.nombre),
             h('span', { class: `res res--${x.res}` }, `${x.mios}-${x.suyos}`), icon('chevron-right', { size: 16 }))))))) : null,

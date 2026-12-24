@@ -137,6 +137,8 @@ export const directo = (id, numero = null, { previa = false, copa = false } = {}
 /** Crónica escrita de un partido terminado (`p.cronicaRef`) o portada de una jornada (j|liga|lunes): { titular, texto, vista } |
  * { pendiente } | {}; con `soloLeer`, lo que ya haya ({ vista, porEscribir }). Con t|liga|lunes, { titulares } ya escritos. */
 export const cronica = (ref, { soloLeer = false } = {}) => a().cronica({ ref, soloLeer });
+/** Retratos de futbolistas por su nombre (como mucho 60): { caras: { nombre: retrato } }. */
+export const caras = (nombres) => a().caras({ nombres });
 export const charla = (id, opcion) => a().charla({ id, opcion });
 export const guardarFavorita = (id = null) => a().guardarFavorita(id ? { id } : {});
 export const recuperarFavorita = (id = null) => a().recuperarFavorita(id ? { id } : {});

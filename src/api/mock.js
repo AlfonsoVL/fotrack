@@ -923,6 +923,7 @@ export const apoyo = conEspera(async () => {
 });
 export const directo = conEspera(servicio.directo);
 export const cronica = conEspera(servicio.cronica);
+export const caras = conEspera(servicio.caras);
 export const charla = conEspera(servicio.charla);
 export const guardarFavorita = conEspera(servicio.guardarFavorita);
 export const recuperarFavorita = conEspera(servicio.recuperarFavorita);

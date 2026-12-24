@@ -14,7 +14,7 @@ export const configurado = (() => {
 // Acciones que solo leen. Cualquier otra puede cambiar lo que devuelve `avisos` (puntos, sobres, propuestas…), así que
 // antes y después de ella se avisa a quien guarde respuestas (`alEscribir`; lo usa index.js con los avisos).
 const LECTURAS = new Set(['sesion', 'hoy', 'estadisticas', 'cromos', 'logros', 'album', 'coleccion', 'pagina', 'cromo', 'repetidos',
-  'equipo', 'candidatos', 'ligas', 'liga', 'entrenador', 'fichajes', 'avisos', 'directo', 'cronica', 'premios', 'jugador_semana', 'reciclaje',
+  'equipo', 'candidatos', 'ligas', 'liga', 'entrenador', 'fichajes', 'avisos', 'directo', 'cronica', 'caras', 'premios', 'jugador_semana', 'reciclaje',
   'carrera', 'carrera_directo', 'carrera_partido', 'carrera_invitacion', 'push_clave', 'push_estado', 'apoyo']);
 let trasEscribir = () => {};
 export const alEscribir = (f) => { trasEscribir = f; };
@@ -105,6 +105,7 @@ export const fichajes = () => llamar('fichajes');
 export const avisos = () => llamar('avisos');
 export const directo = (d) => llamar('directo', d);
 export const cronica = (d) => llamar('cronica', d);
+export const caras = (d) => llamar('caras', d);
 export const charla = (d) => llamar('charla', d);
 export const guardarFavorita = (d) => llamar('guardar_favorita', d);
 export const recuperarFavorita = (d) => llamar('recuperar_favorita', d);
