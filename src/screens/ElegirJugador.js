@@ -1,0 +1,279 @@
+// «Elegir jugador» a pantalla completa (24 dic, diseño del usuario): quién puede ocupar un sitio del campo o del
+// banquillo, con filas bajas (ficha circular, con quién del equipo coincide y cuánto cambia la química), filtros por
+// selección, club y «Coinciden con mi equipo», y la comparación con el que sale antes de confirmar.
+// Los datos salen de `candidatos` y `candidatosBanquillo` (src/logica/equipo.js); aquí solo se pinta y se filtra.
+import { h, render } from '../lib/dom.js';
+import { icon } from '../lib/icons.js';
+import { normalizar, plural, apellidoDe } from '../lib/format.js';
+import { abrirHoja } from '../components/Hoja.js';
+import { abrirCromo } from '../components/CromoDetalle.js';
+import { FichaJugador, signo } from '../components/FichaJugador.js';
+import { Retrato } from '../components/Retrato.js';
+import { Escudo } from '../components/Escudo.js';
+
+const LINEA = { POR: ['Portero', 'Porteros'], DEF: ['Defensa', 'Defensas'], MC: ['Medio', 'Medios'], DEL: ['Delantero', 'Delanteros'] };
+const ORDENES = [
+  { id: 'media', texto: 'Media', valor: (c) => c.mediaAqui ?? c.media },
+  { id: 'quimica', texto: 'Química', valor: (c) => c.quimica },
+  { id: 'puntuacion', texto: 'Total', valor: (c) => c.puntuacion },
+];
+const claseCambio = (n) => (n > 0 ? 'is-sube' : n < 0 ? 'is-baja' : 'is-igual');
+const anios = (x) => (x.desde === x.hasta ? String(x.desde) : `${x.desde}–${x.hasta}`);
+/** Color de una coincidencia: el mismo que su línea en el campo. */
+const claseVinculo = (x) => (x.suma ? `is-${x.tipo === 'fuerte' && x.suma < x.puntos ? 'suma' : x.tipo}` : 'is-nada');
+
+/**
+ * lista = candidatos; sitio = casilla del campo (o null en el banquillo); sale = quien ocupa ahora el sitio
+ * ({ cromo, media, forma, … } o null). alElegir(id) y alVaciar() los guarda quien abre la pantalla.
+ */
+export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, equipo, maxVeteranos, agotados = [], mediaCanterano = 60, alElegir, alVaciar }) {
+  const enCampo = Boolean(sitio);
+  const retratos = new Map(lista.map((c) => [c.cromo.jugador, c.cromo.avatar?.retrato]));
+  const otros = lista.filter((c) => !c.esteSitio);
+  const juega = (c) => (enCampo ? c.alineado : c.enBanquillo);
+  const libres = otros.filter((c) => !juega(c));
+  const pestanas = (enCampo
+    ? [{ id: 'puesto', texto: LINEA[sitio.pos][1], de: (c) => !juega(c) && c.enSuPosicion },
+      { id: 'otra', texto: 'Otra posición', de: (c) => !juega(c) && !c.enSuPosicion },
+      { id: 'juegan', texto: 'Ya juegan', de: juega }]
+    : ['DEF', 'MC', 'DEL', 'POR'].map((p) => ({ id: p, texto: LINEA[p][1], de: (c) => !juega(c) && c.cromo.pos === p }))
+      .concat({ id: 'juegan', texto: 'Ya sentados', de: juega }))
+    .filter((p) => enCampo || otros.some(p.de));
+
+  let pestana = pestanas[0]?.id;
+  let orden = ORDENES[0];
+  let elegido = null;
+  let coinciden = false;
+  const filtro = { pais: new Set(), club: new Set() };
+
+  // ── Filtros: dentro de selección (o de club) vale cualquiera de los marcados; entre los dos, tienen que cumplirse ambos ──
+  const pasa = (c, f = filtro) => (!coinciden || c.coincide?.length > 0)
+    && (!f.pais.size || f.pais.has(c.pais?.nombre))
+    && (!f.club.size || c.clubes.some((x) => f.club.has(x.id)));
+  const hayFiltro = () => coinciden || filtro.pais.size > 0 || filtro.club.size > 0;
+  const limpiar = () => { coinciden = false; filtro.pais.clear(); filtro.club.clear(); };
+  // Con un filtro que vacía la pestaña abierta, se pasa a la primera que tenga a alguien
+  const recolocar = () => {
+    const hay = (p) => otros.some((c) => p.de(c) && pasa(c));
+    const actual = pestanas.find((p) => p.id === pestana);
+    if (actual && !hay(actual)) pestana = (pestanas.find(hay) || actual).id;
+    if (elegido && !visibles().some((c) => c.cromo.jugador === elegido)) elegido = null;
+  };
+  const visibles = () => {
+    const p = pestanas.find((x) => x.id === pestana);
+    return p ? otros.filter((c) => p.de(c) && pasa(c))
+      .sort((a, b) => Number(a.bloqueado) - Number(b.bloqueado) || orden.valor(b) - orden.valor(a) || ORDENES[0].valor(b) - ORDENES[0].valor(a)) : [];
+  };
+
+  const caja = h('div', { class: 'elige' });
+  const dialogo = h('dialog', { class: 'hoja hoja--elige', 'aria-label': titulo }, caja);
+  const cerrar = () => { dialogo.close(); dialogo.remove(); };
+
+  const ficha = (c) => FichaJugador({ cromo: c.cromo, media: c.mediaAqui ?? c.media, forma: c.forma, veterano: c.veterano }, { pie: false });
+  const cara = (id) => h('span', { class: 'elige__cara', 'aria-hidden': 'true' }, retratos.get(id) ? Retrato(retratos.get(id)) : icon('user', { size: 14 }));
+
+  function Sale() {
+    const nombre = sale ? apellidoDe(sale.cromo.nombre) : enCampo ? 'Canterano' : 'Vacío';
+    return h('div', { class: 'elige__sale' },
+      sale ? FichaJugador({ ...sale, capitan: false }, { pie: false }) : h('span', { class: 'elige__sale-hueco', 'aria-hidden': 'true' }, icon(enCampo ? 'sprout' : 'plus', { size: 22 })),
+      h('p', {}, h('small', {}, sale ? 'Sale' : 'Ahora'), h('strong', {}, nombre), enCampo ? h('span', {}, sitio.pos) : null),
+      sale ? h('button', { type: 'button', class: 'elige__vaciar', onclick: () => { cerrar(); alVaciar(); } }, enCampo ? 'Poner canterano' : 'Dejar vacío', icon('chevron-right', { size: 16 })) : null);
+  }
+
+  function Filtros() {
+    const boton = (tipo, texto) => h('button', { type: 'button', class: ['elige__filtro', filtro[tipo].size && 'is-activo'], onclick: () => abrirFiltro(tipo) },
+      filtro[tipo].size ? `${texto} · ${filtro[tipo].size}` : texto, icon('chevron-down', { size: 14 }));
+    return h('div', { class: 'elige__filtros' },
+      enCampo ? h('label', { class: ['elige__coinciden', coinciden && 'is-activo'] }, 'Coinciden con mi equipo',
+        h('input', { type: 'checkbox', role: 'switch', checked: coinciden, onchange: (e) => { coinciden = e.target.checked; recolocar(); pintar('.elige__coinciden input'); } }), h('i', { 'aria-hidden': 'true' })) : null,
+      boton('pais', 'Selección'), boton('club', 'Club'),
+      enCampo ? h('button', { type: 'button', class: 'elige__filtro elige__orden', 'aria-label': `Ordenados por ${orden.texto.toLowerCase()}. Cambiar el orden`,
+        onclick: () => { orden = ORDENES[(ORDENES.indexOf(orden) + 1) % ORDENES.length]; pintar('.elige__orden'); } }, icon('arrow-down', { size: 14 }), orden.texto) : null);
+  }
+
+  /** Los filtros puestos, cada uno con su X. */
+  function Puestos() {
+    const nombreClub = (id) => lista.flatMap((c) => c.clubes).find((x) => x.id === id)?.escudo.nombre || id;
+    const chapa = (tipo, id, texto) => h('button', { type: 'button', class: 'elige__puesto', 'aria-label': `Quitar el filtro ${texto}`, onclick: () => { filtro[tipo].delete(id); recolocar(); pintar(); } }, texto, icon('x', { size: 14 }));
+    const lineas = [...[...filtro.pais].map((x) => chapa('pais', x, x)), ...[...filtro.club].map((x) => chapa('club', x, nombreClub(x)))];
+    return lineas.length ? h('div', { class: 'elige__puestos' }, lineas) : null;
+  }
+
+  function Pestanas() {
+    return h('div', { class: 'elige__pestanas', role: 'tablist' }, pestanas.map((p) => h('button', {
+      type: 'button', role: 'tab', 'aria-selected': String(p.id === pestana), class: p.id === pestana ? 'is-activa' : null,
+      onclick: () => { pestana = p.id; elegido = null; pintar('.elige__pestanas .is-activa', true); },
+    }, p.texto, h('b', {}, String(otros.filter((c) => p.de(c) && pasa(c)).length)))));
+  }
+
+  function Pildora(x) {
+    return h('span', { class: ['elige__pildora', claseVinculo(x)] }, cara(x.jugador), h('span', {}, apellidoDe(x.nombre)), x.suma ? h('b', {}, `+${x.suma}`) : null);
+  }
+
+  /** Lo que se sabe de cada fila además de la media: dónde está ahora, si rinde menos aquí y sus partidos de veterano. */
+  function notasDe(c) {
+    const notas = [];
+    if (c.bloqueado) return [h('span', { class: 'is-mala' }, icon('lock', { size: 12 }), `Ya tienes ${maxVeteranos} de semanas anteriores`)];
+    if (enCampo && c.alineado) notas.push(h('span', {}, icon('shirt', { size: 12 }), `Juega de ${c.enSitio}`));
+    if (c.enBanquillo) notas.push(h('span', {}, icon('armchair', { size: 12 }), 'Ya está en el banquillo'));
+    if (enCampo && !c.enSuPosicion) {
+      notas.push(h('span', { class: c.mejoraCanterano ? 'is-aviso' : 'is-mala' }, c.mejoraCanterano ? `Es ${c.cromo.pos}: allí, ${c.cromo.atributos.media + (c.forma || 0)}` : `Es ${c.cromo.pos}: peor que un canterano (${mediaCanterano})`));
+    }
+    if (c.veterano) {
+      notas.push(h('span', { class: c.quedan != null && c.quedan <= 1 ? 'is-aviso' : null },
+        c.quedan == null ? 'De semanas anteriores' : c.quedan <= 1 ? 'Su último partido' : `Quedan ${c.quedan} partidos`));
+    }
+    return notas;
+  }
+
+  function Detalle(c) {
+    const e = c.cromo.especiales || [];
+    const suman = (c.coincide || []).filter((x) => x.suma);
+    // Las que no suman, en una sola línea y agrupadas por lo que comparten: «Casillas, Hierro (España) · Figo (Barcelona)»
+    const resto = new Map();
+    for (const x of c.coincide || []) if (!x.suma) { const k = x.pais || x.club; resto.set(k, [...(resto.get(k) || []), apellidoDe(x.nombre)]); }
+    return h('div', { class: 'elige__detalle' },
+      suman.length ? h('h4', {}, 'Coincide con') : null,
+      suman.length ? h('ul', {}, suman.map((x) => h('li', { class: claseVinculo(x) }, cara(x.jugador),
+        h('span', {}, h('strong', {}, apellidoDe(x.nombre)), ' · ',
+          x.tipo === 'medio' ? `selección (${x.pais})` : x.tipo === 'debil' ? `${x.club}, en otra época` : [`${x.club} · `, h('span', { class: 'elige__anios' }, anios(x))],
+          x.suma < x.puntos ? h('small', {}, 'Ya están unidos por otros: suma +1') : null),
+        h('b', {}, `+${x.suma}`)))) : null,
+      resto.size ? h('p', { class: 'elige__nosuman' }, `También coincide, pero no suma porque ya están unidos por otros: ${[...resto].map(([k, n]) => `${n.join(', ')} (${k})`).join(' · ')}.`) : null,
+      e.length ? h('p', { class: 'elige__especial' }, `✦ ${e.map((x) => x.efectoNombre).join(' · ')}`) : null,
+      h('button', { type: 'button', class: 'elige__cromo', onclick: () => abrirCromo(c.cromo.jugador) }, 'Ver su cromo', icon('chevron-right', { size: 14 })));
+  }
+
+  function Fila(c) {
+    const abierta = c.cromo.jugador === elegido;
+    const notas = notasDe(c);
+    const coincide = c.coincide || [];
+    const vistas = coincide.slice(0, 2);
+    return h('li', { class: ['elige__fila', abierta && 'is-elegida', c.bloqueado && 'is-bloqueada'] },
+      h('button', { type: 'button', class: 'elige__boton', disabled: c.bloqueado, 'aria-pressed': String(abierta), dataset: { id: c.cromo.jugador },
+        'aria-label': [c.cromo.nombre, `media ${c.mediaAqui ?? c.media}`, `forma ${signo(c.forma || 0)}`, enCampo ? `química ${signo(c.quimica)}` : null,
+          coincide.length ? `coincide con ${coincide.map((x) => apellidoDe(x.nombre)).join(', ')}` : null].filter(Boolean).join(', '),
+        onclick: () => { elegido = abierta ? null : c.cromo.jugador; pintar(`[data-id="${c.cromo.jugador}"]`); } },
+      ficha(c),
+      h('span', { class: 'elige__datos' },
+        h('span', { class: 'elige__nombre' }, h('strong', {}, apellidoDe(c.cromo.nombre)), c.cromo.nacionalidad?.bandera ? h('span', { 'aria-hidden': 'true' }, c.cromo.nacionalidad.bandera) : null,
+          abierta ? icon('circle-check', { size: 20 }) : coincide.length > vistas.length && !c.bloqueado ? h('small', {}, `coincide con ${coincide.length}`) : null),
+        notas.length ? h('span', { class: 'elige__notas' }, notas) : null,
+        !enCampo || abierta || c.bloqueado ? null : h('span', { class: 'elige__pildoras' },
+          vistas.length ? vistas.map(Pildora) : h('small', {}, 'No coincide con nadie'))),
+      enCampo ? h('span', { class: ['elige__quimica', claseCambio(c.quimica)] }, h('b', {}, signo(c.quimica)), h('small', {}, 'química')) : null),
+      abierta ? Detalle(c) : null);
+  }
+
+  function Vacio() {
+    if (hayFiltro()) {
+      return h('div', { class: 'elige__vacio' }, h('p', {}, 'Nadie cumple esos filtros.'),
+        h('button', { type: 'button', class: 'btn btn--secundario btn--compacto', onclick: () => { limpiar(); recolocar(); pintar(); } }, 'Limpiar filtros'));
+    }
+    const texto = pestana === 'puesto' ? `No tienes ningún ${LINEA[sitio.pos][0].toLowerCase()} libre. Consigue más en los retos diarios; mientras, puede jugar un canterano (${mediaCanterano}).`
+      : pestana === 'juegan' ? 'Todavía no juega nadie más.' : enCampo ? 'No te queda nadie de otras posiciones.' : 'Todos tus cromos de la semana ya son titulares. Consigue más en los retos diarios.';
+    return h('div', { class: 'elige__vacio' }, h('p', {}, texto));
+  }
+
+  function Confirmar() {
+    const c = otros.find((x) => x.cromo.jugador === elegido);
+    if (!c) return null;
+    const nombre = apellidoDe(c.cromo.nombre);
+    const dato = (texto, antes, despues, conSigno = false) => h('li', {}, h('span', {}, texto), h('b', {}, conSigno ? signo(antes) : String(antes)), icon('arrow-right', { size: 14 }),
+      h('b', { class: claseCambio(despues - antes) }, conSigno ? signo(despues) : String(despues)));
+    const cambio = enCampo && c.alineado;
+    return h('footer', { class: 'elige__pie' },
+      enCampo ? h('div', { class: 'elige__comparar' },
+        sale ? FichaJugador({ ...sale, capitan: false }, { pie: false }) : h('span', { class: 'elige__sale-hueco', 'aria-hidden': 'true' }, icon('sprout', { size: 22 })),
+        icon('arrow-right', { size: 20 }), ficha(c),
+        h('ul', { 'aria-label': 'Cómo queda el equipo' }, dato('Media', equipo.media, c.media), dato('Química', equipo.quimica, c.quimicaTotal, true), dato('Puntuación', equipo.puntuacion, c.puntuacion))) : null,
+      h('button', { type: 'button', class: 'btn btn--primario', onclick: () => { cerrar(); alElegir(elegido); } },
+        cambio ? (sale ? `Cambiar el sitio con ${nombre}` : `Mover aquí a ${nombre}`) : enCampo ? `Alinear a ${nombre}` : `Sentar a ${nombre}`));
+  }
+
+  // ── Hoja «Filtrar»: primero lo que comparten los titulares, después lo demás; con cuántos candidatos libres hay de cada uno ──
+  function abrirFiltro(inicial) {
+    let tipo = inicial;
+    let busca = '';
+    const nuevo = { pais: new Set(filtro.pais), club: new Set(filtro.club) };
+    const titulares = enCampo ? otros.filter((c) => c.alineado) : [];
+    const deTipo = {
+      pais: (c) => (c.pais ? [{ id: c.pais.nombre, nombre: c.pais.nombre, bandera: c.pais.bandera }] : []),
+      club: (c) => c.clubes.map((x) => ({ id: x.id, nombre: x.escudo.nombre, escudo: x.escudo })),
+    };
+    const opciones = (t) => {
+      const m = new Map();
+      for (const c of libres) for (const o of deTipo[t](c)) { const x = m.get(o.id) || m.set(o.id, { ...o, n: 0, gente: [] }).get(o.id); x.n += 1; x.bandera ||= o.bandera; }
+      for (const c of titulares) for (const o of deTipo[t](c)) { const x = m.get(o.id); if (x) { x.gente.push(c.cromo); x.bandera ||= o.bandera; } }
+      return [...m.values()].sort((a, b) => b.gente.length - a.gente.length || b.n - a.n || a.nombre.localeCompare(b.nombre, 'es'));
+    };
+    const todas = { pais: opciones('pais'), club: opciones('club') };
+    const hoja = abrirHoja({ titulo: 'Filtrar', clase: 'hoja--filtrar', contenido: h('div', { class: 'filtrar' }) });
+    const cuerpo = hoja.dialogo.querySelector('.filtrar');
+    const resultados = h('div', { class: 'filtrar__lista' });
+    const ver = h('button', { type: 'button', class: 'btn btn--primario', onclick: () => { filtro.pais = nuevo.pais; filtro.club = nuevo.club; hoja.cerrar(); recolocar(); pintar(); } });
+    const contar = () => { const n = libres.filter((c) => pasa(c, nuevo)).length; ver.textContent = n ? `Ver ${plural(n, 'jugador', 'jugadores')}` : 'Nadie los cumple'; ver.disabled = !n; };
+    const fila = (o) => h('button', { type: 'button', class: ['filtrar__fila', nuevo[tipo].has(o.id) && 'is-activa'], 'aria-pressed': String(nuevo[tipo].has(o.id)), 'data-sin-ampliar': true,
+      onclick: (e) => { const s = nuevo[tipo]; const puesto = !s.delete(o.id); if (puesto) s.add(o.id); const b = e.currentTarget; b.classList.toggle('is-activa', puesto); b.setAttribute('aria-pressed', String(puesto)); contar(); } },
+    h('span', { class: 'filtrar__marca', 'aria-hidden': 'true' }, icon('check', { size: 14 })),
+    tipo === 'club' ? Escudo(o.escudo, { tamano: 'sm' }) : h('span', { class: 'filtrar__bandera', 'aria-hidden': 'true' }, o.bandera || icon('globe', { size: 22 })),
+    h('span', { class: 'filtrar__nombre' }, h('strong', {}, o.nombre),
+      o.gente.length ? h('small', {}, o.gente.slice(0, 3).map((g) => cara(g.jugador)), h('span', {}, o.gente.slice(0, 2).map((g) => apellidoDe(g.nombre)).join(', ') + (o.gente.length > 2 ? ` y ${o.gente.length - 2} más` : ''))) : null),
+    h('span', { class: 'filtrar__cuantos' }, h('b', {}, String(o.n)), o.n === 1 ? 'jugador' : 'jugadores'));
+    const pintarLista = () => {
+      const q = normalizar(busca);
+      const l = todas[tipo].filter((o) => !q || normalizar(o.nombre).includes(q));
+      const mios = l.filter((o) => o.gente.length); const resto = l.filter((o) => !o.gente.length);
+      render(resultados, ...[
+        mios.length ? h('h3', {}, 'Con gente de tu equipo') : null, mios.map(fila),
+        resto.length && (mios.length || titulares.length) ? h('h3', {}, tipo === 'club' ? 'Otros clubes' : 'Otras selecciones') : null, resto.map(fila),
+        l.length ? null : h('p', { class: 'texto-suave' }, `Ninguno de tus jugadores libres ${tipo === 'club' ? 'pasó por ese club' : 'es de esa selección'}.`)].flat().filter(Boolean));
+      resultados.scrollTop = 0;
+    };
+    const pintarFiltro = () => {
+      const pest = (t, texto) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(t === tipo), class: t === tipo ? 'is-activa' : null, onclick: () => { tipo = t; busca = ''; pintarFiltro(); } }, texto, nuevo[t].size ? h('b', {}, String(nuevo[t].size)) : null);
+      render(cuerpo,
+        h('div', { class: 'filtrar__tipos', role: 'tablist' }, pest('pais', 'Selección'), pest('club', 'Club')),
+        h('label', { class: 'filtrar__buscar' }, icon('search', { size: 18 }), h('input', { type: 'search', value: busca, placeholder: tipo === 'club' ? 'Busca un club' : 'Busca una selección', 'aria-label': tipo === 'club' ? 'Busca un club' : 'Busca una selección', autocomplete: 'off', oninput: (e) => { busca = e.target.value; pintarLista(); } })),
+        resultados,
+        h('div', { class: 'filtrar__pie' }, h('button', { type: 'button', class: 'btn btn--secundario', onclick: () => { nuevo.pais.clear(); nuevo.club.clear(); pintarFiltro(); } }, 'Limpiar'), ver));
+      pintarLista(); contar();
+    };
+    pintarFiltro();
+  }
+
+  /** foco = selector del control que se acaba de tocar (al repintar se perdería); arriba = volver al principio de la lista. */
+  function pintar(foco = null, arriba = false) {
+    const antes = caja.querySelector('.elige__cuerpo')?.scrollTop || 0;
+    const filas = visibles();
+    const gastados = enCampo && pestana === 'puesto' ? agotados.filter((x) => x.pos === sitio.pos) : [];
+    render(caja,
+      h('header', { class: 'elige__cabecera' },
+        h('button', { type: 'button', class: 'elige__volver', 'aria-label': 'Volver', onclick: cerrar }, icon('chevron-left', { size: 26 })),
+        h('h2', { class: 'hoja__titulo' }, titulo)),
+      h('div', { class: 'elige__cuerpo' },
+        Sale(), Filtros(), Puestos(), Pestanas(),
+        filas.length ? h('ul', { class: 'elige__lista' }, filas.map(Fila)) : Vacio(),
+        enCampo && pestana === 'otra' && filas.length ? h('p', { class: 'elige__nota' }, 'La media ya es la que tendrían en este sitio. Jugar fuera del suyo resta además 1 de química.') : null,
+        enCampo && pestana === 'juegan' && filas.length ? h('p', { class: 'elige__nota' }, 'Si eliges a uno, se cambian el sitio.') : null,
+        gastados.length ? h('p', { class: 'elige__nota' }, icon('lock', { size: 13 }), ` Sin partidos de veterano esta temporada: ${gastados.map((x) => apellidoDe(x.nombre)).join(', ')}.`) : null),
+      Confirmar());
+    const cuerpo = caja.querySelector('.elige__cuerpo');
+    cuerpo.scrollTop = arriba ? 0 : antes;
+    if (foco) caja.querySelector(foco)?.focus({ preventScroll: true });
+    // La fila desplegada, entera a la vista por encima del panel
+    const abierta = caja.querySelector('.is-elegida');
+    if (abierta) {
+      const f = abierta.getBoundingClientRect(); const c = cuerpo.getBoundingClientRect();
+      if (f.bottom > c.bottom - 8) cuerpo.scrollTop += Math.min(f.bottom - c.bottom + 8, f.top - c.top - 8);
+      else if (f.top < c.top + 8) cuerpo.scrollTop += f.top - c.top - 8;
+    }
+  }
+
+  recolocar();
+  pintar();
+  dialogo.addEventListener('cancel', (e) => { e.preventDefault(); cerrar(); });
+  document.body.append(dialogo);
+  dialogo.showModal();
+  return { cerrar, dialogo };
+}

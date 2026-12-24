@@ -67,7 +67,7 @@ No se puede forzar: se comprueba el **domingo a las 20:00** (liga) y el **miérc
 - [ ] **Inicio y Mis ligas**: los avisos y los globos de la barra inferior (Ligas, Mi equipo) salen como antes.
 - [ ] **Tras una acción que cambia los avisos** (abrir un sobre, mejorar una habilidad, aceptar un fichaje): el globo o el aviso se actualiza al momento, no a los 20 s.
 - [ ] En la pestaña Red del navegador: al entrar al inicio hay **una** petición `avisos`, no dos.
-- [ ] **Directo de liga** (domingo) **o repetición**: avanza; al cambiar de pestaña y volver, se pone al minuto que toca. Con la pestaña oculta no hay peticiones `directo` en la pestaña Red.
+- [ ] **Directo de liga** (domingo) **o repetición**: avanza; al cambiar de pestaña y volver, se pone al minuto que toca. Con la pestaña oculta sigue preguntando (desde el 24 dic, para el narrador).
 - [ ] **Directo de carrera** (jueves 21:00 o un amistoso): marcador, momentos clave con su cuenta atrás y «Conectados». Con la pestaña oculta, ese jugador deja de salir como conectado a los 15 s.
 - [ ] **Enlace compartido de un partido** (`/p/…`) abierto con la app ya instalada: redirige al partido y, después, la app sigue abriendo bien sin conexión.
 

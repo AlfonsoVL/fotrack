@@ -87,3 +87,11 @@ export function duracionCorta(segundos) {
   if (hh) return `${hh} h ${mm} min`;
   return `${mm} min`;
 }
+
+const PARTICULAS = new Set(['de', 'del', 'di', 'da', 'dos', 'van', 'von', 'der', 'den', 'ter', 'ten', 'la', 'le', 'lo', 'el', 'ben', 'mac', 'santa']);
+/** Apellido para las fichas del campo, con sus partículas: «Virgil van Dijk» → «van Dijk», «Ángel Di María» → «Di María». */
+export function apellidoDe(nombre) {
+  const p = String(nombre || '').split(' ').filter((x, i) => !i || !/^(jr\.?|j[uú]nior)$/i.test(x));
+  const i = p.findIndex((x, n) => n > 0 && PARTICULAS.has(x.toLowerCase()));
+  return i > 0 ? p.slice(i).join(' ') : p[p.length - 1];
+}

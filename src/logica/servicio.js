@@ -3066,7 +3066,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       return vistaCarrera(jugador);
     },
     /** El partido del club en directo: lo que va pasando hasta el minuto, sin nada de después. */
-    async carreraDirecto(jugador) {
+    async carreraDirecto(jugador, { oculta = false } = {}) {
       const cd = await almacen.carreraDe(jugador);
       if (!cd) throw new ErrorServicio('Aún no juegas en ningún club de la carrera', 'sin_reto', 404);
       cd.club = await cerrarAmistoso(cd.club, cd.futbolistas);
@@ -3074,11 +3074,12 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const j = al.enJuego;
       const pend = j?.partidos.find((x) => x.pendiente);
       const am = amistosoVivo(al.club);
-      // Quién está mirando el directo (13 dic): cada sondeo apunta la hora; conectado = visto hace menos de CONECTADO_S
+      // Quién está mirando el directo (13 dic): cada sondeo apunta la hora; conectado = visto hace menos de CONECTADO_S.
+      // Con la app en segundo plano (`oculta`, 24 dic) el partido llega igual, para el narrador, pero no cuenta
       const conectados = async () => {
         if (!almacen.carreraVisto) return [];
-        const vistos = await almacen.carreraVisto(cd.club.id, jugador).catch(() => []); // nunca tumba el directo
-        return cd.futbolistas.filter((f) => f.jugador === jugador || vistos.some((v) => v.jugador === f.jugador && v.hace != null && v.hace < CONECTADO_S))
+        const vistos = await almacen.carreraVisto(cd.club.id, jugador, oculta !== true).catch(() => []); // nunca tumba el directo
+        return cd.futbolistas.filter((f) => (oculta !== true && f.jugador === jugador) || vistos.some((v) => v.jugador === f.jugador && v.hace != null && v.hace < CONECTADO_S))
           .map((f) => refMiembro(`c${cd.club.id}`, f.jugador));
       };
       // Cuenta atrás de la liga (17 dic, a petición del usuario): desde PREVIA_DIRECTO_MS antes de las 21:00 el directo ya
@@ -3273,17 +3274,35 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       await almacen.quitarMiembro(liga.id, m.jugador);
       return { ok: true, equipo: m.equipo };
     },
-    async liga(jugador, { id }) {
+    async liga(jugador, { id, soloDirecto = false }) {
       const liga0 = await almacen.liga(id);
       const miembros = liga0 ? await miembrosDe(liga0.id) : [];
       if (!liga0 || !miembros.some((m) => m.jugador === jugador)) throw new ErrorServicio('No perteneces a esa liga', 'sin_reto', 404);
       const { liga, jornadas, directo, copa } = await ponerAlDia(liga0);
-      const { tabla, deEsta, nombres, ventajas } = tablaTemporada(liga, miembros, jornadas);
       const escudos = Object.fromEntries(miembros.map((m) => [m.jugador, m.escudo]));
+      const dDirecto = directo ? directoJornadaDe(directo, reloj()) : null;
+      // Jornada en directo ahora mismo. Marcador hasta el minuto actual (6 dic: «que salga el resultado en vivo» en
+      // Jornadas); nunca más allá: el final solo llega al acabar, igual que en la acción `directo`.
+      const vistaDirecto = directo ? {
+        numero: directo.numero, semana: directo.semana, inicio: dDirecto.inicio, fin: dDirecto.fin, ahora: reloj().getTime(), minuto: dDirecto.minuto,
+        // Partidos escalonados (13 dic): cada uno con su hora y su estado (espera | vivo | final)
+        partidos: directo.partidos.map((p, i) => {
+          const t = tiempoPartido(directo, i);
+          const hasta = t.estado === 'final' ? 90 : t.estado === 'vivo' ? t.minuto : -1;
+          const goles = (p.goles || []).filter((g) => g.minuto <= hasta);
+          const gl = goles.filter((g) => g.equipo === 'local').length;
+          return { equipos: { local: { nombre: p.equipos.local.nombre, escudo: escudos[p.local] || p.equipos.local.escudo },
+            visitante: { nombre: p.equipos.visitante.nombre, escudo: escudos[p.visitante] || p.equipos.visitante.escudo } },
+          mio: p.local === jugador ? 'local' : p.visitante === jugador ? 'visitante' : null, golesLocal: gl, golesVisitante: goles.length - gl,
+          turno: t.turno, inicio: t.inicio, fin: t.fin, estado: t.estado, minuto: t.minuto, claves: { local: refMiembro(liga.id, p.local), visitante: refMiembro(liga.id, p.visitante) } };
+        }).sort((x, y) => x.turno - y.turno),
+      } : null;
+      // Sondeo de los marcadores (24 dic): sin clasificación, duelo, calendario ni sobres, que no cambian hasta el final
+      if (soloDirecto && vistaDirecto) return { soloDirecto: true, directo: vistaDirecto };
+      const { tabla, deEsta, nombres, ventajas } = tablaTemporada(liga, miembros, jornadas);
       const misters = Object.fromEntries(miembros.map((m) => [m.jugador, m.mister]));
       const avatares = Object.fromEntries(miembros.map((m) => [m.jugador, m.misterAvatar ? { avatar: m.misterAvatar } : null]));
       const estadios = Object.fromEntries(miembros.map((m) => [m.jugador, m.estadio || null]));
-      const dDirecto = directo ? directoJornadaDe(directo, reloj()) : null;
       const anonimo = (j) => ({
         semana: j.semana, numero: j.numero, total: j.total || liga.total, temporada: temporadaDe(j),
         descansa: j.descansa ? nombres[j.descansa] || null : null,
@@ -3355,22 +3374,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         // De 19:00 a 20:00: la jornada de hoy en previa (alineaciones cerradas, aún sin jugar)
         previa: !directo && s.cerrada && !s.jugada && liga.estado === 'jugando' && liga.inicio && liga.inicio <= s.lunes && semanasEntre(liga.inicio, s.lunes) < liga.total
           ? { numero: semanasEntre(liga.inicio, s.lunes) + 1, inicio: directoDe(s.lunes, reloj()).inicio, ahora: reloj().getTime() } : null,
-        // Jornada en directo ahora mismo. Marcador hasta el minuto actual (6 dic: «que salga el resultado en vivo» en
-        // Jornadas); nunca más allá: el final solo llega al acabar, igual que en la acción `directo`.
-        directo: directo ? {
-          numero: directo.numero, semana: directo.semana, inicio: dDirecto.inicio, fin: dDirecto.fin, ahora: reloj().getTime(), minuto: dDirecto.minuto,
-          // Partidos escalonados (13 dic): cada uno con su hora y su estado (espera | vivo | final)
-          partidos: directo.partidos.map((p, i) => {
-            const t = tiempoPartido(directo, i);
-            const hasta = t.estado === 'final' ? 90 : t.estado === 'vivo' ? t.minuto : -1;
-            const goles = (p.goles || []).filter((g) => g.minuto <= hasta);
-            const gl = goles.filter((g) => g.equipo === 'local').length;
-            return { equipos: { local: { nombre: p.equipos.local.nombre, escudo: escudos[p.local] || p.equipos.local.escudo },
-              visitante: { nombre: p.equipos.visitante.nombre, escudo: escudos[p.visitante] || p.equipos.visitante.escudo } },
-            mio: p.local === jugador ? 'local' : p.visitante === jugador ? 'visitante' : null, golesLocal: gl, golesVisitante: goles.length - gl,
-            turno: t.turno, inicio: t.inicio, estado: t.estado, minuto: t.minuto, claves: { local: refMiembro(liga.id, p.local), visitante: refMiembro(liga.id, p.visitante) } };
-          }).sort((x, y) => x.turno - y.turno),
-        } : null,
+        directo: vistaDirecto,
       };
     },
   };

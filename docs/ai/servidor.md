@@ -66,10 +66,10 @@ Módulos compartidos: `_comun.js` (conexión, sesión, respuestas, errores), `_f
 | Acción | Quién | Cada |
 |---|---|---|
 | `avisos` | `main.js` tras cada ruta | cada navegación |
-| `directo` | `DirectoScreen` | 4 s mientras hay partido |
-| `carrera_directo` | `CarreraScreen` (directo) | 3 s |
-| `liga` | `LigasScreen` en directo | 20 s |
-| `carrera` | `CarreraScreen` (pestaña Jornada en juego) | 15 s |
+| `directo` | `DirectoScreen` | 5 s mientras hay partido, y tras cada inicio y final |
+| `carrera_directo` | `CarreraScreen` (directo) | 3,3 s, al cambiar de minuto (`oculta: true` en segundo plano) |
+| `liga` | `LigasScreen` en directo | 5 s, con `soloDirecto: true` (solo marcadores) |
+| `carrera` | `CarreraScreen` (pestaña Jornada en juego) | 5 s |
 
 Cualquier lectura que cuelgue de estas acciones se multiplica. Ver [rendimiento.md](rendimiento.md).
 
