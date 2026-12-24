@@ -9,12 +9,15 @@ import { TarjetaJugadorSemana } from '../components/JugadorSemana.js';
 import { TarjetaVestuario } from '../components/Vestuario.js';
 import { TopBar } from '../components/TopBar.js';
 import { abrirCromo } from '../components/CromoDetalle.js';
-import { Cromo } from '../components/Cromo.js';
+import { Cromo, Estrellas, RAREZA } from '../components/Cromo.js';
+import { FichaJugador, ChapaForma, ChapaMedia, NIVELES_MEDIA, signo } from '../components/FichaJugador.js';
+import { trazosQuimica } from '../logica/trazosQuimica.js';
 import { Retrato } from '../components/Retrato.js';
 import { abrirHoja } from '../components/Hoja.js';
+import { abrirElegirJugador } from './ElegirJugador.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
-import { duracionCorta } from '../lib/format.js';
+import { duracionCorta, apellidoDe } from '../lib/format.js';
 import { Marca } from '../components/Sello.js';
 import { escudoPropio, SinClub, CabeceraEditable, TarjetaMister, PuntosYHabilidades, EstadioClub } from './MiClubScreen.js';
 import { Escudo } from '../components/Escudo.js';
@@ -46,95 +49,81 @@ function Metricas(e) {
     m('Puntuación', String(e.puntuacion)));
 }
 
-// Canterano: cromo mini como el de los jugadores, de la rareza «cantera» (verde pizarra, icono de brote), con un
-// chaval inventado distinto en cada hueco y la camiseta del club del míster (o gris si aún no lo ha creado).
+// Canterano: un chaval inventado distinto en cada hueco, con la camiseta del club del míster (o gris si aún no lo ha
+// creado) y el aro gris pizarra.
 const CANTERA = [
   { cara: 'b', piel: 1, pelo: 'corto', colorPelo: '#34251f' }, { cara: 'b', piel: 3, pelo: 'rapado', colorPelo: '#17191e' },
   { cara: 'a', piel: 0, pelo: 'flequillo', colorPelo: '#c49a43' }, { cara: 'c', piel: 2, pelo: 'tupe', colorPelo: '#17191e' },
   { cara: 'b', piel: 5, pelo: 'afro', colorPelo: '#17191e' }, { cara: 'e', piel: 1, pelo: 'rizado', colorPelo: '#70452e' },
   { cara: 'f', piel: 0, pelo: 'media-melena', colorPelo: '#70452e' },
 ];
-function Canterano(c, i, club) {
+function retratoCantera(c, i, club) {
   const [c1, c2] = club?.length === 2 ? club : ['#5a6b7d', '#8b9bab'];
-  const chaval = CANTERA[i % CANTERA.length];
-  const retrato = { ...chaval, barba: null, camiseta: c.pos === 'POR' ? 'portero' : 'lisa',
+  return { ...CANTERA[i % CANTERA.length], barba: null, camiseta: c.pos === 'POR' ? 'portero' : 'lisa',
     colores: c.pos === 'POR' ? ['#3a3a3a', '#1a1a1a', c1] : [c1, c2, c2], escudo: null };
-  return h('span', { class: ['cromo', 'cromo--mini', 'rareza-cantera', 'canterano'], role: 'img', 'aria-label': `${NOMBRE_POS[c.pos]}: canterano, media ${c.media}` },
-    h('span', { class: 'cromo__marco' },
-      h('span', { class: 'cromo__escena' },
-        Retrato(retrato, { clase: 'cromo__retrato' }),
-        h('span', { class: 'cromo__rareza' }, Marca('canterano', { clase: 'cromo__rareza-img' })),
-        h('span', { class: 'cromo__media' }, String(c.media))),
-      h('span', { class: 'cromo__pos' }, 'CANT')));
 }
 
-/** Campo visto desde arriba con las 7 posiciones y las líneas de química.
- * Cada línea es un tubo de neón del color de su vínculo: halo difuso + núcleo brillante, que se dibuja al aparecer.
- * Fuerte (compañeros de verdad): verde, late y lleva chispas que corren por la línea. Medio (selección): dorado,
- * con chispas más lentas. Débil (mismo club en otra época): blanco tenue que parpadea de vez en cuando. */
-// Rol de la pizarra en la etiqueta de cada cromo del campo (4 dic)
+// Rol de la pizarra junto al puesto (4 dic)
 const ROL_CORTO = { lateral: 'LAT', pivote: 'PIV', llegador: 'LLE', falso9: 'F9' };
 
-export function Campo(e, { onCasilla = null, compacto = false, club = null, escudo = null } = {}) {
-  // Coordenadas con la proporción del campo (2:3, o 1:1,1 en compacto) para que grosores y chispas no se deformen.
-  // El campo grande usa el sitio de la formación (`base`), no la zona del rol: los cromos no caben si se mueven.
-  const alto = compacto ? 330 : 450;
-  const P = (c) => [(c.base || c).x * 3, ((c.base || c).y * alto) / 100];
-  // Si la recta pasa por detrás de otro cromo, se curva para que no parezca que llega a él.
-  const trazo = (a, b) => {
-    const [x1, y1] = P(a); const [x2, y2] = P(b);
-    const dx = x2 - x1; const dy = y2 - y1; const l2 = dx * dx + dy * dy || 1;
-    const tapa = e.casillas.filter((c) => c !== a && c !== b).map(P).find(([cx, cy]) => {
-      const t = ((cx - x1) * dx + (cy - y1) * dy) / l2;
-      if (t < 0.12 || t > 0.88) return false;
-      return Math.hypot(x1 + t * dx - cx, y1 + t * dy - cy) < 26;
-    });
-    if (!tapa) return `M${x1} ${y1} L${x2} ${y2}`;
-    const l = Math.sqrt(l2); let nx = -dy / l; let ny = dx / l;
-    const [cx, cy] = tapa; const mx = (x1 + x2) / 2; const my = (y1 + y2) / 2;
-    if ((cx - mx) * nx + (cy - my) * ny > 0) { nx = -nx; ny = -ny; }
-    const k = 2 * 46; // el punto de control al doble de la distancia: la curva se separa unos 46
-    return `M${x1} ${y1} Q${(mx + nx * k).toFixed(1)} ${(my + ny * k).toFixed(1)} ${x2} ${y2}`;
-  };
-  // Punto medio del trazo (recta o curva), para la pastilla con los puntos de cada vínculo (13 dic, diseño del usuario)
-  const medio = (a, b) => {
-    const t = trazo(a, b).match(/-?[\d.]+/g).map(Number);
-    return t.length === 4 ? [(t[0] + t[2]) / 2, (t[1] + t[3]) / 2] : [0.25 * t[0] + 0.5 * t[2] + 0.25 * t[4], 0.25 * t[1] + 0.5 * t[3] + 0.25 * t[5]];
-  };
-  const usadas = [];
-  const pastillas = compacto ? [] : [...e.vinculos.map((v) => ({ v, puntos: v.puntos, clase: v.tipo })),
-    ...(e.relaciones || []).filter((v) => v.refuerzo).map((v) => ({ v, puntos: v.refuerzo, clase: 'suma' }))]
-    .map(({ v, puntos, clase }) => { const [x, y0] = medio(e.casillas[v.a], e.casillas[v.b]);
-      // Si dos pastillas caen casi en el mismo sitio, la segunda baja un poco
-      let y = y0; while (usadas.some(([ux, uy]) => Math.abs(ux - x) < 22 && Math.abs(uy - y) < 14)) y += 16;
-      usadas.push([x, y]);
-      return h('span', { class: ['campo__puntos', `is-${clase}`], style: { left: `${x / 3}%`, top: `${(y / alto) * 100}%` }, 'aria-hidden': 'true' }, `+${puntos}`); });
-  const otras = (e.relaciones || []).map((v) => `<path class="linea-relacion linea-relacion--${v.tipo}${v.refuerzo ? ' linea-relacion--suma' : ''}" d="${trazo(e.casillas[v.a], e.casillas[v.b])}"/>`).join('');
-  const lineas = otras + e.vinculos.map((v, i) => {
-    const d = `d="${trazo(e.casillas[v.a], e.casillas[v.b])}" pathLength="100"`;
-    return `<g class="linea-quimica linea-quimica--${v.tipo}" style="--i:${i}">`
+// El campo usa el sitio de la formación (`base`), no la zona del rol: las fichas no caben si se mueven. Se sube un poco
+// respecto a la pizarra (de 17-88 % a 11-82 %) para que el nombre del portero no pise la línea de fondo.
+const ALTO_CAMPO = 450; // con 300 de ancho: la proporción 2:3 del campo
+// El central sube 3 puntos más, para que su puesto no tape la cara del portero.
+const sitioCampo = (c) => { const b = c.base || c; return { x: b.x, y: b.y - (c.pos === 'DEF' && b.x === 50 ? 9 : 6) }; };
+
+/** Etiqueta para lectores de pantalla de una ficha del campo o del banquillo. */
+const describe = (c) => (c.cromo
+  ? `${NOMBRE_POS[c.pos]}: ${c.cromo.nombre}, media ${c.media}, forma ${signo(c.forma || 0)}${c.capitan ? ', capitán' : ''}${c.veterano ? ', de una semana anterior' : ''}${c.fueraDePosicion ? ', fuera de su posición' : ''}`
+  : `${NOMBRE_POS[c.pos]}: canterano, media ${c.media}`);
+
+/** Campo visto desde arriba con las 7 fichas (24 dic, diseño del usuario) y las líneas de química que suman, cada una con
+ * sus puntos. Cada vínculo es un tubo de neón del color de su tipo: halo difuso + núcleo brillante, que se dibuja al
+ * aparecer; los fuertes y los medios llevan chispas que corren por la línea. Las relaciones que no suman no se dibujan
+ * (están en la hoja de química). */
+export function Campo(e, { onCasilla, club = null, escudo = null }) {
+  const fichas = e.casillas.map((c) => {
+    const { x, y } = sitioCampo(c);
+    const nombre = c.cromo ? apellidoDe(c.cromo.nombre) : 'Canterano';
+    return { x: x * 3, y: (y * ALTO_CAMPO) / 100, ancho: Math.max(18, nombre.length * 2.7) };
+  });
+  const lineas = [...e.vinculos.map((v) => ({ ...v, clase: v.tipo })),
+    ...(e.relaciones || []).filter((v) => v.refuerzo).map((v) => ({ ...v, puntos: v.refuerzo, clase: 'suma' }))];
+  const trazos = trazosQuimica(fichas, lineas, { alto: ALTO_CAMPO });
+  const svg = lineas.map((v, i) => {
+    const d = `d="${trazos[i].d}" pathLength="100"`;
+    const extremos = `data-a="${v.a}" data-b="${v.b}"`;
+    if (v.clase === 'suma') return `<path class="linea-suma" ${extremos} ${d}/>`;
+    return `<g class="linea-quimica linea-quimica--${v.clase}" ${extremos} style="--i:${i}">`
       + `<path class="neon__halo" ${d}/><path class="neon__nucleo" ${d}/>`
-      + (v.tipo === 'debil' ? '' : `<path class="neon__chispas" ${d}/>`)
+      + (v.clase === 'debil' ? '' : `<path class="neon__chispas" ${d}/>`)
       + '</g>';
   }).join('');
-  return h('div', { class: ['campo', compacto && 'campo--compacto'], role: 'group', 'aria-label': `Alineación ${e.formacion}` },
+  return h('div', { class: 'campo', role: 'group', 'aria-label': `Alineación ${e.formacion}` },
     escudo ? h('div', { class: 'campo__escudo', 'aria-hidden': 'true' }, Escudo(escudo, { tamano: 'lg' })) : null,
-    h('div', { class: 'campo__lineas', 'aria-hidden': 'true', html: `<svg viewBox="0 0 300 ${alto}" preserveAspectRatio="none">${lineas}</svg>` }),
-    ...pastillas,
-    e.casillas.map((c, i) => {
-      const contenido = c.cromo
-        ? Cromo(c.cromo, { tamano: 'mini', etiqueta: `${NOMBRE_POS[c.pos]}: ${c.cromo.nombre}, media ${c.media}${c.fueraDePosicion ? ', fuera de su posición' : ''}` })
-        : Canterano(c, i, club);
-      const etiqueta = h('span', { class: ['casilla__pos', c.fueraDePosicion && 'is-fuera'] }, `${c.pos}${ROL_CORTO[c.rol] ? `·${ROL_CORTO[c.rol]}` : ''} ${c.media}`,
-        c.forma ? h('span', { class: ['casilla__forma', c.forma > 0 ? 'is-buena' : 'is-mala'], 'aria-label': `forma ${c.forma > 0 ? '+' : ''}${c.forma}` }, icon(c.forma > 0 ? 'trending-up' : 'trending-down', { size: 11 }), `${c.forma > 0 ? '+' : ''}${c.forma}`) : null);
-      const capitan = c.capitan ? h('span', { class: 'casilla__capitan', title: 'Capitán', 'aria-label': 'capitán' }, 'C') : null;
-      const veterano = c.veterano ? h('span', { class: 'casilla__veterano', title: 'De una semana anterior', 'aria-label': 'de una semana anterior' }, Marca('veterano')) : null;
-      // En el campo grande cada uno en su sitio de la formación (los cromos no caben si se mueven); el rol, en la etiqueta
-      const props = { class: ['casilla', c.cromo ? 'casilla--cromo' : 'casilla--vacia'], style: { left: `${(c.base || c).x}%`, top: `${(c.base || c).y}%` } };
-      return onCasilla
-        ? h('button', { ...props, type: 'button', onclick: () => onCasilla(c.indice), 'aria-label': `Cambiar ${NOMBRE_POS[c.pos]}` }, contenido, capitan, veterano, etiqueta)
-        : h('div', props, contenido, capitan, veterano, etiqueta);
-    }));
+    h('div', { class: 'campo__lineas', 'aria-hidden': 'true', html: `<svg viewBox="0 0 300 ${ALTO_CAMPO}" preserveAspectRatio="none">${svg}</svg>` }),
+    lineas.map((v, i) => h('span', { class: ['campo__puntos', `is-${v.clase}`], dataset: { a: v.a, b: v.b }, 'aria-hidden': 'true',
+      style: { left: `${trazos[i].x / 3}%`, top: `${(trazos[i].y / ALTO_CAMPO) * 100}%` } }, `+${v.puntos}`)),
+    e.casillas.map((c, i) => h('button', {
+      class: 'casilla', type: 'button', dataset: { i }, style: { left: `${sitioCampo(c).x}%`, top: `${sitioCampo(c).y}%` },
+      onclick: () => onCasilla(c.indice), 'aria-label': `${describe(c)}. ${c.cromo ? 'Ver' : 'Elegir jugador'}`,
+    }, FichaJugador(c, { cantera: c.cromo ? null : retratoCantera(c, i, club), rol: ROL_CORTO[c.rol] }))));
+}
+
+/** Deja a todo color al jugador `indice`, sus líneas y los que unen; el resto, atenuado. Con null, todo como estaba. */
+function resaltar(campo, indice) {
+  if (!campo) return;
+  campo.classList.toggle('tiene-elegido', indice != null);
+  const vecinos = new Set();
+  campo.querySelectorAll('[data-a]').forEach((el) => {
+    const suya = indice != null && [el.dataset.a, el.dataset.b].includes(String(indice));
+    el.classList.toggle('is-suya', suya);
+    if (suya) { vecinos.add(el.dataset.a); vecinos.add(el.dataset.b); }
+  });
+  campo.querySelectorAll('.casilla').forEach((el) => {
+    el.classList.toggle('is-elegida', el.dataset.i === String(indice));
+    el.classList.toggle('is-vecina', vecinos.has(el.dataset.i));
+  });
 }
 
 // ── Forma de la semana (4 dic): qué significa la flecha con +n / −n junto a la media de cada jugador ──
@@ -163,24 +152,40 @@ function abrirForma(e, habilidades) {
           h('b', { class: j.forma > 0 ? 'is-buena' : j.forma < 0 ? 'is-mala' : '' }, j.forma ? textoForma(j.forma) : '='))))] : null),
   });
 }
-// Leyenda de los colores de la química (13 dic, diseño del usuario): qué suma cada línea y lo que aporta el total
+// Colores de la química en una línea, bajo el campo (13 dic; compacta desde el 24 dic). Toca: el detalle
 function LeyendaQuimica(e) {
   if (!e.casillas.some((c) => c.cromo)) return null;
-  const tipos = [['fuerte', '+4', 'Compañeros'], ['suma', '+1', 'Se conocen de sobra'], ['medio', '+2', 'Selección'], ['debil', '+1', 'Otra época'], ['nada', '0', 'No suma']];
-  return h('div', { class: 'leyenda-quimica' },
-    h('button', { class: 'leyenda-quimica__caja', type: 'button', onclick: () => abrirQuimica(e) },
-      h('strong', {}, icon('handshake', { size: 18 }), 'Química (entre jugadores)'),
-      h('ul', {}, tipos.map(([t, p, n]) => h('li', { class: `is-${t}` }, h('i', { 'aria-hidden': 'true' }), h('b', {}, p), h('small', {}, n))))),
-    h('div', { class: 'leyenda-quimica__total' }, Ilustrado('flask', 22), h('span', {}, h('small', {}, 'Química total'), h('b', {}, `${e.quimica >= 0 ? '+' : ''}${e.quimica}`)),
-      e.aporte != null ? h('small', {}, `suma +${Math.max(0, e.aporte)} a la puntuación`) : null));
+  const tipos = [['fuerte', '+4', 'Compañeros'], ['medio', '+2', 'Selección'], ['debil', '+1', 'Otra época'], ['suma', '+1', 'Ya se conocen']];
+  return h('button', { class: 'leyenda-quimica', type: 'button', onclick: () => abrirQuimica(e), 'aria-label': `Química ${signo(e.quimica)}. Ver el detalle` },
+    h('span', { class: 'leyenda-quimica__tipos' }, tipos.map(([t, p, n]) => h('span', { class: `is-${t}` }, h('i', { 'aria-hidden': 'true' }), h('b', {}, p), ` ${n}`))),
+    h('strong', {}, 'Detalle', icon('chevron-right', { size: 16 })));
 }
 
-function LeyendaForma(e, habilidades) {
+// «Así se lee una ficha» (24 dic): qué es cada cosa, con las mismas piezas del campo
+function abrirLeyendaFicha(e, habilidades) {
+  const c = e.casillas.find((x) => x.capitan) || e.casillas.find((x) => x.cromo);
+  const fila = (muestra, titulo, texto) => h('li', {}, h('span', { class: 'ficha-guia__muestra', 'aria-hidden': 'true' }, muestra), h('div', {}, h('strong', {}, titulo), h('p', {}, texto)));
+  abrirHoja({
+    titulo: 'Así se lee una ficha',
+    clase: 'hoja--ficha-guia',
+    contenido: h('div', { class: 'ficha-guia' },
+      c ? h('div', { class: 'ficha-guia__grande' }, FichaJugador(c, { tamano: 'xl', rol: ROL_CORTO[c.rol] })) : null,
+      h('ul', {},
+        fila(ChapaMedia(c?.media ?? 90), 'Media', 'Con la que juega esta semana: ya lleva sumada la forma y, si está fuera de su sitio, lo que pierde.'),
+        fila(h('span', { class: 'ficha-guia__cortes' }, NIVELES_MEDIA.map((n) => h('i', { class: `is-${n.id}` }))), 'Color de la media',
+          `Verde, ${NIVELES_MEDIA[0].texto}; amarillo, ${NIVELES_MEDIA[1].texto}; naranja, ${NIVELES_MEDIA[2].texto}; rojo, ${NIVELES_MEDIA[3].texto}.`),
+        fila([ChapaForma(3), ChapaForma(-2)], 'Forma', 'Cómo llega esta semana: suma o resta a su media y cambia cada lunes.'),
+        fila(h('span', { class: 'ficha-guia__aros' }, Object.keys(RAREZA).map((r) => h('i', { class: `rareza-${r}` }))), 'Color del aro', 'El de su cromo: bronce, plata, oro o leyenda. Gris pizarra, un canterano.'),
+        fila(h('span', { class: 'fj__capitan' }, 'C'), 'Capitán', 'Suma química por cada compañero con el que tiene relación.'),
+        fila(PlacaEspecial({ efecto: 'regate', nombre: 'Habilidad especial', efectoNombre: 'Regate', principal: true }, { tamano: 'sm' }), 'Habilidad especial', 'Lo que fue su firma: ayuda un poco en el partido mientras juega.'),
+        fila(Marca('veterano', { clase: 'fj__veterano' }), 'Veterano', 'Cromo de una semana anterior: solo caben unos pocos en el equipo.'),
+        fila(h('span', { class: 'fj__pos is-fuera' }, icon('triangle-alert', { size: 11 }), 'DEF'), 'Fuera de su sitio', 'Juega en un puesto que no es el suyo: baja su media y resta 1 de química.')),
+      h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => abrirForma(e, habilidades) }, icon('trending-up', { size: 20 }), 'Más sobre la forma')),
+  });
+}
+function LeyendaFicha(e, habilidades) {
   if (!e.casillas.some((c) => c.cromo)) return null;
-  return h('button', { class: 'leyenda-forma', type: 'button', onclick: () => abrirForma(e, habilidades) },
-    h('span', { class: 'casilla__forma is-buena' }, icon('trending-up', { size: 11 }), '+2'),
-    h('span', { class: 'casilla__forma is-mala' }, icon('trending-down', { size: 11 }), '−2'),
-    h('span', {}, 'Forma de la semana: suma o resta a la media.'), h('strong', {}, '¿Qué es?'));
+  return h('button', { class: 'leyenda-ficha', type: 'button', onclick: () => abrirLeyendaFicha(e, habilidades) }, icon('circle-help', { size: 18 }), 'Así se lee una ficha');
 }
 
 function abrirQuimica(e) {
@@ -208,12 +213,12 @@ function abrirQuimica(e) {
         const resto = (e.relaciones || []).filter((v) => !v.refuerzo);
         return resto.length ? h('div', { class: 'quimica__otras' },
           h('h3', { class: 'quimica__titulo' }, `Otras relaciones (${resto.length}) · no suman`),
-          h('p', { class: 'texto-suave' }, 'Cada jugador aporta un vínculo: se cuentan los más fuertes sin cerrar círculos, así que da igual en qué sitio pongas a cada uno. Estas relaciones (selección o mismo club en otra época) también existen, líneas discontinuas en el campo, pero no suman porque esos jugadores ya están unidos por otros vínculos.'),
+          h('p', { class: 'texto-suave' }, 'Cada jugador aporta un vínculo: se cuentan los más fuertes sin cerrar círculos, así que da igual en qué sitio pongas a cada uno. Estas relaciones (selección o mismo club en otra época) también existen, pero no salen en el campo porque no suman: esos jugadores ya están unidos por otros vínculos.'),
           h('ul', {}, resto.map((v) => h('li', {}, `${v.nombreA} y ${v.nombreB}: ${TIPO[v.tipo].texto(v)}`)))) : null;
       })(),
       h('p', { class: 'quimica__capitan' }, e.capitan
         ? `Liderazgo del capitán (${e.casillas.find((c) => c.capitan)?.cromo?.nombre}): +${e.liderazgo || 0}. Suma +1 por cada compañero con el que tenga relación: misma época en un club, misma selección o mismo club en otra época.`
-        : 'Sin capitán. Elige uno tocando su posición: suma química por cada compañero con el que tenga relación.'),
+        : 'Sin capitán. Toca a un jugador en el campo para darle el brazalete: suma química por cada compañero con el que tenga relación.'),
       e.casillas.some((c) => c.fueraDePosicion) ? h('p', { class: 'quimica__resta' }, `${e.casillas.filter((c) => c.fueraDePosicion).length} jugador(es) fuera de su posición: −1 cada uno.`) : null,
       h('h3', { class: 'quimica__titulo' }, '¿Cómo se calcula?'),
       ComoSeCalculaQuimica(),
@@ -298,9 +303,8 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     return h('button', { class: 'pizarra-boton', type: 'button', onclick: abrirPizarra, 'aria-label': `Formación ${e.formacion}. Cambiar formación y roles` },
       MiniPizarra(e.formacion, { activa: true, casillas: e.casillas }),
       h('span', { class: 'pizarra-boton__texto' },
-        h('small', {}, 'Formación y roles'),
-        h('strong', {}, e.formacion),
-        h('span', {}, n ? `${n} ${n === 1 ? 'rol cambiado' : 'roles cambiados'} · toca para la pizarra` : 'Toca para abrir la pizarra')),
+        h('strong', {}, `${e.formacion} · `, h('span', {}, 'Pizarra')),
+        h('small', {}, n ? `${n} ${n === 1 ? 'rol cambiado' : 'roles cambiados'}` : 'Formación y roles')),
       icon('chevron-right', { size: 22 }));
   }
   function abrirPizarra() {
@@ -318,7 +322,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     };
     const cambiar = async (f) => { if (f === d.equipo.formacion) return; elegido = null; await cambiarFormacion(f); pintarPizarra(); };
     function Ficha(c, campo) {
-      const nombre = c.cromo ? c.cromo.nombre.split(' ').slice(-1)[0] : 'Canterano';
+      const nombre = c.cromo ? apellidoDe(c.cromo.nombre) : 'Canterano';
       const ficha = h('button', {
         type: 'button', class: ['pizarra__ficha', `pos-${c.pos}`, !c.cromo && 'is-cantera', elegido === c.indice && 'is-elegida', c.cromo && `rareza-${c.cromo.rareza}`],
         style: { left: `${c.x}%`, top: `${c.y}%` }, 'aria-label': `${c.cromo ? c.cromo.nombre : 'Canterano'}, ${nombreRol(c.pos, c.rol)?.nombre || c.pos}`,
@@ -414,59 +418,76 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     await guardar(f, lista);
   }
 
+  // ── Hoja del jugador (24 dic, diseño del usuario): se abre al tocar una ficha. Enseña de dónde sale su media y su
+  // química, con sus líneas resaltadas en el campo, y desde ella se cambia o se le da el brazalete. ──
+  function abrirJugador(c, { suplente = null } = {}) {
+    const titular = suplente == null;
+    const { cromo } = c;
+    const suyas = titular ? [...d.equipo.vinculos, ...(d.equipo.relaciones || []).filter((v) => v.refuerzo).map((v) => ({ ...v, tipo: 'suma', puntos: v.refuerzo }))]
+      .filter((v) => v.a === c.indice || v.b === c.indice)
+      .map((v) => ({ tipo: v.tipo, puntos: v.puntos, nombre: v.a === c.indice ? v.nombreB : v.nombreA })) : [];
+    const liderazgo = titular ? liderazgoDe([...d.equipo.vinculos, ...(d.equipo.relaciones || [])], c.indice) : 0;
+    const base = c.fuera ? c.fuera.media : cromo.atributos.media;
+    const brazalete = async () => {
+      const dar = !c.capitan;
+      if (!await guardar(d.equipo.formacion, alineacion(), { capitan: dar ? cromo.jugador : null })) return;
+      Toast(!dar ? `${cromo.nombre} deja el brazalete.`
+        : liderazgo ? `${cromo.nombre} lleva el brazalete: +${liderazgo} de química por sus relaciones en el vestuario.`
+          : `${cromo.nombre} lleva el brazalete, pero no tiene relación con nadie del equipo: no suma química.`);
+    };
+    const hoja = abrirHoja({
+      titulo: cromo.nombre,
+      clase: 'hoja--jugador',
+      contenido: ({ cerrar }) => h('div', { class: 'jugador-hoja' },
+        h('div', { class: 'jugador-hoja__cabecera' },
+          FichaJugador(c, { pie: false, tamano: 'lg' }),
+          h('div', { class: 'jugador-hoja__datos' },
+            h('p', { class: 'jugador-hoja__media' }, 'Media ', ChapaMedia(c.media), h('span', {}, ` = ${base} `,
+              c.forma ? h('b', { class: c.forma > 0 ? 'is-buena' : 'is-mala' }, signo(c.forma)) : '+0', ' de forma')),
+            h('div', { class: 'jugador-hoja__chapas' }, Estrellas(cromo.calidad || (cromo.aLaPrimera ? 3 : 2)),
+              h('span', {}, `${NOMBRE_POS[c.pos]}`),
+              c.capitan ? h('span', { class: 'is-capitan' }, 'Capitán') : null,
+              titular ? null : h('span', {}, 'Suplente')),
+            c.fuera ? h('p', { class: 'jugador-hoja__aviso' }, icon('triangle-alert', { size: 14 }), `Fuera de su sitio: es ${NOMBRE_POS[cromo.pos].toLowerCase()} y ahí tendría ${cromo.atributos.media}.`) : null,
+            cromo.especiales?.length ? h('p', { class: 'candidato__especial' }, `✦ ${cromo.especiales.map((x) => x.efectoNombre).join(' · ')}`) : null,
+            textoQuedan(c))),
+        titular ? h('div', { class: 'jugador-hoja__quimica' }, h('strong', {}, 'Su química'),
+          suyas.length ? suyas.map((v) => h('span', { class: `is-${v.tipo}` }, apellidoDe(v.nombre), h('b', {}, ` +${v.puntos}`))) : h('small', {}, 'Ahora no suma con nadie del equipo.'),
+          c.capitan && liderazgo ? h('span', { class: 'is-capitan' }, 'Brazalete', h('b', {}, ` +${liderazgo}`)) : null) : null,
+        h('div', { class: 'jugador-hoja__acciones' },
+          h('button', { class: 'btn btn--primario', type: 'button', onclick: () => { cerrar(); if (titular) elegir(c.indice); else elegirSuplente(suplente); } }, titular ? 'Cambiar jugador' : 'Cambiar suplente'),
+          titular ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { cerrar(); brazalete(); } }, c.capitan ? 'Quitar capitán' : `Hacer capitán · +${liderazgo}`) : null),
+        h('button', { class: 'jugador-hoja__cromo', type: 'button', onclick: () => { cerrar(); abrirCromo(cromo.jugador); } }, 'Ver su cromo', icon('chevron-right', { size: 16 }))),
+    });
+    if (!titular) return;
+    const campo = contenedor.querySelector('.campo');
+    resaltar(campo, c.indice);
+    hoja.dialogo.addEventListener('close', () => resaltar(campo, null));
+    // La ficha, siempre a la vista por encima de la hoja; y, si caben, también las de quienes le dan química
+    const sitioDe = (el) => el.getBoundingClientRect();
+    const ficha = campo?.querySelector('.is-elegida');
+    if (ficha) {
+      const techo = window.innerHeight - hoja.dialogo.offsetHeight - 14;
+      const abajo = Math.max(...[ficha, ...campo.querySelectorAll('.is-vecina')].map((el) => sitioDe(el).bottom));
+      const mover = Math.min(Math.max(abajo - techo, 0), sitioDe(ficha).top - 24);
+      if (mover) window.scrollBy({ top: mover, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  }
+  const tocarSitio = (indice) => { const c = d.equipo.casillas[indice]; if (c.cromo) abrirJugador(c); else elegir(indice); };
+
   async function elegir(indice) {
     const sitio = d.equipo.casillas[indice];
-    const liderazgoSitio = sitio.cromo ? liderazgoDe([...d.equipo.vinculos, ...(d.equipo.relaciones || [])], indice) : 0;
     let lista;
     try { lista = await api.candidatos(d.equipo.formacion, alineacion(), indice); } catch { Toast('No se han podido cargar tus cromos.', { tipo: 'error' }); return; }
-    // Primero los de la posición del sitio; los demás, aparte y con la media que tendrían aquí (5 dic: antes no se podía)
-    let elegido = sitio.cromo?.jugador || null;
-    const hoja = abrirHoja({
-      titulo: 'Elegir jugador',
-      clase: 'hoja--elegir',
-      contenido: ({ cerrar }) => {
-        const fila = (c) => h('label', { class: ['candidato', !c.enSuPosicion && 'is-fuera', c.bloqueado && 'is-bloqueado', c.alineado && 'is-alineado'] },
-          h('input', { type: 'radio', name: 'candidato', value: c.cromo.jugador, disabled: c.bloqueado, checked: c.cromo.jugador === elegido, onchange: () => { elegido = c.cromo.jugador; } }),
-          Cromo(c.cromo, { tamano: 'mini' }),
-          h('span', { class: 'candidato__datos' },
-            c.alineado ? h('span', { class: ['candidato__alineado', c.esteSitio && 'is-este'] }, icon(c.esteSitio ? 'check' : 'shirt', { size: 12 }),
-              c.esteSitio ? 'En este sitio ahora' : `Ya juega de ${c.enSitio}`) : null,
-            h('strong', {}, c.cromo.nombre),
-            c.cromo.especiales?.length ? h('span', { class: 'candidato__especial' }, `✦ ${c.cromo.especiales.map((e) => e.efectoNombre).join(' · ')}`) : null,
-            c.enSuPosicion ? h('span', {}, `${c.cromo.pos} · Media ${c.cromo.atributos.media}${c.forma ? ` · forma ${c.forma > 0 ? '+' : ''}${c.forma}` : ''}`)
-              : h('span', { class: ['candidato__fuera', !c.mejoraCanterano && 'is-mala'] }, `${c.cromo.pos} de ${sitio.pos}: media ${c.mediaAqui} (en su sitio ${c.cromo.atributos.media + (c.forma || 0)})${c.mejoraCanterano ? '' : ' · peor que un canterano'}`),
-            textoQuedan(c),
-            c.bloqueado ? h('span', { class: 'candidato__limite' }, icon('lock', { size: 12 }), `Ya tienes ${d.maxVeteranos} de semanas anteriores`)
-              : h('span', { class: ['candidato__quimica', c.quimica < 0 && 'is-negativa'] }, `${c.quimica >= 0 ? '+' : ''}${c.quimica} química`)),
-          h('span', { class: 'candidato__marca', 'aria-hidden': 'true' }));
-        const suyos = lista.filter((c) => c.enSuPosicion || (c.esteSitio && !c.fuera));
-        const deSemana = suyos.filter((c) => !c.veterano);
-        const veteranos = suyos.filter((c) => c.veterano);
-        const fuera = lista.filter((c) => !suyos.includes(c)).sort((a, b) => Number(b.esteSitio) - Number(a.esteSitio) || b.mediaAqui - a.mediaAqui);
-        const filas = [...deSemana, ...veteranos, ...fuera];
-        return h('div', { class: 'elegir' },
-          h('p', { class: 'elegir__posicion' }, `Posición: ${NOMBRE_POS[sitio.pos]} (${sitio.pos})`),
-          h('h3', { class: 'elegir__titulo' }, 'Mis cromos de la semana'),
-          lista.some((c) => c.alineado && !c.esteSitio) ? h('p', { class: 'elegir__nota' }, 'Si eliges uno que ya juega en otro sitio, se cambia de sitio con el de aquí.') : null,
-          deSemana.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Mis cromos de la semana' }, deSemana.map(fila)) : h('p', { class: 'texto-suave' }, `Esta semana aún no tienes ningún ${NOMBRE_POS[sitio.pos].toLowerCase()}. Juega los retos diarios para conseguirlo${veteranos.length ? ' o alinea uno de semanas anteriores' : '; mientras, juega un canterano'}.`),
-          veteranos.length ? h('h3', { class: 'elegir__titulo elegir__titulo--veteranos' }, icon('repeat', { size: 16 }), `De semanas anteriores · máximo ${d.maxVeteranos} en el equipo`) : null,
-          veteranos.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Cromos de semanas anteriores' }, veteranos.map(fila)) : null,
-          (() => { const ag = (d.veteranosAgotados || []).filter((x) => x.pos === sitio.pos);
-            return ag.length ? h('p', { class: 'elegir__nota elegir__agotados' }, icon('lock', { size: 14 }), ` Ya han jugado todos sus partidos como veteranos esta temporada: ${ag.map((x) => `${x.nombre} (${x.limite})`).join(', ')}.`) : null; })(),
-          fuera.length ? h('h3', { class: 'elegir__titulo elegir__titulo--fuera' }, icon('shuffle', { size: 16 }), 'Fuera de su posición') : null,
-          fuera.length ? h('p', { class: 'elegir__nota' }, `Rinde con lo que sabe hacer para este puesto: pierde por no conocerlo (poco si es de la línea de al lado, bastante si se salta una, muchísimo en la portería) y la táctica puede ayudarle. Siempre rinde al menos 3 menos que en su sitio y resta 1 de química. Un canterano aquí tendría ${d.mediaCanterano ?? 60}.`) : null,
-          fuera.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Fuera de su posición' }, fuera.map(fila)) : null,
-          h('div', { class: 'elegir__acciones' },
-            filas.some((c) => !c.bloqueado) ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => {
-              const l = alineacion(); const antes = l.indexOf(elegido);
-              if (antes >= 0) l[antes] = l[indice];
-              l[indice] = elegido; cerrar(); guardar(d.equipo.formacion, l);
-            } }, 'Alinear jugador') : null,
-            sitio.cromo && !sitio.capitan ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: async () => { cerrar(); if (await guardar(d.equipo.formacion, alineacion(), { capitan: sitio.cromo.jugador })) Toast(liderazgoSitio ? `${sitio.cromo.nombre} lleva el brazalete: +${liderazgoSitio} de química por sus relaciones en el vestuario.` : `${sitio.cromo.nombre} lleva el brazalete, pero no tiene relación con nadie del equipo: no suma química.`); } }, h('span', { class: 'casilla__capitan casilla__capitan--boton' }, 'C'), `Hacer capitán · +${liderazgoSitio}`) : null,
-            sitio.cromo ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { const l = alineacion(); l[indice] = null; cerrar(); guardar(d.equipo.formacion, l); } }, 'Poner un canterano') : null));
+    abrirElegirJugador({
+      titulo: 'Elegir jugador', lista, sitio, sale: sitio.cromo ? sitio : null, equipo: d.equipo, maxVeteranos: d.maxVeteranos, agotados: d.veteranosAgotados, mediaCanterano: d.mediaCanterano,
+      alElegir: (id) => {
+        const l = alineacion(); const antes = l.indexOf(id);
+        if (antes >= 0) l[antes] = l[indice];
+        l[indice] = id; guardar(d.equipo.formacion, l);
       },
+      alVaciar: () => { const l = alineacion(); l[indice] = null; guardar(d.equipo.formacion, l); },
     });
-    return hoja;
   }
 
   // ── Banquillo: tres suplentes (dos hasta el 20 dic) que entran solos en el partido (simularPartido) o si un titular está sancionado ──
@@ -557,11 +578,9 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
 
   function Banquillo() {
     const banca = d.equipo.banquillo || [null, null, null];
-    const sitio = (b, i) => h('button', { class: ['banquillo__sitio', b && 'is-ocupado'], type: 'button', onclick: () => elegirSuplente(i),
-      'aria-label': b ? `Suplente ${i + 1}: ${b.cromo.nombre}, ${b.pos}, media ${b.media}. Cambiar` : `Suplente ${i + 1}: vacío. Elegir` },
-    b ? [Cromo(b.cromo, { tamano: 'mini' }), h('span', { class: 'banquillo__datos' }, h('strong', {}, b.cromo.nombre),
-      h('span', {}, `${b.pos} · ${b.media}${b.forma ? ` · ${b.forma > 0 ? '+' : ''}${b.forma}` : ''}`))]
-      : h('span', { class: 'banquillo__vacio' }, icon('plus', { size: 20 }), 'Elegir suplente'));
+    const sitio = (b, i) => h('button', { class: ['banquillo__sitio', b && 'is-ocupado'], type: 'button', onclick: () => (b ? abrirJugador(b, { suplente: i }) : elegirSuplente(i)),
+      'aria-label': b ? `Suplente ${i + 1}. ${describe(b)}. Ver` : `Suplente ${i + 1}: vacío. Elegir` },
+    b ? FichaJugador(b) : h('span', { class: 'fj fj--vacia', 'aria-hidden': 'true' }, h('span', { class: 'fj__circulo' }, icon('plus', { size: 24 })), h('span', { class: 'fj__nombre' }, 'Elegir')));
     return h('section', { class: 'banquillo' },
       h('h3', { class: 'seccion-titulo' }, 'Banquillo'),
       h('div', { class: 'banquillo__sitios' }, banca.map(sitio)),
@@ -573,35 +592,14 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const banca = suplentesActuales();
     let lista;
     try { lista = await api.candidatos(d.equipo.formacion, alineacion(), null, { banquillo: i, suplentes: banca }); } catch { Toast('No se han podido cargar tus cromos.', { tipo: 'error' }); return; }
-    let elegido = banca[i];
-    abrirHoja({
-      titulo: `Suplente ${i + 1}`,
-      clase: 'hoja--elegir',
-      contenido: ({ cerrar }) => {
-        const fila = (c) => h('label', { class: ['candidato', c.bloqueado && 'is-bloqueado', c.enBanquillo && 'is-alineado'] },
-          h('input', { type: 'radio', name: 'suplente', value: c.cromo.jugador, disabled: c.bloqueado, checked: c.cromo.jugador === elegido, onchange: () => { elegido = c.cromo.jugador; } }),
-          Cromo(c.cromo, { tamano: 'mini' }),
-          h('span', { class: 'candidato__datos' },
-            c.esteSitio ? h('span', { class: 'candidato__alineado is-este' }, icon('check', { size: 12 }), 'En este sitio ahora')
-              : c.enBanquillo ? h('span', { class: 'candidato__alineado' }, icon('armchair', { size: 12 }), 'Ya está en el banquillo') : null,
-            h('strong', {}, c.cromo.nombre),
-            c.cromo.especiales?.length ? h('span', { class: 'candidato__especial' }, `✦ ${c.cromo.especiales.map((e) => e.efectoNombre).join(' · ')}`) : null,
-            h('span', {}, `${c.cromo.pos} · Media ${c.media}${c.forma ? ` · forma ${c.forma > 0 ? '+' : ''}${c.forma}` : ''}${c.veterano ? ' · de semanas anteriores' : ''}`),
-            textoQuedan(c),
-            c.bloqueado ? h('span', { class: 'candidato__limite' }, icon('lock', { size: 12 }), `Ya tienes ${d.maxVeteranos} de semanas anteriores`) : null),
-          h('span', { class: 'candidato__marca', 'aria-hidden': 'true' }));
-        return h('div', { class: 'elegir' },
-          h('h3', { class: 'elegir__titulo' }, 'Los que no son titulares'),
-          lista.length ? h('div', { class: 'candidatos', role: 'radiogroup', 'aria-label': 'Suplentes posibles' }, lista.map(fila))
-            : h('p', { class: 'texto-suave' }, 'Todos tus cromos de la semana ya son titulares. Consigue más en los retos diarios.'),
-          h('div', { class: 'elegir__acciones' },
-            lista.some((c) => !c.bloqueado) ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => {
-              const nueva = [...banca]; const otro = nueva.indexOf(elegido);
-              if (otro >= 0 && otro !== i) nueva[otro] = nueva[i];
-              nueva[i] = elegido; cerrar(); guardar(d.equipo.formacion, alineacion(), { suplentes: nueva });
-            } }, 'Sentar en el banquillo') : null,
-            banca[i] ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { const nueva = [...banca]; nueva[i] = null; cerrar(); guardar(d.equipo.formacion, alineacion(), { suplentes: nueva }); } }, 'Dejar vacío') : null));
+    abrirElegirJugador({
+      titulo: `Suplente ${i + 1}`, lista, sale: d.equipo.banquillo?.[i] || null, equipo: d.equipo, maxVeteranos: d.maxVeteranos,
+      alElegir: (id) => {
+        const nueva = [...banca]; const otro = nueva.indexOf(id);
+        if (otro >= 0) nueva[otro] = nueva[i];
+        nueva[i] = id; guardar(d.equipo.formacion, alineacion(), { suplentes: nueva });
       },
+      alVaciar: () => { const nueva = [...banca]; nueva[i] = null; guardar(d.equipo.formacion, alineacion(), { suplentes: nueva }); },
     });
   }
 
@@ -769,13 +767,11 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       d.jugadorSemana ? TarjetaJugadorSemana({ ...d.jugadorSemana.ultimo, pendientes: d.jugadorSemana.pendientes }, { onClick: () => onRuta('jugador-semana') }) : null,
       Metricas(e),
       BotonPizarra(e),
-      Favorita(),
-      Campo(e, { onCasilla: elegir, club: d.entrenador?.creado ? d.entrenador.colores : null, escudo: d.entrenador?.creado ? escudoPropio(d.entrenador) : null }),
-      LeyendaForma(e, d.entrenador?.habilidades),
+      Campo(e, { onCasilla: tocarSitio, club: d.entrenador?.creado ? d.entrenador.colores : null, escudo: d.entrenador?.creado ? escudoPropio(d.entrenador) : null }),
       LeyendaQuimica(e),
-      h('p', { class: 'texto-suave texto-centro' }, 'Toca una posición para cambiar al jugador o elegir capitán.'),
+      LeyendaFicha(e, d.entrenador?.habilidades),
+      Favorita(),
       h('div', { class: 'equipo__acciones' },
-        h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => abrirQuimica(e) }, icon('flask', { size: 20 }), `Química ${e.quimica >= 0 ? '+' : ''}${e.quimica}`),
         pocos ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => onRuta('reto') }, 'Jugar reto del día') : null),
       pocos ? h('p', { class: 'texto-suave texto-centro' }, icon('calendar-days', { size: 16 }), ` Quedan ${dias} ${dias === 1 ? 'día' : 'días'} (hasta el domingo)`) : null,
       Banquillo(),

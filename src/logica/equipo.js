@@ -4,7 +4,7 @@
 
 import { mediaFuera } from './posiciones.js';
 import { atributosCromo, POS_CORTA } from './atributos.js';
-import { mejoresCromos, cromoVista } from './album.js';
+import { mejoresCromos, cromoVista, escudoDe } from './album.js';
 import { QUIMICA_MISTER, puntuacionMaestria } from './manager.js';
 
 export const CIERRE_HORA = 20;
@@ -579,7 +579,7 @@ export function candidatosBanquillo(catalogo, cromosSemana, alineacion, suplente
     const veterano = veteranos.has(c.jugador);
     const otroSitio = suplentes.findIndex((id, i) => i !== indice && id === c.jugador);
     return {
-      cromo: vista, forma: formaDe(c.jugador), media: vista.atributos.media + formaDe(c.jugador), veterano, quedan: veterano ? veteranos.usos?.[c.jugador]?.quedan ?? null : null,
+      cromo: vista, forma: formaDe(c.jugador), media: vista.atributos.media + formaDe(c.jugador), ...pasadoDe(catalogo, c.jugador), veterano, quedan: veterano ? veteranos.usos?.[c.jugador]?.quedan ?? null : null,
       esteSitio: suplentes[indice] === c.jugador, enBanquillo: otroSitio >= 0,
       bloqueado: veterano && suplentes[indice] !== c.jugador && otroSitio < 0 && otrosVeteranos >= maxVeteranosDe(veteranos),
     };
@@ -626,6 +626,33 @@ export function alinearAutomatico(catalogo, cromosSemana, formacion, opciones = 
   return alineacion;
 }
 
+/**
+ * Lo que necesitan los filtros de «Elegir jugador» (24 dic): su selección y todos sus clubes (también los de cesión,
+ * que cuentan para la química). Solo de cromos que el jugador ya tiene, así que no adelanta ningún reto.
+ */
+function pasadoDe(catalogo, id) {
+  const f = catalogo.futbolistas[id];
+  const pais = f.seleccion?.pais || null;
+  return {
+    pais: pais ? { nombre: pais, bandera: f.nacionalidad?.pais === pais ? f.nacionalidad.bandera || null : null } : null,
+    clubes: [...new Set((f.trayectoria || []).map((t) => t.club))].map((club) => ({ id: club, escudo: escudoDe(catalogo, club) })),
+  };
+}
+
+/**
+ * Con quién del equipo coincide el de la casilla `indice`: primero lo que suma química y, dentro, lo más fuerte.
+ * suma = puntos que esa pareja aporta de verdad (0 si ya están unidos por otros y no son compañeros).
+ */
+function coincidenciasDe(equipo, indice) {
+  return [...equipo.vinculos.map((v) => ({ ...v, suma: v.puntos })), ...equipo.relaciones.map((v) => ({ ...v, suma: v.refuerzo || 0 }))]
+    .filter((v) => v.a === indice || v.b === indice)
+    .map((v) => ({
+      jugador: equipo.casillas[v.a === indice ? v.b : v.a].cromo.jugador, nombre: v.a === indice ? v.nombreB : v.nombreA,
+      tipo: v.tipo, puntos: v.puntos, suma: v.suma, club: v.clubNombre, pais: v.pais || null, desde: v.desde || null, hasta: v.hasta || null,
+    }))
+    .sort((x, y) => y.suma - x.suma || y.puntos - x.puntos);
+}
+
 /** Jugadores de la semana para elegir en un sitio, con la química que aportarían. */
 export function candidatos(catalogo, cromosSemana, formacion, alineacion, indice, opciones = {}) {
   const sitios = FORMACIONES[formacion] || FORMACIONES[FORMACION_INICIAL];
@@ -646,7 +673,7 @@ export function candidatos(catalogo, cromosSemana, formacion, alineacion, indice
       cromo: vista, forma: (opciones.forma || (() => 0))(c.jugador), enSuPosicion: vista.pos === sitios[indice].pos, quimica: r.quimica - base.quimica,
       mediaAqui: r.casillas[indice].media, fuera: r.casillas[indice].fuera || null, mejoraCanterano: r.casillas[indice].media > MEDIA_CANTERANO + 2 * (opciones.habilidades?.cantera || 0),
       alineado: antes >= 0, enSitio: antes >= 0 ? sitios[antes].pos : null, esteSitio: antes === indice,
-      puntuacion: r.puntuacion, veterano, quedan: veterano ? veteranos.usos?.[c.jugador]?.quedan ?? null : null, bloqueado: veterano && antes < 0 && otrosVeteranos >= maxVeteranosDe(veteranos),
+      media: r.media, quimicaTotal: r.quimica, puntuacion: r.puntuacion, coincide: coincidenciasDe(r, indice), ...pasadoDe(catalogo, c.jugador), veterano, quedan: veterano ? veteranos.usos?.[c.jugador]?.quedan ?? null : null, bloqueado: veterano && antes < 0 && otrosVeteranos >= maxVeteranosDe(veteranos),
     };
   // Primero el que ya ocupa este sitio, luego los libres y al final los que ya juegan en otro sitio (se intercambiarían).
   }).sort((a, b) => Number(b.esteSitio) - Number(a.esteSitio) || Number(a.alineado) - Number(b.alineado) || Number(a.bloqueado) - Number(b.bloqueado)
