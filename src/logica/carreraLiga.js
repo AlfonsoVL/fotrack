@@ -21,6 +21,9 @@ export const DIAS_PARTIDO = [3];
 export const DIA_PARTIDO_NOMBRE = 'jueves';
 // Fechas sin partido (la jornada pasa a la semana siguiente): Nochebuena, Navidad, Nochevieja, Año Nuevo y Reyes
 export const SIN_PARTIDO = new Set(['12-24', '12-25', '12-31', '01-01', '01-06']);
+// Jornadas cambiadas de día a mano (fecha que tocaba → fecha en la que se juega). Las demás jornadas no se mueven.
+// 24 dic, a petición del usuario: la jornada del jueves 7 de enero se juega el día de Navidad.
+export const FECHAS_MOVIDAS = { '2027-01-07': '2026-12-25' };
 const esDiaPartido = (iso) => DIAS_PARTIDO.includes(diaSemana(iso)) && !SIN_PARTIDO.has(iso.slice(5));
 export const HORA_PARTIDO = 21;
 export const CIERRE_MINUTOS = 60; // la alineación se cierra una hora antes
@@ -89,7 +92,8 @@ export function primeraFecha(ahora) {
 export function fechasTemporada(inicio, n = JORNADAS) {
   const out = []; let iso = inicio;
   while (out.length < n) { if (esDiaPartido(iso)) out.push(iso); iso = sumarDias(iso, 1); }
-  return out;
+  // Una temporada que empieza después de la fecha nueva juega el día de siempre
+  return out.map((f) => (FECHAS_MOVIDAS[f] > inicio ? FECHAS_MOVIDAS[f] : f));
 }
 
 // ── Azar estable ──
