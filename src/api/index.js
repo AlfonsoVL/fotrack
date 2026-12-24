@@ -82,7 +82,8 @@ export const redistribuirHabilidades = () => a().redistribuirHabilidades();
 export const ligas = () => a().ligas();
 export const crearLiga = (nombre, equipo) => a().crearLiga({ nombre, equipo });
 export const unirseLiga = (codigo, equipo, otro = false) => a().unirseLiga({ codigo, equipo, otro });
-export const liga = (id) => a().liga({ id });
+/** `soloDirecto`: con la jornada en juego, solo los marcadores ({ soloDirecto, directo }); si ya ha acabado, la liga entera. */
+export const liga = (id, { soloDirecto = false } = {}) => a().liga({ id, ...(soloDirecto ? { soloDirecto } : {}) });
 export const empezarTemporada = (id) => a().empezarTemporada({ id });
 export const quitarEquipo = (id, ref) => a().quitarEquipo({ id, ref });
 // Modo carrera (7 dic, rama `carrera`)
@@ -98,7 +99,8 @@ export const carreraPartido = (numero, indice = null) => a().carreraPartido({ nu
 export const decidirCarrera = (numero, momento, opcion) => a().decidirCarrera({ numero, momento, opcion });
 export const preferenciasCarrera = (p) => a().preferenciasCarrera(p);
 export const ordenCarrera = (o) => a().ordenCarrera(o);
-export const carreraDirecto = () => a().carreraDirecto();
+/** `oculta`: la app está en segundo plano; el partido sigue llegando, pero no cuenta como conectado. */
+export const carreraDirecto = ({ oculta = false } = {}) => a().carreraDirecto(oculta ? { oculta } : {});
 export const amistosoCarrera = (nivel) => a().amistosoCarrera({ nivel });
 export const carreraAmistoso = (n) => a().carreraPartido({ amistoso: n });
 export const salirCarrera = () => a().salirCarrera();

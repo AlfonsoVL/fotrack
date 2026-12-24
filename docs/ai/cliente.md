@@ -30,11 +30,11 @@ PWA pensada para móvil. Vite, JavaScript con módulos ES, **sin framework ni de
 | `#/album` · `#/album/<club>` · `#/album/repetidos` | `AlbumScreen`, `ClubScreen`, `RepetidosScreen` | `album`/`coleccion`, `pagina`, `repetidos` |
 | `#/equipo[/entrenador\|estadio\|liga]` (`#/club`) | `EquipoScreen` (+ piezas de `MiClubScreen.js`) | `equipo`, `entrenador`, `hoy` |
 | `#/ligas` | `LigasScreen` | `ligas`, `entrenador`, `avisos` |
-| `#/liga/<id>[/<pestaña>]` · `#/unirse/<CÓDIGO>` | `LigaScreen` (en `LigasScreen.js`) | `liga` (y cada 20 s en directo) |
+| `#/liga/<id>[/<pestaña>]` · `#/unirse/<CÓDIGO>` | `LigaScreen` (en `LigasScreen.js`) | `liga` (y cada 5 s en directo, solo marcadores) |
 | `#/liga/<id>/gaceta/<lunes>` | `GacetaScreen` | `cronica` (ref `j\|liga\|lunes`) |
-| `#/directo/<liga>[/<jornada>\|vivo\|copa-…][/<local>]` | `DirectoScreen` | `directo` (cada 4 s) |
+| `#/directo/<liga>[/<jornada>\|vivo\|copa-…][/<local>]` | `DirectoScreen` | `directo` (cada 5 s) |
 | `#/fichajes[/…]` · `#/reciclaje` · `#/premios` · `#/jugador-semana` · `#/novedades` | su pantalla | `fichajes`, `reciclaje`, `premios`, `jugador_semana` |
-| `#/carrera[/futbolista\|partido\|directo\|unirse/<CÓDIGO>]` | `CarreraScreen` | `carrera`; en directo, `carrera_directo` cada 3 s |
+| `#/carrera[/futbolista\|partido\|directo\|unirse/<CÓDIGO>]` | `CarreraScreen` | `carrera`; en directo, `carrera_directo` al cambiar cada minuto (3,3 s) |
 
 ## Ciclo de vida de una pantalla
 

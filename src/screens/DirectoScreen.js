@@ -21,7 +21,7 @@ import { climaPorId, nombreEstadioDe } from '../logica/condiciones.js';
 import { TopBar } from '../components/TopBar.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { escudoDe, nombreDe, Puesto, Goleadores, filaHecho, eventosDe, Estadisticas, Alineaciones, AlineacionesPrevia, abrirPartido, textoDesempate, TandaPenaltis } from '../components/Partido.js';
-import { DURACION_DIRECTO, horaDe, minutoTranscurrido } from '../logica/equipo.js';
+import { DURACION_DIRECTO, duracionRealDe, horaDe, minutoTranscurrido } from '../logica/equipo.js';
 import { CaraACara, DatosPartido, CronicaPrevia, ClavesPartido, textoCuenta } from '../components/Previa.js';
 import { rotulo } from '../components/Rotulo.js';
 import { miles } from '../components/CondicionesPartido.js';
@@ -29,9 +29,11 @@ import { precargarIconosRotulo, IconoPartido, Ilustrado } from '../components/Ic
 import { prepararAudio, sonidoActivo, ponerSonido } from '../lib/sonidos.js';
 import { prepararNarrador, jugadaMarcador, ocasionDe, ocasionPrincipal, narrarOcasion, narrarIntro, narrarCuna, finalApretado, narrarUltimo } from '../lib/narrador.js';
 import { compartir } from '../lib/share.js';
+import { conLimite, esperaSondeo, alVolver } from '../lib/sondeo.js';
 import { Toast } from '../components/Toast.js';
 
-const SONDEO = 8000; // 20 dic: antes 4000; cada pregunta baja datos de Neon y el reloj corre en el móvil
+const SONDEO = 5000; // 8000 del 20 al 24 dic, por la transferencia de Neon; además, justo tras cada inicio y cada final
+const REINTENTO = 2000; // tras un fallo de red
 const MS_MINUTO = (DURACION_DIRECTO * 1000) / 90;
 /** Día de Madrid (AAAA-MM-DD) de un instante. */
 const diaDe = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
@@ -550,12 +552,22 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     }, 250);
   }
 
+  // Lo que el móvil no puede saber por delante: qué pasa al empezar cada partido, su final entero y, en la copa, si hay prórroga
+  function programarSondeo() {
+    clearTimeout(sondeo);
+    const hitos = [d.fin, ...d.partidos.flatMap((p) => [inicioDe(p), p.fin]), copa ? d.inicio + duracionRealDe(d.semana) : null].filter(Boolean);
+    sondeo = setTimeout(sondear, esperaSondeo(ahoraSrv(), SONDEO, hitos));
+  }
+  let preguntando = false;
+  // Con la pestaña oculta también se pregunta (desde el 24 dic), para que el narrador siga contando el partido
   async function sondear() {
     if (!vivo()) { parar(); return; }
-    // Con la pestaña oculta no se pregunta (19 dic): al volver, el siguiente sondeo trae el partido al minuto que toca
-    if (document.hidden) { sondeo = setTimeout(sondear, SONDEO); return; }
+    if (preguntando || modo !== 'directo') return;
+    clearTimeout(sondeo);
+    preguntando = true;
     try {
-      const n = await pedir(numero);
+      const n = await conLimite(pedir(numero));
+      if (!vivo() || modo !== 'directo') return;
       desfase = n.ahora - Date.now();
       // La previa solo llega al entrar: se conserva entre sondeos
       const previas = new Map(d.partidos.map((p) => [`${p.equipos.local.nombre}|${p.equipos.visitante.nombre}`, p.previa]));
@@ -566,8 +578,8 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       if (d.terminado) { pintar(); alFinal(!antesFinal); return; }
       if (!antesFinal && d.partidos[elegido] && estadoDe(d.partidos[elegido]) === 'final') rotuloFinal();
       pintar();
-    } catch { /* un fallo pasajero: se vuelve a intentar */ }
-    sondeo = setTimeout(sondear, SONDEO);
+      programarSondeo();
+    } catch { sondeo = setTimeout(sondear, REINTENTO); /* un fallo pasajero: se vuelve a intentar */ } finally { preguntando = false; }
   }
 
   function empezarDirecto() {
@@ -596,7 +608,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       const f = firma();
       if (f !== pintada) { pintada = f; pintar(); } else if (estadoDe(actual()) === 'espera') contarAtras();
     }, 500);
-    sondeo = setTimeout(sondear, SONDEO);
+    programarSondeo();
   }
 
   async function cargar() {
@@ -618,6 +630,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       else alFinal();
     } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); }
   }
+  alVolver(sondear, vivo);
   prepararAudio();
   prepararNarrador();
   precargarIconosRotulo();
