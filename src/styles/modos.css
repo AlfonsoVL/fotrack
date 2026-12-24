@@ -312,9 +312,12 @@ button.cromo:active { transform: scale(0.97); }
 .elegir__posicion { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); font-family: var(--font-ui); font-weight: var(--fw-bold); }
 .elegir__titulo { font-family: var(--font-ui); font-size: var(--fs-lg); }
 .candidatos { display: flex; flex-direction: column; gap: var(--sp-2); }
-.candidato { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); cursor: pointer; }
+.candidato { position: relative; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); cursor: pointer; }
 .candidato:has(input:checked) { border-color: var(--c-acento); box-shadow: var(--brillo-acento); }
-.candidato input { position: absolute; opacity: 0; pointer-events: none; }
+/* La casilla oculta ocupa su propia fila (.candidato es relative): suelta, quedaba fuera de la lista y, al recibir
+   el foco, el navegador desplazaba la hoja entera y las opciones desaparecían (24 dic) */
+.candidato input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.carrera-interruptor, .carrera-casilla { position: relative; }
 .candidato:focus-within { outline: 3px solid var(--c-acento); outline-offset: 2px; }
 .candidato .cromo--mini { width: 52px; height: 70px; }
 .candidato__datos { flex: 1; display: flex; flex-direction: column; }
