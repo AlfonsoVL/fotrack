@@ -25,10 +25,18 @@ const GRANDES = new Set(['barcelona', 'real-madrid', 'atletico', 'milan', 'inter
 // `consuelo` (4 dic): sello del cromo de consolación por fallar un reto (bronce de 76-80 → 70-74, nunca mejor que el peor
 // cromo de un acierto en Fácil, 74). No es un nivel de reto: no está en NOMBRE_NIVEL.
 // Leyenda +8 desde el 19 dic (antes +6; a petición del usuario: Fácil y Normal daban a menudo mejor cromo, y más fácil)
-export const NIVEL_EXTRA = { facil: 0, normal: 2, dificil: 4, leyenda: 8, consuelo: -6, reciclaje: 0 };
+export const NIVEL_EXTRA = { facil: 0, normal: 2, dificil: 4, leyenda: 8, consuelo: -6, reciclaje: 0, sobre: 0 };
 export const SELLO_CONSUELO = { nombre: 'Consolación', icono: 'heart', extra: NIVEL_EXTRA.consuelo, mediaMin: 76, mediaMax: 80 };
 // `reciclaje` (5 dic): sello del cromo que sale al reciclar repetidos (logica/reciclaje.js). Sin extra: nunca vale más que uno acertado.
 export const SELLO_RECICLAJE = { nombre: 'Reciclado', icono: 'recycle', extra: NIVEL_EXTRA.reciclaje };
+// `sobre` (24 dic, a petición del usuario, para no inflar las medias): lo que sale en un sobre es azar, así que los sobres
+// abiertos desde el lunes 28 dic (hora de Madrid) no llevan el sello del reto. Los de antes lo conservan. Misma fecha en
+// futrack._reto_fichaje (migración 117), que hace que uno de estos cromos tampoco gane sello al cambiarse en fichajes.
+export const SOBRES_SIN_SELLO_DESDE = '2026-12-27T23:00:00Z';
+export const SELLO_SOBRE = { nombre: 'Sobre', icono: 'package', extra: NIVEL_EXTRA.sobre };
+/** ¿Salió de un sobre (del reto o de premio) abierto desde el 28 dic? Sin `creado` (cromos viejos de la demo), no. */
+export const esSobreSinSello = (c) => ['sobre', 'premio'].includes(c?.origen) && !!c.creado
+  && Date.parse(c.creado) >= Date.parse(SOBRES_SIN_SELLO_DESDE);
 /** @deprecated: antes la rareza sumaba; se deja por compatibilidad con cromos sin nivel (bronce = fácil…). */
 export const RAREZA_EXTRA = { bronce: 0, plata: 2, oro: 4, leyenda: 6 };
 const NIVEL_DE_RAREZA = { bronce: 'facil', plata: 'normal', oro: 'dificil', leyenda: 'leyenda' };
@@ -117,6 +125,7 @@ export function rarezaJugador(f) {
 export function nivelCromo(c) {
   if (c?.origen === 'consuelo') return 'consuelo'; // su reto es el que se falló: el sello no es el de ese nivel
   if (c?.origen === 'reciclaje') return 'reciclaje'; // su reto es un Fácil cualquiera (sin extra): el sello es «Reciclado»
+  if (esSobreSinSello(c)) return 'sobre'; // el azar no suma: sin el extra del reto
   if (c?.nivel) return c.nivel;
   const delReto = String(c?.reto || '').split(':')[1];
   if (NIVEL_EXTRA[delReto] != null) return delReto;
@@ -132,7 +141,7 @@ export function normalizarCromo(c, f) {
 /** Lo que el cromo suma a la media del futbolista: sello del nivel + estrellas. */
 export const extraCromo = (cromo) => (NIVEL_EXTRA[nivelCromo(cromo)] || 0) + CALIDAD_EXTRA[calidadCromo(cromo)];
 /** Nombre del sello: el del nivel del reto o «Consolación». */
-export const nombreSello = (nivel, NOMBRES) => (nivel === 'consuelo' ? SELLO_CONSUELO.nombre : nivel === 'reciclaje' ? SELLO_RECICLAJE.nombre : NOMBRES[nivel]);
+export const nombreSello = (nivel, NOMBRES) => (nivel === 'consuelo' ? SELLO_CONSUELO.nombre : nivel === 'reciclaje' ? SELLO_RECICLAJE.nombre : nivel === 'sobre' ? SELLO_SOBRE.nombre : NOMBRES[nivel]);
 
 /** Atributos y media de un cromo concreto (el sello del nivel y las estrellas suben la media). */
 export function atributosCromo(f, cromo) {
