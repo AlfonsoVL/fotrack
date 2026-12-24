@@ -28,7 +28,7 @@ PWA pensada para móvil. Vite, JavaScript con módulos ES, **sin framework ni de
 | `#/estadisticas` | `EstadisticasScreen` | `estadisticas`, `coleccion` |
 | `#/logros` (`#/medallas`) | `LogrosScreen` | `logros` |
 | `#/album` · `#/album/<club>` · `#/album/repetidos` | `AlbumScreen`, `ClubScreen`, `RepetidosScreen` | `album`/`coleccion`, `pagina`, `repetidos` |
-| `#/equipo[/entrenador\|estadio\|liga]` (`#/club`) | `EquipoScreen` (+ piezas de `MiClubScreen.js`) | `equipo`, `entrenador`, `hoy` |
+| `#/equipo[/entrenador\|estadio\|liga]` (`#/club`) | `EquipoScreen` (+ piezas de `MiClubScreen.js` y el selector `ElegirJugador.js`) | `equipo`, `entrenador`, `hoy` |
 | `#/ligas` | `LigasScreen` | `ligas`, `entrenador`, `avisos` |
 | `#/liga/<id>[/<pestaña>]` · `#/unirse/<CÓDIGO>` | `LigaScreen` (en `LigasScreen.js`) | `liga` (y cada 5 s en directo, solo marcadores) |
 | `#/liga/<id>/gaceta/<lunes>` | `GacetaScreen` | `cronica` (ref `j\|liga\|lunes`) |
