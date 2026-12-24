@@ -35,7 +35,7 @@ function abrirApoyo(d) {
         fila(d.donaciones ? `Donado en ${mes} (${d.donaciones})` : `Donado en ${mes}`, d.donado ? `−${euros(d.donado)}` : euros(0), 'is-donado'),
         d.comisiones ? fila('Comisiones del pago', `+${euros(d.comisiones)}`) : null),
       h('a', { class: 'btn btn--primario', href: `https://ko-fi.com/${encodeURIComponent(d.pagina)}`, target: '_blank', rel: 'noopener' }, icon('coffee', { size: 22 }), 'Donar en Ko-fi'),
-      h('p', { class: 'apoyo__nota' }, `De cada donación descontamos la comisión aproximada del pago, que pesa más en las pequeñas: de 1 € llegan ${euros(recibidoDe(1))} y de 5 €, ${euros(recibidoDe(5))}.`),
+      h('p', { class: 'apoyo__nota' }, `De cada donación descontamos la comisión aproximada del pago, que pesa más en las pequeñas: de 1\u00a0€ llegan ${euros(recibidoDe(1))} y de 5\u00a0€, ${euros(recibidoDe(5))}.`),
       h('p', { class: 'apoyo__nota' }, 'Gasto aproximado, calculado con el uso de Neon y actualizado cada hora. Donar no da ninguna ventaja en el juego.')),
   });
 }
