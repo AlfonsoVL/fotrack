@@ -8,7 +8,7 @@ import { LOGROS } from './logros-catalogo.js';
 import { CLUBES } from '../data/clubes.js';
 import { crearServicio, listaFavoritas } from '../logica/servicio.js';
 import { lunesDe, cromosDeSemana, elegirSobre, sobresDe, pistasDesdeDe, pistasAbiertas, leyendaDura, SOBRES_LEYENDA_POR_INTENTO, cierreDe } from '../logica/equipo.js';
-import { rarezaJugador, mediaFijada, mediaBase, SELLO_CONSUELO } from '../logica/atributos.js';
+import { rarezaJugador, mediaFijada, mediaBase, SELLO_CONSUELO, esSobreSinSello } from '../logica/atributos.js';
 import { copias } from '../logica/fichajes.js';
 import { avatarAlAzar } from '../logica/avatarEntrenador.js';
 import { avatarDe, clubPrincipal } from '../logica/avatar.js';
@@ -660,7 +660,7 @@ const almacen = {
       const c = origen.find((x) => String(x.id) === String(cromoId));
       if (!c) throw new ErrorJuego('Ese cromo ya no está disponible', { tipo: 'terminada' });
       quitarCromo(de, c.id);
-      darCromo(para, { id: `f${Date.now()}${f.seq++}`, jugador: c.jugador, rareza: c.rareza, aLaPrimera: false, fecha: hoy, origen: 'fichaje', calidadFija: calidad, reto: c.reto });
+      darCromo(para, { id: `f${Date.now()}${f.seq++}`, jugador: c.jugador, rareza: c.rareza, aLaPrimera: false, fecha: hoy, origen: 'fichaje', calidadFija: calidad, reto: esSobreSinSello(c) ? clave(hoy, 'facil') : c.reto });
     };
     mover(p.para, p.de, cromoPide, calidadPide);
     mover(p.de, p.para, cromoDa, calidadDa);

@@ -6,10 +6,17 @@
 
 export const NOVEDADES = [
   {
+    fecha: '2026-12-24',
+    cambios: [
+      { id: '2026-12-24-maestria', icono: 'crown', titulo: 'Conviértete en maestro',
+        texto: 'La primera habilidad de tu entrenador que llegue al nivel 5 será tu maestría y te dará un premio extra en los partidos. Solo puedes tener una, así que elige bien tu camino. Hay medalla para quien la consiga, Coordinación y Gestión de vestuario dan más que antes y puedes recuperar gratis tus puntos, una vez, hasta el 31 de enero. En Mi equipo › Entrenador.' },
+    ],
+  },
+  {
     fecha: '2026-12-22',
     cambios: [
       { id: '2026-12-22-habilidades-mister', icono: 'book-open', titulo: 'Tres habilidades nuevas para tu entrenador',
-        texto: 'Libreta táctica (más ocasiones con la táctica que dominas), Preparación física (tus jugadores se cansan menos en la segunda parte) y Balón parado (más peligro en faltas y córners). Y hasta el 10 de enero puedes recuperar gratis, una vez, los puntos que ya gastaste y repartirlos de nuevo. En Mi equipo › Entrenador.' },
+        texto: 'Libreta táctica (más ocasiones con la táctica que dominas), Preparación física (tus jugadores se cansan menos en la segunda parte) y Balón parado (más peligro en faltas y córners). Y hasta el 31 de enero puedes recuperar gratis, una vez, los puntos que ya gastaste y repartirlos de nuevo. En Mi equipo › Entrenador.' },
     ],
   },
   {

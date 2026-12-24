@@ -5,6 +5,7 @@
 import { mediaFuera } from './posiciones.js';
 import { atributosCromo, POS_CORTA } from './atributos.js';
 import { mejoresCromos, cromoVista } from './album.js';
+import { QUIMICA_MISTER, puntuacionMaestria } from './manager.js';
 
 export const CIERRE_HORA = 20;
 /** Minutos antes de la jornada en los que se cierran alineación, táctica, césped, quiniela y charla. */
@@ -484,7 +485,8 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
   // Liderazgo: el capitán une al vestuario. Suma química por cada compañero con el que tiene relación
   // (cuenten o no en los vínculos): +1 por cada una (misma época en un club, misma selección o mismo club en otra época).
   const liderazgo = capitan ? liderazgoDe(posibles, capitan.indice) : 0;
-  const quimica = Math.round((quimicaBase + liderazgo) * (1 + 0.15 * (hab.quimica || 0))) - penalizacion;
+  const quimica = Math.round((quimicaBase + liderazgo) * (1 + QUIMICA_MISTER * (hab.quimica || 0))) - penalizacion;
+  const aporte = aporteQuimica(quimica) + puntuacionMaestria(hab); // la maestría en Coordinación suma aparte
   const media = Math.round(casillas.reduce((s, c) => s + c.media, 0) / casillas.length);
   // Banquillo: el elegido o, si no se ha elegido (suplentes sin guardar), el automático
   const titulares = casillas.map((c) => c.cromo?.jugador || null);
@@ -492,7 +494,7 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
   const banquillo = calcularBanquillo(catalogo, cromosSemana, titulares,
     auto ? banquilloAutomatico(catalogo, cromosSemana, titulares, opciones) : completarBanquillo(catalogo, cromosSemana, titulares, opciones.suplentes, opciones), opciones);
   return {
-    formacion, roles, casillas, vinculos, relaciones, refuerzo, quimica, liderazgo, media, aporte: aporteQuimica(quimica), puntuacion: media + aporteQuimica(quimica), banquillo, banquilloAuto: auto,
+    formacion, roles, casillas, vinculos, relaciones, refuerzo, quimica, liderazgo, media, aporte, puntuacion: media + aporte, banquillo, banquilloAuto: auto,
     canteranos: casillas.filter((c) => !c.cromo).length, capitan: capitan ? capitan.cromo.jugador : null,
     veteranos: nVeteranos, maxVeteranos: maxVeteranosDe(veteranos),
   };

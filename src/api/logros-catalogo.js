@@ -59,6 +59,7 @@ export const LOGROS = [
   L('club', 'oro', 'jsemana_10', 'Balón de Oro de barrio', 'Consigue 10 jugadores de la semana.', 'jugadores_semana', 10, 'medal'),
   L('club', 'oro', 'titulo_1', '¡Alirón!', 'Gana una temporada de liga con tus amigos.', 'titulos', 1, 'trophy'),
   L('club', 'leyenda', 'titulo_3', 'Dinastía', 'Gana tres temporadas de liga.', 'titulos', 3, 'crown'),
+  L('club', 'oro', 'maestria', 'Cum laude en banquillos', 'Lleva una habilidad de tu entrenador al nivel 5 y consigue su maestría.', 'maestrias', 1, 'medal'),
   // Partidos de liga (5 dic): con las jornadas ya terminadas (src/logica/logrosLiga.js)
   L('club', 'bronce', 'porteria_1', 'Echar el candado', 'Deja tu portería a cero en un partido de liga.', 'porterias_cero', 1, 'goal'),
   L('club', 'plata', 'remontada_1', 'Remontada de época', 'Gana un partido de liga en el que ibas perdiendo.', 'remontadas', 1, 'repeat'),
