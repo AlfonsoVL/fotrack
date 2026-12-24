@@ -17,6 +17,7 @@
 - Las **constantes de equilibrio** van en mayúsculas, exportadas, junto a la lógica que las usa, con un comentario que dice de dónde sale la cifra. Las pantallas de reglas las leen de ahí en vez de repetir números.
 - Los comentarios explican **por qué** (a menudo con fecha y «a petición del usuario»). Mantener ese hábito: es la memoria del proyecto.
 - Líneas largas y archivos grandes son normales aquí (`servicio.js`, `CarreraScreen.js`, `modos.css`). Para leerlos, buscar por nombre de función en vez de recorrerlos.
+- CSS: dorados y verdes claros de texto con su token (`--c-oro`, `--c-oro-2`, `--c-acento-3`…), nunca fijos salvo sobre fondos siempre oscuros; mirar cada pantalla también con `data-theme='light'`.
 - CSS: valores solo en `tokens.css`; lo nuevo, al final de `modos.css` en un bloque comentado.
 
 ## Recetas
