@@ -2,7 +2,7 @@
 // Solo guarda la interfaz (HTML, JS, CSS, tipografías, iconos). NUNCA guarda nada del juego:
 // las llamadas a /api/ van siempre a la red, para no servir retos de otro día
 // ni saltarse la comprobación del servidor (regla anti-spoiler).
-const VERSION = 'v49';
+const VERSION = 'v50';
 const CACHE_APP = `futrack-app-${VERSION}`;
 const CACHE_FUENTES = `futrack-fuentes-${VERSION}`;
 const PRECARGA = ['/', '/manifest.webmanifest?v=2', '/icons/icon-192.png?v=2', '/icons/icon-512.png?v=2', '/icons/carga.webp?v=2'];
@@ -32,7 +32,7 @@ self.addEventListener('activate', (e) => {
 const esFuente = (u) => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
 const esInterfaz = (u) => u.origin === self.location.origin
   && (u.pathname.startsWith('/assets/') || u.pathname.startsWith('/icons/')
-      || u.pathname.startsWith('/cromos/') || u.pathname.startsWith('/avatares/') || u.pathname.startsWith('/jugadores/') || u.pathname.startsWith('/logros/') || u.pathname.startsWith('/especiales/') || u.pathname.startsWith('/sellos/') || u.pathname.startsWith('/iconos/') || u.pathname.startsWith('/gaceta/') || u.pathname.startsWith('/copa/') || u.pathname.startsWith('/sorteo/') || u.pathname.startsWith('/narrador/') || u.pathname.startsWith('/escudos-carrera/') || u.pathname.startsWith('/escudos-clubes/')
+      || u.pathname.startsWith('/cromos/') || u.pathname.startsWith('/avatares/') || u.pathname.startsWith('/jugadores/') || u.pathname.startsWith('/logros/') || u.pathname.startsWith('/especiales/') || u.pathname.startsWith('/sellos/') || u.pathname.startsWith('/iconos/') || u.pathname.startsWith('/gaceta/') || u.pathname.startsWith('/copa/') || u.pathname.startsWith('/sorteo/') || u.pathname.startsWith('/narrador/') || u.pathname.startsWith('/escudos-carrera/') || u.pathname.startsWith('/escudos-clubes/') || u.pathname.startsWith('/inocentes/')
       || u.pathname === '/manifest.webmanifest');
 
 self.addEventListener('fetch', (e) => {

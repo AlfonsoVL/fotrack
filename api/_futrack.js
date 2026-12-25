@@ -490,6 +490,14 @@ export const almacen = {
     const [x] = await db().query('select futrack.abrir_premio($1, $2, $3) as f', [jugador, tipo, clave]);
     return x?.f || null;
   },
+  // Santos Inocentes (migración 100): el personaje del sobre abierto, o null
+  async inocente(jugador) {
+    const [x] = await db().query('select personaje from futrack.inocentes where jugador_id = $1', [jugador]);
+    return x?.personaje || null;
+  },
+  async guardarInocente(jugador, personaje) {
+    await db().query('insert into futrack.inocentes (jugador_id, personaje) values ($1, $2) on conflict do nothing', [jugador, personaje]);
+  },
   // Jugador de la semana (migración 027): una fila por entrenador y semana; futbolista null = no jugó con cromos
   async jugadoresSemana(jugador) {
     return db().query(`select to_char(semana, 'YYYY-MM-DD') as semana, futbolista_id as futbolista, datos, sobre_abierto as "sobreAbierto"
