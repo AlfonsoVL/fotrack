@@ -130,8 +130,8 @@ export const textoNota = (n) => (Number.isInteger(n) ? String(n) : String(n).rep
 
 // ── Momentos clave y asistencias (modo carrera) ────────────────────────────────────────────────────────────────
 export const NOTA_MOMENTO = { ganado: 0.5, perdido: -0.5, asistencia: 0.7 };
-// = DEFENSIVOS de carreraMomentos.js (no se importa: haría un ciclo con liga.js, que usa este archivo para el MVP)
-const MOMENTOS_DEFENSIVOS = new Set(['corte', 'salida']);
+// Situaciones en las que se defiende (también las usa carreraMomentos.js; están aquí para no hacer un ciclo con liga.js)
+export const MOMENTOS_DEFENSIVOS = new Set(['corte', 'salida', 'aereo', 'cobertura', 'marca']);
 /** ¿Cómo le fue en un momento? 'ganado' | 'perdido' | 'neutro'. */
 export function balanceMomento(tipo, resultado) {
   if (resultado === 'gol' || resultado === 'atajada') return 'ganado';

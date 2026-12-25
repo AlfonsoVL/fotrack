@@ -34,7 +34,7 @@ import { conLimite, esperaSondeo, alVolver } from '../lib/sondeo.js';
 import { PlacaEspecial } from '../components/PlacaEspecial.js';
 import { HUECOS, PESO_PREMIO } from '../logica/carreraHabilidades.js';
 import { factorProgreso, costeSubir, atributosDe as atributosFutbolista, mediaDe as mediaFutbolista, costeReparto, gastoReparto, repartoAuto, PUNTOS_REPARTO, MAX_REPARTO } from '../logica/carrera.js';
-import { TIPOS as TIPOS_MOMENTO, CICLO_AMARILLAS } from '../logica/carreraMomentos.js';
+import { TIPOS as TIPOS_MOMENTO, tiposDe, CICLO_AMARILLAS } from '../logica/carreraMomentos.js';
 import { PAISES, NIVELES_SELECCION, VENTANAS, JORNADAS_EVALUADAS, MIN_PARTIDOS, FACTOR_ENTRENO, EXPERIENCIA_ESPECIALIDAD, DESCUENTO_ESPECIALIDAD, BONO_DIVISION } from '../logica/carreraSeleccion.js';
 
 const NOMBRE_PATRON = { liso: 'Liso', rayas: 'Rayas', mitad: 'Mitad', banda: 'Banda', franja: 'Franja' };
@@ -316,7 +316,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('li', {}, h('strong', {}, 'El club: '), `hasta ${MAX_PLANTILLA} jugadores. Manda el capitán (quien lo fundó). Solo se puede estar en un club.`),
         h('li', {}, h('strong', {}, 'La liga: '), `fútbol 11 contra 9 equipos automáticos, a ida y vuelta (${JORNADAS} jornadas), un partido por semana, los ${DIA_PARTIDO_NOMBRE} a las 21:00, para que os dé tiempo a mejorar entre partido y partido. En Regional los fuertes tienen media ${NIVELES_RIVAL.fuerte.base}, los medios ${NIVELES_RIVAL.medio.base} y los flojos ${NIVELES_RIVAL.flojo.base} (suben un poco durante la temporada); cada categoría de arriba suma ${REFUERZO_RIVAL}. Los compañeros automáticos van algo por debajo del rival medio: lo que hace subir al club es lo que mejoráis vosotros.`),
         h('li', {}, h('strong', {}, 'Alineación: '), 'el capitán elige formación, táctica y quién juega en cada sitio; lo que no toque se rellena solo con el mejor en su posición. Los huecos sin nadie del club los cubre un compañero automático que también mejora con la temporada. Se cierra una hora antes del partido.'),
-        h('li', {}, h('strong', {}, 'Momentos clave: '), 'en cada partido tienes 2 jugadas tuyas, una por parte, según tu posición (mano a mano, pase decisivo, uno contra uno en banda, cortar al rival o parar un mano a mano). Las decides antes o en el directo de las 21:00, hasta su minuto; si no, decide tu estilo. Sale mejor cuanto mejor es tu atributo frente al rival. Si en el descanso estáis mirando el directo 5 o menos de la plantilla, algunos de los que están en el campo reciben un momento extra en la segunda parte (con 1, 2 o 3 conectados, uno cada uno; con 4, dos; con 5, uno; con más, ninguno, para no cortar el partido). Los que no están no pierden nada.'),
+        h('li', {}, h('strong', {}, 'Momentos clave: '), 'en cada partido tienes 2 jugadas tuyas, una por parte, según tu posición. Cada posición tiene 2 o 3 situaciones que se van alternando: el lateral encara, dobla al extremo o defiende al suyo; el central corta, saca el balón o sube a los córners (y entonces le cubre el mediocentro defensivo); el delantero remata, va de cabeza o juega de espaldas… Las decides antes o en el directo de las 21:00, hasta su minuto; si no, decide tu estilo. Sale mejor cuanto mejor es tu atributo frente al rival. Si en el descanso estáis mirando el directo 5 o menos de la plantilla, algunos de los que están en el campo reciben un momento extra en la segunda parte (con 1, 2 o 3 conectados, uno cada uno; con 4, dos; con 5, uno; con más, ninguno, para no cortar el partido). Los que no están no pierden nada.'),
         h('li', {}, h('strong', {}, 'Antes del partido: '), 'tu estilo, tu energía (dosificar, normal o a tope) y tu entrenamiento (suave, normal o forzar). A tope y forzando rindes más, pero haces más faltas y te lesionas con más facilidad. Se cierran una hora antes.'),
         h('li', {}, h('strong', {}, 'El capitán '), 'elige además quién tira penaltis y faltas y el plan B, y en el directo da órdenes en el descanso y en el minuto 75: cambiar de táctica o hacer un cambio.'),
         h('li', {}, h('strong', {}, 'Entrenamiento específico: '), 'cada semana eliges un atributo y una intensidad (ligera, media, alta o máxima). Más intensidad, más mejora y más riesgo: lesionarte (te pierdes el partido de esa semana) o acabar tocado (juegas, rindes 2 menos y sales en el 61\' si hay cambio). Con el cuerpo fresco casi nunca pasa a la primera, pero encadenar semanas fuertes sube mucho el riesgo; una semana ligera lo baja. El físico alto también protege.'),
@@ -445,7 +445,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   const reloj = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   function TarjetaMomento(m, dec, { enDirecto = false, segundos = null } = {}) {
     const t = TIPOS_MOMENTO[m.tipo];
-    const estilo = t.opciones.find((o) => o.id === dec.estilo) || t.opciones[0];
+    const estilo = t.opciones.find((o) => o.id === dec.estilos?.[m.tipo]) || t.opciones[0];
     return h('div', { class: ['carrera-momento', m.cerrado && 'is-cerrado', enDirecto && 'is-directo'] },
       // Momento extra (15 dic): premio por estar mirando el directo con pocos compañeros conectados
       m.extra ? h('p', { class: 'carrera-momento__extra' }, icon('sparkles', { size: 14 }), 'Momento extra por estar conectado') : null,
@@ -455,10 +455,12 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           h('strong', {}, t.nombre), h('small', {}, m.minuto != null ? `minuto ${m.minuto}` : `${m.parte}.ª parte`),
           segundos != null ? h('b', { class: 'carrera-momento__reloj' }, `${segundos} s`) : null),
       h('p', { class: 'texto-suave carrera-momento__texto' }, t.texto),
-      m.cerrado ? h('p', { class: 'carrera-momento__hecho' }, `Decidido: ${(t.opciones.find((o) => o.id === (m.opcion || dec.estilo)) || estilo).nombre}${m.opcion ? '' : ' (tu estilo)'}`)
+      m.cerrado ? h('p', { class: 'carrera-momento__hecho' }, `Decidido: ${(t.opciones.find((o) => o.id === m.opcion) || estilo).nombre}${m.opcion ? '' : ' (tu estilo)'}`)
         : h('div', { class: 'carrera-momento__opciones' }, t.opciones.map((o) => {
-          const at = [].concat(o.atributo || t.atributo || []);
-          const usa = at.length ? `Usa tu ${at.map((a) => NOMBRE_ATRIBUTO[a].toLowerCase()).join(' y ')} (${Math.round(at.reduce((s, a) => s + (d.yo.atributos[a] || 0), 0) / at.length)})` : '';
+          // Sin nada que ganar ni perder (calmar el juego, quedarse atrás) no hay atributo que valga: se enseña su texto
+          const at = Object.keys(o.p).length ? [].concat(o.atributo || t.atributo || []) : [];
+          const deOtro = o.remata ? ` y ${o.remata.map((a) => NOMBRE_ATRIBUTO[a].toLowerCase()).join(' y ')} del ${o.remata.includes('cabeza') ? 'rematador' : 'delantero'}` : '';
+          const usa = at.length ? `Usa tu ${at.map((a) => NOMBRE_ATRIBUTO[a].toLowerCase()).join(' y ')} (${Math.round(at.reduce((s, a) => s + (d.yo.atributos[a] || 0), 0) / at.length)})${deOtro}` : '';
           return h('button', { type: 'button', class: ['carrera-rol', m.opcion === o.id && 'is-activa'], title: o.texto,
             onclick: () => decidir(dec.numero, m.id, o.id) }, h('strong', {}, o.nombre), h('small', {}, usa || o.texto), m.opcion === o.id ? icon('check', { size: 22 }) : null);
         })),
@@ -501,7 +503,6 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
 
   function TuPartido() {
     const dec = d.decisiones; if (!dec) return null;
-    const t = TIPOS_MOMENTO[dec.momentos[0]?.tipo] || null;
     const grupo = (lista, actual, alElegir, cerrado) => h('div', { class: 'opciones carrera-form__opciones' }, lista.map((o) => h('button', {
       type: 'button', class: ['opcion', actual === o.id && 'is-activa'], disabled: cerrado && actual !== o.id, onclick: () => alElegir(o.id) }, h('span', {}, o.nombre))));
     const ayuda = (lista, actual) => h('small', { class: 'texto-suave' }, (lista.find((o) => o.id === actual) || lista[0]).texto);
@@ -525,8 +526,11 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       h('div', { class: 'form__campo' }, h('span', {}, 'Tus momentos clave'),
         h('small', { class: 'texto-suave' }, 'Puedes decidirlos ya o en el directo, hasta su minuto. Si no, decide tu estilo.'),
         ...dec.momentos.map((m) => TarjetaMomento(m, dec))),
-      t ? h('div', { class: 'form__campo' }, h('span', {}, `Tu estilo (${t.nombre.toLowerCase()})`),
-        grupo(t.opciones, dec.estilo, (x) => preferir({ estilo: x }, 'Estilo guardado.'), dec.preferenciasCerradas)) : null,
+      // Tu estilo (25 dic: uno por situación; se van alternando, así que se eligen todas aunque hoy no toquen)
+      dec.estilos ? Plegable('estilo', 'settings', 'Tu estilo', 'si no decides',
+        h('p', { class: 'texto-suave' }, 'Lo que hace tu futbolista si no contestas. Las situaciones de tu posición se van alternando de un partido a otro.'),
+        ...tiposDe(d.yo.posicion).map((id) => { const t = TIPOS_MOMENTO[id]; return h('div', { class: 'form__campo' }, h('span', {}, t.nombre),
+          grupo(t.opciones, dec.estilos[id], (x) => preferir({ estilo: { tipo: id, opcion: x } }, 'Estilo guardado.'), dec.preferenciasCerradas)); })) : null,
       h('div', { class: 'form__campo' }, h('span', {}, 'Energía del partido'),
         grupo(d.opciones.energias, dec.energia, (x) => preferir({ energia: x }, 'Energía guardada.'), dec.preferenciasCerradas), ayuda(d.opciones.energias, dec.energia)),
       dec.forma ? FormaSemana(dec) : null,
