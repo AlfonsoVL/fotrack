@@ -23,7 +23,10 @@ export const DIA_PARTIDO_NOMBRE = 'jueves';
 export const SIN_PARTIDO = new Set(['12-24', '12-25', '12-31', '01-01', '01-06']);
 // Jornadas cambiadas de día a mano (fecha que tocaba → fecha en la que se juega). Las demás jornadas no se mueven.
 // 24 dic, a petición del usuario: la jornada del jueves 7 de enero se juega el día de Navidad.
-export const FECHAS_MOVIDAS = { '2027-01-07': '2026-12-25' };
+// 25 dic: la del 14 de enero, el mismo día de Navidad a las 21:20, después de la anterior.
+export const FECHAS_MOVIDAS = { '2027-01-07': '2026-12-25', '2027-01-14': '2026-12-25' };
+// Jornadas que no empiezan a las 21:00 (`fecha|número` → hora y minutos antes en que se cierran alineación y preferencias)
+export const HORAS_MOVIDAS = { '2026-12-25|3': { hora: 21, minuto: 20, cierre: 2 } };
 const esDiaPartido = (iso) => DIAS_PARTIDO.includes(diaSemana(iso)) && !SIN_PARTIDO.has(iso.slice(5));
 export const HORA_PARTIDO = 21;
 export const CIERRE_MINUTOS = 60; // la alineación se cierra una hora antes
@@ -80,6 +83,13 @@ export function instanteMadrid(iso, hora = HORA_PARTIDO) {
   for (const desfase of [1, 2]) { const t = new Date(Date.UTC(y, m - 1, d, hora - desfase)); if (Number(partes(t).hour) === hora) return t.getTime(); }
   return Date.UTC(y, m - 1, d, hora - 1);
 }
+/** Instante (ms) en que empieza la jornada `numero`, que se juega el día `fecha`. */
+export function inicioJornada(fecha, numero) {
+  const m = HORAS_MOVIDAS[`${fecha}|${numero}`];
+  return m ? instanteMadrid(fecha, m.hora) + m.minuto * 60000 : instanteMadrid(fecha);
+}
+/** Instante (ms) en que se cierran la alineación y las preferencias de esa jornada. */
+export const cierreJornada = (fecha, numero) => inicioJornada(fecha, numero) - (HORAS_MOVIDAS[`${fecha}|${numero}`]?.cierre ?? CIERRE_MINUTOS) * 60000;
 /** Primera fecha de partido desde `ahora` (si hoy es día de partido y aún falta más de una hora, hoy). */
 export function primeraFecha(ahora) {
   let iso = hoyMadridDe(ahora);
