@@ -102,6 +102,7 @@ const TIPO = {
   tiro_bloqueado: { icono: 'shield', texto: (x) => `Tiro de ${x.autor} bloqueado` },
   jugada: { icono: 'footprints', texto: (x) => `Jugada de ${x.autor}` },
   lesion_copa: { icono: 'plus', img: 'lesion', texto: (x) => `${x.autor} se lesionó en la copa y no juega: entra ${x.entra}` },
+  lesion_amistoso: { icono: 'plus', img: 'lesion', texto: (x) => `${x.autor} se lesionó en el amistoso y no juega: entra ${x.entra}` },
 };
 // Goles a balón parado (4 dic): penalti, falta directa y de cabeza tras un córner
 const JUGADA_GOL = { penalti: ' de penalti', falta: ' de falta directa', corner: ' de cabeza tras un córner' };

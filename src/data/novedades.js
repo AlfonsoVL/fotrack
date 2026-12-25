@@ -15,6 +15,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-24',
     cambios: [
+      { id: '2026-12-24-amistosos', icono: 'shirt', titulo: 'Amistosos los viernes',
+        texto: 'Desde el viernes 8 de enero puedes retar a otro míster, también de otra liga, o jugar contra la IA. Quien juegue en mala forma la recupera para el domingo, pero cuidado: quien se lesione se lo pierde. Lo tienes en Mi equipo › Liga.' },
       { id: '2026-12-24-maestria', icono: 'crown', titulo: 'Conviértete en maestro',
         texto: 'La primera habilidad de tu entrenador que llegue al nivel 5 será tu maestría y te dará un premio extra en los partidos. Solo puedes tener una, así que elige bien tu camino. Hay medalla para quien la consiga, Coordinación y Gestión de vestuario dan más que antes y puedes recuperar gratis tus puntos, una vez, hasta el 31 de enero. En Mi equipo › Entrenador.' },
     ],

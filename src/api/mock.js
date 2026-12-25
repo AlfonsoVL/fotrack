@@ -2,6 +2,7 @@
 // Mismo contrato que el servidor (ver CLAUDE.md, «API del juego»): cada función devuelve el estado
 // listo para pintar. Aquí los datos van en el bundle; en producción solo los sirve el servidor.
 
+import { retar, responder as responderReto, retirar } from '../logica/amistosos.js';
 import { JUGADORES, NOMBRES_BUSCADOR } from '../data/jugadores-demo.js';
 import { club } from '../data/clubes.js';
 import { LOGROS } from './logros-catalogo.js';
@@ -555,6 +556,20 @@ function carreraDemo() {
   return ejemplo;
 }
 
+/** Retos de amistosos de la demo; al leer una semana se crea el reto que te manda un rival y contestan los tuyos. */
+function amistososDemo(semana = null) {
+  const l = leer('demo.amistosos', []);
+  const antes = JSON.stringify(l);
+  if (semana && ligasDemo().some((x) => x.estado === 'jugando') && !l.some((a) => a.semana === semana && a.para === YO)) {
+    const de = RIVALES[Math.floor(azarFijo(`reto|${semana}`) * RIVALES.length)][0];
+    if (!l.some((a) => a.semana === semana && a.estado === 'aceptado' && a.para)) l.push({ id: String(l.length + 1), semana, de, para: YO, estado: 'pendiente', datos: null });
+  }
+  for (const a of l) if (a.estado === 'pendiente' && a.de === YO && a.contesta && a.contesta <= Date.now()) responderReto(l, a.id, a.para, azarFijo(`acepta|${a.para}|${a.semana}`) < 0.75);
+  if (JSON.stringify(l) !== antes) guardar('demo.amistosos', l);
+  return l;
+}
+const conAmistosos = (semana, fn) => { const l = amistososDemo(semana); const r = fn(l); guardar('demo.amistosos', l); return r; };
+
 const almacen = {
   catalogo: async () => CATALOGO_DEMO,
   cromos: async (jugador) => (jugador === YO ? leer('demo.cromos', []) : cromosRivalConCambios(jugador)),
@@ -845,6 +860,18 @@ const almacen = {
     lista.push({ liga: ligaId, jugador, semana, ...datos }); guardar('demo.charlas', lista);
     return true;
   },
+  // Amistosos: cada semana un rival te reta y, si retas tú, aceptan 3 de cada 4 (a los pocos segundos)
+  amistososDe: async (jugador, semana) => amistososDemo(semana).filter((a) => a.semana === semana && (a.de === jugador || a.para === jugador) && ['pendiente', 'aceptado'].includes(a.estado)),
+  amistososOcupados: async (semana) => amistososDemo(semana).filter((a) => a.semana === semana && a.estado === 'aceptado' && a.para).flatMap((a) => [a.de, a.para]),
+  retarAmistoso: async (de, para, semana) => conAmistosos(semana, (l) => {
+    const r = retar(l, de, para, semana);
+    if (r === 'ok' && para) l[l.length - 1].contesta = Date.now() + 4000;
+    return r;
+  }),
+  responderAmistoso: async (id, jugador, acepta) => conAmistosos(null, (l) => responderReto(l, id, jugador, acepta)),
+  retirarAmistoso: async (jugador, semana) => conAmistosos(semana, (l) => retirar(l, jugador, semana)),
+  amistosoContraIA: async (id) => conAmistosos(null, (l) => { const a = l.find((x) => x.id === id); if (a?.estado === 'pendiente') { a.para = null; a.estado = 'aceptado'; } }),
+  guardarAmistoso: async (id, datos) => conAmistosos(null, (l) => { const a = l.find((x) => x.id === id); if (a && !a.datos) a.datos = datos; }),
   copa: async (ligaId, temporada) => (ligasDemo().find((x) => x.id === ligaId)?.copas || {})[temporada] || null,
   guardarCopa: async (ligaId, temporada, datos) => {
     const ligas = ligasDemo(); const l = ligas.find((x) => x.id === ligaId); l.copas = { ...(l.copas || {}), [temporada]: datos }; guardar('demo.ligas', ligas);
@@ -922,6 +949,10 @@ export const apoyo = conEspera(async () => {
     ...cuentasApoyo([{ mes, base: 4.1, cronicas: 0.12 }], [{ mes, importes: [3] }], mes) };
 });
 export const directo = conEspera(servicio.directo);
+export const amistoso = conEspera(servicio.amistoso);
+export const amistosoRetar = conEspera(servicio.amistosoRetar);
+export const amistosoResponder = conEspera(servicio.amistosoResponder);
+export const amistosoRetirar = conEspera(servicio.amistosoRetirar);
 export const cronica = conEspera(servicio.cronica);
 export const caras = conEspera(servicio.caras);
 export const charla = conEspera(servicio.charla);

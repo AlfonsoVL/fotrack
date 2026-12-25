@@ -26,6 +26,7 @@ import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEn
 import { liderazgoDe, FORMACIONES, FORMACION_INICIAL, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA, MAX_VETERANOS } from '../logica/equipo.js';
 import { eficaciaMarcaje } from '../logica/liga.js';
 import { IconoPartido } from '../components/IconoPartido.js';
+import { TarjetaAmistoso, lesionadosAmistoso } from '../components/Amistoso.js';
 import { ComoSeCalculaQuimica } from '../components/ReglasLiga.js';
 import { ALTURAS, RIEGOS, estadioDe, factorCondiciones, estiloArbitro } from '../logica/condiciones.js';
 
@@ -151,6 +152,7 @@ function abrirForma(e, habilidades) {
         h('li', {}, icon('zap', { size: 16 }), h('span', {}, h('strong', {}, 'Presión alta'), ': la forma media del equipo es lo que más pesa en su encaje.')),
         h('li', {}, icon('users', { size: 16 }), h('span', {}, h('strong', {}, 'Gestión de vestuario'), ': cada nivel suaviza un punto la mala forma, pero nunca la borra: un bajón se queda al menos en −1 (con nivel 4, un −4 se queda en −1). Desde el nivel 2, además, sube la forma de todos: +1, +2 y +3 con los niveles 2, 3 y 4, y +6 con la maestría.'))),
       h('p', { class: 'texto-suave' }, 'La forma cambia cada lunes y es distinta para cada entrenador: el mismo cromo puede estar +3 contigo y −2 con tu rival. Encima se suman el entrenamiento de la semana (suave +1, intensa −1) y, si fue tu jugador de la semana el domingo pasado, +2: llega crecido.'),
+      e.amistoso ? h('p', { class: 'texto-suave' }, 'Con el amistoso del viernes, quien juega en mala forma recupera hasta 2 puntos para el domingo (como mucho hasta 0).') : null,
       vestuario ? h('p', { class: 'texto-suave' }, `Tu Gestión de vestuario (nivel ${vestuario}) ya está aplicada en estas cifras${extra ? `: +${extra} a todos` : ''}.`) : null,
       jugadores.length ? [h('h3', { class: 'quimica__titulo' }, 'Tus jugadores esta semana'),
         h('ul', { class: 'forma-info__jugadores' }, jugadores.map((j) => h('li', {},
@@ -815,11 +817,13 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const rivales = d.semana.jugada ? null : Rivales(); // de 19:00 a 20:00 se ven, sin poder tocar la quiniela
     const vestuario = Vestuario();
     const calendario = MiCalendario();
+    const amistoso = TarjetaAmistoso(d.amistoso, { club: dc, onRuta, onCambio: (a) => { d.amistoso = a; pintar(); } });
     return [
       rivales,
+      amistoso,
       calendario,
       vestuario,
-      !rivales && !vestuario ? h('section', { class: 'club-vacio' }, Ilustrado('trophy', 80, { clase: 'vacio__img' }),
+      !rivales && !vestuario && !amistoso ? h('section', { class: 'club-vacio' }, Ilustrado('trophy', 80, { clase: 'vacio__img' }),
         h('h2', {}, d.semana.cerrada ? 'Jornada jugada' : 'Sin partido este domingo'),
         h('p', {}, d.semana.cerrada ? 'Mira cómo ha ido en tus ligas.' : 'Cuando juegues una liga con la temporada en juego, aquí verás tu rival del domingo, la quiniela y el vestuario.')) : null,
       h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => onRuta('ligas') }, icon('trophy', { size: 20 }), 'Clasificación y jornadas'),
@@ -1063,6 +1067,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
   function Rivales() {
     const lista = (d.rivales || []).filter((r) => r.rival || r.descansa);
     if (!lista.length) return null;
+    const tocados = lesionadosAmistoso(d.amistoso); const conPartido = lista.find((r) => !r.descansa); // se dice una vez
     const miEscudo = () => (dc?.creado ? Escudo(escudoPropio(dc), { tamano: 'lg' }) : EscudoEquipo(dc?.club || 'Tu equipo', { tamano: 'lg' }));
     const miNombre = dc?.creado ? dc.club : 'Tu equipo';
     const ficha = (dibujo, titulo, texto, detalle, clase = '') => h('button', { type: 'button', class: ['rival-ficha', clase], onclick: () => abrirHoja({ titulo, contenido: h('div', { class: 'confirmar rival-detalle' }, detalle) }) },
@@ -1094,7 +1099,9 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
           r.arbitro ? ficha(IconoPartido('tarjetas', { clase: 'rival-ficha__img' }), 'Árbitro', r.arbitro.nombre, Arbitro(r.arbitro), `is-${e.id}`) : null),
         r.ultimaEstrella ? h('p', { class: 'rival-card__nota' }, icon('crosshair', { size: 14 }), ` Su mejor jugador fue ${r.ultimaEstrella.nombre} (${r.ultimaEstrella.media}).`) : null,
         (r.sancionados || []).length ? h('p', { class: 'rival__sancion' }, h('span', { class: 'tarjeta tarjeta--roja', 'aria-hidden': 'true' }),
-          `${r.sancionados.join(' y ')} ${r.sancionados.length === 1 ? 'está sancionado' : 'están sancionados'} en esta liga: si ${r.sancionados.length === 1 ? 'es titular' : 'son titulares'}, juega un suplente.`) : null),
+          `${r.sancionados.join(' y ')} ${r.sancionados.length === 1 ? 'está sancionado' : 'están sancionados'} en esta liga: si ${r.sancionados.length === 1 ? 'es titular' : 'son titulares'}, juega un suplente.`) : null,
+        r === conPartido && tocados.length ? h('p', { class: 'rival__sancion' }, IconoPartido('lesion', { clase: 'amistoso__img' }),
+          `${tocados.join(' y ')} ${tocados.length === 1 ? 'se lesionó' : 'se lesionaron'} en el amistoso y no ${tocados.length === 1 ? 'juega' : 'juegan'} este domingo.`) : null),
       r.quiniela ? Quiniela(r) : null];
     }));
   }

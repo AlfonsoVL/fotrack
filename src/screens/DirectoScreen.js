@@ -70,7 +70,7 @@ function hastaMinuto(p, m) {
   };
 }
 
-export function DirectoScreen({ contenedor, ligaId, numero = null, partido = null, copa = false, onVolver }) {
+export function DirectoScreen({ contenedor, ligaId, numero = null, partido = null, copa = false, amistoso = false, onVolver }) {
   let d = null;            // respuesta del servidor
   let modo = null;         // 'previa' | 'directo' | 'pregunta' | 'repeticion' | 'final'
   let elegido = 0;         // partido que se ve en grande
@@ -104,8 +104,8 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   // La repetición es de un solo partido: dura lo que duró ese
   const dur = () => (deRepeticion ? actual()?.duracion : d?.duracion) || 90;
   const titulo = () => (d.rotulo ? d.rotulo.replace(/^Copa · /, '') : `Jornada ${d.numero}${d.total ? ` de ${d.total}` : ''}`);
-  const claveVista = () => (copa ? `${d.liga.id}:copa` : d.liga.id);
-  const pedir = (n, opciones = {}) => api.directo(ligaId, n, { ...opciones, copa });
+  const claveVista = () => (copa ? `${d.liga.id}:copa` : d.liga.id); // el amistoso, por su liga «amistoso»
+  const pedir = (n, opciones = {}) => api.directo(ligaId, n, { ...opciones, copa, amistoso });
   const claveEvento = (p, x) => `${p.equipos.local.nombre}|${x.tipo}|${x.minuto}|${x.autor || x.entra || ''}`;
 
   const ahoraSrv = () => Date.now() + desfase;
@@ -196,11 +196,12 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   function fijarHash() {
     const p = d?.partidos?.[elegido];
     if (!p) return;
+    if (amistoso) return; // solo hay uno: su dirección no cambia
     const h2 = `#/directo/${encodeURIComponent(d.liga.id)}/${copa ? 'copa-' : ''}${numero ? d.numero : 'vivo'}/${encodeURIComponent(p.equipos.local.nombre)}`;
     if (window.location.hash !== h2) history.replaceState(null, '', h2);
   }
   const Acciones = () => h('div', { class: 'directo__acciones' },
-    h('button', { type: 'button', class: 'directo__sonido', 'aria-label': 'Compartir este partido', onclick: compartirPartido }, icon('share-2', { size: 18 })),
+    amistoso ? null : h('button', { type: 'button', class: 'directo__sonido', 'aria-label': 'Compartir este partido', onclick: compartirPartido }, icon('share-2', { size: 18 })),
     BotonSonido());
 
   function BotonSonido() {
@@ -215,7 +216,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   /** Título de la pantalla: qué se está viendo; debajo, la liga y la jornada. */
   const Cabecera = (texto) => [
     TopBar({ titulo: texto, onVolver: () => { parar(); onVolver(); }, derecha: Acciones() }),
-    h('p', { class: 'directo__liga' }, copa ? `Copa de ${d.liga.nombre} · ${titulo()}` : `${d.liga.nombre} · ${titulo()}`)];
+    h('p', { class: 'directo__liga' }, amistoso ? 'Amistoso del viernes' : copa ? `Copa de ${d.liga.nombre} · ${titulo()}` : `${d.liga.nombre} · ${titulo()}`)];
 
   function Marcador(p, m) {
     const pct = Math.min(100, (m / dur()) * 100);
@@ -397,10 +398,10 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
         // Jornada escalonada aún en juego: el siguiente partido (la clasificación cambia al acabar el último)
         siguiente ? SiguientePartido(siguiente, () => irA(siguiente)) : null,
         h('div', { class: 'directo__fin-botones' },
-          h('button', { class: 'btn btn--primario', type: 'button', onclick: () => abrirPartido(p, copa ? { titulo: d.rotulo, fecha: diaDe(inicioDe(p)) } : { jornada: d.numero, fecha: diaDe(inicioDe(p)) }) }, icon('list-ordered', { size: 18 }), 'Ficha del partido'),
+          h('button', { class: 'btn btn--primario', type: 'button', onclick: () => abrirPartido(p, copa || amistoso ? { titulo: d.rotulo, fecha: diaDe(inicioDe(p)) } : { jornada: d.numero, fecha: diaDe(inicioDe(p)) }) }, icon('list-ordered', { size: 18 }), 'Ficha del partido'),
           modo === 'directo'
             ? null
-            : h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { parar(); onVolver(); } }, icon('trophy', { size: 18 }), copa ? 'Ver el cuadro de la copa' : 'Ver la clasificación'))) : null,
+            : h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { parar(); onVolver(); } }, icon(amistoso ? 'shirt' : 'trophy', { size: 18 }), amistoso ? 'Volver a Mi equipo' : copa ? 'Ver el cuadro de la copa' : 'Ver la clasificación'))) : null,
       // Al pitido final, la charla con el vestuario (solo en tu último partido y mientras se pueda dar)
       modo === 'final' && d.charla && actual()?.mio
         ? TarjetaVestuario({ ligaId: d.liga.id, charla: d.charla, soloCharla: true, onCambio: (r) => { d.charla = r.charla; pintar(); } }) : null,
@@ -514,7 +515,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       TopBar({ titulo: titulo(), onVolver: () => { parar(); onVolver(); } }),
       h('section', { class: 'directo__pregunta' },
         Ilustrado('radio', 56),
-        h('h2', {}, copa ? `${d.rotulo.replace(/^Copa · /, '')}: ya se ha jugado` : `La jornada ${d.numero} ya se ha jugado`),
+        h('h2', {}, amistoso ? 'Tu amistoso ya se ha jugado' : copa ? `${d.rotulo.replace(/^Copa · /, '')}: ya se ha jugado` : `La jornada ${d.numero} ya se ha jugado`),
         h('p', {}, `${p.equipos.local.nombre} contra ${p.equipos.visitante.nombre}. Puedes ver el partido como si fuera en directo o ir directamente al resultado.`),
         h('button', { class: 'btn btn--primario', type: 'button', onclick: () => empezarRepeticion() }, icon('play', { size: 18 }), dur() > 90 ? 'Ver la repetición' : 'Ver la repetición (5 min)'),
         h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => alFinal() }, 'Ver el resultado')),

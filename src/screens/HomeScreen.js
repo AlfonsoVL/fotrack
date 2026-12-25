@@ -118,6 +118,15 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
           ? (c.mio ? `${c.ronda}: ${c.local === c.rival ? `en casa de ${c.rival}` : `recibes a ${c.rival}`}, el miércoles a las 20:00` : 'Ya está hecho el cuadro: mira los cruces')
           : c.mio ? `${c.ronda} contra ${c.rival}${c.estado === 'previa' ? '. Mira la previa: empieza a las 20:00' : ''}` : `${c.ronda}${c.estado === 'previa' ? ': empieza a las 20:00' : ': se está jugando ahora'}`)),
       icon('chevron-right', { size: 20 }))),
+    // Amistoso del viernes (24 dic): te han retado, previa o directo
+    avisos?.amistoso ? h('button', { class: ['aviso-fichajes', avisos.amistoso.estado === 'directo' ? 'aviso-directo' : 'aviso-previa'], type: 'button',
+      onclick: () => onRuta(avisos.amistoso.estado === 'reto' ? 'equipo/liga' : 'directo/amistoso/vivo') },
+      h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, avisos.amistoso.estado === 'directo' ? h('span', { class: 'directo__punto' }) : Ilustrado('shirt', 22)),
+      h('span', {},
+        h('strong', {}, avisos.amistoso.estado === 'reto' ? (avisos.amistoso.retos > 1 ? `Tienes ${avisos.amistoso.retos} retos para el viernes` : `${avisos.amistoso.rival} te reta a un amistoso`)
+          : avisos.amistoso.estado === 'directo' ? '¡Tu amistoso está en juego!' : 'Hoy tienes amistoso'),
+        h('small', {}, avisos.amistoso.estado === 'reto' ? 'El viernes a las 20:00. Acepta o rechaza' : `Contra ${avisos.amistoso.rival}${avisos.amistoso.estado === 'previa' ? '. Mira la previa: empieza a las 20:00' : ''}`)),
+      icon('chevron-right', { size: 20 })) : null,
     AvisoCarrera(avisos?.carrera, onRuta),
     sinVer.length ? h('button', { class: 'aviso-fichajes aviso-novedades', type: 'button', onclick: () => onRuta('novedades') },
       h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado('newspaper', 22)),
