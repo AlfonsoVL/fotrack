@@ -355,23 +355,33 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       if (!j || fueraYa || (entro != null && entro >= m.minuto)) continue;
       // El rival que aparece en la jugada (sin tirar del azar del partido)
       const rivalJugada = (enJuego(rival).filter((x) => x.sitio === 'DEL' || x.sitio === 'MC')[hash(`${semilla}|${m.minuto}|r`) % Math.max(1, enJuego(rival).filter((x) => x.sitio === 'DEL' || x.sitio === 'MC').length)] || enJuego(rival)[0])?.nombre || 'el rival';
-      const base = { minuto: m.minuto, frase: m.frase.replace('{rival}', rivalJugada), momento: { tipo: m.tipo, opcion: m.opcion, ref: m.ref, resultado: m.resultado } };
+      // El compañero que nombra la jugada, si ya no está en el campo (cambio, roja o lesión), es otro de su línea
+      let frase = m.frase; let autorGol = m.autorGol;
+      for (const c of m.citados || []) {
+        const estan = enJuego(t).filter((x) => (entrada.get(clave(t.lado, x.nombre)) ?? 0) < m.minuto);
+        if (estan.some((x) => x.nombre === c.nombre)) continue;
+        const otros = estan.filter((x) => x !== j && x.sitio !== 'POR'); const linea = otros.filter((x) => x.sitio === c.linea);
+        const otro = (linea.length ? linea : otros)[hash(`${semilla}|${m.minuto}|c`) % Math.max(1, (linea.length ? linea : otros).length)]?.nombre;
+        if (!otro) continue;
+        frase = frase.replace(c.nombre, otro); if (autorGol === c.nombre) autorGol = otro;
+      }
+      const base = { minuto: m.minuto, frase: frase.replace('{rival}', rivalJugada), momento: { tipo: m.tipo, opcion: m.opcion, ref: m.ref, resultado: m.resultado } };
       const elegirSin = (lista, sem) => (lista.length ? lista[hash(`${sem}`) % lista.length] : null);
       if (m.resultado === 'gol') {
-        const autor = m.autorGol ? (enJuego(t).find((x) => x.nombre === m.autorGol) || j) : j;
+        const autor = autorGol ? (enJuego(t).find((x) => x.nombre === autorGol) || j) : j;
         t.goles += 1;
         goles.push({ ...base, equipo: t.lado, autor: autor.nombre, id: autor.id || null, jugada: 'momento', ...(autor !== j ? { asistencia: j.nombre } : {}) });
       } else if (m.resultado === 'gol_rival') {
         const ata = elegirSin(enJuego(rival).filter((x) => x.sitio === 'DEL' || x.sitio === 'MC'), `${semilla}|${m.minuto}|r`) || enJuego(rival)[0];
         rival.goles += 1;
-        goles.push({ ...base, frase: m.frase.replace('{rival}', ata?.nombre || rivalJugada), equipo: rival.lado, autor: ata?.nombre || 'un rival', id: ata?.id || null, jugada: 'momento' });
+        goles.push({ ...base, frase: frase.replace('{rival}', ata?.nombre || rivalJugada), equipo: rival.lado, autor: ata?.nombre || 'un rival', id: ata?.id || null, jugada: 'momento' });
       } else if (m.resultado === 'parada' || m.resultado === 'fuera') {
         t.fallos += 1; if (m.resultado === 'parada') t.paradas += 1;
         hechos.push({ ...base, equipo: t.lado, tipo: m.resultado, autor: j.nombre, ...(m.resultado === 'parada' ? { portero: porteroDe(rival) } : {}) });
       } else if (m.resultado === 'atajada') { // el portero humano para el mano a mano del rival
         const ata = elegirSin(enJuego(rival).filter((x) => x.sitio === 'DEL'), `${semilla}|${m.minuto}|a`) || enJuego(rival)[0];
         rival.fallos += 1; rival.paradas += 1;
-        hechos.push({ ...base, frase: m.frase.replace('{rival}', ata?.nombre || 'el delantero'), equipo: rival.lado, tipo: 'parada', autor: ata?.nombre || 'un rival', portero: j.nombre });
+        hechos.push({ ...base, frase: frase.replace('{rival}', ata?.nombre || 'el delantero'), equipo: rival.lado, tipo: 'parada', autor: ata?.nombre || 'un rival', portero: j.nombre });
       } else if (m.resultado === 'amarilla') {
         if (j.amarillas) { hechos.push({ ...base, frase: `${j.nombre} no se atreve a frenarle: ya tiene amarilla`, equipo: t.lado, tipo: 'momento', autor: j.nombre }); continue; }
         j.amarillas += 1; t.tarjetas += 1; t.faltas += 1;

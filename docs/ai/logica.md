@@ -39,7 +39,7 @@ Módulos **puros**: sin DOM, sin red, sin base de datos y sin `Date.now()` impl�
 |---|---|
 | `carrera.js` | Demarcaciones, 10 atributos, pesos, costes de mejora, reparto inicial, puntos por reto. |
 | `carreraLiga.js` | Rivales generados, categorías, formaciones de 11, alineación (método húngaro), fichas para el motor (`fichaClub`, `fichaRival`), fechas (jueves 21:00). |
-| `carreraMomentos.js` | Momentos clave: generación, resolución y cómo entran en el motor; momentos extra. |
+| `carreraMomentos.js` | Momentos clave: situaciones por posición (`TIPOS_DE`, en rueda con `tipoRotado`), estilo por situación, resolución y cómo entran en el motor; momentos extra. Equilibrio: `tools/carrera_momentos.mjs`. |
 | `carreraEntreno.js` · `carreraSeleccion.js` · `carreraHabilidades.js` · `carreraEstadisticas.js` | Entrenamiento específico y carga, convocatorias de selección, habilidades desbloqueables, estadísticas y premios de temporada. |
 
 ### `servicio.js`
