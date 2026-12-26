@@ -51,7 +51,7 @@ Postgres en **Neon** (proyecto `lucky-feather-82892543`, rama `production`, base
 | `amistosos` [119] | id · PK; semana, de, para (null = IA), estado (pendiente · aceptado · rechazado · retirado), tactica_de, tactica_para (solo para ese partido), rival (el de la IA), **datos (jsonb grande)** | Amistoso del viernes de cada míster. Se escribe con `amistoso_retar`, `amistoso_responder`, `amistoso_retirar` y `amistoso_tactica` (bloqueo por semana). |
 | `cronicas` [085] | clave (ref del partido) · PK; titular, texto, modelo, tokens, intentos, pedida_at | Crónica escrita de cada partido; `texto` null = escribiéndose o fallida. |
 | `charlas` [021] | liga_id, jugador_id, semana · PK; opcion, efecto, reaccion | Charla tras cada partido. |
-| `quinielas` [031] | liga_id, jugador_id, semana · PK; signo, mios, suyos | |
+| `quinielas` [031] | liga_id, jugador_id, semana · PK; signo, mios, suyos, local_id [120: partido elegido por quien descansa] | |
 | `premios` [031] | jugador_id, tipo, clave · PK; datos, sobre_abierto, sobre_cromo_id | `tipo`: duelo · quiniela · rescate · regalo · copa. |
 | `jugadores_semana` [027] | jugador_id, semana · PK; futbolista_id, datos, sobre_abierto… | |
 | `fichajes_ofertas` [016] | id, jugador_id, futbolista_id · único | Escaparate de repetidos. |

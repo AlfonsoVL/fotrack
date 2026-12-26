@@ -5,7 +5,7 @@ import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { ROLES, FACTOR_QUIMICA, aporteQuimica, LIMITE_VETERANO, EXTRA_PORTERO, EXTRA_RETO_LEYENDA, MAX_VETERANOS, MAX_VETERANOS_DESCANSO, MAX_SUPLENTES } from '../logica/equipo.js';
 import { abrirHoja } from './Hoja.js';
-import { CICLO_TACTICAS as TACTICAS, FAMILIARIDAD, extraFamiliaridad } from '../logica/manager.js';
+import { ACIERTOS_POR_PUNTO, PUNTOS_POR_RACHA, JORNADAS_POR_PUNTO, PUNTOS_TITULO, CICLO_TACTICAS as TACTICAS, FAMILIARIDAD, extraFamiliaridad } from '../logica/manager.js';
 import { PARTIDO_PREPARADO } from '../logica/liga.js';
 import { CIERRE_HORA, HORA_LIMITE } from '../logica/equipo.js';
 import { ComoSeEligeJugadorSemana } from './JugadorSemana.js';
@@ -94,7 +94,7 @@ export function abrirReglasLiga() {
       Regla('swords', 'Duelo de retos',
         h('p', {}, 'Cada liga tiene, además, una clasificación semanal con el reto diario (pestaña «Duelo»). Cada reto que aciertas de lunes a domingo suma 6 puntos a la primera, 5 a la segunda… 1 a la sexta, y +1 en Normal, +2 en Difícil y +3 en Leyenda; si fallas, 0. El que más sume cuando acaba el reto del domingo se lleva un sobre de regalo (si empatan arriba, todos los empatados). Lo abres en el inicio, en «Premios».')),
       Regla('ticket', 'Quiniela del domingo',
-        h('p', {}, 'En «Mi equipo › Liga», en «Rival del domingo», pronostica tu partido de cada liga: gano, empato o pierdo, y si te atreves, el marcador exacto. Puedes cambiarlo hasta el domingo a las 19:00. Si aciertas el signo, +1 punto de habilidad (como mucho 1 por domingo aunque aciertes en varias ligas); si aciertas el marcador exacto, además un sobre. Tus rivales no ven tu quiniela.')),
+        h('p', {}, 'En «Mi equipo › Liga», en «Rival del domingo», pronostica tu partido de cada liga: gano, empato o pierdo, y si te atreves, el marcador exacto. Puedes cambiarlo hasta el domingo a las 19:00. Si aciertas el signo, +1 punto de habilidad (como mucho 1 por domingo aunque aciertes en varias ligas); si aciertas el marcador exacto, además un sobre. Si esta jornada descansas, eliges cualquier otro partido de tu liga y vale lo mismo. Tus rivales no ven tu quiniela.')),
       Regla('shirt', 'Amistoso del viernes',
         h('p', {}, 'Desde el viernes 8 de enero puedes jugar un ensayo por semana, a las 20:00, contra otro míster (de tu liga o de otra, nunca tu rival del domingo) o contra la IA. Contra la IA eliges su táctica y su nivel, o una copia de tu rival del domingo. Es opcional.'),
         h('ul', {},
@@ -140,6 +140,7 @@ export function abrirReglasLiga() {
           h('li', {}, h('strong', {}, 'Moral'), ' (0-100, empieza en 50 cada temporada y es distinta en cada liga): sube al ganar y baja al perder, más si el rival era mejor o peor que tú, con goleadas y con rachas de tres. Con la moral alta tienes hasta un 15 % más de ocasiones y la presión alta encaja mejor; con la moral por los suelos, al revés.'),
           h('li', {}, h('strong', {}, 'Libreta táctica, Preparación física y Balón parado'), ' (habilidades del míster): la Libreta da hasta un 5 % más de ocasiones por nivel con una táctica dominada (con la familiaridad al 40 % no da nada; al 100 %, todo). La Preparación física hace que todos se cansen menos desde el descanso. Balón parado da un 20 % más de peligro por nivel en tus faltas y córners y un 8 % menos en los del rival.'),
           h('li', {}, h('strong', {}, 'Maestría'), ': la primera habilidad del míster que llega al nivel 5 es su maestría y da un premio extra (por ejemplo, Ataque pasa del 25 al 40 % de ocasiones). Solo puedes tener una, así que elige tu camino. Cantera no tiene. Lo que da cada una está en «Mi equipo › Entrenador», al tocar la habilidad.'),
+          h('li', {}, h('strong', {}, 'Puntos para mejorar al míster'), `: 1 cada ${ACIERTOS_POR_PUNTO} aciertos en los retos (Leyenda cuenta doble), 1 por cada racha de ${PUNTOS_POR_RACHA} días seguidos, 1 cada ${JORNADAS_POR_PUNTO} jornadas de liga (ganes, pierdas o descanses; cada domingo cuenta una vez aunque estés en varias ligas), 1 por acertar la quiniela del domingo y ${PUNTOS_TITULO} por ganar la liga. Ganar el partido no da puntos de míster, para que quien va arriba no se escape.`),
           h('li', {}, h('strong', {}, 'Cuándo cuentan las mejoras del míster'), `: ${CUANDO_CUENTA[0].toLowerCase()}${CUANDO_CUENTA.slice(1)}`),
           h('li', {}, h('strong', {}, 'Tope del míster'), ': todo lo que pone el entrenador junto (pizarra, encaje, moral, habilidades, estadio, césped y clima) vale como mucho lo que unos 15 puntos de puntuación. Ayuda mucho, pero los cromos siguen mandando.'),
           h('li', {}, h('strong', {}, 'Diferencia de nivel'), ': con 10 puntos más de puntuación ganas algo más de la mitad de los partidos; con 30 más, casi 9 de cada 10 y la mitad por goleada. Pero con 3 goles de ventaja el que gana levanta el pie: goleadas sí, marcadores de escándalo no.'),

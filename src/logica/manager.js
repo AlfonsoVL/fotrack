@@ -5,11 +5,15 @@
 // Puntos de habilidad (4 dic): un solo entrenador para todas las ligas.
 //  · 1 punto cada ACIERTOS_POR_PUNTO aciertos de reto (no hace falta que sean seguidos);
 //  · 1 punto extra por cada racha de PUNTOS_POR_RACHA días seguidos con algún acierto;
-//  · 1 punto por cada domingo en que ganas tu partido de liga (como mucho 1 aunque ganes en varias ligas);
+//  · 1 punto cada JORNADAS_POR_PUNTO jornadas de liga, ganes, pierdas o descanses (cada domingo cuenta una vez aunque estés
+//    en varias ligas). Hasta el 20 dic era 1 por domingo con victoria: hacía bola de nieve; los ganados así se conservan;
+//  · 1 punto por cada domingo con el signo de la quiniela acertado;
 //  · PUNTOS_TITULO por cada liga ganada (en cada liga).
 // Cada nivel cuesta su número (el 1 cuesta 1, el 5 cuesta 5): una habilidad al máximo, 15; todas (nueve desde el 22 dic), 135.
 export const PUNTOS_POR_RACHA = 7; // días seguidos con algún acierto = 1 punto extra
 export const ACIERTOS_POR_PUNTO = 7;
+export const JORNADAS_POR_PUNTO = 3;
+export const PUNTO_JORNADA_DESDE = '2026-12-21'; // lunes de la primera semana que cuenta por jornadas (domingo 27 dic); antes, por victorias
 export const DOBLE_LEYENDA_DESDE = '2026-12-13';
 export const PUNTOS_TITULO = 3;
 export const NIVEL_MAX = 5;
@@ -269,28 +273,28 @@ export function habilidadesLimpias(h = {}) {
 export const habilidadesGuardables = (h = {}, cambios = {}) => ({ ...habilidadesLimpias({ ...h, ...cambios }), ...(h?.redistribuido || cambios.redistribuido ? { redistribuido: true } : {}) });
 
 /**
- * Puntos de habilidad ganados por todas las vías. cromos = los del jugador; victorias = domingos con victoria en
- * liga; titulos = ligas ganadas. Devuelve { ganados, desglose, racha, faltan (días para el extra de racha),
+ * Puntos de habilidad ganados por todas las vías. cromos = los del jugador; jornadas = jornadas de liga desde
+ * PUNTO_JORNADA_DESDE; victorias = domingos ganados antes de esa fecha; titulos = ligas ganadas. Devuelve { ganados, desglose, racha, faltan (días para el extra de racha),
  * aciertos, faltanAciertos }.
  */
-export function puntosEntrenador(cromos, hoy, { victorias = 0, titulos = 0, quinielas = 0 } = {}) {
+export function puntosEntrenador(cromos, hoy, { victorias = 0, jornadas = 0, titulos = 0, quinielas = 0 } = {}) {
   const r = puntosDeRacha(cromos, hoy);
   // 12 dic (a petición del usuario: premiar a quien elige Leyenda): desde DOBLE_LEYENDA_DESDE, un acierto en Leyenda
   // cuenta doble para el próximo punto (los de antes, sencillos, para no regalar puntos de golpe)
   const aciertos = cromos.filter((c) => !c.origen || c.origen === 'reto')
     .reduce((t, c) => t + (c.nivel === 'leyenda' && String(c.fecha).slice(0, 10) >= DOBLE_LEYENDA_DESDE ? 2 : 1), 0);
   // quinielas (4 dic): 1 por cada domingo con el signo de la quiniela acertado en alguna liga
-  const desglose = { aciertos: Math.floor(aciertos / ACIERTOS_POR_PUNTO), racha: r.ganados, victorias, titulos: titulos * PUNTOS_TITULO, quinielas };
+  const desglose = { aciertos: Math.floor(aciertos / ACIERTOS_POR_PUNTO), racha: r.ganados, jornadas: Math.floor(jornadas / JORNADAS_POR_PUNTO), victorias, titulos: titulos * PUNTOS_TITULO, quinielas };
   return {
-    ganados: desglose.aciertos + desglose.racha + desglose.victorias + desglose.titulos + desglose.quinielas, desglose,
-    racha: r.racha, faltan: r.faltan, aciertos, faltanAciertos: ACIERTOS_POR_PUNTO - (aciertos % ACIERTOS_POR_PUNTO),
+    ganados: desglose.aciertos + desglose.racha + desglose.jornadas + desglose.victorias + desglose.titulos + desglose.quinielas, desglose,
+    racha: r.racha, faltan: r.faltan, aciertos, faltanAciertos: ACIERTOS_POR_PUNTO - (aciertos % ACIERTOS_POR_PUNTO), jornadas,
   };
 }
 
 /**
  * Lo que falta para el próximo punto de habilidad (4 dic, para que se vea): la vía más cercana entre aciertos
  * (cada 7) y racha (7 días seguidos); a igualdad, aciertos. Devuelve { via, faltan, hechos, total, texto }.
- * La victoria del domingo en liga se menciona aparte (no se puede contar hacia atrás).
+ * Las jornadas de liga (1 cada 3) se enseñan aparte.
  */
 export function proximoPunto(p) {
   const aciertos = { via: 'aciertos', faltan: p.faltanAciertos, hechos: ACIERTOS_POR_PUNTO - p.faltanAciertos, total: ACIERTOS_POR_PUNTO };

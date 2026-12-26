@@ -469,16 +469,16 @@ export const almacen = {
   },
   /** Quinielas con marcador de una liga (todas las semanas): para los sobres de cada jornada (6 dic). */
   async quinielasLiga(ligaId) {
-    return db().query(`select jugador_id::text as jugador, to_char(semana, 'YYYY-MM-DD') as semana, signo, mios, suyos from futrack.quinielas
+    return db().query(`select jugador_id::text as jugador, to_char(semana, 'YYYY-MM-DD') as semana, signo, mios, suyos, local_id::text as local from futrack.quinielas
       where liga_id = $1 and mios is not null`, [ligaId]);
   },
   async quinielasDe(jugador) {
-    return db().query(`select liga_id as liga, to_char(semana, 'YYYY-MM-DD') as semana, signo, mios, suyos from futrack.quinielas where jugador_id = $1`, [jugador]);
+    return db().query(`select liga_id as liga, to_char(semana, 'YYYY-MM-DD') as semana, signo, mios, suyos, local_id::text as local from futrack.quinielas where jugador_id = $1`, [jugador]);
   },
   async guardarQuiniela(ligaId, jugador, semana, q) {
-    await db().query(`insert into futrack.quinielas (liga_id, jugador_id, semana, signo, mios, suyos) values ($1, $2, $3, $4, $5, $6)
-      on conflict (liga_id, jugador_id, semana) do update set signo = excluded.signo, mios = excluded.mios, suyos = excluded.suyos, actualizado_at = now()`,
-    [ligaId, jugador, semana, q.signo, q.mios, q.suyos]);
+    await db().query(`insert into futrack.quinielas (liga_id, jugador_id, semana, signo, mios, suyos, local_id) values ($1, $2, $3, $4, $5, $6, $7)
+      on conflict (liga_id, jugador_id, semana) do update set signo = excluded.signo, mios = excluded.mios, suyos = excluded.suyos, local_id = excluded.local_id, actualizado_at = now()`,
+    [ligaId, jugador, semana, q.signo, q.mios, q.suyos, q.local || null]);
   },
   async premios(jugador) {
     return db().query(`select tipo, clave, datos, sobre_abierto as "sobreAbierto", creado_at as creado, sobre_cromo_id::text as "sobreCromo", sobre_abierto_at as "abiertoAt" from futrack.premios where jugador_id = $1 order by creado_at`, [jugador]);
