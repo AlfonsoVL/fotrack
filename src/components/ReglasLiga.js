@@ -6,6 +6,7 @@ import { icon } from '../lib/icons.js';
 import { ROLES, FACTOR_QUIMICA, aporteQuimica, LIMITE_VETERANO, EXTRA_PORTERO, EXTRA_RETO_LEYENDA, MAX_VETERANOS, MAX_VETERANOS_DESCANSO, MAX_SUPLENTES } from '../logica/equipo.js';
 import { abrirHoja } from './Hoja.js';
 import { CICLO_TACTICAS as TACTICAS, FAMILIARIDAD, extraFamiliaridad } from '../logica/manager.js';
+import { PARTIDO_PREPARADO } from '../logica/liga.js';
 import { CIERRE_HORA, HORA_LIMITE } from '../logica/equipo.js';
 import { ComoSeEligeJugadorSemana } from './JugadorSemana.js';
 import { CUANDO_CUENTA } from './GuiaHabilidades.js';
@@ -95,9 +96,11 @@ export function abrirReglasLiga() {
       Regla('ticket', 'Quiniela del domingo',
         h('p', {}, 'En «Mi equipo › Liga», en «Rival del domingo», pronostica tu partido de cada liga: gano, empato o pierdo, y si te atreves, el marcador exacto. Puedes cambiarlo hasta el domingo a las 19:00. Si aciertas el signo, +1 punto de habilidad (como mucho 1 por domingo aunque aciertes en varias ligas); si aciertas el marcador exacto, además un sobre. Tus rivales no ven tu quiniela.')),
       Regla('shirt', 'Amistoso del viernes',
-        h('p', {}, 'Desde el viernes 8 de enero puedes jugar un partido de entrenamiento por semana, a las 20:00, contra otro míster (de tu liga o de otra, nunca tu rival del domingo) o contra un equipo de la IA. Es opcional.'),
+        h('p', {}, 'Desde el viernes 8 de enero puedes jugar un ensayo por semana, a las 20:00, contra otro míster (de tu liga o de otra, nunca tu rival del domingo) o contra la IA. Contra la IA eliges su táctica y su nivel, o una copia de tu rival del domingo. Es opcional.'),
         h('ul', {},
-          h('li', {}, h('strong', {}, 'Qué ganas'), ': quien juegue en mala forma recupera hasta 2 puntos para el domingo, como mucho hasta 0.'),
+          h('li', {}, h('strong', {}, 'Partido preparado'), `: si tu rival del domingo sale con la táctica contra la que ensayaste, tienes un ${Math.round(PARTIDO_PREPARADO * 100)} % más de ocasiones mientras juegue así.`),
+          h('li', {}, h('strong', {}, 'Familiaridad'), `: +${FAMILIARIDAD.ensayo} con la táctica que juegues. Puedes elegir una solo para el viernes.`),
+          h('li', {}, h('strong', {}, 'Informe'), ': tu segundo entrenador te cuenta qué ha funcionado y qué no.'),
           h('li', {}, h('strong', {}, 'Qué arriesgas'), ': quien se lesione se pierde la jornada de liga de ese domingo.'),
           h('li', {}, 'El rival tiene que aceptar antes del viernes a las 19:00. Si no contesta, juegas contra la IA.'),
           h('li', {}, 'No da puntos ni sobres y no gasta partidos de veterano.'))),

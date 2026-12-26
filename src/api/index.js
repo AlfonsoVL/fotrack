@@ -136,9 +136,11 @@ export function avisos({ forzar = false } = {}) {
 export const traspasoCrear = () => a().traspasoCrear();
 export const traspasoCanjear = (codigo) => a().traspasoCanjear(codigo);
 export const directo = (id, numero = null, { previa = false, copa = false, amistoso = false } = {}) => a().directo({ ...(amistoso ? { amistoso: true } : {}), id, ...(numero ? { numero } : {}), ...(previa ? { previa: true } : {}), ...(copa ? { copa: true } : {}) });
-/** Amistoso del viernes: { estado, rival, recibidos, rivales… }; las otras tres devuelven la vista sin `rivales`. */
+/** Amistoso del viernes: { estado, rival, recibidos, rivales… }; las demás devuelven la vista sin `rivales`. */
 export const amistoso = () => a().amistoso();
-export const amistosoRetar = (ref = null) => a().amistosoRetar(ref ? { ref } : {});
+/** `ref` (un míster) o `rival` (el de la IA: { domingo } o { tactica, nivel }); `tactica`, la tuya solo para el viernes. */
+export const amistosoRetar = (d = {}) => a().amistosoRetar(d);
+export const amistosoTactica = (tactica) => a().amistosoTactica({ tactica });
 export const amistosoResponder = (id, acepta) => a().amistosoResponder({ id, acepta });
 export const amistosoRetirar = () => a().amistosoRetirar();
 /** Crónica escrita de un partido terminado (`p.cronicaRef`) o portada de una jornada (j|liga|lunes): { titular, texto, vista } |

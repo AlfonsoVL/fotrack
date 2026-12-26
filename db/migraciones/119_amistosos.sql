@@ -1,6 +1,7 @@
 -- Amistosos del viernes (24 dic 2026, src/logica/amistosos.js): un partido opcional por jugador y semana contra otro
 -- míster (que tiene que aceptar) o contra un equipo de la IA (`para` null). `datos` = el partido jugado, como en las
--- jornadas. Las tres funciones van con un bloqueo por semana, para que dos retos a la vez no dejen a nadie con dos
+-- jornadas. `tactica_de` y `tactica_para`: la de cada uno solo para ese partido (null = la de la semana). `rival`: el de
+-- la IA, {tactica, nivel} o {domingo: liga} (null = el de por defecto). Las funciones van con un bloqueo por semana, para que dos retos a la vez no dejen a nadie con dos
 -- partidos, y devuelven un código que traduce servicio.js; los plazos los comprueba el servicio.
 create table if not exists futrack.amistosos (
   id bigserial primary key,
@@ -8,6 +9,9 @@ create table if not exists futrack.amistosos (
   de uuid not null references futrack.jugadores(id) on delete cascade,
   para uuid references futrack.jugadores(id) on delete cascade,
   estado text not null default 'pendiente' check (estado in ('pendiente', 'aceptado', 'rechazado', 'retirado')),
+  tactica_de text,
+  tactica_para text,
+  rival jsonb,
   datos jsonb,
   creado_at timestamptz not null default now(),
   check (para is null or para <> de)
@@ -34,7 +38,7 @@ begin
         or estado = 'aceptado' and para is null and de in (a.de, a.para));
 end $$;
 
-create or replace function futrack.amistoso_retar(p_de uuid, p_para uuid, p_semana date) returns text
+create or replace function futrack.amistoso_retar(p_de uuid, p_para uuid, p_semana date, p_tactica text, p_rival jsonb) returns text
 language plpgsql set search_path = '' as $$
 declare v_suyo bigint;
 begin
@@ -45,11 +49,16 @@ begin
     if futrack._amistoso_ocupado(p_para, p_semana) then return 'ocupado'; end if;
     -- Ya te había retado: queda cerrado
     select id into v_suyo from futrack.amistosos where semana = p_semana and de = p_para and para = p_de and estado = 'pendiente' limit 1;
-    if v_suyo is not null then perform futrack._amistoso_cerrar(v_suyo); return 'aceptado'; end if;
+    if v_suyo is not null then
+      update futrack.amistosos set tactica_para = p_tactica where id = v_suyo;
+      perform futrack._amistoso_cerrar(v_suyo);
+      return 'aceptado';
+    end if;
   end if;
   update futrack.amistosos set estado = 'retirado'
     where semana = p_semana and de = p_de and (estado = 'pendiente' or (estado = 'aceptado' and para is null));
-  insert into futrack.amistosos (semana, de, para, estado) values (p_semana, p_de, p_para, case when p_para is null then 'aceptado' else 'pendiente' end);
+  insert into futrack.amistosos (semana, de, para, estado, tactica_de, rival)
+    values (p_semana, p_de, p_para, case when p_para is null then 'aceptado' else 'pendiente' end, p_tactica, case when p_para is null then p_rival end);
   return 'ok';
 end $$;
 
@@ -81,7 +90,23 @@ begin
   if a.id is null then return 'no'; end if;
   update futrack.amistosos set estado = 'retirado' where id = a.id;
   if a.estado = 'aceptado' and a.para is not null then
-    insert into futrack.amistosos (semana, de, para, estado) values (p_semana, case when a.de = p_jugador then a.para else a.de end, null, 'aceptado');
+    insert into futrack.amistosos (semana, de, para, estado, tactica_de)
+      values (p_semana, case when a.de = p_jugador then a.para else a.de end, null, 'aceptado', case when a.de = p_jugador then a.tactica_para else a.tactica_de end);
   end if;
+  return 'ok';
+end $$;
+
+-- Cambia la táctica del viernes en el partido o el reto que tenga
+create or replace function futrack.amistoso_tactica(p_jugador uuid, p_semana date, p_tactica text) returns text
+language plpgsql set search_path = '' as $$
+declare a futrack.amistosos;
+begin
+  perform pg_advisory_xact_lock(hashtext('amistosos'), hashtext(p_semana::text));
+  select * into a from futrack.amistosos where semana = p_semana and datos is null
+    and ((estado = 'aceptado' and p_jugador in (de, para)) or (estado = 'pendiente' and de = p_jugador))
+    order by estado limit 1;
+  if a.id is null then return 'no'; end if;
+  update futrack.amistosos set tactica_de = case when de = p_jugador then p_tactica else tactica_de end,
+    tactica_para = case when de = p_jugador then tactica_para else p_tactica end where id = a.id;
   return 'ok';
 end $$;

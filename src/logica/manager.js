@@ -180,7 +180,7 @@ export function encajeTactico(jugadores = [], { quimica = 0, moral = 50, cantera
 // cada domingo que no (desde la primera semana con equipo guardado; las semanas sin guardar cuentan como la táctica de
 // serie, que es la que se juega). Suma al encaje hasta +12 con 100 (+5 con 40). El precio: en «Rival del domingo» los
 // demás ven la táctica de tu última jornada, así que especializarte te hace previsible.
-export const FAMILIARIDAD = { base: 40, sube: 25, baja: 10, maxEncaje: 12 };
+export const FAMILIARIDAD = { base: 40, sube: 25, ensayo: 15, baja: 10, maxEncaje: 12 };
 export const extraFamiliaridad = (f) => Math.round((FAMILIARIDAD.maxEncaje * Math.max(0, Math.min(100, f || 0))) / 100);
 const sumaSemana = (lunes, n) => new Date(Date.parse(`${lunes}T12:00:00Z`) + n * 7 * 86400000).toISOString().slice(0, 10);
 // ── Entrenamiento de la semana (4 dic, decidido con el usuario) ──
@@ -222,7 +222,7 @@ export const cansancioEntrenamiento = (e) => intensidadDe(e?.intensidad).cansanc
 
 /**
  * Familiaridad de cada táctica para el domingo de la semana `lunes`. historial = [{ semana (lunes), tactica,
- * entrenamiento }] de las semanas con equipo guardado. Las semanas anteriores cuentan entero (entrenamiento + domingo
+ * entrenamiento, ensayo (táctica del amistoso del viernes, +15; amistosos.js) }] de las semanas con equipo guardado. Las semanas anteriores cuentan entero (entrenamiento + domingo
  * jugado; −10 a las que ni se entrenan ni se juegan) desde la primera guardada; la semana `lunes`, solo su
  * entrenamiento (el domingo aún no se ha jugado), salvo con `conActual: false`. Devuelve { presion: 40-100, … }.
  */
@@ -239,7 +239,7 @@ export function familiaridades(historial = [], lunes, { conActual = true } = {})
       // Táctica por liga (16 dic): sube cada táctica que se jugó ese domingo en alguna de sus ligas
       const usadas = Array.isArray(fila?.porLiga?.usadas) && fila.porLiga.usadas.length ? fila.porLiga.usadas : [t];
       for (const id of Object.keys(f)) {
-        const suma = (usadas.includes(id) ? FAMILIARIDAD.sube : 0) + (id === e.tactica ? intensidadDe(e.intensidad).familiaridad : 0);
+        const suma = (usadas.includes(id) ? FAMILIARIDAD.sube : 0) + (id === fila?.ensayo ? FAMILIARIDAD.ensayo : 0) + (id === e.tactica ? intensidadDe(e.intensidad).familiaridad : 0);
         f[id] = tope(suma ? f[id] + suma : f[id] - FAMILIARIDAD.baja);
       }
     }
@@ -248,6 +248,7 @@ export function familiaridades(historial = [], lunes, { conActual = true } = {})
     const fila = filas.get(lunes);
     const e = entrenamientoLimpio(fila?.entrenamiento, fila?.tactica || TACTICA_INICIAL);
     f[e.tactica] = tope(f[e.tactica] + intensidadDe(e.intensidad).familiaridad);
+    if (fila?.ensayo) f[fila.ensayo] = tope(f[fila.ensayo] + FAMILIARIDAD.ensayo);
   }
   return f;
 }

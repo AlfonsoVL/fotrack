@@ -31,7 +31,8 @@ Módulos **puros**: sin DOM, sin red, sin base de datos y sin `Date.now()` impl�
 | `notas.js` | Nota de cada futbolista y jugador de la semana. |
 | `duelo.js` · `rescate.js` · `logrosLiga.js` | Duelo de retos y quiniela, sobre de rescate, métricas de medallas de liga. |
 | `copa.js` | Copa de la liga: cuadro, sorteo, invitados, prórroga y penaltis. |
-| `amistosos.js` | Amistoso del viernes: qué recupera quien juega, lesionados y los retos en memoria de la demo. |
+| `amistosos.js` | Amistoso del viernes (ensayo táctico): qué deja, el rival de la IA y los retos en memoria de la demo. |
+| `informeAmistoso.js` | Informe del segundo entrenador: conclusiones del amistoso (la IA solo las redacta). |
 | `imagen.js` · `avisosTipos.js` | Validación de imágenes subidas; tipos de aviso al móvil. |
 
 ### Modo carrera (fútbol 11)

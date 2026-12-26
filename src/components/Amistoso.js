@@ -6,15 +6,19 @@ import * as api from '../api/index.js';
 import { abrirHoja } from './Hoja.js';
 import { Escudo } from './Escudo.js';
 import { EscudoEquipo } from './EscudoEquipo.js';
-import { Ilustrado, IconoPartido } from './IconoPartido.js';
+import { Ilustrado, IconoPartido, IconoTactica } from './IconoPartido.js';
 import { Toast } from './Toast.js';
 import { escudoPropio } from '../screens/MiClubScreen.js';
 import { jornadaVista, marcarVista } from '../screens/DirectoScreen.js';
+import { leerCronica, textoDe, parrafosDe, Escribiendo } from './Cronica.js';
 import { HORA_LIMITE } from '../logica/equipo.js';
+import { TACTICAS, tactica as tacticaDe, FAMILIARIDAD } from '../logica/manager.js';
+import { PARTIDO_PREPARADO } from '../logica/liga.js';
 
 const VISTA = 'amistoso'; // clave en `futrack.jornadasVistas`, la misma que usa DirectoScreen
 const dibujo = (e, nombre, tamano) => (e ? Escudo(e, { tamano }) : EscudoEquipo(nombre, { tamano }));
-const signo = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`;
+const NIVEL = { flojo: 'flojo', igualado: 'de tu nivel', fuerte: 'fuerte' };
+const VENTAJA = `${Math.round(PARTIDO_PREPARADO * 100)} %`;
 const lista = (xs) => (xs.length < 2 ? xs[0] || '' : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`);
 
 /** Lesionados del amistoso que se pierden el domingo; vacío mientras el resultado esté sin ver. */
@@ -25,13 +29,76 @@ export function abrirAyudaAmistoso() {
   abrirHoja({
     titulo: 'Amistoso del viernes',
     contenido: h('div', { class: 'forma-info' },
-      h('p', {}, 'Un partido de entrenamiento por semana, solo si quieres: el viernes a las 20:00, contra otro míster o contra un equipo de la IA de tu nivel.'),
+      h('p', {}, 'Un ensayo por semana, solo si quieres: el viernes a las 20:00, contra otro míster o contra la IA.'),
       h('ul', { class: 'forma-info__lista' },
-        h('li', {}, icon('trending-up', { size: 16 }), h('span', {}, h('strong', {}, 'Qué ganas'), ': quien juegue y venga en mala forma recupera hasta 2 puntos para el domingo, como mucho hasta 0. A quien ya está bien no le cambia nada.')),
+        h('li', {}, icon('clipboard-list', { size: 16 }), h('span', {}, h('strong', {}, 'Partido preparado'), `: si tu rival del domingo sale con la táctica contra la que has ensayado, tienes un ${VENTAJA} más de ocasiones mientras juegue así. Si cambia, no ganas nada.`)),
+        h('li', {}, icon('trending-up', { size: 16 }), h('span', {}, h('strong', {}, 'Familiaridad'), `: +${FAMILIARIDAD.ensayo} con la táctica que juegues tú. Va bien para aprender una segunda táctica o tu plan B.`)),
+        h('li', {}, icon('newspaper', { size: 16 }), h('span', {}, h('strong', {}, 'Informe del segundo entrenador'), ': qué ha funcionado y qué no. Solo lo ves tú.')),
         h('li', { class: 'is-mala' }, icon('plus', { size: 16 }), h('span', {}, h('strong', {}, 'Qué arriesgas'), ': quien se lesione se pierde la jornada de liga de ese domingo. Le pasa a 1 de cada 13 equipos.')),
-        h('li', {}, icon('users', { size: 16 }), h('span', {}, h('strong', {}, 'Quién juega'), `: el equipo que tengas puesto el viernes a las ${HORA_LIMITE}, con tu táctica general. Después puedes cambiarlo para el domingo.`)),
-        h('li', {}, icon('shirt', { size: 16 }), h('span', {}, h('strong', {}, 'A quién puedes retar'), ': a cualquier míster con una liga en juego, menos a tu rival del domingo. Tiene que aceptar; si no contesta a tiempo, juegas contra la IA.'))),
-      h('p', { class: 'texto-suave' }, 'No da puntos ni sobres, no sube la familiaridad con la táctica y no gasta partidos de veterano.')),
+        h('li', {}, icon('shirt', { size: 16 }), h('span', {}, h('strong', {}, 'Tu equipo'), `: el que tengas puesto el viernes a las ${HORA_LIMITE}. La táctica puedes elegirla solo para el amistoso, sin tocar la del domingo.`)),
+        h('li', {}, icon('zap', { size: 16 }), h('span', {}, h('strong', {}, 'Contra la IA'), ': eliges su táctica y su nivel, o juegas contra una copia de tu rival del domingo, con la alineación y la táctica de su último partido.')),
+        h('li', {}, icon('users', { size: 16 }), h('span', {}, h('strong', {}, 'Contra otro míster'), ': cualquiera con una liga en juego, menos tu rival del domingo. Tiene que aceptar; si no contesta a tiempo, juegas contra la IA.'))),
+      h('p', { class: 'texto-suave' }, 'No da puntos ni sobres, y no gasta partidos de veterano.')),
+  });
+}
+
+/** Botones para elegir una táctica (`valor` = la elegida); `extra(t)`, un dato pequeño de cada una. */
+const Tacticas = (etiqueta, valor, elegir, extra = null) => h('div', { class: 'entreno__tacticas', role: 'radiogroup', 'aria-label': etiqueta }, TACTICAS.map((t) => h('button', {
+  type: 'button', role: 'radio', 'aria-checked': String(t.id === valor), class: ['entreno__tactica', t.id === valor && 'is-activa'], onclick: () => elegir(t.id),
+}, IconoTactica(t, 22), h('span', {}, t.nombre), extra?.(t) ? h('small', {}, extra(t)) : null)));
+/** El encaje de tu equipo con cada táctica, si se sabe. */
+const conEncaje = (encajes) => (t) => (encajes?.[t.id] ? `${encajes[t.id].valor} %` : null);
+
+/** Hoja para jugar contra la IA: su equipo (copia de tu rival del domingo o a medida) y tu táctica. `jugar({ rival, tactica })` → true si sale bien. */
+function abrirContraIA(ia, { tactica, encajes }, jugar) {
+  const copias = ia?.domingo || [];
+  let copia = copias[0]?.liga || null; let suya = 'equilibrada'; let nivel = 'igualado'; let mia = tactica;
+  const cuerpo = h('div', { class: 'amistoso-ia' });
+  const hoja = abrirHoja({ titulo: 'Contra la IA', contenido: cuerpo });
+  const opcion = (activa, onclick, dibujoOpcion, titulo, texto) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(activa), class: ['amistoso-ia__opcion', activa && 'is-activa'], onclick },
+    dibujoOpcion, h('span', {}, h('strong', {}, titulo), h('small', {}, texto)));
+  function pintar() {
+    render(cuerpo, h('div', {},
+      h('h3', {}, 'Tu rival'),
+      h('div', { class: 'amistoso-ia__opciones', role: 'radiogroup', 'aria-label': 'Tu rival' },
+        copias.map((c) => opcion(copia === c.liga, () => { copia = c.liga; pintar(); }, dibujo(c.escudo, c.equipo, 'md'), `Como ${c.equipo}`,
+          `Tu rival del domingo${copias.length > 1 ? ` en ${c.nombreLiga}` : ''}. La última vez: ${tacticaDe(c.tactica).nombre}`)),
+        opcion(!copia, () => { copia = null; pintar(); }, IconoPartido('pizarra', { clase: 'amistoso-ia__img' }), 'A medida', 'Eliges su táctica y su nivel')),
+      copia ? null : h('div', { class: 'amistoso-ia__medida' },
+        h('h3', {}, 'Su táctica'), Tacticas('Su táctica', suya, (id) => { suya = id; pintar(); }),
+        h('h3', {}, 'Su nivel'), h('div', { class: 'entreno__tacticas', role: 'radiogroup', 'aria-label': 'Su nivel' }, (ia?.niveles || []).map((n) => h('button', {
+          type: 'button', role: 'radio', 'aria-checked': String(n.id === nivel), class: ['entreno__tactica', n.id === nivel && 'is-activa'], onclick: () => { nivel = n.id; pintar(); } }, n.nombre)))),
+      h('h3', {}, 'Tu táctica, solo para el viernes'),
+      Tacticas('Tu táctica', mia, (id) => { mia = id; pintar(); }, conEncaje(encajes)),
+      h('p', { class: 'texto-suave' }, 'El porcentaje es lo que encaja cada una con tu equipo de ahora.'),
+      h('button', { class: 'btn btn--primario', type: 'button', onclick: async (e) => {
+        const b = e.currentTarget; b.disabled = true;
+        if (await jugar({ rival: copia ? { domingo: copia } : { tactica: suya, nivel }, tactica: mia === tactica ? null : mia })) hoja.cerrar(); else b.disabled = false;
+      } }, 'Confirmar el amistoso')));
+  }
+  pintar();
+}
+
+/** Hoja para cambiar tu táctica del viernes. */
+function abrirMiTactica({ tactica, encajes }, elegida, guardar) {
+  const hoja = abrirHoja({ titulo: 'Tu táctica del viernes', contenido: h('div', { class: 'amistoso-ia' },
+    h('p', { class: 'texto-suave' }, 'Solo cuenta para el amistoso: la del domingo no cambia. El porcentaje es lo que encaja con tu equipo de ahora.'),
+    Tacticas('Tu táctica', elegida, async (id) => { if (await guardar(id === tactica ? null : id)) hoja.cerrar(); }, conEncaje(encajes))) });
+}
+
+const TONO = { bien: 'check', mal: 'x', nota: 'info' };
+/** Informe del segundo entrenador (acción `cronica`, ref `a|lunes`): el texto lo escribe la IA; los datos, y todo el informe si ella falla, salen del juego. */
+export function abrirInforme(ref) {
+  const cuerpo = h('div', { class: 'informe' }, h('p', { class: 'texto-suave texto-centro' }, 'Abriendo el informe…'));
+  abrirHoja({ titulo: 'Informe del segundo', contenido: cuerpo });
+  const pintar = (c, escribiendo) => render(cuerpo, h('div', {},
+    c?.texto ? h('section', { class: 'informe__texto' }, h('h3', {}, c.titular), parrafosDe(c.texto.split('\n'))) : null,
+    escribiendo ? Escribiendo('Tu segundo está escribiendo el informe…') : null,
+    c?.vista?.puntos ? h('ul', { class: 'informe__puntos' }, c.vista.puntos.map((x) => h('li', { class: `is-${x.tono}` }, icon(TONO[x.tono], { size: 18 }), h('span', {}, x.texto))))
+      : h('p', { class: 'texto-suave texto-centro' }, 'No se ha podido abrir el informe. Prueba otra vez.')));
+  leerCronica(ref).then((ya) => {
+    pintar(ya, !ya.texto && !!ya.porEscribir);
+    if (!ya.texto && ya.porEscribir) textoDe(ref).then((c) => pintar({ ...ya, ...c }, false));
   });
 }
 
@@ -68,9 +135,9 @@ function abrirRivales(retar) {
 
 /**
  * Tarjeta «Amistoso del viernes». `a` = `amistoso` de la acción `equipo`; `club` = el tuyo (acción `entrenador`).
- * `onCambio(a)` recibe la vista nueva tras cada acción.
+ * `equipo` = { tactica, encajes }: la táctica de la semana y su encaje. `onCambio(a)` recibe la vista nueva tras cada acción.
  */
-export function TarjetaAmistoso(a, { club, onCambio, onRuta }) {
+export function TarjetaAmistoso(a, { club, equipo, onCambio, onRuta }) {
   if (!a || !club?.creado) return null;
   const actuar = async (accion, aviso) => {
     try {
@@ -85,18 +152,25 @@ export function TarjetaAmistoso(a, { club, onCambio, onRuta }) {
     const b = e.currentTarget; b.disabled = true;
     if (!(await onclick())) b.disabled = false;
   } }, nombre ? icon(nombre, { size: 18 }) : null, texto);
-  const retar = (ref, nombre) => actuar(() => api.amistosoRetar(ref),
-    (n) => (n?.estado === 'confirmado' ? (ref ? `¡Hay partido contra ${nombre}!` : `Jugarás contra ${n.rival.equipo}.`) : `Reto enviado a ${nombre}.`));
-  const contraIA = () => boton('Jugar contra la IA', 'zap', () => retar(null));
+  const retar = (ref, nombre) => actuar(() => api.amistosoRetar({ ref }),
+    (n) => (n?.estado === 'confirmado' ? `¡Hay partido contra ${nombre}!` : `Reto enviado a ${nombre}.`));
+  const contraIA = (texto = 'Jugar contra la IA') => h('button', { class: 'btn btn--secundario', type: 'button',
+    onclick: () => abrirContraIA(a.ia, equipo, (x) => actuar(() => api.amistosoRetar(x), (n) => `Jugarás contra ${n.rival.equipo}.`)) }, icon('zap', { size: 18 }), texto);
   const elegir = (clase) => h('button', { class: ['btn', clase], type: 'button', onclick: () => abrirRivales(retar) }, icon('users', { size: 18 }), 'Retar a un míster');
   const nota = (...xs) => h('p', { class: 'amistoso__nota' }, xs);
 
   const Duelo = (medio) => {
     const yo = h('span', { class: 'rival-card__equipo' }, Escudo(escudoPropio(club), { tamano: 'lg' }), h('strong', {}, club.club));
     const el = h('span', { class: 'rival-card__equipo' }, dibujo(a.rival.escudo, a.rival.equipo, 'lg'), h('strong', {}, a.rival.equipo),
-      h('small', { class: 'texto-suave' }, a.rival.ia ? 'Equipo de la IA' : a.rival.mister ? `Míster ${a.rival.mister}` : ''));
+      h('small', { class: 'texto-suave' }, a.rival.ia ? `Equipo de la IA${a.rival.nivel ? `, ${NIVEL[a.rival.nivel]}` : ''}` : a.rival.mister ? `Míster ${a.rival.mister}` : ''));
     return h('div', { class: 'rival-card__duelo' }, a.enCasa ? yo : el, h('b', { class: 'rival-card__vs' }, medio), a.enCasa ? el : yo);
   };
+  /** Las tácticas del viernes: la tuya (se puede cambiar) y, contra la IA, la suya. */
+  const Planes = () => h('ul', { class: 'amistoso__planes' },
+    h('li', {}, IconoTactica(tacticaDe(a.tactica || equipo.tactica), 24), h('span', {}, h('small', {}, 'Tu táctica'), h('strong', {}, tacticaDe(a.tactica || equipo.tactica).nombre)),
+      a.abierto ? h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', 'aria-label': 'Cambiar tu táctica del viernes',
+        onclick: () => abrirMiTactica(equipo, a.tactica || equipo.tactica, (t) => actuar(() => api.amistosoTactica(t), 'Táctica del viernes cambiada.')) }, 'Cambiar') : null),
+    a.rival.tactica ? h('li', {}, IconoTactica(tacticaDe(a.rival.tactica), 24), h('span', {}, h('small', {}, 'La suya'), h('strong', {}, tacticaDe(a.rival.tactica).nombre))) : null);
   const Recibidos = () => (a.recibidos || []).map((r) => h('div', { class: 'amistoso__reto' },
     dibujo(r.escudo, r.equipo, 'md'),
     h('span', {}, h('strong', {}, r.equipo), h('small', {}, r.mister ? `Míster ${r.mister} te reta` : 'Te reta')),
@@ -115,28 +189,28 @@ export function TarjetaAmistoso(a, { club, onCambio, onRuta }) {
     libre: () => {
       const retado = (a.recibidos || []).length > 0;
       return [
-        nota('Entrena con un partido el viernes a las 20:00: quien juegue en mala forma la recupera para el domingo, pero quien se lesione se lo pierde.'),
+        nota('Ensaya el viernes a las 20:00 contra la táctica que esperas el domingo. Si aciertas, llegas con ventaja; pero quien se lesione se lo pierde.'),
         Recibidos(),
         h('div', { class: 'amistoso__botones' }, elegir(retado ? 'btn--secundario' : 'btn--primario'), contraIA()),
       ];
     },
-    enviado: () => [Recibidos(), Duelo('VS'),
-      nota(`Esperando a que ${a.rival.equipo} acepte. Si no contesta antes del viernes a las ${HORA_LIMITE}, juegas contra un equipo de la IA.`),
+    enviado: () => [Recibidos(), Duelo('VS'), Planes(),
+      nota(`Esperando a que ${a.rival.equipo} acepte. Si no contesta antes del viernes a las ${HORA_LIMITE}, juegas contra la IA.`),
       h('div', { class: 'amistoso__botones' }, whatsapp(), boton('Retirar el reto', null, () => actuar(() => api.amistosoRetirar(), 'Reto retirado.')))],
-    confirmado: () => [Duelo('VS'), nota(`Juega el equipo que tengas puesto el viernes a las ${HORA_LIMITE}. Después puedes cambiarlo para el domingo.`),
-      h('div', { class: 'amistoso__botones' }, boton('No jugar el amistoso', null, () => actuar(() => api.amistosoRetirar(), 'Amistoso anulado.')))],
+    confirmado: () => [Duelo('VS'), Planes(), nota(`Juega el equipo que tengas puesto el viernes a las ${HORA_LIMITE}. Después puedes cambiarlo para el domingo.`),
+      h('div', { class: 'amistoso__botones' }, a.rival.ia ? contraIA('Cambiar el rival') : null, boton('No jugar el amistoso', null, () => actuar(() => api.amistosoRetirar(), 'Amistoso anulado.')))],
     previa: () => [Duelo('VS'), nota('Alineaciones cerradas para el amistoso. El equipo del domingo sí puedes cambiarlo.'), verPartido('Ver la previa')],
     directo: () => [Duelo('VS'), verPartido('Ver el partido en directo')],
     jugado: () => (jornadaVista(VISTA, a.semana) ? [
       Duelo(a.enCasa ? `${a.mios} - ${a.suyos}` : `${a.suyos} - ${a.mios}`),
       h('ul', { class: 'amistoso__saldo' },
-        a.recuperados.length
-          ? h('li', { class: 'is-bien' }, icon('trending-up', { size: 18 }), h('span', {}, h('strong', {}, 'Recuperan forma: '), lista(a.recuperados.map((r) => `${r.nombre} (${signo(r.antes)} → ${signo(r.ahora)})`)), '.'))
-          : h('li', {}, icon('trending-up', { size: 18 }), h('span', {}, 'Nadie de los que jugaron venía en mala forma.')),
+        h('li', { class: 'is-bien' }, IconoTactica(tacticaDe(a.ensayada), 22), h('span', {}, h('strong', {}, `Preparado contra ${tacticaDe(a.ensayada).nombre}: `), `${VENTAJA} más de ocasiones si tu rival del domingo sale con ella.`)),
+        h('li', { class: 'is-bien' }, icon('trending-up', { size: 18 }), h('span', {}, h('strong', {}, `+${a.familiaridad} de familiaridad`), ` con ${tacticaDe(a.jugada).nombre}.`)),
         a.lesionados.length
           ? h('li', { class: 'is-mal' }, IconoPartido('lesion', { clase: 'amistoso__img' }), h('span', {}, h('strong', {}, a.lesionados.length === 1 ? 'Se pierde el domingo: ' : 'Se pierden el domingo: '), lista(a.lesionados), '.'))
           : h('li', { class: 'is-bien' }, icon('check', { size: 18 }), h('span', {}, 'Sin lesionados.'))),
-      verPartido('Ver el partido', 'btn--secundario'),
+      h('div', { class: 'amistoso__botones' }, h('button', { class: 'btn btn--primario', type: 'button', onclick: () => abrirInforme(a.informe) }, icon('newspaper', { size: 18 }), 'Informe del segundo entrenador'),
+        verPartido('Ver el partido', 'btn--secundario')),
     ] : [Duelo('VS'), nota('Tu amistoso ya se ha jugado: ¡míralo!'), verPartido('Ver el partido'),
       h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { marcarVista(VISTA, a.semana); onCambio(a); } }, 'Ver el resultado')]),
     cerrado: () => [nota('Esta semana no has jugado amistoso. El lunes puedes preparar el siguiente.')],

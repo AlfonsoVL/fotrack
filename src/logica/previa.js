@@ -90,7 +90,7 @@ const TITULARES = {
 };
 const CONTEXTO = {
   amistoso: ['No hay puntos en juego, pero sí ganas de llegar bien al domingo.', 'Un ensayo con público: buen día para probar cosas y mal día para lesionarse.',
-    'Es un amistoso, aunque a ningún míster le gusta perder ni a las cartas.', 'Toca coger ritmo: los que llegan bajos de forma tienen una hora y media para despertar.'],
+    'Es un amistoso, aunque a ningún míster le gusta perder ni a las cartas.', 'Toca ensayar: lo que salga bien hoy puede valer el domingo.'],
   copa: ['En la copa no hay mañana: el que gane sigue y el otro se despide.', 'Partido único: si hay empate, prórroga y, si hace falta, penaltis.',
     'La clasificación de la liga no cuenta esta noche: noventa minutos (o ciento veinte) deciden quién sigue.', 'Las eliminatorias no perdonan: un mal día y a casa.'],
   copaFinal: ['Noventa minutos, y si hace falta prórroga y penaltis, para levantar la copa.', 'Lo que pase esta noche quedará en el palmarés de la liga.',

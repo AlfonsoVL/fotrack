@@ -100,6 +100,14 @@ export function topeMister(fL, fV) {
   return [g * Math.exp(xc / 2), g * Math.exp(-xc / 2)];
 }
 
+/**
+ * Partido preparado (26 dic, amistosos.js): quien el viernes ensayó contra la táctica que su rival saca el domingo genera
+ * un poco más; si el rival cambia (también con su plan B), nada. Medido con los 34 equipos reales del 20 dic
+ * (12.000 partidos por equipo): acertar da +0,04 puntos ese domingo, menos que un nivel del míster (+0,05), y como 3 de
+ * cada 4 repiten táctica, ensayar la última del rival deja +0,03 de media.
+ */
+export const PARTIDO_PREPARADO = 0.05;
+
 /** Multiplicador de ocasiones de un equipo frente a otro por táctica (con su encaje), moral, habilidades y, si se dan, estadio, césped y clima. */
 export function factorOcasiones(e, rival, condiciones = null) {
   const nivel = (id) => nivelHabilidad(e.habilidades, id); // con la maestría del míster (24 dic)
@@ -114,6 +122,7 @@ export function factorOcasiones(e, rival, condiciones = null) {
   if (['presion', 'posesion'].includes(tactica(rival.tactica).id)) f *= 1 + 0.06 * nivel('contra');
   f *= ocasionesMaestria(e.habilidades);
   f *= factorCondiciones(tactica(e.tactica).id, condiciones);
+  if (e.ensayada && e.ensayada === tactica(rival.tactica).id) f *= 1 + PARTIDO_PREPARADO; // mientras el rival juegue con ella
   f *= 1 + HUECO_LATERAL * (rival.jugadores || []).filter((j) => j.rol === 'lateral').length;
   return f;
 }
@@ -309,6 +318,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   for (const t of [L, V]) {
     if (t.marcaje) hechos.push({ minuto: 0, equipo: t.lado, tipo: 'marcaje', autor: t.marcaje.marcador.nombre, id: t.marcaje.marcador.id || null, objetivo: t.marcaje.objetivo.nombre });
     else if (t.libre) hechos.push({ minuto: 0, equipo: t.lado, tipo: 'marcaje', autor: t.libre.nombre, id: t.libre.id || null, libre: true });
+    if (t.e.ensayada && t.e.ensayada === tactica(rivalDe(t).e.tactica).id) hechos.push({ minuto: 0, equipo: t.lado, tipo: 'ensayo', tactica: t.e.ensayada });
   }
   let [fL, fV] = topeMister(factorOcasiones(local, visitante, condiciones), factorOcasiones(visitante, local, condiciones));
   const calor = cansancioClima(condiciones); // con calor, un punto más de desgaste por tramo

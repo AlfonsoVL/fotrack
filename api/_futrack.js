@@ -519,15 +519,25 @@ export const almacen = {
   async amistososDe(jugador, semana) {
     return grandes(`amistosos|${jugador}|${semana}`, (ya) => db().query(`select a.id::text as k, a.xmin::text as v,
         case when (a.id || ':' || a.xmin::text) = any($3::text[]) then null
-          else json_build_object('id', a.id::text, 'de', a.de, 'para', a.para, 'estado', a.estado, 'datos', a.datos)::text end as t
+          else json_build_object('id', a.id::text, 'de', a.de, 'para', a.para, 'estado', a.estado, 'tacticaDe', a.tactica_de, 'tacticaPara', a.tactica_para,
+            'rival', a.rival, 'datos', a.datos)::text end as t
       from futrack.amistosos a where a.semana = $2 and (a.de = $1 or a.para = $1) and a.estado in ('pendiente', 'aceptado') order by a.id`, [jugador, semana, ya]));
   },
   async amistososOcupados(semana) {
     const filas = await db().query("select de::text as de, para::text as para from futrack.amistosos where semana = $1 and estado = 'aceptado' and para is not null", [semana]);
     return filas.flatMap((x) => [x.de, x.para]);
   },
-  async retarAmistoso(de, para, semana) {
-    const [x] = await db().query('select futrack.amistoso_retar($1, $2, $3) as r', [de, para, semana]);
+  /** Tácticas jugadas en los amistosos: [{ semana, tactica }] (familiaridad). */
+  async ensayosAmistoso(jugador) {
+    return db().query(`select to_char(semana, 'YYYY-MM-DD') as semana, datos->'equipos'->(case when datos->>'local' = $1 then 'local' else 'visitante' end)->>'tactica' as tactica
+      from futrack.amistosos where datos is not null and (de = $1::uuid or para = $1::uuid)`, [jugador]);
+  },
+  async tacticaAmistoso(jugador, semana, tactica) {
+    const [x] = await db().query('select futrack.amistoso_tactica($1, $2, $3) as r', [jugador, semana, tactica]);
+    return x.r;
+  },
+  async retarAmistoso(de, para, semana, tactica, rival) {
+    const [x] = await db().query('select futrack.amistoso_retar($1, $2, $3, $4, $5::jsonb) as r', [de, para, semana, tactica, rival ? JSON.stringify(rival) : null]);
     return x.r;
   },
   async responderAmistoso(id, jugador, acepta) {

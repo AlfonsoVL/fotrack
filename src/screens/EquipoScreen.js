@@ -817,7 +817,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const rivales = d.semana.jugada ? null : Rivales(); // de 19:00 a 20:00 se ven, sin poder tocar la quiniela
     const vestuario = Vestuario();
     const calendario = MiCalendario();
-    const amistoso = TarjetaAmistoso(d.amistoso, { club: dc, onRuta, onCambio: (a) => { d.amistoso = a; pintar(); } });
+    const amistoso = TarjetaAmistoso(d.amistoso, { club: dc, equipo: { tactica: d.equipo.tactica, encajes: d.equipo.encajes }, onRuta, onCambio: (a) => { d.amistoso = a; pintar(); } });
     return [
       rivales,
       amistoso,
