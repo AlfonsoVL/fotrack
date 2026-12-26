@@ -3,7 +3,7 @@
 // (alineación, táctica, césped, quiniela, charla) se cierran CORTE_MINUTOS antes, a las 19:00 (5 dic; del 4 al 5 dic, a las 19:50). De 19:00 a 20:00, la previa del partido.
 
 import { mediaFuera } from './posiciones.js';
-import { atributosCromo, POS_CORTA } from './atributos.js';
+import { atributosCromo, mediaConForma, POS_CORTA } from './atributos.js';
 import { mejoresCromos, cromoVista, escudoDe } from './album.js';
 import { QUIMICA_MISTER, puntuacionMaestria } from './manager.js';
 
@@ -444,7 +444,7 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
       // Fuera de su sitio (5 dic): la media del puesto con sus atributos, menos lo que le cuesta y con la ayuda de la táctica
       const adaptado = fuera ? mediaFuera({ atributos: vista.atributos, media: vista.atributos.media, pos: vista.pos, sitio: s.pos, rol: rolBase(roles[i]), tactica: opciones.tactica }) : null;
       const base = fuera ? adaptado.media : vista.atributos.media;
-      return { ...s, indice: i, cromo: vista, fueraDePosicion: fuera, ...(fuera ? { fuera: adaptado } : {}), forma, media: Math.max(1, Math.min(99, base + forma)), ...(veterano ? { veterano: true, quedan: veteranos.usos?.[id]?.quedan ?? null } : {}) };
+      return { ...s, indice: i, cromo: vista, fueraDePosicion: fuera, ...(fuera ? { fuera: adaptado } : {}), forma, media: mediaConForma(base, forma), ...(veterano ? { veterano: true, quedan: veteranos.usos?.[id]?.quedan ?? null } : {}) };
     }
     return { ...s, indice: i, cromo: null, canterano: true, forma: 0, media: MEDIA_CANTERANO + 2 * (hab.cantera || 0) };
   });
@@ -525,7 +525,7 @@ export function calcularBanquillo(catalogo, cromosSemana, alineacion = [], suple
       if (veterano) nVeteranos += 1;
       const vista = cromoVista(catalogo, mejor[id]);
       const forma = formaDe(id);
-      out.push({ indice: i, cromo: vista, pos: vista.pos, forma, media: Math.max(1, Math.min(99, vista.atributos.media + forma)), ...(veterano ? { veterano: true, quedan: veteranos.usos?.[id]?.quedan ?? null } : {}) });
+      out.push({ indice: i, cromo: vista, pos: vista.pos, forma, media: mediaConForma(vista.atributos.media, forma), ...(veterano ? { veterano: true, quedan: veteranos.usos?.[id]?.quedan ?? null } : {}) });
     } else out.push(null);
   }
   return out;
@@ -579,7 +579,7 @@ export function candidatosBanquillo(catalogo, cromosSemana, alineacion, suplente
     const veterano = veteranos.has(c.jugador);
     const otroSitio = suplentes.findIndex((id, i) => i !== indice && id === c.jugador);
     return {
-      cromo: vista, forma: formaDe(c.jugador), media: vista.atributos.media + formaDe(c.jugador), ...pasadoDe(catalogo, c.jugador), veterano, quedan: veterano ? veteranos.usos?.[c.jugador]?.quedan ?? null : null,
+      cromo: vista, forma: formaDe(c.jugador), media: mediaConForma(vista.atributos.media, formaDe(c.jugador)), ...pasadoDe(catalogo, c.jugador), veterano, quedan: veterano ? veteranos.usos?.[c.jugador]?.quedan ?? null : null,
       esteSitio: suplentes[indice] === c.jugador, enBanquillo: otroSitio >= 0,
       bloqueado: veterano && suplentes[indice] !== c.jugador && otroSitio < 0 && otrosVeteranos >= maxVeteranosDe(veteranos),
     };
