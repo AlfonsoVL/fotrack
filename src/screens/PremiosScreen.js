@@ -87,7 +87,7 @@ export async function PremiosScreen({ contenedor, onVolver }) {
   const n = d.pendientes.length;
   const COMO = [
     ['duelo', 'Duelo de retos', 'gana el duelo semanal de tu liga: el que más puntos suma con el reto diario de lunes a domingo.'],
-    ['quiniela', 'Quiniela', 'acierta el marcador exacto de tu partido del domingo (el signo ya da +1 punto de habilidad).'],
+    ['quiniela', 'Quiniela', 'acierta el marcador exacto de tu partido del domingo o, si descansas, del que elijas de tu liga (el signo ya da +1 punto de habilidad).'],
     ['rescate', 'Sobre de rescate', 'si tu equipo cierra 2 jornadas seguidas último, un sobre y el vestuario se conjura (+5 de moral).'],
     ['regalo', 'Regalo', 'sobres especiales que da Futrack de vez en cuando.'],
   ];

@@ -1451,6 +1451,11 @@ button.carta:active { transform: scale(0.97); }
 .quiniela__signos { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
 .quiniela__signo { padding: 8px 4px; border-radius: var(--r-md); border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); color: var(--c-texto); font: inherit; font-weight: var(--fw-bold); }
 .quiniela__signo.is-activa { border-color: var(--c-acento); background: var(--c-acento-suave); color: var(--c-acento); }
+.quiniela__elige { margin: 0; }
+.quiniela__partidos { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--sp-2); }
+.quiniela__partido { display: grid; grid-template-columns: auto 1fr auto 1fr auto; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border-radius: var(--r-md); border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); color: var(--c-texto); font-size: var(--fs-sm); }
+.quiniela__partido span:nth-of-type(2) { text-align: right; }
+.quiniela__partido.is-activa { border-color: var(--c-acento); background: var(--c-acento-suave); }
 .quiniela__exacto { display: flex; flex-direction: column; gap: 6px; }
 .quiniela__exacto small { color: var(--c-texto-suave); font-size: var(--fs-xs); }
 .quiniela__marcador { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
