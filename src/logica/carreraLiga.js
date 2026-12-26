@@ -21,10 +21,10 @@ export const DIAS_PARTIDO = [3];
 export const DIA_PARTIDO_NOMBRE = 'jueves';
 // Fechas sin partido (la jornada pasa a la semana siguiente): Nochebuena, Navidad, Nochevieja, Año Nuevo y Reyes
 export const SIN_PARTIDO = new Set(['12-24', '12-25', '12-31', '01-01', '01-06']);
-// Jornadas cambiadas de día a mano (fecha que tocaba → fecha en la que se juega). Las demás jornadas no se mueven.
-// 24 dic, a petición del usuario: la jornada del jueves 7 de enero se juega el día de Navidad.
-// 25 dic: la del 14 de enero, el mismo día de Navidad a las 21:20, después de la anterior.
-export const FECHAS_MOVIDAS = { '2027-01-07': '2026-12-25', '2027-01-14': '2026-12-25' };
+// Jornadas adelantadas a un día sin partido (una entrada por jornada): se juegan entre dos jueves y las siguientes corren
+// un puesto, así que la liga sigue sin huecos. Solo para las temporadas empezadas antes de ese día.
+// A petición del usuario: el día de Navidad se jugaron dos (24 y 25 dic) y la liga se retoma el jueves 7 de enero (26 dic).
+export const FECHAS_EXTRA = ['2026-12-25', '2026-12-25'];
 // Jornadas que no empiezan a las 21:00 (`fecha|número` → hora y minutos antes en que se cierran alineación y preferencias)
 export const HORAS_MOVIDAS = { '2026-12-25|3': { hora: 21, minuto: 20, cierre: 2 } };
 const esDiaPartido = (iso) => DIAS_PARTIDO.includes(diaSemana(iso)) && !SIN_PARTIDO.has(iso.slice(5));
@@ -100,10 +100,9 @@ export function primeraFecha(ahora) {
 }
 /** Las `n` fechas de partido desde `inicio` (incluida). */
 export function fechasTemporada(inicio, n = JORNADAS) {
-  const out = []; let iso = inicio;
+  const out = FECHAS_EXTRA.filter((f) => f > inicio).slice(0, n - 1); let iso = inicio;
   while (out.length < n) { if (esDiaPartido(iso)) out.push(iso); iso = sumarDias(iso, 1); }
-  // Una temporada que empieza después de la fecha nueva juega el día de siempre
-  return out.map((f) => (FECHAS_MOVIDAS[f] > inicio ? FECHAS_MOVIDAS[f] : f));
+  return out.sort();
 }
 
 // ── Azar estable ──
