@@ -21,9 +21,12 @@ export const DIAS_PARTIDO = [3];
 export const DIA_PARTIDO_NOMBRE = 'jueves';
 // Fechas sin partido (la jornada pasa a la semana siguiente): Nochebuena, Navidad, Nochevieja, Año Nuevo y Reyes
 export const SIN_PARTIDO = new Set(['12-24', '12-25', '12-31', '01-01', '01-06']);
-// Jornadas cambiadas de día a mano (fecha que tocaba → fecha en la que se juega). Las demás jornadas no se mueven.
-// 24 dic, a petición del usuario: la jornada del jueves 7 de enero se juega el día de Navidad.
-export const FECHAS_MOVIDAS = { '2027-01-07': '2026-12-25' };
+// Jornadas adelantadas a un día sin partido (una entrada por jornada): se juegan entre dos jueves y las siguientes corren
+// un puesto, así que la liga sigue sin huecos. Solo para las temporadas empezadas antes de ese día.
+// A petición del usuario: el día de Navidad se jugaron dos (24 y 25 dic) y la liga se retoma el jueves 7 de enero (26 dic).
+export const FECHAS_EXTRA = ['2026-12-25', '2026-12-25'];
+// Jornadas que no empiezan a las 21:00 (`fecha|número` → hora y minutos antes en que se cierran alineación y preferencias)
+export const HORAS_MOVIDAS = { '2026-12-25|3': { hora: 21, minuto: 20, cierre: 2 } };
 const esDiaPartido = (iso) => DIAS_PARTIDO.includes(diaSemana(iso)) && !SIN_PARTIDO.has(iso.slice(5));
 export const HORA_PARTIDO = 21;
 export const CIERRE_MINUTOS = 60; // la alineación se cierra una hora antes
@@ -80,6 +83,13 @@ export function instanteMadrid(iso, hora = HORA_PARTIDO) {
   for (const desfase of [1, 2]) { const t = new Date(Date.UTC(y, m - 1, d, hora - desfase)); if (Number(partes(t).hour) === hora) return t.getTime(); }
   return Date.UTC(y, m - 1, d, hora - 1);
 }
+/** Instante (ms) en que empieza la jornada `numero`, que se juega el día `fecha`. */
+export function inicioJornada(fecha, numero) {
+  const m = HORAS_MOVIDAS[`${fecha}|${numero}`];
+  return m ? instanteMadrid(fecha, m.hora) + m.minuto * 60000 : instanteMadrid(fecha);
+}
+/** Instante (ms) en que se cierran la alineación y las preferencias de esa jornada. */
+export const cierreJornada = (fecha, numero) => inicioJornada(fecha, numero) - (HORAS_MOVIDAS[`${fecha}|${numero}`]?.cierre ?? CIERRE_MINUTOS) * 60000;
 /** Primera fecha de partido desde `ahora` (si hoy es día de partido y aún falta más de una hora, hoy). */
 export function primeraFecha(ahora) {
   let iso = hoyMadridDe(ahora);
@@ -90,10 +100,9 @@ export function primeraFecha(ahora) {
 }
 /** Las `n` fechas de partido desde `inicio` (incluida). */
 export function fechasTemporada(inicio, n = JORNADAS) {
-  const out = []; let iso = inicio;
+  const out = FECHAS_EXTRA.filter((f) => f > inicio).slice(0, n - 1); let iso = inicio;
   while (out.length < n) { if (esDiaPartido(iso)) out.push(iso); iso = sumarDias(iso, 1); }
-  // Una temporada que empieza después de la fecha nueva juega el día de siempre
-  return out.map((f) => (FECHAS_MOVIDAS[f] > inicio ? FECHAS_MOVIDAS[f] : f));
+  return out.sort();
 }
 
 // ── Azar estable ──

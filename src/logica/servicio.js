@@ -53,10 +53,10 @@ import { espSimulacion, especialesDe, ESPECIALISTAS } from './especialistas.js';
 import { DUELO_DESDE, tablaDuelo, ganadoresDuelo, quinielaLimpia, resultadoQuiniela, SIGNOS } from './duelo.js';
 import { metricasLiga } from './logrosLiga.js';
 import { EQUIPOS_LIGA as EQUIPOS_LIGA_C, JORNADAS as JORNADAS_CARRERA, FORMACIONES_11, ROLES_11, formacion11, rolValido, alinear, fichaClub, fichaRival, generarRivales,
-  primeraFecha, fechasTemporada, instanteMadrid, sumarDias, escudoDe as escudoCarrera, CIERRE_MINUTOS, riesgoFisico,
+  primeraFecha, fechasTemporada, inicioJornada, cierreJornada, sumarDias, escudoDe as escudoCarrera, riesgoFisico,
   DIVISIONES, ASCIENDEN, DESCIENDEN, DIVISION_INICIAL, divisionesClub, divisionSiguiente, movimientoDivision, TACTICAS_CARRERA } from './carreraLiga.js';
 import { TIPOS as TIPOS_MOMENTO, ORDENES, ENERGIAS, ENTRENAMIENTOS, momentosJornada, momentosExtra, todosMomentos, extrasPorConectados, EXTRA as EXTRA_MOMENTOS, resolverMomento, escalasMomentos, escalaDe, factorGolesMotor, bajasCarrera,
-  amarillasCarrera, estiloValido, opcionValida, minutoDirecto, horaMinuto, CICLO_AMARILLAS, tipoDe, formaCarrera } from './carreraMomentos.js';
+  amarillasCarrera, estiloDe, estilosDe, conEstilo, tipoExtra, opcionValida, minutoDirecto, horaMinuto, CICLO_AMARILLAS, formaCarrera } from './carreraMomentos.js';
 import { estadisticasCarrera, lideresCarrera, premiosTemporada, trofeosDe } from './carreraEstadisticas.js';
 import { habilidadesDe, validarElegidas, fichasDe, TROFEOS_FICHA } from './carreraHabilidades.js';
 import { PAISES, NIVELES_SELECCION, VENTANAS, JORNADAS_EVALUADAS, MIN_PARTIDOS, FACTOR_ENTRENO, EXPERIENCIA_ESPECIALIDAD, paisDe, ventanaDe, proximaVentana,
@@ -608,14 +608,19 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const escalas = escalasMomentos(base);
     const momentos = todosMomentos(pend).filter((m) => enFicha(m.ref));
     const mediaRival = Math.max(40, (suya.puntuacion || 80) - 15);
+    const opcionDe = (m) => { const f = porRef.get(m.ref); return opcionValida(m.tipo, decDe(m.ref).momentos?.[m.id]) || estiloDe(f?.estilo, m.tipo, f?.posicion); };
+    // Córner con el central arriba (25 dic): si un mediocentro defensivo del club le cubre (`tras`), la contra es su momento
+    const titular = (ref) => mia.jugadores.find((x) => x.ref === ref);
+    const cornerDe = (m) => { const c = m.tras && titular(m.ref) ? momentos.find((x) => x.id === m.tras) : null; return c && titular(c.ref) ? c : null; };
+    const cubiertos = new Set(momentos.map((m) => cornerDe(m)?.id).filter(Boolean));
     mia.momentos = momentos.filter((m) => limite == null || m.minuto <= limite).map((m) => {
-      const j = enFicha(m.ref); const f = porRef.get(m.ref);
-      const opcion = opcionValida(m.tipo, decDe(m.ref).momentos?.[m.id]) || estiloValido(f?.posicion || 'MC', f?.estilo);
+      const j = enFicha(m.ref); const opcion = opcionDe(m);
       const comps = mia.jugadores.filter((x) => x.ref !== m.ref && ['DEL', 'MC'].includes(x.pos));
-      const remata = comps.find((x) => x.pos === 'DEL') || comps[0];
+      const cubre = ['MCD', 'MC'].map((e) => mia.jugadores.find((x) => x.etiqueta === e && x.ref !== m.ref)).find(Boolean) || null;
+      const corner = cornerDe(m);
       return { ...m, tramo: tramoDe(m.minuto), nombre: j.nombre, opcion,
         ...resolverMomento(m, opcion, { semilla: pend.semilla, atributos: j.carrera || j.atributos, mediaRival, escala: escalaDe(escalas, m.tipo), nombre: j.nombre,
-          companeros: comps.map((x) => x.nombre), cabezaRemate: remata?.carrera?.cabeza ?? null }) };
+          companeros: comps, cubre, sinContra: cubiertos.has(m.id), ayuda: corner && opcionDe(corner) === 'atras' ? enFicha(corner.ref).nombre : null }) };
     });
     // Citas (19 dic): quién tiene un momento por jugar y cuándo, sin el límite del directo, para que el míster automático no
     // le cambie antes (y para que lo jugado hasta un minuto no dependa de hasta dónde se mira)
@@ -720,7 +725,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     if (!club.inicio || !club.rivales) return { club, jornadas: [], enJuego: null };
     const jornadas = await almacen.carreraJornadas(club.id, club.temporada);
     const ahora = reloj().getTime();
-    const finDe = (j) => instanteMadrid(j.fecha) + DIRECTO_CARRERA_MS;
+    const finDe = (j) => inicioJornada(j.fecha, j.numero) + DIRECTO_CARRERA_MS;
     // Primero cierra los partidos del club ya acabados (las bajas de la jornada siguiente salen de ellos)
     async function cerrar(j) {
       const i = j.partidos.findIndex((x) => x.pendiente);
@@ -737,7 +742,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const sem = semillaCarrera(club);
       for (let k = 0; k < JORNADAS_CARRERA; k += 1) {
         if (jornadas.some((j) => j.numero === k + 1)) continue;
-        if (instanteMadrid(fechas[k]) > ahora) break;
+        if (inicioJornada(fechas[k], k + 1) > ahora) break;
         const semana = semanaCarrera(club, fechas[k]);
         const { partidos } = emparejar(ids, k);
         const bajas = bajasCarrera(partidosClubDe(jornadas), k + 1);
@@ -831,7 +836,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const pend = al.enJuego?.partidos.find((x) => x.pendiente);
     const momentos = (pend ? todosMomentos(pend) : momentosJornada(semillaCarrera(club), numero, humanos.filter((x) => !bajas.has(x.ref)))).filter((m) => m.ref === yo.ref);
     const dec = (await almacen.carreraDecisiones(club.id, club.temporada, numero)).find((d) => d.jugador === jugador)?.datos || {};
-    const inicio = instanteMadrid(fechas[numero - 1]);
+    const inicio = inicioJornada(fechas[numero - 1], numero);
     const ahora = reloj().getTime();
     const minuto = minutoDirecto(inicio, ahora, DIRECTO_CARRERA_MS);
     return {
@@ -839,7 +844,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       baja: bajas.get(yo.ref) || null,
       forma: { base: formaCarrera(semillaCarrera(club), numero, yo.ref, 'normal'), total: formaCarrera(semillaCarrera(club), numero, yo.ref, yo.entrenamiento) },
       amarillas: (amarillasCarrera(partidosClubDe(al.jornadas)).get(yo.ref) || 0) % CICLO_AMARILLAS, ciclo: CICLO_AMARILLAS,
-      estilo: estiloValido(yo.posicion, yo.estilo), energia: yo.energia || 'normal', entrenamiento: yo.entrenamiento || 'normal',
+      estilos: estilosDe(yo.estilo, yo.posicion), energia: yo.energia || 'normal', entrenamiento: yo.entrenamiento || 'normal',
       entreno: (() => {
         const todas = [...al.jornadas, ...(al.enJuego ? [al.enJuego] : [])];
         const carga = cargaCarrera(todas, numero, yo.ref);
@@ -851,8 +856,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           ultimo: ultima ? { numero: ultima.numero, ...ultima.entrenos[yo.ref] } : null,
           estaSemana: al.enJuego?.entrenos?.[yo.ref] || null };
       })(),
-      preferenciasCerradas: ahora >= inicio - CIERRE_MINUTOS * 60000 && ahora < inicio + DIRECTO_CARRERA_MS,
-      tipo: { id: momentos[0]?.tipo || null, ...(tipoDe(yo.posicion)) },
+      preferenciasCerradas: ahora >= cierreJornada(fechas[numero - 1], numero) && ahora < inicio + DIRECTO_CARRERA_MS,
       momentos: momentos.map((m) => {
         const cerrado = ahora >= horaMinuto(inicio, m.minuto, DIRECTO_CARRERA_MS);
         return { id: m.id, parte: m.parte, tipo: m.tipo, opcion: opcionValida(m.tipo, dec.momentos?.[m.id]), cerrado, ...(m.extra ? { extra: true } : {}),
@@ -896,7 +900,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const resumen = (p, indice) => ({ local: p.local, visitante: p.visitante, golesLocal: p.golesLocal, golesVisitante: p.golesVisitante, indice });
     // Jornada en juego (pestaña Jornada, 17 dic): los partidos de los rivales se ven hasta el minuto en curso; el del
     // club, sin marcador (se sigue en su directo, que es donde se deciden los momentos)
-    const minutoVivo = enJuego ? minutoDirecto(instanteMadrid(enJuego.fecha), reloj().getTime(), DIRECTO_CARRERA_MS) ?? 0 : null;
+    const minutoVivo = enJuego ? minutoDirecto(inicioJornada(enJuego.fecha, enJuego.numero), reloj().getTime(), DIRECTO_CARRERA_MS) ?? 0 : null;
     const enVivo = (p, indice) => {
       if (p.local === 'club' || p.visitante === 'club') return { local: p.local, visitante: p.visitante, indice };
       const x = partidoHasta(p, null, Math.min(90, minutoVivo), false);
@@ -906,13 +910,13 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const j = jornadas.find((x) => x.numero === k + 1);
       const cruces = j ? j.partidos.map(resumen) : enJuego?.numero === k + 1 ? enJuego.partidos.map(enVivo)
         : emparejar(ids, k).partidos.map(([a, b]) => ({ local: a, visitante: b }));
-      return { numero: k + 1, fecha, hora: instanteMadrid(fecha), jugada: jugadas.has(k + 1), enJuego: enJuego?.numero === k + 1, partidos: cruces };
+      return { numero: k + 1, fecha, hora: inicioJornada(fecha, k + 1), jugada: jugadas.has(k + 1), enJuego: enJuego?.numero === k + 1, partidos: cruces };
     });
     const proxima = calendario.find((c) => !c.jugada) || null;
     const mio = (c) => c?.partidos.find((p) => p.local === 'club' || p.visitante === 'club') || null;
     const alineacion = alineacionCarrera(club, futbolistas, jornadas, proxima?.numero || null, jugador);
     const ahora = reloj().getTime();
-    const cerrada = proxima ? ahora >= proxima.hora - CIERRE_MINUTOS * 60000 : false;
+    const cerrada = proxima ? ahora >= cierreJornada(proxima.fecha, proxima.numero) : false;
     return {
       temporada: club.temporada, inicio: club.inicio, total: JORNADAS_CARRERA, jugadas: jornadas.length,
       equipos: Object.fromEntries(ids.map((id) => [id, { nombre: nombres[id], escudo: escudos[id] }])),
@@ -920,7 +924,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       division: { numero: club.division || DIVISION_INICIAL, nombre: DIVISIONES[club.division || DIVISION_INICIAL], ascienden: club.division > 1 ? ASCIENDEN : 0,
         descienden: (club.division || DIVISION_INICIAL) < DIVISION_INICIAL ? DESCIENDEN : 0, proxima: divisionesClub(club).proxima, proximaNombre: DIVISIONES[divisionesClub(club).proxima] },
       proxima: proxima ? { ...proxima, mio: mio(proxima), cerrada } : null,
-      enJuego: enJuego ? { numero: enJuego.numero, fecha: enJuego.fecha, termina: instanteMadrid(enJuego.fecha) + DIRECTO_CARRERA_MS, minuto: Math.min(90, minutoVivo) } : null,
+      enJuego: enJuego ? { numero: enJuego.numero, fecha: enJuego.fecha, termina: inicioJornada(enJuego.fecha, enJuego.numero) + DIRECTO_CARRERA_MS, minuto: Math.min(90, minutoVivo) } : null,
       ultimo: (() => { const j = jornadas[jornadas.length - 1]; const p = j && mio(calendario[j.numero - 1]); return p ? { numero: j.numero, fecha: j.fecha, ...p } : null; })(),
       alineacion,
       palmares: club.palmares || [],
@@ -948,8 +952,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const momentos = yo ? todosMomentos(a.pend).filter((m) => m.ref === yo.ref) : [];
     return {
       numero: -a.n, amistoso: a.n, inicio: a.inicio, enJuego: true, minuto, baja: null,
-      estilo: yo ? estiloValido(yo.posicion, yo.estilo) : null, energia: yo?.energia || 'normal', entrenamiento: yo?.entrenamiento || 'normal',
-      preferenciasCerradas: true, tipo: yo ? { id: momentos[0]?.tipo || null, ...(tipoDe(yo.posicion)) } : null,
+      estilos: yo ? estilosDe(yo.estilo, yo.posicion) : null, energia: yo?.energia || 'normal', entrenamiento: yo?.entrenamiento || 'normal',
+      preferenciasCerradas: true,
       // En el amistoso se enseña el minuto de cada momento desde el principio: es para aprender
       momentos: momentos.map((m) => ({ id: m.id, parte: m.parte, tipo: m.tipo, opcion: opcionValida(m.tipo, dec.momentos?.[m.id]), ...(m.extra ? { extra: true } : {}),
         cerrado: ahora >= horaMinuto(a.inicio, m.minuto, DIRECTO_CARRERA_MS), minuto: m.minuto })),
@@ -967,8 +971,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const con = new Set(conectadosRefs);
     const conMomentos = [...new Set(pend.momentos.map((m) => m.ref))].filter((r) => con.has(r));
     const enCampo = new Set(pend.fichas[lado].jugadores.map((x) => x.ref).filter(Boolean));
-    const tipo = (ref) => pend.momentos.find((m) => m.ref === ref)?.tipo; // el mismo tipo que sus otros momentos
-    const extras = momentosExtra(semilla, numero, pend.momentos, conMomentos.filter((r) => enCampo.has(r)).map((ref) => ({ ref, tipo: tipo(ref) })), minuto)
+    const extras = momentosExtra(semilla, numero, pend.momentos, conMomentos.filter((r) => enCampo.has(r)).map((ref) => ({ ref, posicion: pend.momentos.find((m) => m.ref === ref)?.posicion, tipo: tipoExtra(pend.momentos, ref) })), minuto)
       // Cuántos, por todos los conectados que juegan hoy (alguno puede estar en el banquillo y no recibirlo)
       .slice(0, extrasPorConectados(conMomentos.length));
     pend.extras = { minuto, conectados: conMomentos.length, momentos: extras };
@@ -1388,7 +1391,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (!cd || ![temporada, numero, indice].every(Number.isInteger)) return null;
       const j = (await almacen.carreraJornadas(cd.club.id, temporada)).find((q) => q.numero === numero);
       const p = j?.partidos?.[indice];
-      if (!p || j.pendiente || ahora.getTime() < instanteMadrid(j.fecha) + DIRECTO_CARRERA_MS) return null;
+      if (!p || j.pendiente || ahora.getTime() < inicioJornada(j.fecha, j.numero) + DIRECTO_CARRERA_MS) return null;
       const { club } = cd; const division = club.temporada === temporada ? divisionesClub(club).actual : null;
       const datos = { jornadas: (await almacen.carreraJornadas(club.id, temporada)).filter((q) => !q.partidos.some((y) => y.pendiente)), temporada, numero, total: JORNADAS_CARRERA,
         equipos: j.partidos.flatMap((q) => [q.local, q.visitante]), zona: division ? { suben: division > 1 ? ASCIENDEN : 0, bajan: division < DIVISION_INICIAL ? DESCIENDEN : 0 } : null };
@@ -3217,7 +3220,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (dec?.preferenciasCerradas) throw new ErrorServicio('Cerrado hasta que acabe el partido', 'limite', 409);
       const yo = cd.futbolistas.find((x) => x.jugador === jugador);
       await almacen.guardarPreferenciasCarrera(jugador, {
-        estilo: estilo !== undefined ? estiloValido(yo.posicion, estilo) : yo.estilo || null,
+        estilo: (estilo?.tipo && conEstilo(yo.estilo, yo.posicion, String(estilo.tipo), String(estilo.opcion))) || yo.estilo || null,
         energia: ENERGIAS.some((e) => e.id === energia) ? energia : yo.energia || 'normal',
         entrenamiento: ENTRENAMIENTOS.some((e) => e.id === entrenamiento) ? entrenamiento : yo.entrenamiento || 'normal',
         entreno: entreno === undefined ? yo.entreno || null
@@ -3327,7 +3330,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         return { directo: null, ultimo: al.jornadas.length ? al.jornadas[al.jornadas.length - 1].numero : null,
           amistosoTerminado: reciente ? { n: ua.n, rival: ua.rival, golesLocal: ua.partido.golesLocal, golesVisitante: ua.partido.golesVisitante } : null };
       }
-      const inicio = instanteMadrid(j.fecha);
+      const inicio = inicioJornada(j.fecha, j.numero);
       const minuto = minutoDirecto(inicio, reloj().getTime(), DIRECTO_CARRERA_MS) ?? 0;
       const con = await conectados();
       if (await decidirExtras(pend, semillaCarrera(al.club), j.numero, con, minuto)) {
