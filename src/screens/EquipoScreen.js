@@ -9,7 +9,8 @@ import { TarjetaJugadorSemana } from '../components/JugadorSemana.js';
 import { TarjetaVestuario } from '../components/Vestuario.js';
 import { TopBar } from '../components/TopBar.js';
 import { abrirCromo } from '../components/CromoDetalle.js';
-import { Cromo, Estrellas, RAREZA } from '../components/Cromo.js';
+import { MEDIA_MAX, mediaConForma } from '../logica/atributos.js';
+import { Estrellas, RAREZA } from '../components/Cromo.js';
 import { FichaJugador, ChapaForma, ChapaMedia, NIVELES_MEDIA, signo } from '../components/FichaJugador.js';
 import { trazosQuimica } from '../logica/trazosQuimica.js';
 import { Retrato } from '../components/Retrato.js';
@@ -451,13 +452,13 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         h('div', { class: 'jugador-hoja__cabecera' },
           FichaJugador(c, { pie: false, tamano: 'lg' }),
           h('div', { class: 'jugador-hoja__datos' },
-            h('p', { class: 'jugador-hoja__media' }, 'Media ', ChapaMedia(c.media), h('span', {}, ` = ${base} `,
-              c.forma ? h('b', { class: c.forma > 0 ? 'is-buena' : 'is-mala' }, signo(c.forma)) : '+0', ' de forma')),
+            h('p', { class: 'jugador-hoja__media' }, 'Media ', ChapaMedia(c.media), h('span', {}, ` = ${base} ${c.fuera ? 'en este sitio' : 'de su cromo'} `,
+              c.forma ? h('b', { class: c.forma > 0 ? 'is-buena' : 'is-mala' }, signo(c.forma)) : '+0', ` de forma${base + (c.forma || 0) > MEDIA_MAX ? ` (máximo ${MEDIA_MAX})` : ''}`)),
             h('div', { class: 'jugador-hoja__chapas' }, Estrellas(cromo.calidad || (cromo.aLaPrimera ? 3 : 2)),
               h('span', {}, `${NOMBRE_POS[c.pos]}`),
               c.capitan ? h('span', { class: 'is-capitan' }, 'Capitán') : null,
               titular ? null : h('span', {}, 'Suplente')),
-            c.fuera ? h('p', { class: 'jugador-hoja__aviso' }, icon('triangle-alert', { size: 14 }), `Fuera de su sitio: es ${NOMBRE_POS[cromo.pos].toLowerCase()} y ahí tendría ${cromo.atributos.media}.`) : null,
+            c.fuera ? h('p', { class: 'jugador-hoja__aviso' }, icon('triangle-alert', { size: 14 }), `Fuera de su sitio: es ${NOMBRE_POS[cromo.pos].toLowerCase()} y ahí tendría ${mediaConForma(cromo.atributos.media, c.forma)}.`) : null,
             cromo.especiales?.length ? h('p', { class: 'candidato__especial' }, `✦ ${cromo.especiales.map((x) => x.efectoNombre).join(' · ')}`) : null,
             textoQuedan(c))),
         titular ? h('div', { class: 'jugador-hoja__quimica' }, h('strong', {}, 'Su química'),
@@ -466,7 +467,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         h('div', { class: 'jugador-hoja__acciones' },
           h('button', { class: 'btn btn--primario', type: 'button', onclick: () => { cerrar(); if (titular) elegir(c.indice); else elegirSuplente(suplente); } }, titular ? 'Cambiar jugador' : 'Cambiar suplente'),
           titular ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { cerrar(); brazalete(); } }, c.capitan ? 'Quitar capitán' : `Hacer capitán · +${liderazgo}`) : null),
-        h('button', { class: 'jugador-hoja__cromo', type: 'button', onclick: () => { cerrar(); abrirCromo(cromo.jugador); } }, 'Ver su cromo', icon('chevron-right', { size: 16 }))),
+        h('button', { class: 'jugador-hoja__cromo', type: 'button', onclick: () => { cerrar(); abrirCromo(cromo.jugador, { base: cromo.atributos.media, forma: c.forma || 0 }); } }, 'Ver su cromo', icon('chevron-right', { size: 16 }))),
     });
     if (!titular) return;
     const campo = contenedor.querySelector('.campo');
@@ -991,10 +992,10 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         const barra = (nombre, v, destacada = false) => h('span', { class: ['marcador__atributo', destacada && 'is-destacado'] },
           h('small', {}, nombre), h('span', { class: 'marcador__barra', 'aria-hidden': 'true' }, h('i', { style: { width: `${Math.max(0, Math.min(99, v ?? 0))}%` } })), h('b', {}, String(v ?? '–')));
         const fila = (o) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(o.id === elegido), class: ['candidato', 'marcador', o.id === elegido && 'is-elegido'], onclick: () => elegir(o.id) },
-          Cromo(o.cromo, { tamano: 'mini' }),
+          FichaJugador(o.c, { pie: false }),
           h('span', { class: 'candidato__datos' },
             h('strong', {}, o.cromo.nombre),
-            h('span', {}, `${o.pos} · Media ${o.cromo.atributos.media}${o.c.forma ? ` · forma ${o.c.forma > 0 ? '+' : ''}${o.c.forma}` : ''}`),
+            h('span', {}, `${o.pos} · Media ${o.c.media}${o.c.forma ? ` · forma ${o.c.forma > 0 ? '+' : ''}${o.c.forma}` : ''}`),
             o.cromo.especiales?.length ? h('span', { class: 'candidato__especial' }, `✦ ${o.cromo.especiales.map((e) => e.efectoNombre).join(' · ')}`) : null,
             h('span', { class: 'marcador__atributos' }, barra('Defensa', o.a.defensa, true), barra('Ataque', o.a.ataque), barra('Creación', o.a.creacion)),
             h('span', { class: ['marcador__eficacia', `is-${o.nivel.id}`] }, icon('crosshair', { size: 12 }), `${o.nivel.texto} (${Math.round(o.ef * 100)}\u00a0%)`,
@@ -1019,7 +1020,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       h('h3', { class: 'seccion-titulo seccion-titulo--icono' }, IconoPartido('marcaje', { clase: 'seccion-titulo__img' }), 'Marcaje al hombre'),
       h('p', { class: 'texto-suave' }, 'Elige quién se pega a la estrella del rival. No sabrás su once hasta el domingo: si no tiene una estrella clara, tu marcador juega libre y no pierdes nada.'),
       h('button', { class: ['marcaje-boton', o && 'is-activo'], type: 'button', onclick: abrirMarcaje, 'aria-label': o ? `Marcador: ${o.cromo.nombre}. Cambiar` : 'Sin marcaje. Elegir marcador' },
-        o ? Cromo(o.cromo, { tamano: 'mini' }) : h('span', { class: 'marcador__icono', 'aria-hidden': 'true' }, IconoPartido('marcaje', { clase: 'marcador__img' })),
+        o ? FichaJugador(o.c, { pie: false }) : h('span', { class: 'marcador__icono', 'aria-hidden': 'true' }, IconoPartido('marcaje', { clase: 'marcador__img' })),
         h('span', { class: 'marcaje-boton__texto' },
           h('small', {}, 'Marcador'),
           h('strong', {}, o ? o.cromo.nombre : 'Sin marcaje'),

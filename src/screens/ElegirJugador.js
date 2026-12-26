@@ -8,6 +8,7 @@ import { normalizar, plural, apellidoDe } from '../lib/format.js';
 import { abrirHoja } from '../components/Hoja.js';
 import { abrirCromo } from '../components/CromoDetalle.js';
 import { FichaJugador, signo } from '../components/FichaJugador.js';
+import { mediaConForma } from '../logica/atributos.js';
 import { Retrato } from '../components/Retrato.js';
 import { Escudo } from '../components/Escudo.js';
 
@@ -128,7 +129,7 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
     if (enCampo && c.alineado) notas.push(h('span', {}, icon('shirt', { size: 12 }), `Juega de ${c.enSitio}`));
     if (c.enBanquillo) notas.push(h('span', {}, icon('armchair', { size: 12 }), 'Ya está en el banquillo'));
     if (enCampo && !c.enSuPosicion) {
-      notas.push(h('span', { class: c.mejoraCanterano ? 'is-aviso' : 'is-mala' }, c.mejoraCanterano ? `Es ${c.cromo.pos}: allí, ${c.cromo.atributos.media + (c.forma || 0)}` : `Es ${c.cromo.pos}: peor que un canterano (${mediaCanterano})`));
+      notas.push(h('span', { class: c.mejoraCanterano ? 'is-aviso' : 'is-mala' }, c.mejoraCanterano ? `Es ${c.cromo.pos}: allí, ${mediaConForma(c.cromo.atributos.media, c.forma)}` : `Es ${c.cromo.pos}: peor que un canterano (${mediaCanterano})`));
     }
     if (c.veterano) {
       notas.push(h('span', { class: c.quedan != null && c.quedan <= 1 ? 'is-aviso' : null },
@@ -152,7 +153,7 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
         h('b', {}, `+${x.suma}`)))) : null,
       resto.size ? h('p', { class: 'elige__nosuman' }, `También coincide, pero no suma porque ya están unidos por otros: ${[...resto].map(([k, n]) => `${n.join(', ')} (${k})`).join(' · ')}.`) : null,
       e.length ? h('p', { class: 'elige__especial' }, `✦ ${e.map((x) => x.efectoNombre).join(' · ')}`) : null,
-      h('button', { type: 'button', class: 'elige__cromo', onclick: () => abrirCromo(c.cromo.jugador) }, 'Ver su cromo', icon('chevron-right', { size: 14 })));
+      h('button', { type: 'button', class: 'elige__cromo', onclick: () => abrirCromo(c.cromo.jugador, { base: c.cromo.atributos.media, forma: c.forma || 0 }) }, 'Ver su cromo', icon('chevron-right', { size: 14 })));
   }
 
   function Fila(c) {

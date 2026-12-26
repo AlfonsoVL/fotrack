@@ -45,7 +45,11 @@ const NIVEL_DE_RAREZA = { bronce: 'facil', plata: 'normal', oro: 'dificil', leye
 export const UMBRAL_RAREZA = { oro: 86, plata: 81 };
 export const POS_CORTA = { Portero: 'POR', Defensa: 'DEF', Centrocampista: 'MC', Delantero: 'DEL' };
 
-const limitar = (v) => Math.max(1, Math.min(99, Math.round(v)));
+/** Lo máximo que puede tener un jugador, en cualquier atributo o media y en cualquier pantalla. */
+export const MEDIA_MAX = 99;
+const limitar = (v) => Math.max(1, Math.min(MEDIA_MAX, Math.round(v)));
+/** Media con la que juega un partido: la suya (o la que tiene en ese sitio) más la forma de la semana, nunca más de 99. */
+export const mediaConForma = (base, forma = 0) => limitar(base + (forma || 0));
 
 /** Media fijada a mano (3 dic): la de la base de datos (`futbolistas.media`) o, si no llega, la de MEDIAS. */
 export const mediaFijada = (f) => (f?.media != null ? Number(f.media) : MEDIAS[f?.id] ?? null);
