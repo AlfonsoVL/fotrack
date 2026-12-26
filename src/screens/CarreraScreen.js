@@ -1203,7 +1203,9 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     const todos = [...a.casillas.filter((x) => x.humano).map((x) => ({ ...x.humano, sitioActual: x })), ...a.banquillo, ...a.noConvocados];
     const encaje = (x) => (x.posicion === c.d ? 'principal' : x.secundaria === c.d ? 'secundaria' : 'fuera');
     const orden = { principal: 0, secundaria: 1, fuera: 2 };
-    const lista = todos.sort((x, y) => orden[encaje(x)] - orden[encaje(y)] || (y.media || 0) - (x.media || 0) || String(x.nombre).localeCompare(String(y.nombre)));
+    // La alineación no trae la media de cada uno: sale de la plantilla, en este sitio (la misma que se ve en el campo)
+    const mediaAqui = (x) => { const f = d.plantilla.find((y) => y.ref === x.ref); return f ? mediaEnSitio(f, c.d) : 0; };
+    const lista = todos.sort((x, y) => orden[encaje(x)] - orden[encaje(y)] || mediaAqui(y) - mediaAqui(x) || String(x.nombre).localeCompare(String(y.nombre)));
     const roles = ROLES_11[c.d] || [];
     let elegido = c.elegido ? c.humano?.ref || null : null;
     let rol = c.rol;
@@ -1221,7 +1223,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           ...lista.map((x) => {
             const e = encaje(x); const f = d.plantilla.find((y) => y.ref === x.ref);
             return fila(x.ref, f ? caraRedonda(f) : chipPos(x.posicion), x.nombre, null,
-              e === 'principal' ? x.media : e === 'secundaria' ? x.media - SEGUNDA : null,
+              mediaAqui(x) || null,
               h('span', { class: ['carrera-encaje', `is-${e}`] }, e === 'principal' ? 'Su puesto' : e === 'secundaria' ? 'Secundaria' : 'Fuera de sitio'), `is-${e}`, x.posicion);
           }),
           fila(null, h('span', { class: 'carrera-candidato__auto' }, icon('user', { size: 20 })), 'Automático', 'El mejor para este sitio', null, null, 'is-auto')),

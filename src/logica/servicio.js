@@ -33,7 +33,8 @@ import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada,
 import { tiposAvisoLimpios, IDS_AVISO } from './avisosTipos.js';
 import { MAX_FICHAJES_SEMANA, MAX_PENDIENTES, CADUCA_HORAS, copias, copiaParaCambiar, caducada, usadosSemana, diaMadrid } from './fichajes.js';
 import { MAX_RECICLAJES_SEMANA, MAX_ENTREGA, PREMIO_RECICLAJE, reciclables, rarezaReciclaje } from './reciclaje.js';
-import { calidadCromo as calidadDe, rarezaJugador } from './atributos.js';
+import { calidadCromo as calidadDe, rarezaJugador, mediaConForma } from './atributos.js';
+import { mediaFuera } from './posiciones.js';
 import { validarImagen, urlImagen } from './imagen.js';
 import { avatarEntrenadorLimpio, avatarPorDefecto } from './avatarEntrenador.js';
 import {
@@ -1247,10 +1248,13 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (sup) {
         ficha.suplentes = ficha.suplentes.filter((s) => s !== sup);
         hechos.push({ minuto: 0, tipo, autor: j.nombre, id: j.id, entra: sup.nombre });
-        return { ...sup, pos: j.pos, posNatural: sup.pos, media: sup.pos === j.pos ? sup.media : sup.media - 10, rol: j.rol, zona: j.zona };
+        // Fuera de su sitio, la misma media que tendría ahí en Mi equipo
+        const media = sup.pos === j.pos ? sup.media
+          : mediaConForma(mediaFuera({ atributos: sup.atributos, media: sup.atributos.media, pos: sup.pos, sitio: j.pos, rol: j.rol, tactica: ficha.tactica }).media, sup.forma);
+        return { ...sup, pos: j.pos, posNatural: sup.pos, media, rol: j.rol, zona: j.zona };
       }
       hechos.push({ minuto: 0, tipo, autor: j.nombre, id: j.id, entra: CANTERANOS[i % CANTERANOS.length] });
-      return { nombre: CANTERANOS[i % CANTERANOS.length], cantera: true, pos: j.pos, ataque: 45, media: MEDIA_CANTERANO, rol: j.rol, zona: j.zona };
+      return { nombre: CANTERANOS[i % CANTERANOS.length], cantera: true, pos: j.pos, ataque: 45, media: MEDIA_CANTERANO + 2 * (ficha.habilidades?.cantera || 0), rol: j.rol, zona: j.zona };
     });
     // Un suplente sancionado tampoco puede salir del banquillo
     ficha.suplentes = ficha.suplentes.filter((s) => !sancionados.has(s.id));

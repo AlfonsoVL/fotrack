@@ -10,6 +10,7 @@ export const TACTICAS_CARRERA = TODAS_TACTICAS.filter((t) => t.id !== 'directo')
 const TACTICAS = TACTICAS_CARRERA;
 import { energiaDe, riesgoLesion, formaCarrera } from './carreraMomentos.js';
 import { MEDIA_TOCADO } from './carreraEntreno.js';
+import { MEDIA_MAX, mediaConForma } from './atributos.js';
 import { urlImagen } from './imagen.js';
 
 export const EQUIPOS_LIGA = 10;
@@ -283,7 +284,7 @@ function jugadorHumano(x, c, extra = {}) {
   const energia = x.energia || 'normal';
   const motor = atributosMotor(a);
   return { id: `h:${x.ref}`, ref: x.ref, nombre: x.nombre, pos: LINEA[c.d], posNatural: LINEA[x.posicion], etiqueta: c.d, ataque: motor.ataque,
-    media: Math.max(30, c.media + forma + energiaDe(energia).media), forma, energia, riesgoLesion: riesgoLesion(energia, x.entrenamiento, forma) * riesgoFisico(a),
+    media: Math.max(30, mediaConForma(c.media, forma + energiaDe(energia).media)), forma, energia, riesgoLesion: riesgoLesion(energia, x.entrenamiento, forma) * riesgoFisico(a),
     atributos: atributosMotor(a), carrera: a, esp: especialesCarrera(a, x), rol: c.rol, x: c.x, y: c.y, humano: true, avatar: x.avatar || null, ...(extra.tocado ? { tocado: true } : {}) };
 }
 /** Jugador automático (compañero o rival) con media `m` en la demarcación `d`. */
@@ -291,6 +292,7 @@ function jugadorAuto(nombre, d, m, extra = {}) {
   const base = { porteria: d === 'POR' ? m + 3 : 25, defensa: m - 6, creacion: m - 6, ataque: m - 6 };
   const fuerte = { POR: 'porteria', DFC: 'defensa', LAT: 'defensa', MCD: 'defensa', MC: 'creacion', MCO: 'creacion', EXT: 'ataque', DC: 'ataque' }[d];
   base[fuerte] = m + 4;
+  for (const k of Object.keys(base)) base[k] = Math.min(MEDIA_MAX, base[k]);
   return { nombre, pos: LINEA[d], posNatural: LINEA[d], etiqueta: d, ataque: base.ataque, media: m, forma: 0, atributos: base, ...extra };
 }
 const puntuacion = (jugadores) => Math.round(jugadores.reduce((t, j) => t + (j.media || 60), 0) / Math.max(1, jugadores.length)) + PLUS_EQUIPO;
@@ -308,7 +310,7 @@ export function fichaClub(club, humanos, plan, semana, { numero = null, semilla 
   const suplentes = al.banquillo.map((x) => {
     const m = mediaEnSitio(x, x.posicion); const a = atributosDe(x.posicion, x.mejoras);
     const forma = formaDe(x) - (tocados?.has(x.ref) ? MEDIA_TOCADO : 0); const energia = x.energia || 'normal';
-    return { id: `h:${x.ref}`, ref: x.ref, nombre: x.nombre, pos: LINEA[x.posicion], etiqueta: x.posicion, ataque: atributosMotor(a).ataque, media: Math.max(30, m + forma + energiaDe(energia).media),
+    return { id: `h:${x.ref}`, ref: x.ref, nombre: x.nombre, pos: LINEA[x.posicion], etiqueta: x.posicion, ataque: atributosMotor(a).ataque, media: Math.max(30, mediaConForma(m, forma + energiaDe(energia).media)),
       forma, energia, riesgoLesion: riesgoLesion(energia, x.entrenamiento, forma) * riesgoFisico(a), atributos: atributosMotor(a), carrera: a, esp: especialesCarrera(a, x), humano: true, ...(tocados?.has(x.ref) ? { tocado: true } : {}) };
   });
   // Siempre hay un portero y un jugador de campo automáticos en el banquillo si faltan
@@ -324,8 +326,8 @@ export function fichaClub(club, humanos, plan, semana, { numero = null, semilla 
 export function fichaRival(r, semana, jornada, semilla) {
   const m = mediaRival(r.nivel, semana, r.division);
   const sitios = FORMACIONES_11[r.formacion];
-  const jugadores = sitios.map((s, i) => jugadorAuto(r.plantilla[i].nombre, s.d, Math.max(40, m + r.plantilla[i].extra), { rol: rolPorDefecto(s.d), x: s.x, y: s.y }));
-  const suplentes = r.plantilla.slice(11).map((p) => jugadorAuto(p.nombre, p.d, Math.max(40, m + p.extra)));
+  const jugadores = sitios.map((s, i) => jugadorAuto(r.plantilla[i].nombre, s.d, Math.max(40, mediaConForma(m, r.plantilla[i].extra)), { rol: rolPorDefecto(s.d), x: s.x, y: s.y }));
+  const suplentes = r.plantilla.slice(11).map((p) => jugadorAuto(p.nombre, p.d, Math.max(40, mediaConForma(m, p.extra))));
   const tactica = azar(`${semilla}|${r.id}|${jornada}|t`) < 0.6 ? r.estilo : TACTICAS[hash(`${semilla}|${r.id}|${jornada}`) % TACTICAS.length].id;
   return { id: r.id, nombre: r.nombre, escudo: escudoDe(r), formacion: r.formacion, tactica, habilidades: {}, puntuacion: puntuacion(jugadores), jugadores, suplentes, encaje: 55, moral: 50 };
 }
