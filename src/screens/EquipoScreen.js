@@ -9,7 +9,8 @@ import { TarjetaJugadorSemana } from '../components/JugadorSemana.js';
 import { TarjetaVestuario } from '../components/Vestuario.js';
 import { TopBar } from '../components/TopBar.js';
 import { abrirCromo } from '../components/CromoDetalle.js';
-import { Cromo, Estrellas, RAREZA } from '../components/Cromo.js';
+import { MEDIA_MAX, mediaConForma } from '../logica/atributos.js';
+import { Estrellas, RAREZA } from '../components/Cromo.js';
 import { FichaJugador, ChapaForma, ChapaMedia, NIVELES_MEDIA, signo } from '../components/FichaJugador.js';
 import { trazosQuimica } from '../logica/trazosQuimica.js';
 import { Retrato } from '../components/Retrato.js';
@@ -23,7 +24,7 @@ import { escudoPropio, SinClub, CabeceraEditable, TarjetaMister, PuntosYHabilida
 import { Escudo } from '../components/Escudo.js';
 import { EscudoEquipo } from '../components/EscudoEquipo.js';
 import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento, extraLibreta, nivelHabilidad, formaVestuario, PLAN_B_MINUTOS, PLAN_B_CUANDO } from '../logica/manager.js';
-import { liderazgoDe, FORMACIONES, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA, MAX_VETERANOS } from '../logica/equipo.js';
+import { liderazgoDe, FORMACIONES, FORMACION_INICIAL, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA, MAX_VETERANOS } from '../logica/equipo.js';
 import { eficaciaMarcaje } from '../logica/liga.js';
 import { IconoPartido } from '../components/IconoPartido.js';
 import { ComoSeCalculaQuimica } from '../components/ReglasLiga.js';
@@ -66,11 +67,17 @@ function retratoCantera(c, i, club) {
 // Rol de la pizarra junto al puesto (4 dic)
 const ROL_CORTO = { lateral: 'LAT', pivote: 'PIV', llegador: 'LLE', falso9: 'F9' };
 
-// El campo usa el sitio de la formación (`base`), no la zona del rol: las fichas no caben si se mueven. Se sube un poco
-// respecto a la pizarra (de 17-88 % a 11-82 %) para que el nombre del portero no pise la línea de fondo.
+// Sitio de cada ficha en el campo, en % y en el orden de FORMACIONES (24 dic): más abierto que la pizarra para que ninguna
+// pise la media, el nombre o las marcas de otra y quepan los puntos de química entre ellas, sin salirse de las líneas. El
+// rol no mueve la ficha: no cabrían.
 const ALTO_CAMPO = 450; // con 300 de ancho: la proporción 2:3 del campo
-// El central sube 3 puntos más, para que su puesto no tape la cara del portero.
-const sitioCampo = (c) => { const b = c.base || c; return { x: b.x, y: b.y - (c.pos === 'DEF' && b.x === 50 ? 9 : 6) }; };
+const SITIOS_CAMPO = {
+  '2-3-1': [[50, 82], [25, 64], [75, 64], [16, 37], [50, 43], [84, 37], [50, 10]],
+  '3-2-1': [[50, 82], [16, 66], [50, 59], [84, 66], [27, 36], [73, 36], [50, 10]],
+  '2-2-2': [[50, 82], [26, 65], [74, 65], [18, 38], [82, 38], [30, 11], [70, 11]],
+  '2-1-3': [[50, 82], [25, 64], [75, 64], [50, 41], [16, 17], [50, 10], [84, 17]],
+  '3-1-2': [[50, 82], [16, 65], [50, 59], [84, 65], [50, 35], [28, 11], [72, 11]],
+};
 
 /** Etiqueta para lectores de pantalla de una ficha del campo o del banquillo. */
 const describe = (c) => (c.cromo
@@ -78,25 +85,26 @@ const describe = (c) => (c.cromo
   : `${NOMBRE_POS[c.pos]}: canterano, media ${c.media}`);
 
 /** Campo visto desde arriba con las 7 fichas (24 dic, diseño del usuario) y las líneas de química que suman, cada una con
- * sus puntos. Cada vínculo es un tubo de neón del color de su tipo: halo difuso + núcleo brillante, que se dibuja al
- * aparecer; los fuertes y los medios llevan chispas que corren por la línea. Las relaciones que no suman no se dibujan
+ * sus puntos. El tipo se distingue por el color y por el dibujo (gruesa, continua, a trazos o de puntos) y el reparto por
+ * el campo lo hace trazosQuimica. Las relaciones que no suman no se dibujan
  * (están en la hoja de química). */
 export function Campo(e, { onCasilla, club = null, escudo = null }) {
-  const fichas = e.casillas.map((c) => {
-    const { x, y } = sitioCampo(c);
+  const sitios = SITIOS_CAMPO[e.formacion] || SITIOS_CAMPO[FORMACION_INICIAL];
+  const fichas = e.casillas.map((c, i) => {
+    const [x, y] = sitios[i];
     const nombre = c.cromo ? apellidoDe(c.cromo.nombre) : 'Canterano';
     return { x: x * 3, y: (y * ALTO_CAMPO) / 100, ancho: Math.max(18, nombre.length * 2.7) };
   });
   const lineas = [...e.vinculos.map((v) => ({ ...v, clase: v.tipo })),
     ...(e.relaciones || []).filter((v) => v.refuerzo).map((v) => ({ ...v, puntos: v.refuerzo, clase: 'suma' }))];
   const trazos = trazosQuimica(fichas, lineas, { alto: ALTO_CAMPO });
+  // Debajo, un borde oscuro que separa la línea del césped y de las que cruza; encima, la línea y un punto donde toca a cada ficha
   const svg = lineas.map((v, i) => {
-    const d = `d="${trazos[i].d}" pathLength="100"`;
-    const extremos = `data-a="${v.a}" data-b="${v.b}"`;
-    if (v.clase === 'suma') return `<path class="linea-suma" ${extremos} ${d}/>`;
-    return `<g class="linea-quimica linea-quimica--${v.clase}" ${extremos} style="--i:${i}">`
-      + `<path class="neon__halo" ${d}/><path class="neon__nucleo" ${d}/>`
-      + (v.clase === 'debil' ? '' : `<path class="neon__chispas" ${d}/>`)
+    const d = `d="${trazos[i].d}"`;
+    return `<g class="linea-quimica linea-quimica--${v.clase}" data-a="${v.a}" data-b="${v.b}" style="--i:${i}">`
+      + `<path class="linea__borde" ${d}/><path class="linea__trazo" ${d}/>`
+      + (v.clase === 'fuerte' ? `<path class="linea__luz" ${d} pathLength="100"/>` : '')
+      + trazos[i].extremos.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${v.clase === 'suma' ? 2.4 : 3.4}"/>`).join('')
       + '</g>';
   }).join('');
   return h('div', { class: 'campo', role: 'group', 'aria-label': `Alineación ${e.formacion}` },
@@ -105,7 +113,7 @@ export function Campo(e, { onCasilla, club = null, escudo = null }) {
     lineas.map((v, i) => h('span', { class: ['campo__puntos', `is-${v.clase}`], dataset: { a: v.a, b: v.b }, 'aria-hidden': 'true',
       style: { left: `${trazos[i].x / 3}%`, top: `${(trazos[i].y / ALTO_CAMPO) * 100}%` } }, `+${v.puntos}`)),
     e.casillas.map((c, i) => h('button', {
-      class: 'casilla', type: 'button', dataset: { i }, style: { left: `${sitioCampo(c).x}%`, top: `${sitioCampo(c).y}%` },
+      class: 'casilla', type: 'button', dataset: { i }, style: { left: `${sitios[i][0]}%`, top: `${sitios[i][1]}%` },
       onclick: () => onCasilla(c.indice), 'aria-label': `${describe(c)}. ${c.cromo ? 'Ver' : 'Elegir jugador'}`,
     }, FichaJugador(c, { cantera: c.cromo ? null : retratoCantera(c, i, club), rol: ROL_CORTO[c.rol] }))));
 }
@@ -442,13 +450,13 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         h('div', { class: 'jugador-hoja__cabecera' },
           FichaJugador(c, { pie: false, tamano: 'lg' }),
           h('div', { class: 'jugador-hoja__datos' },
-            h('p', { class: 'jugador-hoja__media' }, 'Media ', ChapaMedia(c.media), h('span', {}, ` = ${base} `,
-              c.forma ? h('b', { class: c.forma > 0 ? 'is-buena' : 'is-mala' }, signo(c.forma)) : '+0', ' de forma')),
+            h('p', { class: 'jugador-hoja__media' }, 'Media ', ChapaMedia(c.media), h('span', {}, ` = ${base} ${c.fuera ? 'en este sitio' : 'de su cromo'} `,
+              c.forma ? h('b', { class: c.forma > 0 ? 'is-buena' : 'is-mala' }, signo(c.forma)) : '+0', ` de forma${base + (c.forma || 0) > MEDIA_MAX ? ` (máximo ${MEDIA_MAX})` : ''}`)),
             h('div', { class: 'jugador-hoja__chapas' }, Estrellas(cromo.calidad || (cromo.aLaPrimera ? 3 : 2)),
               h('span', {}, `${NOMBRE_POS[c.pos]}`),
               c.capitan ? h('span', { class: 'is-capitan' }, 'Capitán') : null,
               titular ? null : h('span', {}, 'Suplente')),
-            c.fuera ? h('p', { class: 'jugador-hoja__aviso' }, icon('triangle-alert', { size: 14 }), `Fuera de su sitio: es ${NOMBRE_POS[cromo.pos].toLowerCase()} y ahí tendría ${cromo.atributos.media}.`) : null,
+            c.fuera ? h('p', { class: 'jugador-hoja__aviso' }, icon('triangle-alert', { size: 14 }), `Fuera de su sitio: es ${NOMBRE_POS[cromo.pos].toLowerCase()} y ahí tendría ${mediaConForma(cromo.atributos.media, c.forma)}.`) : null,
             cromo.especiales?.length ? h('p', { class: 'candidato__especial' }, `✦ ${cromo.especiales.map((x) => x.efectoNombre).join(' · ')}`) : null,
             textoQuedan(c))),
         titular ? h('div', { class: 'jugador-hoja__quimica' }, h('strong', {}, 'Su química'),
@@ -457,7 +465,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         h('div', { class: 'jugador-hoja__acciones' },
           h('button', { class: 'btn btn--primario', type: 'button', onclick: () => { cerrar(); if (titular) elegir(c.indice); else elegirSuplente(suplente); } }, titular ? 'Cambiar jugador' : 'Cambiar suplente'),
           titular ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { cerrar(); brazalete(); } }, c.capitan ? 'Quitar capitán' : `Hacer capitán · +${liderazgo}`) : null),
-        h('button', { class: 'jugador-hoja__cromo', type: 'button', onclick: () => { cerrar(); abrirCromo(cromo.jugador); } }, 'Ver su cromo', icon('chevron-right', { size: 16 }))),
+        h('button', { class: 'jugador-hoja__cromo', type: 'button', onclick: () => { cerrar(); abrirCromo(cromo.jugador, { base: cromo.atributos.media, forma: c.forma || 0 }); } }, 'Ver su cromo', icon('chevron-right', { size: 16 }))),
     });
     if (!titular) return;
     const campo = contenedor.querySelector('.campo');
@@ -980,10 +988,10 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         const barra = (nombre, v, destacada = false) => h('span', { class: ['marcador__atributo', destacada && 'is-destacado'] },
           h('small', {}, nombre), h('span', { class: 'marcador__barra', 'aria-hidden': 'true' }, h('i', { style: { width: `${Math.max(0, Math.min(99, v ?? 0))}%` } })), h('b', {}, String(v ?? '–')));
         const fila = (o) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(o.id === elegido), class: ['candidato', 'marcador', o.id === elegido && 'is-elegido'], onclick: () => elegir(o.id) },
-          Cromo(o.cromo, { tamano: 'mini' }),
+          FichaJugador(o.c, { pie: false }),
           h('span', { class: 'candidato__datos' },
             h('strong', {}, o.cromo.nombre),
-            h('span', {}, `${o.pos} · Media ${o.cromo.atributos.media}${o.c.forma ? ` · forma ${o.c.forma > 0 ? '+' : ''}${o.c.forma}` : ''}`),
+            h('span', {}, `${o.pos} · Media ${o.c.media}${o.c.forma ? ` · forma ${o.c.forma > 0 ? '+' : ''}${o.c.forma}` : ''}`),
             o.cromo.especiales?.length ? h('span', { class: 'candidato__especial' }, `✦ ${o.cromo.especiales.map((e) => e.efectoNombre).join(' · ')}`) : null,
             h('span', { class: 'marcador__atributos' }, barra('Defensa', o.a.defensa, true), barra('Ataque', o.a.ataque), barra('Creación', o.a.creacion)),
             h('span', { class: ['marcador__eficacia', `is-${o.nivel.id}`] }, icon('crosshair', { size: 12 }), `${o.nivel.texto} (${Math.round(o.ef * 100)}\u00a0%)`,
@@ -1008,7 +1016,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       h('h3', { class: 'seccion-titulo seccion-titulo--icono' }, IconoPartido('marcaje', { clase: 'seccion-titulo__img' }), 'Marcaje al hombre'),
       h('p', { class: 'texto-suave' }, 'Elige quién se pega a la estrella del rival. No sabrás su once hasta el domingo: si no tiene una estrella clara, tu marcador juega libre y no pierdes nada.'),
       h('button', { class: ['marcaje-boton', o && 'is-activo'], type: 'button', onclick: abrirMarcaje, 'aria-label': o ? `Marcador: ${o.cromo.nombre}. Cambiar` : 'Sin marcaje. Elegir marcador' },
-        o ? Cromo(o.cromo, { tamano: 'mini' }) : h('span', { class: 'marcador__icono', 'aria-hidden': 'true' }, IconoPartido('marcaje', { clase: 'marcador__img' })),
+        o ? FichaJugador(o.c, { pie: false }) : h('span', { class: 'marcador__icono', 'aria-hidden': 'true' }, IconoPartido('marcaje', { clase: 'marcador__img' })),
         h('span', { class: 'marcaje-boton__texto' },
           h('small', {}, 'Marcador'),
           h('strong', {}, o ? o.cromo.nombre : 'Sin marcaje'),
@@ -1064,9 +1072,10 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       const cal = (r.calendario || []).find((c) => c.numero === r.jornada) || null;
       const cabecera = h('p', { class: 'rival-card__cab' }, `${r.liga} · Jornada ${r.jornada || '–'} · Domingo ${r.hora || `${CIERRE_HORA}:00`}`);
       if (r.descansa) {
-        return h('article', { class: 'rival-card is-descansa' }, h('h3', { class: 'rival-card__titulo' }, 'Rival del domingo'), cabecera,
+        return [h('article', { class: 'rival-card is-descansa' }, h('h3', { class: 'rival-card__titulo' }, 'Rival del domingo'), cabecera,
           h('p', { class: 'rival-card__descansa' }, 'Esta jornada descansas'),
-          r.clima ? h('p', { class: 'texto-suave texto-centro' }, `Pronóstico: ${r.clima.nombre.toLowerCase()}.`) : null);
+          r.clima ? h('p', { class: 'texto-suave texto-centro' }, `Pronóstico: ${r.clima.nombre.toLowerCase()}.`) : null),
+        r.quiniela?.partidos?.length ? Quiniela(r) : null];
       }
       const e = r.arbitro ? estiloArbitro(r.arbitro.estilo) : null;
       const tactica = r.ultimaTactica ? tacticaDe(r.ultimaTactica) : null;
@@ -1131,23 +1140,26 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         h('br'), h('small', {}, e.texto), h('br'), h('small', { class: 'rival__arbitro-hist' }, historial)));
   }
 
-  // ── Quiniela del domingo (4 dic): tu pronóstico del partido; signo = +1 punto de habilidad, exacto = sobre ──
+  // ── Quiniela del domingo (4 dic): tu pronóstico del partido; signo = +1 punto de habilidad, exacto = sobre.
+  // Si descansas (26 dic), eliges otro partido de tu liga y «1» y «2» son el local y el visitante ──
   function Quiniela(r) {
     const q = r.quiniela;
     const p = q.pronostico;
-    const SIGNO = { G: 'Gano', E: 'Empato', P: 'Pierdo' };
+    const clave = r.descansa ? q.elegido || p?.partido || null : null; // partido ajeno elegido
+    const ajeno = clave ? q.partidos.find((x) => x.clave === clave) : null;
+    const SIGNO = r.descansa ? { G: `Gana ${ajeno?.local.nombre || 'el local'}`, E: 'Empate', P: `Gana ${ajeno?.visitante.nombre || 'el visitante'}` } : { G: 'Gano', E: 'Empato', P: 'Pierdo' };
     if (q.cerrada) {
       return h('div', { class: 'quiniela is-cerrada' }, icon('ticket', { size: 16 }),
-        h('span', {}, p ? ['Tu quiniela: ', h('strong', {}, SIGNO[p.signo]), p.mios != null ? ` (${p.mios}-${p.suyos})` : '', ' · cerrada'] : `Sin quiniela esta jornada: se cerró a las ${HORA_LIMITE}.`));
+        h('span', {}, p ? [ajeno ? `Tu quiniela de ${ajeno.local.nombre} - ${ajeno.visitante.nombre}: ` : 'Tu quiniela: ', h('strong', {}, SIGNO[p.signo]), p.mios != null ? ` (${p.mios}-${p.suyos})` : '', ' · cerrada'] : `Sin quiniela esta jornada: se cerró a las ${HORA_LIMITE}.`));
     }
     const guardarQ = async (signo, mios = null, suyos = null) => {
-      try { r.quiniela = await api.guardarQuiniela(r.ligaId, signo, mios, suyos); pintar(); } catch (e) { Toast(e.message || 'No se ha podido guardar', { tipo: 'error' }); }
+      try { r.quiniela = await api.guardarQuiniela(r.ligaId, signo, mios, suyos, clave); pintar(); } catch (e) { Toast(e.message || 'No se ha podido guardar', { tipo: 'error' }); }
     };
     let mios = p?.mios ?? (p?.signo === 'P' ? 0 : 1); let suyos = p?.suyos ?? (p?.signo === 'G' ? 0 : p?.signo === 'P' ? 1 : mios);
     const cuadra = () => (p ? (p.signo === 'G' ? mios > suyos : p.signo === 'E' ? mios === suyos : mios < suyos) : false);
     const marcador = h('span', { class: 'quiniela__marcador' });
     const pintarMarcador = () => {
-      const paso = (cual, d) => h('button', { type: 'button', class: 'quiniela__paso', 'aria-label': `${d > 0 ? 'Más' : 'Menos'} goles ${cual === 'mios' ? 'tuyos' : 'del rival'}`,
+      const paso = (cual, d) => h('button', { type: 'button', class: 'quiniela__paso', 'aria-label': `${d > 0 ? 'Más' : 'Menos'} goles ${ajeno ? `de ${cual === 'mios' ? ajeno.local.nombre : ajeno.visitante.nombre}` : cual === 'mios' ? 'tuyos' : 'del rival'}`,
         onclick: () => { if (cual === 'mios') mios = Math.max(0, Math.min(9, mios + d)); else suyos = Math.max(0, Math.min(9, suyos + d)); pintarMarcador(); } }, d > 0 ? '+' : '−');
       marcador.replaceChildren(
         h('span', { class: 'quiniela__goles' }, paso('mios', -1), h('b', {}, String(mios)), paso('mios', 1)),
@@ -1156,14 +1168,21 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         h('button', { type: 'button', class: 'btn btn--secundario btn--compacto', disabled: !cuadra(), onclick: () => guardarQ(p.signo, mios, suyos) },
           p?.mios != null && p.mios === mios && p.suyos === suyos ? 'Apostado' : cuadra() ? 'Apostar marcador' : `No cuadra con «${SIGNO[p.signo]}»`));
     };
-    if (p) pintarMarcador();
+    const puesto = p && (!r.descansa || p.partido === clave) ? p : null; // al cambiar de partido, el pronóstico guardado es del otro
+    if (puesto) pintarMarcador();
     return h('div', { class: 'quiniela' },
       h('h3', { class: 'quiniela__titulo seccion-titulo--icono' }, IconoPartido('quiniela', { clase: 'seccion-titulo__img' }), h('span', {}, h('strong', {}, 'Tu quiniela'), h('small', {}, 'Acierta el signo: +1 punto · el marcador exacto: un sobre'))),
-      h('div', { class: 'quiniela__signos', role: 'radiogroup', 'aria-label': 'Pronóstico' }, Object.entries(SIGNO).map(([k, t]) => h('button', {
-        type: 'button', role: 'radio', 'aria-checked': String(p?.signo === k), class: ['quiniela__signo', `is-${k}`, p?.signo === k && 'is-activa'],
-        onclick: () => { if (p?.signo !== k) guardarQ(k); },
-      }, h('b', {}, { G: '1', E: 'X', P: '2' }[k]), h('span', {}, { G: 'Gano', E: 'Empate', P: 'Pierdo' }[k])))),
-      p ? h('div', { class: 'quiniela__exacto' }, h('small', {}, `¿Te atreves con el marcador? (tus goles - los de ${r.rival})`), marcador) : null);
+      r.descansa ? h('p', { class: 'texto-suave quiniela__elige' }, 'Como descansas, elige un partido de tu liga:') : null,
+      r.descansa ? h('div', { class: 'quiniela__partidos', role: 'radiogroup', 'aria-label': 'Partido' }, q.partidos.map((x) => h('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(x.clave === clave), class: ['quiniela__partido', x.clave === clave && 'is-activa'],
+        onclick: () => { if (x.clave !== clave) { q.elegido = x.clave; pintar(); } },
+      }, x.local.escudo ? Escudo(x.local.escudo, { tamano: 'sm' }) : EscudoEquipo(x.local.nombre, { tamano: 'sm' }), h('span', {}, x.local.nombre), h('b', {}, '-'), h('span', {}, x.visitante.nombre),
+        x.visitante.escudo ? Escudo(x.visitante.escudo, { tamano: 'sm' }) : EscudoEquipo(x.visitante.nombre, { tamano: 'sm' })))) : null,
+      r.descansa && !ajeno ? null : h('div', { class: 'quiniela__signos', role: 'radiogroup', 'aria-label': 'Pronóstico' }, Object.entries(SIGNO).map(([k, t]) => h('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(puesto?.signo === k), class: ['quiniela__signo', `is-${k}`, puesto?.signo === k && 'is-activa'],
+        onclick: () => { if (puesto?.signo !== k) guardarQ(k); },
+      }, h('b', {}, { G: '1', E: 'X', P: '2' }[k]), h('span', {}, ajeno ? { G: ajeno.local.nombre, E: 'Empate', P: ajeno.visitante.nombre }[k] : { G: 'Gano', E: 'Empate', P: 'Pierdo' }[k])))),
+      puesto ? h('div', { class: 'quiniela__exacto' }, h('small', {}, ajeno ? `¿Te atreves con el marcador? (${ajeno.local.nombre} - ${ajeno.visitante.nombre})` : `¿Te atreves con el marcador? (tus goles - los de ${r.rival})`), marcador) : null);
   }
 
   async function cargar() {

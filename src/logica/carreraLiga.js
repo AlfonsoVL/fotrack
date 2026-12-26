@@ -10,6 +10,7 @@ export const TACTICAS_CARRERA = TODAS_TACTICAS.filter((t) => t.id !== 'directo')
 const TACTICAS = TACTICAS_CARRERA;
 import { energiaDe, riesgoLesion, formaCarrera } from './carreraMomentos.js';
 import { MEDIA_TOCADO } from './carreraEntreno.js';
+import { MEDIA_MAX, mediaConForma } from './atributos.js';
 import { urlImagen } from './imagen.js';
 
 export const EQUIPOS_LIGA = 10;
@@ -21,6 +22,12 @@ export const DIAS_PARTIDO = [3];
 export const DIA_PARTIDO_NOMBRE = 'jueves';
 // Fechas sin partido (la jornada pasa a la semana siguiente): Nochebuena, Navidad, Nochevieja, Año Nuevo y Reyes
 export const SIN_PARTIDO = new Set(['12-24', '12-25', '12-31', '01-01', '01-06']);
+// Jornadas adelantadas a un día sin partido (una entrada por jornada): se juegan entre dos jueves y las siguientes corren
+// un puesto, así que la liga sigue sin huecos. Solo para las temporadas empezadas antes de ese día.
+// A petición del usuario: el día de Navidad se jugaron dos (24 y 25 dic) y la liga se retoma el jueves 7 de enero (26 dic).
+export const FECHAS_EXTRA = ['2026-12-25', '2026-12-25'];
+// Jornadas que no empiezan a las 21:00 (`fecha|número` → hora y minutos antes en que se cierran alineación y preferencias)
+export const HORAS_MOVIDAS = { '2026-12-25|3': { hora: 21, minuto: 20, cierre: 2 } };
 const esDiaPartido = (iso) => DIAS_PARTIDO.includes(diaSemana(iso)) && !SIN_PARTIDO.has(iso.slice(5));
 export const HORA_PARTIDO = 21;
 export const CIERRE_MINUTOS = 60; // la alineación se cierra una hora antes
@@ -77,6 +84,13 @@ export function instanteMadrid(iso, hora = HORA_PARTIDO) {
   for (const desfase of [1, 2]) { const t = new Date(Date.UTC(y, m - 1, d, hora - desfase)); if (Number(partes(t).hour) === hora) return t.getTime(); }
   return Date.UTC(y, m - 1, d, hora - 1);
 }
+/** Instante (ms) en que empieza la jornada `numero`, que se juega el día `fecha`. */
+export function inicioJornada(fecha, numero) {
+  const m = HORAS_MOVIDAS[`${fecha}|${numero}`];
+  return m ? instanteMadrid(fecha, m.hora) + m.minuto * 60000 : instanteMadrid(fecha);
+}
+/** Instante (ms) en que se cierran la alineación y las preferencias de esa jornada. */
+export const cierreJornada = (fecha, numero) => inicioJornada(fecha, numero) - (HORAS_MOVIDAS[`${fecha}|${numero}`]?.cierre ?? CIERRE_MINUTOS) * 60000;
 /** Primera fecha de partido desde `ahora` (si hoy es día de partido y aún falta más de una hora, hoy). */
 export function primeraFecha(ahora) {
   let iso = hoyMadridDe(ahora);
@@ -87,9 +101,9 @@ export function primeraFecha(ahora) {
 }
 /** Las `n` fechas de partido desde `inicio` (incluida). */
 export function fechasTemporada(inicio, n = JORNADAS) {
-  const out = []; let iso = inicio;
+  const out = FECHAS_EXTRA.filter((f) => f > inicio).slice(0, n - 1); let iso = inicio;
   while (out.length < n) { if (esDiaPartido(iso)) out.push(iso); iso = sumarDias(iso, 1); }
-  return out;
+  return out.sort();
 }
 
 // ── Azar estable ──
@@ -270,7 +284,7 @@ function jugadorHumano(x, c, extra = {}) {
   const energia = x.energia || 'normal';
   const motor = atributosMotor(a);
   return { id: `h:${x.ref}`, ref: x.ref, nombre: x.nombre, pos: LINEA[c.d], posNatural: LINEA[x.posicion], etiqueta: c.d, ataque: motor.ataque,
-    media: Math.max(30, c.media + forma + energiaDe(energia).media), forma, energia, riesgoLesion: riesgoLesion(energia, x.entrenamiento, forma) * riesgoFisico(a),
+    media: Math.max(30, mediaConForma(c.media, forma + energiaDe(energia).media)), forma, energia, riesgoLesion: riesgoLesion(energia, x.entrenamiento, forma) * riesgoFisico(a),
     atributos: atributosMotor(a), carrera: a, esp: especialesCarrera(a, x), rol: c.rol, x: c.x, y: c.y, humano: true, avatar: x.avatar || null, ...(extra.tocado ? { tocado: true } : {}) };
 }
 /** Jugador automático (compañero o rival) con media `m` en la demarcación `d`. */
@@ -278,6 +292,7 @@ function jugadorAuto(nombre, d, m, extra = {}) {
   const base = { porteria: d === 'POR' ? m + 3 : 25, defensa: m - 6, creacion: m - 6, ataque: m - 6 };
   const fuerte = { POR: 'porteria', DFC: 'defensa', LAT: 'defensa', MCD: 'defensa', MC: 'creacion', MCO: 'creacion', EXT: 'ataque', DC: 'ataque' }[d];
   base[fuerte] = m + 4;
+  for (const k of Object.keys(base)) base[k] = Math.min(MEDIA_MAX, base[k]);
   return { nombre, pos: LINEA[d], posNatural: LINEA[d], etiqueta: d, ataque: base.ataque, media: m, forma: 0, atributos: base, ...extra };
 }
 const puntuacion = (jugadores) => Math.round(jugadores.reduce((t, j) => t + (j.media || 60), 0) / Math.max(1, jugadores.length)) + PLUS_EQUIPO;
@@ -295,7 +310,7 @@ export function fichaClub(club, humanos, plan, semana, { numero = null, semilla 
   const suplentes = al.banquillo.map((x) => {
     const m = mediaEnSitio(x, x.posicion); const a = atributosDe(x.posicion, x.mejoras);
     const forma = formaDe(x) - (tocados?.has(x.ref) ? MEDIA_TOCADO : 0); const energia = x.energia || 'normal';
-    return { id: `h:${x.ref}`, ref: x.ref, nombre: x.nombre, pos: LINEA[x.posicion], etiqueta: x.posicion, ataque: atributosMotor(a).ataque, media: Math.max(30, m + forma + energiaDe(energia).media),
+    return { id: `h:${x.ref}`, ref: x.ref, nombre: x.nombre, pos: LINEA[x.posicion], etiqueta: x.posicion, ataque: atributosMotor(a).ataque, media: Math.max(30, mediaConForma(m, forma + energiaDe(energia).media)),
       forma, energia, riesgoLesion: riesgoLesion(energia, x.entrenamiento, forma) * riesgoFisico(a), atributos: atributosMotor(a), carrera: a, esp: especialesCarrera(a, x), humano: true, ...(tocados?.has(x.ref) ? { tocado: true } : {}) };
   });
   // Siempre hay un portero y un jugador de campo automáticos en el banquillo si faltan
@@ -311,8 +326,8 @@ export function fichaClub(club, humanos, plan, semana, { numero = null, semilla 
 export function fichaRival(r, semana, jornada, semilla) {
   const m = mediaRival(r.nivel, semana, r.division);
   const sitios = FORMACIONES_11[r.formacion];
-  const jugadores = sitios.map((s, i) => jugadorAuto(r.plantilla[i].nombre, s.d, Math.max(40, m + r.plantilla[i].extra), { rol: rolPorDefecto(s.d), x: s.x, y: s.y }));
-  const suplentes = r.plantilla.slice(11).map((p) => jugadorAuto(p.nombre, p.d, Math.max(40, m + p.extra)));
+  const jugadores = sitios.map((s, i) => jugadorAuto(r.plantilla[i].nombre, s.d, Math.max(40, mediaConForma(m, r.plantilla[i].extra)), { rol: rolPorDefecto(s.d), x: s.x, y: s.y }));
+  const suplentes = r.plantilla.slice(11).map((p) => jugadorAuto(p.nombre, p.d, Math.max(40, mediaConForma(m, p.extra))));
   const tactica = azar(`${semilla}|${r.id}|${jornada}|t`) < 0.6 ? r.estilo : TACTICAS[hash(`${semilla}|${r.id}|${jornada}`) % TACTICAS.length].id;
   return { id: r.id, nombre: r.nombre, escudo: escudoDe(r), formacion: r.formacion, tactica, habilidades: {}, puntuacion: puntuacion(jugadores), jugadores, suplentes, encaje: 55, moral: 50 };
 }

@@ -28,13 +28,13 @@ import {
   POSICIONES, NOMBRE_POSICION, PIES, NOMBRE_PIE, ATRIBUTOS, NOMBRE_ATRIBUTO, ICONO_ATRIBUTO, TEXTO_ATRIBUTO, PESOS, MAX_PLANTILLA,
   ROPA_FUTBOLISTA, avatarFutbolistaPorDefecto, SECUNDARIAS, LINEA, SEGUNDA, mediaEnSitio,
 } from '../logica/carrera.js';
-import { primeraFecha, FORMACIONES_11, ROLES_11, JORNADAS, NIVELES_RIVAL, DIA_PARTIDO_NOMBRE, ESPECIAL_DE, UMBRAL_ESPECIAL, REFUERZO_RIVAL } from '../logica/carreraLiga.js';
+import { primeraFecha, inicioJornada, FORMACIONES_11, ROLES_11, JORNADAS, NIVELES_RIVAL, DIA_PARTIDO_NOMBRE, ESPECIAL_DE, UMBRAL_ESPECIAL, REFUERZO_RIVAL } from '../logica/carreraLiga.js';
 import { EFECTOS } from '../logica/especiales.js';
 import { conLimite, esperaSondeo, alVolver } from '../lib/sondeo.js';
 import { PlacaEspecial } from '../components/PlacaEspecial.js';
 import { HUECOS, PESO_PREMIO } from '../logica/carreraHabilidades.js';
 import { factorProgreso, costeSubir, atributosDe as atributosFutbolista, mediaDe as mediaFutbolista, costeReparto, gastoReparto, repartoAuto, PUNTOS_REPARTO, MAX_REPARTO } from '../logica/carrera.js';
-import { TIPOS as TIPOS_MOMENTO, CICLO_AMARILLAS } from '../logica/carreraMomentos.js';
+import { TIPOS as TIPOS_MOMENTO, tiposDe, CICLO_AMARILLAS } from '../logica/carreraMomentos.js';
 import { PAISES, NIVELES_SELECCION, VENTANAS, JORNADAS_EVALUADAS, MIN_PARTIDOS, FACTOR_ENTRENO, EXPERIENCIA_ESPECIALIDAD, DESCUENTO_ESPECIALIDAD, BONO_DIVISION } from '../logica/carreraSeleccion.js';
 
 const NOMBRE_PATRON = { liso: 'Liso', rayas: 'Rayas', mitad: 'Mitad', banda: 'Banda', franja: 'Franja' };
@@ -45,6 +45,8 @@ const iconoAtributo = (a, tam = 22) => h('span', { class: 'icono-atributo', 'ari
 const chipPos = (p) => h('span', { class: ['pos-chip', `is-${(LINEA[p] || 'MC').toLowerCase()}`] }, p);
 const LINEAS = [['POR', 'Porteros'], ['DEF', 'Defensas'], ['MC', 'Centrocampistas'], ['DEL', 'Delanteros']];
 const fechaPartido = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' }).replace(/\./g, '');
+// Hora de una jornada (casi siempre las 21:00; alguna se ha cambiado a mano)
+const horaJornada = (fecha, numero) => new Date(inicioJornada(fecha, numero)).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
 const tacticaNombre = (id) => TACTICAS.find((t) => t.id === id)?.nombre || 'Equilibrada';
 const retrato = (f, escudo, tamano = 'md') => RetratoMister(f.avatar || avatarFutbolistaPorDefecto(f.nombre, escudo?.colores), { escudo, nombre: f.nombre, tamano, etiqueta: `Cara de ${f.nombre}` });
 
@@ -316,7 +318,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('li', {}, h('strong', {}, 'El club: '), `hasta ${MAX_PLANTILLA} jugadores. Manda el capitán (quien lo fundó). Solo se puede estar en un club.`),
         h('li', {}, h('strong', {}, 'La liga: '), `fútbol 11 contra 9 equipos automáticos, a ida y vuelta (${JORNADAS} jornadas), un partido por semana, los ${DIA_PARTIDO_NOMBRE} a las 21:00, para que os dé tiempo a mejorar entre partido y partido. En Regional los fuertes tienen media ${NIVELES_RIVAL.fuerte.base}, los medios ${NIVELES_RIVAL.medio.base} y los flojos ${NIVELES_RIVAL.flojo.base} (suben un poco durante la temporada); cada categoría de arriba suma ${REFUERZO_RIVAL}. Los compañeros automáticos van algo por debajo del rival medio: lo que hace subir al club es lo que mejoráis vosotros.`),
         h('li', {}, h('strong', {}, 'Alineación: '), 'el capitán elige formación, táctica y quién juega en cada sitio; lo que no toque se rellena solo con el mejor en su posición. Los huecos sin nadie del club los cubre un compañero automático que también mejora con la temporada. Se cierra una hora antes del partido.'),
-        h('li', {}, h('strong', {}, 'Momentos clave: '), 'en cada partido tienes 2 jugadas tuyas, una por parte, según tu posición (mano a mano, pase decisivo, uno contra uno en banda, cortar al rival o parar un mano a mano). Las decides antes o en el directo de las 21:00, hasta su minuto; si no, decide tu estilo. Sale mejor cuanto mejor es tu atributo frente al rival. Si en el descanso estáis mirando el directo 5 o menos de la plantilla, algunos de los que están en el campo reciben un momento extra en la segunda parte (con 1, 2 o 3 conectados, uno cada uno; con 4, dos; con 5, uno; con más, ninguno, para no cortar el partido). Los que no están no pierden nada.'),
+        h('li', {}, h('strong', {}, 'Momentos clave: '), 'en cada partido tienes 2 jugadas tuyas, una por parte, según tu posición. Cada posición tiene 2 o 3 situaciones que se van alternando: el lateral encara, dobla al extremo o defiende al suyo; el central corta, saca el balón o sube a los córners (y entonces le cubre el mediocentro defensivo); el delantero remata, va de cabeza o juega de espaldas… Las decides antes o en el directo de las 21:00, hasta su minuto; si no, decide tu estilo. Sale mejor cuanto mejor es tu atributo frente al rival. Si en el descanso estáis mirando el directo 5 o menos de la plantilla, algunos de los que están en el campo reciben un momento extra en la segunda parte (con 1, 2 o 3 conectados, uno cada uno; con 4, dos; con 5, uno; con más, ninguno, para no cortar el partido). Los que no están no pierden nada.'),
         h('li', {}, h('strong', {}, 'Antes del partido: '), 'tu estilo, tu energía (dosificar, normal o a tope) y tu entrenamiento (suave, normal o forzar). A tope y forzando rindes más, pero haces más faltas y te lesionas con más facilidad. Se cierran una hora antes.'),
         h('li', {}, h('strong', {}, 'El capitán '), 'elige además quién tira penaltis y faltas y el plan B, y en el directo da órdenes en el descanso y en el minuto 75: cambiar de táctica o hacer un cambio.'),
         h('li', {}, h('strong', {}, 'Entrenamiento específico: '), 'cada semana eliges un atributo y una intensidad (ligera, media, alta o máxima). Más intensidad, más mejora y más riesgo: lesionarte (te pierdes el partido de esa semana) o acabar tocado (juegas, rindes 2 menos y sales en el 61\' si hay cambio). Con el cuerpo fresco casi nunca pasa a la primera, pero encadenar semanas fuertes sube mucho el riesgo; una semana ligera lo baja. El físico alto también protege.'),
@@ -445,7 +447,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   const reloj = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   function TarjetaMomento(m, dec, { enDirecto = false, segundos = null } = {}) {
     const t = TIPOS_MOMENTO[m.tipo];
-    const estilo = t.opciones.find((o) => o.id === dec.estilo) || t.opciones[0];
+    const estilo = t.opciones.find((o) => o.id === dec.estilos?.[m.tipo]) || t.opciones[0];
     return h('div', { class: ['carrera-momento', m.cerrado && 'is-cerrado', enDirecto && 'is-directo'] },
       // Momento extra (15 dic): premio por estar mirando el directo con pocos compañeros conectados
       m.extra ? h('p', { class: 'carrera-momento__extra' }, icon('sparkles', { size: 14 }), 'Momento extra por estar conectado') : null,
@@ -455,10 +457,12 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           h('strong', {}, t.nombre), h('small', {}, m.minuto != null ? `minuto ${m.minuto}` : `${m.parte}.ª parte`),
           segundos != null ? h('b', { class: 'carrera-momento__reloj' }, `${segundos} s`) : null),
       h('p', { class: 'texto-suave carrera-momento__texto' }, t.texto),
-      m.cerrado ? h('p', { class: 'carrera-momento__hecho' }, `Decidido: ${(t.opciones.find((o) => o.id === (m.opcion || dec.estilo)) || estilo).nombre}${m.opcion ? '' : ' (tu estilo)'}`)
+      m.cerrado ? h('p', { class: 'carrera-momento__hecho' }, `Decidido: ${(t.opciones.find((o) => o.id === m.opcion) || estilo).nombre}${m.opcion ? '' : ' (tu estilo)'}`)
         : h('div', { class: 'carrera-momento__opciones' }, t.opciones.map((o) => {
-          const at = [].concat(o.atributo || t.atributo || []);
-          const usa = at.length ? `Usa tu ${at.map((a) => NOMBRE_ATRIBUTO[a].toLowerCase()).join(' y ')} (${Math.round(at.reduce((s, a) => s + (d.yo.atributos[a] || 0), 0) / at.length)})` : '';
+          // Sin nada que ganar ni perder (calmar el juego, quedarse atrás) no hay atributo que valga: se enseña su texto
+          const at = Object.keys(o.p).length ? [].concat(o.atributo || t.atributo || []) : [];
+          const deOtro = o.remata ? ` y ${o.remata.map((a) => NOMBRE_ATRIBUTO[a].toLowerCase()).join(' y ')} del ${o.remata.includes('cabeza') ? 'rematador' : 'delantero'}` : '';
+          const usa = at.length ? `Usa tu ${at.map((a) => NOMBRE_ATRIBUTO[a].toLowerCase()).join(' y ')} (${Math.round(at.reduce((s, a) => s + (d.yo.atributos[a] || 0), 0) / at.length)})${deOtro}` : '';
           return h('button', { type: 'button', class: ['carrera-rol', m.opcion === o.id && 'is-activa'], title: o.texto,
             onclick: () => decidir(dec.numero, m.id, o.id) }, h('strong', {}, o.nombre), h('small', {}, usa || o.texto), m.opcion === o.id ? icon('check', { size: 22 }) : null);
         })),
@@ -478,7 +482,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
   // Invitación por WhatsApp al partido (17 dic, a petición del usuario): datos del partido y «Te esperamos»
   function textoInvitacion({ numero, fecha, local, visitante, division }) {
     const url = `${window.location.origin}/#/carrera/directo`;
-    return `⚽ ¡Partido de ${d.club.nombre}!\n${local} - ${visitante}\nJornada ${numero} de ${JORNADAS}${division ? ` · ${division}` : ''}\n📅 ${fechaPartido(fecha)} · 21:00\nEntra al directo, decide tus jugadas y anima al equipo: ${url}\n¡Te esperamos!`;
+    return `⚽ ¡Partido de ${d.club.nombre}!\n${local} - ${visitante}\nJornada ${numero} de ${JORNADAS}${division ? ` · ${division}` : ''}\n📅 ${fechaPartido(fecha)} · ${horaJornada(fecha, numero)}\nEntra al directo, decide tus jugadas y anima al equipo: ${url}\n¡Te esperamos!`;
   }
   function BotonWhatsApp(datos) {
     return h('a', { class: 'btn btn--secundario carrera-whatsapp', href: `https://wa.me/?text=${encodeURIComponent(textoInvitacion(datos))}`, target: '_blank', rel: 'noopener' },
@@ -501,7 +505,6 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
 
   function TuPartido() {
     const dec = d.decisiones; if (!dec) return null;
-    const t = TIPOS_MOMENTO[dec.momentos[0]?.tipo] || null;
     const grupo = (lista, actual, alElegir, cerrado) => h('div', { class: 'opciones carrera-form__opciones' }, lista.map((o) => h('button', {
       type: 'button', class: ['opcion', actual === o.id && 'is-activa'], disabled: cerrado && actual !== o.id, onclick: () => alElegir(o.id) }, h('span', {}, o.nombre))));
     const ayuda = (lista, actual) => h('small', { class: 'texto-suave' }, (lista.find((o) => o.id === actual) || lista[0]).texto);
@@ -510,7 +513,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     const pj = cal?.partidos.find((x) => x.local === 'club' || x.visitante === 'club');
     const rival = pj ? eq(pj.local === 'club' ? pj.visitante : pj.local) : null;
     return h('section', { class: 'carrera-caja carrera-tupartido' },
-      vista === 'partido' && cal ? h('p', { class: 'carrera-tupartido__sub' }, h('strong', {}, `Jornada ${dec.numero}`), ` · ${fechaPartido(cal.fecha)} · 21:00${rival ? ` · vs ${rival.nombre}` : ''}`)
+      vista === 'partido' && cal ? h('p', { class: 'carrera-tupartido__sub' }, h('strong', {}, `Jornada ${dec.numero}`), ` · ${fechaPartido(cal.fecha)} · ${horaJornada(cal.fecha, dec.numero)}${rival ? ` · vs ${rival.nombre}` : ''}`)
         : h('h3', { class: 'carrera-caja__titulo' }, 'Tu partido', h('span', {}, `Jornada ${dec.numero}`)),
       dec.baja === 'seleccion' ? h('p', { class: 'carrera-convocado' }, h('span', { 'aria-hidden': 'true' }, d.seleccion?.bandera || '🏳️'),
         h('span', {}, h('strong', {}, `${dec.enJuego ? 'Estás' : 'Si sigue así, estarás'} con ${d.seleccion?.nombre || 'tu selección'}`),
@@ -520,13 +523,16 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
         h('small', { class: 'texto-suave' }, ` · con la ${dec.ciclo}.ª te pierdes un partido`)),
       dec.enJuego ? h('a', { class: 'btn btn--primario carrera-vivo__boton', href: '#/carrera/directo' }, h('span', { class: 'chip-vivo' }, 'EN DIRECTO'), 'Ver el partido y decidir') : null,
       vista === 'partido' && cal && pj ? h('div', { class: 'carrera-tupartido__avisar' },
-          dec.enJuego ? null : h('small', { class: 'texto-suave' }, 'Dos minutos antes de las 21:00 esta pantalla salta sola al directo, con la cuenta atrás.'),
+          dec.enJuego ? null : h('small', { class: 'texto-suave' }, 'Dos minutos antes del partido esta pantalla salta sola al directo, con la cuenta atrás.'),
           BotonWhatsApp({ numero: dec.numero, fecha: cal.fecha, local: eq(pj.local).nombre, visitante: eq(pj.visitante).nombre, division: d.liga?.division?.nombre })) : null,
       h('div', { class: 'form__campo' }, h('span', {}, 'Tus momentos clave'),
         h('small', { class: 'texto-suave' }, 'Puedes decidirlos ya o en el directo, hasta su minuto. Si no, decide tu estilo.'),
         ...dec.momentos.map((m) => TarjetaMomento(m, dec))),
-      t ? h('div', { class: 'form__campo' }, h('span', {}, `Tu estilo (${t.nombre.toLowerCase()})`),
-        grupo(t.opciones, dec.estilo, (x) => preferir({ estilo: x }, 'Estilo guardado.'), dec.preferenciasCerradas)) : null,
+      // Tu estilo (25 dic: uno por situación; se van alternando, así que se eligen todas aunque hoy no toquen)
+      dec.estilos ? Plegable('estilo', 'settings', 'Tu estilo', 'si no decides',
+        h('p', { class: 'texto-suave' }, 'Lo que hace tu futbolista si no contestas. Las situaciones de tu posición se van alternando de un partido a otro.'),
+        ...tiposDe(d.yo.posicion).map((id) => { const t = TIPOS_MOMENTO[id]; return h('div', { class: 'form__campo' }, h('span', {}, t.nombre),
+          grupo(t.opciones, dec.estilos[id], (x) => preferir({ estilo: { tipo: id, opcion: x } }, 'Estilo guardado.'), dec.preferenciasCerradas)); })) : null,
       h('div', { class: 'form__campo' }, h('span', {}, 'Energía del partido'),
         grupo(d.opciones.energias, dec.energia, (x) => preferir({ energia: x }, 'Energía guardada.'), dec.preferenciasCerradas), ayuda(d.opciones.energias, dec.energia)),
       dec.forma ? FormaSemana(dec) : null,
@@ -1197,7 +1203,9 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     const todos = [...a.casillas.filter((x) => x.humano).map((x) => ({ ...x.humano, sitioActual: x })), ...a.banquillo, ...a.noConvocados];
     const encaje = (x) => (x.posicion === c.d ? 'principal' : x.secundaria === c.d ? 'secundaria' : 'fuera');
     const orden = { principal: 0, secundaria: 1, fuera: 2 };
-    const lista = todos.sort((x, y) => orden[encaje(x)] - orden[encaje(y)] || (y.media || 0) - (x.media || 0) || String(x.nombre).localeCompare(String(y.nombre)));
+    // La alineación no trae la media de cada uno: sale de la plantilla, en este sitio (la misma que se ve en el campo)
+    const mediaAqui = (x) => { const f = d.plantilla.find((y) => y.ref === x.ref); return f ? mediaEnSitio(f, c.d) : 0; };
+    const lista = todos.sort((x, y) => orden[encaje(x)] - orden[encaje(y)] || mediaAqui(y) - mediaAqui(x) || String(x.nombre).localeCompare(String(y.nombre)));
     const roles = ROLES_11[c.d] || [];
     let elegido = c.elegido ? c.humano?.ref || null : null;
     let rol = c.rol;
@@ -1215,7 +1223,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           ...lista.map((x) => {
             const e = encaje(x); const f = d.plantilla.find((y) => y.ref === x.ref);
             return fila(x.ref, f ? caraRedonda(f) : chipPos(x.posicion), x.nombre, null,
-              e === 'principal' ? x.media : e === 'secundaria' ? x.media - SEGUNDA : null,
+              mediaAqui(x) || null,
               h('span', { class: ['carrera-encaje', `is-${e}`] }, e === 'principal' ? 'Su puesto' : e === 'secundaria' ? 'Secundaria' : 'Fuera de sitio'), `is-${e}`, x.posicion);
           }),
           fila(null, h('span', { class: 'carrera-candidato__auto' }, icon('user', { size: 20 })), 'Automático', 'El mejor para este sitio', null, null, 'is-auto')),
@@ -1356,7 +1364,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     const pendientes = dec ? dec.momentos.filter((x) => !x.opcion && !x.cerrado).length : 0;
     const fila = (ic, texto, extra) => h('a', { class: ['carrera-proximo__fila', extra], href: '#/carrera/partido' }, icon(ic, { size: 18 }), h('span', {}, texto), icon('chevron-right', { size: 18 }));
     return h('section', { class: 'carrera-caja carrera-proximo' },
-      h('h3', { class: 'carrera-proximo__titulo' }, icon('calendar-days', { size: 20 }), h('span', {}, 'Próximo partido', h('b', {}, ` · ${fechaPartido(prox.fecha)} 21:00`))),
+      h('h3', { class: 'carrera-proximo__titulo' }, icon('calendar-days', { size: 20 }), h('span', {}, 'Próximo partido', h('b', {}, ` · ${fechaPartido(prox.fecha)} ${horaJornada(prox.fecha, prox.numero)}`))),
       h('p', { class: 'carrera-proximo__cuando' }, `Jornada ${prox.numero} de ${l.total} · vs ${eq(m.rival).nombre} (${m.casa ? 'en casa' : 'fuera'})${prox.cerrada ? ' · alineación cerrada' : ''}`),
       dec?.baja ? fila('flag', dec.baja === 'seleccion' ? `Convocado con ${d.seleccion?.nombre || 'tu selección'}: no juegas` : `No juegas: ${MOTIVO_BAJA[dec.baja]}`, 'is-aviso') : null,
       dec ? fila('target', pendientes ? `Por decidir: ${pendientes} ${pendientes === 1 ? 'momento clave' : 'momentos clave'}` : 'Momentos clave decididos', pendientes ? 'is-pendiente' : null) : null,
@@ -1434,7 +1442,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
           const letra = res ? (res[0] > res[1] ? 'V' : res[0] < res[1] ? 'D' : 'E') : null;
           const fila = [h('span', { class: 'carrera-calendario__n' }, String(j.numero)), h('span', { class: 'carrera-calendario__fecha' }, fechaPartido(j.fecha)),
             h('span', { class: 'carrera-calendario__rival' }, Escudo(eq(mm.rival).escudo, { tamano: 'sm' }), h('span', {}, `${mm.casa ? '' : '@ '}${eq(mm.rival).nombre}`)),
-            res ? h('strong', { class: ['carrera-calendario__res', `is-${letra}`] }, `${res[0]}-${res[1]}`) : j.enJuego ? h('span', { class: 'chip-vivo' }, 'VIVO') : h('small', { class: 'texto-suave' }, '21:00')];
+            res ? h('strong', { class: ['carrera-calendario__res', `is-${letra}`] }, `${res[0]}-${res[1]}`) : j.enJuego ? h('span', { class: 'chip-vivo' }, 'VIVO') : h('small', { class: 'texto-suave' }, horaJornada(j.fecha, j.numero))];
           return h('li', { class: prox?.numero === j.numero ? 'is-proxima' : null }, j.jugada ? h('button', { type: 'button', onclick: () => verPartido(j.numero) }, ...fila) : h('div', {}, ...fila));
         })));
     return h('div', { class: 'carrera-pestanas' },
@@ -1466,7 +1474,7 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
       } else if (j.enJuego) {
         centro = h('span', { class: 'carrera-jornada__vivo' }, h('strong', { class: 'carrera-jornada__marcador' }, `${p.golesLocal ?? 0} - ${p.golesVisitante ?? 0}`),
           h('small', { class: 'carrera-jornada__minuto' }, `${l.enJuego?.minuto ?? 0}'`));
-      } else centro = h('small', { class: 'carrera-jornada__hora' }, '21:00');
+      } else centro = h('small', { class: 'carrera-jornada__hora' }, horaJornada(j.fecha, n));
       const hijos = [mioP ? h('span', { class: 'carrera-jornada__etiqueta' }, 'Nuestro partido') : null, lado(p.local, 'is-local'), centro, lado(p.visitante, 'is-visitante')];
       const cls = ['carrera-jornada__partido', mioP && 'is-mio'];
       if (j.enJuego && mioP) return h('li', {}, h('a', { class: cls, href: '#/carrera/directo' }, ...hijos));
@@ -1478,13 +1486,13 @@ export function CarreraScreen({ contenedor, vista = 'club', codigo = null, onVol
     return h('section', { class: 'carrera-caja carrera-jornada' },
       h('div', { class: 'carrera-jornada__cabecera' },
         h('button', { class: 'icono-btn', type: 'button', disabled: n <= 1, onclick: () => ir(n - 1), 'aria-label': 'Jornada anterior' }, icon('chevron-left', { size: 20 })),
-        h('div', { class: 'carrera-jornada__titulo' }, h('strong', {}, `Jornada ${n}`), h('small', {}, `${fechaPartido(j.fecha)} · 21:00 · ${estado}`)),
+        h('div', { class: 'carrera-jornada__titulo' }, h('strong', {}, `Jornada ${n}`), h('small', {}, `${fechaPartido(j.fecha)} · ${horaJornada(j.fecha, n)} · ${estado}`)),
         h('button', { class: 'icono-btn', type: 'button', disabled: n >= l.total, onclick: () => ir(n + 1), 'aria-label': 'Jornada siguiente' }, icon('chevron-right', { size: 20 }))),
       h('ul', { class: 'carrera-jornada__lista' }, partidos.map(fila)),
       j.enJuego ? h('a', { class: 'btn btn--primario carrera-jornada__seguir', href: '#/carrera/directo' }, icon('radio', { size: 18 }), 'Seguir nuestro partido')
         : j.jugada ? h('p', { class: 'texto-suave carrera-jornada__nota' }, 'Toca un partido para ver su ficha.')
           : prox?.numero === j.numero ? h('a', { class: 'btn btn--secundario carrera-jornada__seguir', href: '#/carrera/partido' }, icon('target', { size: 18 }), 'Preparar nuestro partido')
-            : h('p', { class: 'texto-suave carrera-jornada__nota' }, 'Todos los partidos de la jornada se juegan a la vez, a las 21:00. Mientras dure, aquí verás cómo van.'),
+            : h('p', { class: 'texto-suave carrera-jornada__nota' }, 'Todos los partidos de la jornada se juegan a la vez. Mientras dure, aquí verás cómo van.'),
       jornadaVista && jornadaVista !== jornadaPorDefecto(l, prox) ? h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => ir(null) }, 'Volver a la jornada actual') : null);
   }
   /** Mientras se juega la jornada y se mira la pestaña, recarga la liga cada 5 s (15 hasta el 24 dic; marcadores de los demás y el final). */

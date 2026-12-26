@@ -6,6 +6,20 @@
 
 export const NOVEDADES = [
   {
+    fecha: '2026-12-26',
+    cambios: [
+      { id: '2026-12-26-punto-jornadas', icono: 'calendar-days', titulo: 'Puntos de entrenador para todos',
+        texto: 'Ganar ya no da el punto de entrenador del domingo: ahora sumas 1 cada 3 jornadas de liga, ganes, pierdas o descanses. Cuenta desde la jornada del 27 de diciembre y los puntos que ya tenías se quedan. Y la semana que descansas también puedes hacer la quiniela, con el partido de tu liga que elijas.' },
+    ],
+  },
+  {
+    fecha: '2026-12-25',
+    cambios: [
+      { id: '2026-12-25-situaciones-carrera', icono: 'target', titulo: 'Modo carrera: muchas más jugadas por posición',
+        texto: 'Tus momentos clave ya no son siempre el mismo. El lateral puede doblar al extremo o defender al suyo; el central, subir a los córners, sacar el balón jugado o buscar en largo al delantero; el delantero, rematar de cabeza o jugar de espaldas… Se van alternando de una parte a otra y de un partido a otro. Y ojo: si el central sube al córner, le cubre el mediocentro defensivo. En Tu partido puedes elegir tu estilo para cada situación.' },
+    ],
+  },
+  {
     fecha: '2026-12-24',
     cambios: [
       { id: '2026-12-24-maestria', icono: 'crown', titulo: 'Conviértete en maestro',

@@ -246,33 +246,25 @@ button.cromo:active { transform: scale(0.97); }
 .campo__escudo .escudo { width: 100%; height: auto; }
 .campo__lineas { position: absolute; inset: 0; z-index: 1; }
 .campo__lineas svg { width: 100%; height: 100%; }
-/* Líneas de química en neón (Campo en EquipoScreen.js): --neon = color del tubo. Unidades del SVG ≈ px. */
+/* Líneas de química (Campo en EquipoScreen.js): --neon = su color. Unidades del SVG ≈ px. El tipo se ve también sin el
+   color: compañeros, gruesa y continua; selección, continua; otra época, a trazos; se conocen de sobra, de puntos. */
 .campo__lineas svg { overflow: visible; }
-.linea-quimica { --neon: #ffffff; fill: none; }
-.linea-quimica path { stroke-linecap: round; fill: none; }
-.linea-quimica--fuerte { --neon: #39ff7a; }
-/* Sombra oscura debajo para que el neón destaque sobre el césped */
-.neon__halo { stroke: var(--neon); stroke-width: 11; opacity: 0.5; filter: blur(4px); }
-.neon__nucleo { stroke: color-mix(in srgb, var(--neon) 45%, #fff); stroke-width: 3.5;
-  filter: drop-shadow(0 0 1.5px var(--neon)) drop-shadow(0 0 5px var(--neon)) drop-shadow(0 1px 2px rgba(0, 20, 10, 0.6));
-  stroke-dasharray: 100; stroke-dashoffset: 100; animation: trazar-neon 700ms var(--ease) calc(var(--i) * 90ms) forwards; }
-.linea-quimica--fuerte .neon__halo { stroke-width: 14; animation: latir-neon 1.8s ease-in-out infinite; }
-.linea-quimica--fuerte .neon__nucleo { stroke-width: 4; }
-.linea-quimica--debil .neon__halo { stroke-width: 9; opacity: 0.4; }
-.linea-quimica--debil .neon__nucleo { stroke-width: 3; }
-.linea-quimica--debil { animation: parpadeo-neon 5s steps(1) calc(var(--i) * 0.7s) infinite; }
-/* Chispas: puntos blancos que corren por el tubo (más rápidas y seguidas en los vínculos fuertes) */
-.neon__chispas { stroke: #fff; stroke-width: 6; stroke-dasharray: 0 25; filter: drop-shadow(0 0 4px var(--neon)) drop-shadow(0 0 2px #fff); opacity: 0;
-  animation: correr-chispas 1.4s linear calc(700ms + var(--i) * 90ms) infinite; }
-.linea-quimica--medio .neon__chispas { stroke-width: 5; stroke-dasharray: 0 50; animation-name: correr-chispas-medio; animation-duration: 2.6s; }
-@keyframes trazar-neon { to { stroke-dashoffset: 0; } }
-@keyframes latir-neon { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.85; } }
-@keyframes correr-chispas { from { stroke-dashoffset: 25; opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
-@keyframes correr-chispas-medio { from { stroke-dashoffset: 50; opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
-@keyframes parpadeo-neon { 0%, 100% { opacity: 1; } 91% { opacity: 0.35; } 93% { opacity: 1; } 95% { opacity: 0.5; } 96% { opacity: 1; } }
+.linea-quimica { --neon: #ffffff; --grosor: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; animation: salir-linea 420ms var(--ease) calc(var(--i) * 60ms) backwards; }
+.linea__borde { stroke: rgb(2 20 10 / .72); stroke-width: calc(var(--grosor) + 4px); }
+.linea__trazo { stroke: var(--neon); stroke-width: var(--grosor); }
+.linea__luz { stroke: #fff; stroke-width: 4; stroke-dasharray: 3 97; opacity: .85; animation: correr-luz 3.2s linear calc(var(--i) * 300ms) infinite; }
+.linea-quimica circle { fill: var(--neon); stroke: rgb(2 20 10 / .8); stroke-width: 1.5; }
+.linea-quimica--fuerte { --neon: #39ff7a; --grosor: 4px; filter: drop-shadow(0 0 4px rgb(57 255 122 / .55)); }
+.linea-quimica--medio { --neon: #ffd21f; --grosor: 3px; }
+.linea-quimica--debil { --neon: #ff6a1f; --grosor: 3px; }
+.linea-quimica--debil .linea__trazo { stroke-dasharray: 7 6; }
+.linea-quimica--suma { --neon: #b8ff9e; --grosor: 2.6px; }
+.linea-quimica--suma .linea__trazo { stroke-dasharray: 0 6; }
+@keyframes salir-linea { from { opacity: 0; } }
+@keyframes correr-luz { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .neon__nucleo { stroke-dashoffset: 0; }
-  .neon__chispas { display: none; }
+  .linea-quimica { animation: none; }
+  .linea__luz { display: none; }
 }
 .cierre { display: flex; align-items: center; justify-content: center; gap: var(--sp-2); font-family: var(--font-ui); font-weight: var(--fw-bold); color: var(--c-texto-suave); }
 .equipo__acciones { display: flex; flex-direction: column; gap: var(--sp-3); }
@@ -1459,6 +1451,11 @@ button.carta:active { transform: scale(0.97); }
 .quiniela__signos { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
 .quiniela__signo { padding: 8px 4px; border-radius: var(--r-md); border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); color: var(--c-texto); font: inherit; font-weight: var(--fw-bold); }
 .quiniela__signo.is-activa { border-color: var(--c-acento); background: var(--c-acento-suave); color: var(--c-acento); }
+.quiniela__elige { margin: 0; }
+.quiniela__partidos { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--sp-2); }
+.quiniela__partido { display: grid; grid-template-columns: auto 1fr auto 1fr auto; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border-radius: var(--r-md); border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); color: var(--c-texto); font-size: var(--fs-sm); }
+.quiniela__partido span:nth-of-type(2) { text-align: right; }
+.quiniela__partido.is-activa { border-color: var(--c-acento); background: var(--c-acento-suave); }
 .quiniela__exacto { display: flex; flex-direction: column; gap: 6px; }
 .quiniela__exacto small { color: var(--c-texto-suave); font-size: var(--fs-xs); }
 .quiniela__marcador { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
@@ -1790,7 +1787,8 @@ button.carta:active { transform: scale(0.97); }
 .marcaje-boton { display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg);
   border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); color: inherit; text-align: left; cursor: pointer; }
 .marcaje-boton.is-activo { border-color: var(--c-acento); box-shadow: var(--brillo-acento); }
-.marcaje-boton .cromo--mini { width: 52px; height: 70px; flex: none; }
+.marcaje-boton .fj, .candidato.marcador .fj { --f: 52px; flex: none; margin: 4px 6px 8px 0; }
+.cromo-detalle__semana { margin: 0; text-align: center; }
 .marcaje-boton__texto { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .marcaje-boton__texto small { font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-texto-suave); }
 .marcaje-boton__texto strong { font-family: var(--font-ui); font-size: var(--fs-lg); }
@@ -4485,15 +4483,12 @@ button.inocente:active { transform: scale(0.97); }
 .casilla:focus-visible { outline: none; }
 .casilla:focus-visible .fj__circulo { outline: 3px solid #fff; outline-offset: 3px; }
 /* Otra época en naranja rojizo y selección en amarillo, para que no se confundan */
-.linea-quimica--medio { --neon: #ffd21f; }
-.linea-quimica--debil { --neon: #ff6a1f; }
-.linea-suma { fill: none; stroke: #9dff7a; stroke-width: 2.5; stroke-linecap: round; opacity: .85; filter: drop-shadow(0 0 3px rgb(57 255 122 / .7)); }
 .campo__puntos { position: absolute; z-index: 2; transform: translate(-50%, -50%); padding: 1px 7px; border-radius: 99px; border: 1.5px solid #39ff7a; background: #06170d; color: #F3F7FB; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: .8rem; line-height: 1.25; pointer-events: none; }
 .campo__puntos.is-medio { border-color: #ffd21f; }
 .campo__puntos.is-debil { border-color: #ff6a1f; }
 .campo__puntos.is-suma { border-color: #9dff7a; font-size: .7rem; padding: 0 5px; }
 .campo__lineas path, .campo__lineas g, .campo__puntos { transition: opacity .2s; }
-.campo.tiene-elegido :is(.linea-quimica, .linea-suma, .campo__puntos):not(.is-suya) { opacity: .08; }
+.campo.tiene-elegido :is(.linea-quimica, .campo__puntos):not(.is-suya) { opacity: .08; }
 .campo.tiene-elegido .casilla:not(.is-elegida, .is-vecina) { opacity: .4; filter: saturate(.4); }
 .campo.tiene-elegido .casilla.is-elegida { z-index: 4; }
 .campo.tiene-elegido .is-elegida .fj__circulo { transform: scale(1.12); outline: 3px solid #fff; outline-offset: 2px; }
@@ -4505,10 +4500,10 @@ button.inocente:active { transform: scale(0.97); }
 
 .leyenda-quimica { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 8px 10px; border: 1px solid var(--c-borde); border-radius: 14px; background: var(--c-superficie); color: var(--c-texto); text-align: left; }
 .leyenda-quimica__tipos { display: grid; grid-template-columns: auto auto; gap: 4px 16px; font-size: .78rem; white-space: nowrap; }
-.leyenda-quimica__tipos i { display: inline-block; width: 12px; height: 4px; margin-right: 4px; border-radius: 2px; vertical-align: middle; background: #22c55e; }
+.leyenda-quimica__tipos i { display: inline-block; width: 18px; height: 4px; margin-right: 4px; border-radius: 2px; vertical-align: middle; background: #22c55e; }
 .leyenda-quimica__tipos .is-medio i { background: #ffd21f; }
-.leyenda-quimica__tipos .is-debil i { background: #ff6a1f; }
-.leyenda-quimica__tipos .is-suma i { height: 2px; background: #7ddc5c; }
+.leyenda-quimica__tipos .is-debil i { background: repeating-linear-gradient(90deg, #ff6a1f 0 5px, transparent 5px 7px); }
+.leyenda-quimica__tipos .is-suma i { height: 3px; background: repeating-linear-gradient(90deg, #7ddc5c 0 3px, transparent 3px 5px); }
 .leyenda-quimica strong { display: flex; align-items: center; justify-content: center; color: var(--c-acento); font-size: var(--fs-sm); }
 .leyenda-ficha { display: inline-flex; align-self: center; align-items: center; gap: 6px; min-height: 40px; padding: 0 var(--sp-3); border: 0; background: none; color: var(--c-texto-suave); font: inherit; font-size: var(--fs-sm); text-decoration: underline; text-underline-offset: 3px; }
 
@@ -4575,12 +4570,15 @@ button.inocente:active { transform: scale(0.97); }
 .elige .elige__vaciar { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; max-width: 104px; min-height: var(--tactil); padding: 0; border: 0; background: none; color: var(--c-acento); font-family: var(--font-ui); font-weight: var(--fw-bold); line-height: 1.05; text-align: right; }
 .elige__vaciar .icon { flex: none; }
 
-.elige__filtros { display: flex; gap: 6px; }
+.elige__filtros { display: flex; flex-wrap: wrap; gap: 6px; }
 .elige__filtro, .elige__coinciden { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: var(--tactil); padding: 0 7px; border: 1px solid var(--c-borde-fuerte); border-radius: 14px; background: var(--c-superficie); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); line-height: 1.05; white-space: nowrap; }
 .elige__filtro { flex: 1 1 auto; font-size: 14px; }
 .elige__filtro .icon { flex: none; }
+.elige__veteranos select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.elige__veteranos select option { color: #0A1626; background: #fff; }
+.elige__veteranos:focus-within { outline: 2px solid var(--c-acento); outline-offset: 2px; }
 .elige__filtro.is-activo, .elige__coinciden.is-activo { border-color: var(--c-acento); background: var(--c-acento-suave); }
-.elige__coinciden { flex: 1 0 128px; gap: 6px; font-size: 13px; white-space: normal; cursor: pointer; }
+.elige__coinciden { flex: 1 0 calc(100% - 110px); gap: 6px; font-size: 13px; white-space: normal; cursor: pointer; }
 .elige__coinciden input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .elige__coinciden:focus-within { outline: 3px solid var(--c-acento); outline-offset: 2px; }
 .elige__coinciden:has(input:not(:focus-visible)) { outline: 0; }
@@ -4688,4 +4686,4 @@ button.inocente:active { transform: scale(0.97); }
 .filtrar__cuantos b { color: var(--c-texto); font-family: var(--font-ui); font-size: var(--fs-lg); }
 .filtrar__pie { display: grid; grid-template-columns: 1fr 1.9fr; gap: var(--sp-2); }
 .filtrar__pie .btn { margin: 0; padding-inline: 8px; white-space: nowrap; }
-@media (max-width: 374px) { .elige__cuerpo, .elige__pie { padding-inline: var(--sp-3); } .elige__filtro { padding-inline: 5px; font-size: 13px; gap: 2px; } .elige__boton { column-gap: 17px; padding-left: 16px; } .elige__filtros { gap: 4px; } .elige__coinciden { flex-basis: 122px; padding-inline: 7px; font-size: 12px; } }
+@media (max-width: 374px) { .elige__cuerpo, .elige__pie { padding-inline: var(--sp-3); } .elige__filtro { padding-inline: 5px; font-size: 13px; gap: 2px; } .elige__boton { column-gap: 17px; padding-left: 16px; } .elige__filtros { gap: 4px; } }

@@ -1,6 +1,6 @@
 // Club del entrenador (modo mánager): escudo y nombre del club, el míster, sus habilidades y el estadio. Desde el 4 dic
 // no es una pantalla: son piezas de las pestañas «Entrenador» y «Estadio» de Mi equipo (EquipoScreen). Los puntos de
-// habilidad se ganan con aciertos, rachas, victorias en liga y quinielas y se quedan fijos al gastarlos; cada nivel cuesta
+// habilidad se ganan con aciertos, rachas, jornadas de liga y quinielas y se quedan fijos al gastarlos; cada nivel cuesta
 // su número. La lógica está en src/logica/manager.js y servicio.js; aquí solo se pinta.
 import { Ilustrado, IconoTactica } from '../components/IconoPartido.js';
 import { h, render } from '../lib/dom.js';
@@ -12,7 +12,7 @@ import { Toast } from '../components/Toast.js';
 import { SubirEscudo } from '../components/SubirEscudo.js';
 import { NotaInmediata, ExplicacionHabilidad, CajaMaestria, GUIA_HABILIDADES } from '../components/GuiaHabilidades.js';
 import { RetratoMister, abrirEditorAvatar, escudoDeEntrenador } from '../components/AvatarEntrenador.js';
-import { COLORES_CLUB, PATRONES_CLUB, siglasDe, efectoNivel } from '../logica/manager.js';
+import { COLORES_CLUB, PATRONES_CLUB, siglasDe, efectoNivel, JORNADAS_POR_PUNTO } from '../logica/manager.js';
 
 const NOMBRE_COLOR = {
   '#d6202a': 'rojo', '#1d4fa3': 'azul', '#0f8a3c': 'verde', '#f2c200': 'amarillo', '#111111': 'negro',
@@ -119,7 +119,7 @@ export function confirmarMejora(dc, hab, actualizar) {
 }
 
 /** Sin club todavía: invitación a crearlo (`que` = lo que se desbloquea en esa pestaña). */
-export function SinClub(dc, actualizar, que = 'Ponle nombre a tu club, diseña su escudo y elige cómo juegas cada semana. Ganas puntos de habilidad acertando retos, con las rachas y ganando partidos de liga.') {
+export function SinClub(dc, actualizar, que = 'Ponle nombre a tu club, diseña su escudo y elige cómo juegas cada semana. Ganas puntos de habilidad acertando retos, con las rachas y jugando jornadas de liga.') {
   return h('section', { class: 'club-vacio' },
     Ilustrado(null, 88, { dibujo: 'libreta', clase: 'vacio__img' }),
     h('h2', {}, 'Tú eres el entrenador'),
@@ -217,6 +217,7 @@ export function PuntosYHabilidades(dc, actualizar, contenedor) {
   const p = dc.puntos;
   const hecho = (7 - p.faltan) % 7;
   const aciertosHechos = (7 - p.faltanAciertos) % 7;
+  const jornadasHechas = (p.jornadas || 0) % JORNADAS_POR_PUNTO;
   const de = p.desglose || {};
   const fila = (icono, texto, n) => h('li', {}, icon(icono, { size: 16 }), h('span', {}, texto), h('strong', {}, `+${n || 0}`));
   const mejorables = dc.catalogo.filter((hab) => dc.habilidades[hab.id] < dc.max && p.disponibles >= dc.habilidades[hab.id] + 1);
@@ -238,20 +239,24 @@ export function PuntosYHabilidades(dc, actualizar, contenedor) {
     h('section', { class: 'puntos-hab' },
       h('div', { class: ['puntos-hab__total', p.disponibles > 0 && 'is-disponibles'] }, Ilustrado('sparkle', 28),
         h('div', {}, h('strong', {}, String(p.disponibles)), h('span', {}, p.disponibles === 1 ? 'punto por gastar' : 'puntos por gastar'))),
-      p.proximo ? h('p', { class: 'puntos-hab__proximo' }, icon(p.proximo.via === 'racha' ? 'flame' : 'target', { size: 16 }), p.proximo.texto, ' (o ganando un domingo en liga).') : null,
+      p.proximo ? h('p', { class: 'puntos-hab__proximo' }, icon(p.proximo.via === 'racha' ? 'flame' : 'target', { size: 16 }), p.proximo.texto, '.') : null,
       h('div', { class: 'puntos-hab__racha' },
         h('span', {}, icon('target', { size: 16 }), ` Aciertos: ${aciertosHechos} de 7 para el próximo punto`),
         h('span', { class: 'barra-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '7', 'aria-valuenow': String(aciertosHechos) }, h('span', { style: { width: `${(aciertosHechos / 7) * 100}%` } }))),
       h('div', { class: 'puntos-hab__racha' },
         h('span', {}, Ilustrado('flame', 16), ` Racha: ${p.racha} ${p.racha === 1 ? 'día' : 'días'} · +1 cada 7`),
         h('span', { class: 'barra-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '7', 'aria-valuenow': String(hecho) }, h('span', { style: { width: `${(hecho / 7) * 100}%` } }))),
+      h('div', { class: 'puntos-hab__racha' },
+        h('span', {}, icon('calendar-days', { size: 16 }), ` Jornadas de liga: ${jornadasHechas} de ${JORNADAS_POR_PUNTO} para otro punto`),
+        h('span', { class: 'barra-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(JORNADAS_POR_PUNTO), 'aria-valuenow': String(jornadasHechas) }, h('span', { style: { width: `${(jornadasHechas / JORNADAS_POR_PUNTO) * 100}%` } }))),
       h('ul', { class: 'puntos-hab__desglose' },
         fila('target', 'Cada 7 aciertos (Leyenda cuenta doble)', de.aciertos),
         fila('flame', 'Rachas de 7 días', de.racha),
-        fila('trophy', 'Domingos con victoria en liga', de.victorias),
+        fila('calendar-days', `Cada ${JORNADAS_POR_PUNTO} jornadas de liga, ganes o pierdas`, de.jornadas),
+        de.victorias ? fila('trophy', 'Victorias en liga hasta el 20 de diciembre', de.victorias) : null,
         fila('crown', 'Ligas ganadas (3 cada una)', de.titulos),
         fila('ticket', 'Quinielas acertadas (signo)', de.quinielas || 0)),
-      h('p', { class: 'texto-suave puntos-hab__nota' }, `${p.ganados} ${p.ganados === 1 ? 'ganado' : 'ganados'} · ${p.gastados} ${p.gastados === 1 ? 'gastado' : 'gastados'}. Las victorias y las quinielas cuentan una vez por domingo aunque aciertes en varias ligas. Los puntos gastados no se recolocan.`)),
+      h('p', { class: 'texto-suave puntos-hab__nota' }, `${p.ganados} ${p.ganados === 1 ? 'ganado' : 'ganados'} · ${p.gastados} ${p.gastados === 1 ? 'gastado' : 'gastados'}. Las jornadas y las quinielas cuentan una vez por domingo aunque estés en varias ligas; la jornada en la que descansas también cuenta. Los puntos gastados no se recolocan.`)),
   ];
 }
 
