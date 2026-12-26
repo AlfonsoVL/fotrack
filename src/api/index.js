@@ -152,8 +152,8 @@ export const nombrarEstadio = (nombre) => a().guardarEstadio({ nombre });
 export const jugadorSemana = () => a().jugadorSemana();
 /** Abre el sobre de regalo del jugador de la semana: { futbolista, semana, quedan }. */
 export const abrirSobreSemana = (semana) => a().abrirSobreSemana({ semana });
-/** Quiniela del domingo de una liga: signo G|E|P y, si quieres, el marcador (tus goles y los del rival). */
-export const guardarQuiniela = (id, signo, mios = null, suyos = null) => a().guardarQuiniela({ id, signo, mios, suyos });
+/** Quiniela del domingo de una liga: signo G|E|P y, si quieres, el marcador (tus goles y los del rival; si descansas, los del `partido` elegido). */
+export const guardarQuiniela = (id, signo, mios = null, suyos = null, partido = null) => a().guardarQuiniela({ id, signo, mios, suyos, ...(partido ? { partido } : {}) });
 /** Sobres de premio (duelo de retos y quiniela): { pendientes, abiertos }. */
 export const premios = () => a().premios();
 /** Gasto del mes y donaciones de Ko-fi. Vale 5 minutos: el inicio se pinta muchas veces y el dato cambia cada hora. */

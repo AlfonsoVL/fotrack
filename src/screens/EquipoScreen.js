@@ -1072,9 +1072,10 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       const cal = (r.calendario || []).find((c) => c.numero === r.jornada) || null;
       const cabecera = h('p', { class: 'rival-card__cab' }, `${r.liga} · Jornada ${r.jornada || '–'} · Domingo ${r.hora || `${CIERRE_HORA}:00`}`);
       if (r.descansa) {
-        return h('article', { class: 'rival-card is-descansa' }, h('h3', { class: 'rival-card__titulo' }, 'Rival del domingo'), cabecera,
+        return [h('article', { class: 'rival-card is-descansa' }, h('h3', { class: 'rival-card__titulo' }, 'Rival del domingo'), cabecera,
           h('p', { class: 'rival-card__descansa' }, 'Esta jornada descansas'),
-          r.clima ? h('p', { class: 'texto-suave texto-centro' }, `Pronóstico: ${r.clima.nombre.toLowerCase()}.`) : null);
+          r.clima ? h('p', { class: 'texto-suave texto-centro' }, `Pronóstico: ${r.clima.nombre.toLowerCase()}.`) : null),
+        r.quiniela?.partidos?.length ? Quiniela(r) : null];
       }
       const e = r.arbitro ? estiloArbitro(r.arbitro.estilo) : null;
       const tactica = r.ultimaTactica ? tacticaDe(r.ultimaTactica) : null;
@@ -1139,23 +1140,26 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         h('br'), h('small', {}, e.texto), h('br'), h('small', { class: 'rival__arbitro-hist' }, historial)));
   }
 
-  // ── Quiniela del domingo (4 dic): tu pronóstico del partido; signo = +1 punto de habilidad, exacto = sobre ──
+  // ── Quiniela del domingo (4 dic): tu pronóstico del partido; signo = +1 punto de habilidad, exacto = sobre.
+  // Si descansas (26 dic), eliges otro partido de tu liga y «1» y «2» son el local y el visitante ──
   function Quiniela(r) {
     const q = r.quiniela;
     const p = q.pronostico;
-    const SIGNO = { G: 'Gano', E: 'Empato', P: 'Pierdo' };
+    const clave = r.descansa ? q.elegido || p?.partido || null : null; // partido ajeno elegido
+    const ajeno = clave ? q.partidos.find((x) => x.clave === clave) : null;
+    const SIGNO = r.descansa ? { G: `Gana ${ajeno?.local.nombre || 'el local'}`, E: 'Empate', P: `Gana ${ajeno?.visitante.nombre || 'el visitante'}` } : { G: 'Gano', E: 'Empato', P: 'Pierdo' };
     if (q.cerrada) {
       return h('div', { class: 'quiniela is-cerrada' }, icon('ticket', { size: 16 }),
-        h('span', {}, p ? ['Tu quiniela: ', h('strong', {}, SIGNO[p.signo]), p.mios != null ? ` (${p.mios}-${p.suyos})` : '', ' · cerrada'] : `Sin quiniela esta jornada: se cerró a las ${HORA_LIMITE}.`));
+        h('span', {}, p ? [ajeno ? `Tu quiniela de ${ajeno.local.nombre} - ${ajeno.visitante.nombre}: ` : 'Tu quiniela: ', h('strong', {}, SIGNO[p.signo]), p.mios != null ? ` (${p.mios}-${p.suyos})` : '', ' · cerrada'] : `Sin quiniela esta jornada: se cerró a las ${HORA_LIMITE}.`));
     }
     const guardarQ = async (signo, mios = null, suyos = null) => {
-      try { r.quiniela = await api.guardarQuiniela(r.ligaId, signo, mios, suyos); pintar(); } catch (e) { Toast(e.message || 'No se ha podido guardar', { tipo: 'error' }); }
+      try { r.quiniela = await api.guardarQuiniela(r.ligaId, signo, mios, suyos, clave); pintar(); } catch (e) { Toast(e.message || 'No se ha podido guardar', { tipo: 'error' }); }
     };
     let mios = p?.mios ?? (p?.signo === 'P' ? 0 : 1); let suyos = p?.suyos ?? (p?.signo === 'G' ? 0 : p?.signo === 'P' ? 1 : mios);
     const cuadra = () => (p ? (p.signo === 'G' ? mios > suyos : p.signo === 'E' ? mios === suyos : mios < suyos) : false);
     const marcador = h('span', { class: 'quiniela__marcador' });
     const pintarMarcador = () => {
-      const paso = (cual, d) => h('button', { type: 'button', class: 'quiniela__paso', 'aria-label': `${d > 0 ? 'Más' : 'Menos'} goles ${cual === 'mios' ? 'tuyos' : 'del rival'}`,
+      const paso = (cual, d) => h('button', { type: 'button', class: 'quiniela__paso', 'aria-label': `${d > 0 ? 'Más' : 'Menos'} goles ${ajeno ? `de ${cual === 'mios' ? ajeno.local.nombre : ajeno.visitante.nombre}` : cual === 'mios' ? 'tuyos' : 'del rival'}`,
         onclick: () => { if (cual === 'mios') mios = Math.max(0, Math.min(9, mios + d)); else suyos = Math.max(0, Math.min(9, suyos + d)); pintarMarcador(); } }, d > 0 ? '+' : '−');
       marcador.replaceChildren(
         h('span', { class: 'quiniela__goles' }, paso('mios', -1), h('b', {}, String(mios)), paso('mios', 1)),
@@ -1164,14 +1168,21 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         h('button', { type: 'button', class: 'btn btn--secundario btn--compacto', disabled: !cuadra(), onclick: () => guardarQ(p.signo, mios, suyos) },
           p?.mios != null && p.mios === mios && p.suyos === suyos ? 'Apostado' : cuadra() ? 'Apostar marcador' : `No cuadra con «${SIGNO[p.signo]}»`));
     };
-    if (p) pintarMarcador();
+    const puesto = p && (!r.descansa || p.partido === clave) ? p : null; // al cambiar de partido, el pronóstico guardado es del otro
+    if (puesto) pintarMarcador();
     return h('div', { class: 'quiniela' },
       h('h3', { class: 'quiniela__titulo seccion-titulo--icono' }, IconoPartido('quiniela', { clase: 'seccion-titulo__img' }), h('span', {}, h('strong', {}, 'Tu quiniela'), h('small', {}, 'Acierta el signo: +1 punto · el marcador exacto: un sobre'))),
-      h('div', { class: 'quiniela__signos', role: 'radiogroup', 'aria-label': 'Pronóstico' }, Object.entries(SIGNO).map(([k, t]) => h('button', {
-        type: 'button', role: 'radio', 'aria-checked': String(p?.signo === k), class: ['quiniela__signo', `is-${k}`, p?.signo === k && 'is-activa'],
-        onclick: () => { if (p?.signo !== k) guardarQ(k); },
-      }, h('b', {}, { G: '1', E: 'X', P: '2' }[k]), h('span', {}, { G: 'Gano', E: 'Empate', P: 'Pierdo' }[k])))),
-      p ? h('div', { class: 'quiniela__exacto' }, h('small', {}, `¿Te atreves con el marcador? (tus goles - los de ${r.rival})`), marcador) : null);
+      r.descansa ? h('p', { class: 'texto-suave quiniela__elige' }, 'Como descansas, elige un partido de tu liga:') : null,
+      r.descansa ? h('div', { class: 'quiniela__partidos', role: 'radiogroup', 'aria-label': 'Partido' }, q.partidos.map((x) => h('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(x.clave === clave), class: ['quiniela__partido', x.clave === clave && 'is-activa'],
+        onclick: () => { if (x.clave !== clave) { q.elegido = x.clave; pintar(); } },
+      }, x.local.escudo ? Escudo(x.local.escudo, { tamano: 'sm' }) : EscudoEquipo(x.local.nombre, { tamano: 'sm' }), h('span', {}, x.local.nombre), h('b', {}, '-'), h('span', {}, x.visitante.nombre),
+        x.visitante.escudo ? Escudo(x.visitante.escudo, { tamano: 'sm' }) : EscudoEquipo(x.visitante.nombre, { tamano: 'sm' })))) : null,
+      r.descansa && !ajeno ? null : h('div', { class: 'quiniela__signos', role: 'radiogroup', 'aria-label': 'Pronóstico' }, Object.entries(SIGNO).map(([k, t]) => h('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(puesto?.signo === k), class: ['quiniela__signo', `is-${k}`, puesto?.signo === k && 'is-activa'],
+        onclick: () => { if (puesto?.signo !== k) guardarQ(k); },
+      }, h('b', {}, { G: '1', E: 'X', P: '2' }[k]), h('span', {}, ajeno ? { G: ajeno.local.nombre, E: 'Empate', P: ajeno.visitante.nombre }[k] : { G: 'Gano', E: 'Empate', P: 'Pierdo' }[k])))),
+      puesto ? h('div', { class: 'quiniela__exacto' }, h('small', {}, ajeno ? `¿Te atreves con el marcador? (${ajeno.local.nombre} - ${ajeno.visitante.nombre})` : `¿Te atreves con el marcador? (tus goles - los de ${r.rival})`), marcador) : null);
   }
 
   async function cargar() {

@@ -7,7 +7,8 @@
 //
 // Quiniela del domingo: antes del cierre (domingo 20:00) cada uno pronostica su partido en cada liga: ganar, empatar o
 // perder, y si quiere el marcador exacto. Signo acertado = +1 punto de habilidad (como mucho 1 por domingo aunque
-// aciertes en varias ligas); marcador exacto = además 1 sobre.
+// aciertes en varias ligas); marcador exacto = además 1 sobre. Desde el 26 dic, quien descansa pronostica otro partido de
+// su liga (`local` = id del equipo local de ese partido; el signo y los goles son entonces los del local).
 
 export const DUELO_DESDE = '2026-11-30';
 export const BONO_NIVEL = { facil: 0, normal: 1, dificil: 2, leyenda: 3 };
@@ -48,6 +49,21 @@ export function quinielaLimpia(q) {
   const mios = gol(q.mios); const suyos = gol(q.suyos);
   const exacto = mios != null && suyos != null && signoDe(mios, suyos) === q.signo;
   return { signo: q.signo, mios: exacto ? mios : null, suyos: exacto ? suyos : null };
+}
+
+/**
+ * Goles [mios, suyos] del partido que pronosticó `jugador` en una jornada, o null. Sin `q.local`, el suyo; con él (la
+ * semana que descansa), el del equipo local que eligió, y solo si de verdad descansó.
+ */
+export function golesQuiniela(q, jornada, jugador) {
+  const partidos = jornada?.partidos || [];
+  const mio = partidos.find((x) => x.local === jugador || x.visitante === jugador);
+  if (q.local) {
+    const p = mio ? null : partidos.find((x) => x.local === q.local);
+    return p ? [p.golesLocal, p.golesVisitante] : null;
+  }
+  if (!mio) return null;
+  return mio.local === jugador ? [mio.golesLocal, mio.golesVisitante] : [mio.golesVisitante, mio.golesLocal];
 }
 
 /** Cómo salió un pronóstico con el resultado (goles tuyos y del rival). */

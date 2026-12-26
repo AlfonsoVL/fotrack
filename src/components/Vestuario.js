@@ -111,6 +111,6 @@ export function TarjetaVestuario({ ligaId, moral, charla, onCambio, soloCharla =
       h('small', { class: 'vestuario__cuando' }, `Tras la jornada ${charla.numero}`), Elegida(charla)) : null,
     // Cómo salió la quiniela del último partido (4 dic)
     quiniela ? h('p', { class: ['vestuario__quiniela', quiniela.signo && 'is-acierto'] }, icon('ticket', { size: 16 }),
-      h('span', {}, `Quiniela: dijiste «${{ G: 'gano', E: 'empato', P: 'pierdo' }[quiniela.pronostico.signo]}»${quiniela.pronostico.mios != null ? ` (${quiniela.pronostico.mios}-${quiniela.pronostico.suyos})` : ''} y quedó ${quiniela.resultado}. `,
+      h('span', {}, `Quiniela${quiniela.partido ? ` de ${quiniela.partido.join(' - ')}` : ''}: dijiste «${(quiniela.partido ? { G: `gana ${quiniela.partido[0]}`, E: 'empate', P: `gana ${quiniela.partido[1]}` } : { G: 'gano', E: 'empato', P: 'pierdo' })[quiniela.pronostico.signo]}»${quiniela.pronostico.mios != null ? ` (${quiniela.pronostico.mios}-${quiniela.pronostico.suyos})` : ''} y quedó ${quiniela.resultado}. `,
         h('strong', {}, quiniela.exacto ? '¡Pleno! +1 punto de habilidad y un sobre.' : quiniela.signo ? '¡Acertaste! +1 punto de habilidad.' : 'Esta vez no.'))) : null);
 }
