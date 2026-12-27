@@ -70,6 +70,10 @@ export const coleccion = () => a().coleccion();
 export const paginaClub = (club) => a().paginaClub({ club });
 export const cromo = (futbolista) => a().cromo({ futbolista });
 export const repetidos = () => a().repetidos();
+/** Santos Inocentes: { porAbrir, cartas, tengo, total }. */
+export const inocentes = () => a().inocentes();
+/** Abre el sobre de broma (acertando el reto del 28 dic): { cartas }. */
+export const abrirInocentes = () => a().abrirInocentes();
 // Equipo de la semana
 export const equipo = () => a().equipo();
 export const candidatos = (formacion, alineacion, indice, extra = {}) => a().candidatos({ formacion, alineacion, indice, ...extra });
