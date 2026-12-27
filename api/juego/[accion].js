@@ -1,7 +1,7 @@
 // POST /api/juego/<accion>: sesion · empezar · responder · estadisticas · hoy · logros · cromos
 // y album · coleccion · pagina · cromo · repetidos · equipo · candidatos · guardar_equipo · ligas · crear_liga · unirse_liga · liga
 // · entrenador · guardar_entrenador · mejorar_habilidad · redistribuir_habilidades · empezar_temporada · quitar_equipo
-// · fichajes · avisos · ofrecer_cromo · proponer_fichaje · responder_fichaje · cancelar_fichaje · reciclaje · reciclar · escudo_club · escudo_liga · guardar_avatar
+// · fichajes · avisos · ofrecer_cromo · proponer_fichaje · responder_fichaje · cancelar_fichaje · reciclaje · reciclar · inocentes · abrir_inocentes · escudo_club · escudo_liga · guardar_avatar
 import { randomInt } from 'node:crypto';
 import { llamar, jugador, nuevaSesion, mismoOrigen, enviar, error, leerCuerpo } from '../_comun.js';
 import { servicio, conAvatar, almacen } from '../_futrack.js';
@@ -10,7 +10,7 @@ import { estadoApoyo } from '../_apoyo.js';
 
 // Acciones del álbum, el equipo y las ligas (lógica común en src/logica/servicio.js)
 const SERVICIO = {
-  album: 'album', coleccion: 'coleccion', pagina: 'paginaClub', cromo: 'cromo', repetidos: 'repetidos',
+  album: 'album', coleccion: 'coleccion', pagina: 'paginaClub', cromo: 'cromo', repetidos: 'repetidos', inocentes: 'inocentes', abrir_inocentes: 'abrirInocentes',
   equipo: 'equipo', candidatos: 'candidatos', guardar_equipo: 'guardarEquipo',
   ligas: 'ligas', crear_liga: 'crearLiga', unirse_liga: 'unirseLiga', liga: 'liga',
   entrenador: 'entrenador', guardar_entrenador: 'guardarEntrenador', mejorar_habilidad: 'mejorarHabilidad', redistribuir_habilidades: 'redistribuirHabilidades', empezar_temporada: 'empezarTemporada',

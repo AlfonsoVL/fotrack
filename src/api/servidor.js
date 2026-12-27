@@ -14,7 +14,7 @@ export const configurado = (() => {
 // Acciones que solo leen. Cualquier otra puede cambiar lo que devuelve `avisos` (puntos, sobres, propuestas…), así que
 // antes y después de ella se avisa a quien guarde respuestas (`alEscribir`; lo usa index.js con los avisos).
 const LECTURAS = new Set(['sesion', 'hoy', 'estadisticas', 'cromos', 'logros', 'album', 'coleccion', 'pagina', 'cromo', 'repetidos',
-  'equipo', 'candidatos', 'ligas', 'liga', 'entrenador', 'fichajes', 'avisos', 'directo', 'cronica', 'caras', 'premios', 'jugador_semana', 'reciclaje',
+  'equipo', 'candidatos', 'ligas', 'liga', 'entrenador', 'fichajes', 'avisos', 'directo', 'cronica', 'caras', 'premios', 'jugador_semana', 'reciclaje', 'inocentes',
   'carrera', 'carrera_directo', 'carrera_partido', 'carrera_invitacion', 'push_clave', 'push_estado', 'apoyo']);
 let trasEscribir = () => {};
 export const alEscribir = (f) => { trasEscribir = f; };
@@ -68,6 +68,8 @@ export const coleccion = () => llamar('coleccion');
 export const paginaClub = (d) => llamar('pagina', d);
 export const cromo = (d) => llamar('cromo', d);
 export const repetidos = () => llamar('repetidos');
+export const inocentes = () => llamar('inocentes');
+export const abrirInocentes = () => llamar('abrir_inocentes');
 export const equipo = () => llamar('equipo');
 export const candidatos = (d) => llamar('candidatos', d);
 export const guardarEquipo = (d) => llamar('guardar_equipo', d);
