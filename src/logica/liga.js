@@ -407,7 +407,10 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     for (const tit of enJuego(t)) {
       for (const s of t.banquillo) {
         if ((tit.sitio === 'POR') !== (s.pos === 'POR')) continue;
-        const n = nota(tit, s, valorEnSitio(s, tit.sitio, tit.rol, t.e.tactica) - tit.valor);
+        const gana = valorEnSitio(s, tit.sitio, tit.rol, t.e.tactica) - tit.valor;
+        // Un canterano no quita del campo a nadie mejor (28 dic): sin esto, un cambio de dibujo metía a uno de 60 por uno de 90
+        if (s.cantera && gana < 0) continue;
+        const n = nota(tit, s, gana);
         if (n != null && (!mejor || n > mejor.n)) mejor = { tit, s, n };
       }
     }
@@ -517,7 +520,8 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     for (const c of casos.sort((a, b) => a.minuto - b.minuto)) {
       const { j, minuto } = c;
       // Quién entra: el de su línea que más rinda en su sitio (bajo palos, el portero del banquillo si lo hay)
-      const linea = (s) => (LINEA[s.pos] === LINEA[j.sitio] ? 1 : 0);
+      // (el canterano no tiene esa preferencia: solo entra antes que un cromo de otra línea si ahí rinde más)
+      const linea = (s) => (LINEA[s.pos] === LINEA[j.sitio] && !s.cantera ? 1 : 0);
       // (un portero suplente solo sale al campo si no queda nadie más: antes que jugar con uno menos)
       const util = (x) => (x.pos === 'POR' && j.sitio !== 'POR' ? 0 : 1);
       const s = quedanCambios(t) ? [...t.banquillo]

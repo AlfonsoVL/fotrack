@@ -623,22 +623,22 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
 
   function Banquillo() {
     const banca = d.equipo.banquillo || [null, null, null];
-    const sitio = (b, i) => h('button', { class: ['banquillo__sitio', b && 'is-ocupado'], type: 'button', onclick: () => (b ? abrirJugador(b, { suplente: i }) : elegirSuplente(i)),
-      'aria-label': b ? `Suplente ${i + 1}. ${describe(b)}. Ver` : `Suplente ${i + 1}: vacío. Elegir` },
-    b ? FichaJugador(b) : h('span', { class: 'fj fj--vacia', 'aria-hidden': 'true' }, h('span', { class: 'fj__circulo' }, icon('plus', { size: 24 })), h('span', { class: 'fj__nombre' }, 'Elegir')));
+    const sitio = (b, i) => h('button', { class: ['banquillo__sitio', b && 'is-ocupado'], type: 'button', onclick: () => (b?.cromo ? abrirJugador(b, { suplente: i }) : elegirSuplente(i)),
+      'aria-label': b ? `Suplente ${i + 1}. ${describe(b)}. ${b.cromo ? 'Ver' : 'Elegir a otro'}` : `Suplente ${i + 1}: vacío. Elegir` },
+    b ? FichaJugador(b, { cantera: b.cromo ? null : retratoCantera(b, i + 2, d.entrenador?.creado ? d.entrenador.colores : null) }) : h('span', { class: 'fj fj--vacia', 'aria-hidden': 'true' }, h('span', { class: 'fj__circulo' }, icon('plus', { size: 24 })), h('span', { class: 'fj__nombre' }, 'Elegir')));
     return h('section', { class: 'banquillo' },
       h('h3', { class: 'seccion-titulo' }, 'Banquillo'),
       h('div', { class: 'banquillo__sitios' }, banca.map(sitio)),
       h('p', { class: 'banquillo__nota' }, d.equipo.banquilloAuto
         ? 'Elegidos solos: el mejor defensivo, el mejor medio y el mejor delantero que no juegan. '
-        : '', 'No suman a la puntuación. En el partido entran solos si un titular baja de rendimiento y el suplente está mejor, o desde el principio si un titular está sancionado.'));
+        : '', banca.some((b) => b && !b.cromo) ? 'Donde te falta un cromo se sienta un canterano: entra si alguien se lesiona o si mejora al que está jugando. ' : '', 'No suman a la puntuación. En el partido entran solos si un titular baja de rendimiento y el suplente está mejor, o desde el principio si un titular está sancionado.'));
   }
   async function elegirSuplente(i) {
     const banca = suplentesActuales();
     let lista;
     try { lista = await api.candidatos(d.equipo.formacion, alineacion(), null, { banquillo: i, suplentes: banca }); } catch { Toast('No se han podido cargar tus cromos.', { tipo: 'error' }); return; }
     abrirElegirJugador({
-      titulo: `Suplente ${i + 1}`, lista: conBajas(lista, bajasDe(d)), sale: d.equipo.banquillo?.[i] || null, equipo: d.equipo, maxVeteranos: d.maxVeteranos,
+      titulo: `Suplente ${i + 1}`, lista: conBajas(lista, bajasDe(d)), sale: d.equipo.banquillo?.[i]?.cromo ? d.equipo.banquillo[i] : null, equipo: d.equipo, maxVeteranos: d.maxVeteranos,
       alElegir: (id) => {
         const nueva = [...banca]; const otro = nueva.indexOf(id);
         if (otro >= 0) nueva[otro] = nueva[i];

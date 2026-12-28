@@ -245,7 +245,7 @@ function Banquillo(eq, { goles, amarillas, rojas, cambios, mvp, notas = null, ca
     h('ul', {}, lista.map((j) => {
       const c = cambios.find((x) => x.entra === j.nombre);
       const g = cuenta(goles, j.nombre);
-      return h('li', { class: [c && 'is-entro', j.rareza && `rareza-${j.rareza}`] },
+      return h('li', { class: [c && 'is-entro', j.cantera && 'is-cantera', j.rareza && `rareza-${j.rareza}`] },
         caras ? h('span', { class: 'alineado__ficha' }, CaraJugador(j, eq)) : null,
         h('b', {}, j.pos), h('span', {}, j.nombre),
         caras && (notas ? notas[j.nombre] != null : j.media) ? h('span', { class: 'alineado__valor' }, notas ? num1(notas[j.nombre]) : String(j.media)) : null,

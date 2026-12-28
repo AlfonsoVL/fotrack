@@ -82,11 +82,11 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
   const cara = (id) => h('span', { class: 'elige__cara', 'aria-hidden': 'true' }, retratos.get(id) ? Retrato(retratos.get(id)) : icon('user', { size: 14 }));
 
   function Sale() {
-    const nombre = sale ? apellidoDe(sale.cromo.nombre) : enCampo ? 'Canterano' : 'Vacío';
+    const nombre = sale ? apellidoDe(sale.cromo.nombre) : 'Canterano';
     return h('div', { class: 'elige__sale' },
-      sale ? FichaJugador({ ...sale, capitan: false }, { pie: false }) : h('span', { class: 'elige__sale-hueco', 'aria-hidden': 'true' }, icon(enCampo ? 'sprout' : 'plus', { size: 22 })),
+      sale ? FichaJugador({ ...sale, capitan: false }, { pie: false }) : h('span', { class: 'elige__sale-hueco', 'aria-hidden': 'true' }, icon('sprout', { size: 22 })),
       h('p', {}, h('small', {}, sale ? 'Sale' : 'Ahora'), h('strong', {}, nombre), enCampo ? h('span', {}, sitio.pos) : null),
-      sale ? h('button', { type: 'button', class: 'elige__vaciar', onclick: () => { cerrar(); alVaciar(); } }, enCampo ? 'Poner canterano' : 'Dejar vacío', icon('chevron-right', { size: 16 })) : null);
+      sale ? h('button', { type: 'button', class: 'elige__vaciar', onclick: () => { cerrar(); alVaciar(); } }, 'Poner canterano', icon('chevron-right', { size: 16 })) : null);
   }
 
   function Filtros() {
@@ -184,7 +184,7 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
         h('button', { type: 'button', class: 'btn btn--secundario btn--compacto', onclick: () => { limpiar(); recolocar(); pintar(); } }, 'Limpiar filtros'));
     }
     const texto = pestana === 'puesto' ? `No tienes ningún ${LINEA[sitio.pos][0].toLowerCase()} libre. Consigue más en los retos diarios; mientras, puede jugar un canterano (${mediaCanterano}).`
-      : pestana === 'juegan' ? 'Todavía no juega nadie más.' : enCampo ? 'No te queda nadie de otras posiciones.' : 'Todos tus cromos de la semana ya son titulares. Consigue más en los retos diarios.';
+      : pestana === 'juegan' ? 'Todavía no juega nadie más.' : enCampo ? 'No te queda nadie de otras posiciones.' : 'Todos tus cromos de la semana ya son titulares. Consigue más en los retos diarios; mientras, se sienta un canterano.';
     return h('div', { class: 'elige__vacio' }, h('p', {}, texto));
   }
 
