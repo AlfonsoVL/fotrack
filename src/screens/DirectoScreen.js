@@ -46,8 +46,18 @@ export function marcarVista(ligaId, semana) {
   if (!(v[ligaId] >= semana)) { v[ligaId] = semana; guardar('futrack.jornadasVistas', v); }
 }
 
+/** Botón para silenciar el pitido y el gol (se recuerda en este móvil). */
+export function BotonSonido() {
+  const b = h('button', { type: 'button', class: ['directo__sonido', sonidoActivo() && 'is-activo'], 'aria-pressed': String(sonidoActivo()),
+    'aria-label': sonidoActivo() ? 'Silenciar el pitido y los goles' : 'Activar el sonido', onclick: () => {
+      ponerSonido(!sonidoActivo());
+      b.replaceWith(BotonSonido());
+    } }, icon(sonidoActivo() ? 'volume-2' : 'volume-x', { size: 18 }));
+  return b;
+}
+
 /** El partido tal como iba en el minuto `m` (en la repetición se recorta en el móvil, con el partido entero). */
-function hastaMinuto(p, m) {
+export function hastaMinuto(p, m) {
   const goles = (p.goles || []).filter((g) => g.minuto <= m);
   const hechos = (p.hechos || []).filter((x) => x.minuto <= m);
   const de = (lado, tipos) => hechos.filter((x) => x.equipo === lado && tipos.includes(x.tipo)).length;
@@ -85,6 +95,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
   let vistos = new Set();  // eventos ya enseñados (para celebrar los goles nuevos)
   let temporizador = null;
   let sondeo = null;
+  let variasLigas = false; // hoy juega en más de una liga
   let seguir = !partido;   // salta solo al partido que empieza (hasta que se toque otro)
   const iniciados = new Set(); const finales = new Set(); // rótulos INICIO y FINAL ya enseñados, por partido
   const introducidos = new Set(); // partidos con la intro hablada ya dicha (14 dic)
@@ -176,7 +187,6 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     const p = actual();
     rotulo('final', { detalle: p ? `${p.equipos.local.nombre} ${p.golesLocal}-${p.golesVisitante} ${p.equipos.visitante.nombre}${p.penaltis ? ` (${p.penaltis.local}-${p.penaltis.visitante} pen.)` : ''}` : '' });
   }
-  /** Botón para silenciar el pitido y el gol (se recuerda en este móvil). */
   // ── Compartir el partido que se ve (6 dic, a petición del usuario) ──
   // El enlace /p/<liga>/<jornada>/<local>/<visitante> (api/partido.js) lleva la imagen con los dos escudos y
   // «Previa» / «En directo» y abre este mismo partido; nunca lleva el marcador.
@@ -203,19 +213,12 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     h('button', { type: 'button', class: 'directo__sonido', 'aria-label': 'Compartir este partido', onclick: compartirPartido }, icon('share-2', { size: 18 })),
     BotonSonido());
 
-  function BotonSonido() {
-    const b = h('button', { type: 'button', class: ['directo__sonido', sonidoActivo() && 'is-activo'], 'aria-pressed': String(sonidoActivo()),
-      'aria-label': sonidoActivo() ? 'Silenciar el pitido y los goles' : 'Activar el sonido', onclick: () => {
-        ponerSonido(!sonidoActivo());
-        b.replaceWith(BotonSonido());
-      } }, icon(sonidoActivo() ? 'volume-2' : 'volume-x', { size: 18 }));
-    return b;
-  }
-
   /** Título de la pantalla: qué se está viendo; debajo, la liga y la jornada. */
   const Cabecera = (texto) => [
     TopBar({ titulo: texto, onVolver: () => { parar(); onVolver(); }, derecha: Acciones() }),
-    h('p', { class: 'directo__liga' }, copa ? `Copa de ${d.liga.nombre} · ${titulo()}` : `${d.liga.nombre} · ${titulo()}`)];
+    h('p', { class: 'directo__liga' }, copa ? `Copa de ${d.liga.nombre} · ${titulo()}` : `${d.liga.nombre} · ${titulo()}`),
+    // Quien juega hoy en varias ligas puede seguirlas todas en una página (#/directo)
+    variasLigas && (modo === 'previa' || modo === 'directo') ? h('a', { class: 'directo__todas', href: '#/directo' }, icon('layers', { size: 16 }), 'Seguir todas mis ligas a la vez') : null];
 
   function Marcador(p, m) {
     const pct = Math.min(100, (m / dur()) * 100);
@@ -624,6 +627,9 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
       elegido = pedido >= 0 ? pedido : enJuego >= 0 ? enJuego : proximo >= 0 && escalonada() ? proximo : mio >= 0 ? mio : 0;
       if (pedido >= 0) seguir = false;
       fijarHash();
+      if (!copa && !numero && (d.previa || d.enCurso)) {
+        api.avisos().then((a) => { if (Math.max(a?.directo?.length || 0, a?.previa?.length || 0) > 1) { variasLigas = true; pintar(); } }).catch(() => { /* sin el enlace */ });
+      }
       if (d.previa) empezarPrevia();
       else if (d.enCurso) empezarDirecto();
       else if (numero || !jornadaVista(claveVista(), d.semana)) { modo = 'pregunta'; pintar(); }

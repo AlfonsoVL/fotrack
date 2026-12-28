@@ -4766,3 +4766,63 @@ button.carrera-llegas__dato { cursor: pointer; }
 .zona-jugador .carrera-atributos-caja .carrera-atributo__mas { flex-direction: row; }
 :is(.zona-jugador, .zona-club) .carrera-plegable { display: block; }
 :is(.zona-jugador, .zona-club) .carrera-plegable > summary { min-height: 54px; }
+
+/* ── Mis ligas: la misma tarjeta para la liga de cromos y el club de la carrera (28 dic) ── */
+.ligas-grupo { display: flex; flex-direction: column; gap: var(--sp-3); }
+.ligas-grupo > h2 { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); margin: 0; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: 1.35rem; line-height: 1; text-transform: uppercase; }
+.ligas-grupo > h2 span { color: var(--c-oro-2); font-size: 1rem; }
+.pantalla--ligas .liga-card { min-height: 112px; background: linear-gradient(180deg, var(--c-panel), var(--c-superficie)); }
+.pantalla--ligas .liga-card.is-directo { border-color: #ef3b4a; box-shadow: 0 0 14px rgb(239 59 74 / .3); }
+.pantalla--ligas .liga-card.is-previa { border-color: #f2b632; }
+.pantalla--ligas .liga-card__icono { width: 60px; height: 66px; }
+.liga-card__icono.is-ilustrado { background: none; clip-path: none; }
+.liga-card__icono.is-ilustrado .escudo { width: 56px; height: auto; }
+.pantalla--ligas .liga-card__datos { min-width: 0; gap: 2px; }
+.pantalla--ligas .liga-card__datos strong { line-height: 1.1; overflow-wrap: anywhere; }
+.liga-card__pie { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--sp-3); margin-top: 6px; }
+.liga-card__pie .liga-card__puesto { margin: 0; }
+.liga-card__proxima { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-ui); font-weight: var(--fw-bold); white-space: nowrap; }
+.ligas-botones { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.ligas-botones .btn { min-height: 50px; padding: 0 var(--sp-2); font-size: var(--fs-md); white-space: nowrap; }
+
+/* ── La jornada de todas tus ligas a la vez (#/directo, 28 dic) ── */
+.directo__todas { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--c-borde-fuerte); border-radius: 12px; background: var(--c-panel); color: var(--c-texto); font-family: var(--font-ui); font-weight: var(--fw-bold); text-decoration: none; }
+.jornada-ahora { display: flex; flex-direction: column; gap: var(--sp-3); }
+.jornada-liga { width: 26px; height: 28px; flex: none; object-fit: contain; }
+.jornada-vivo { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid #ef3b4a; border-radius: 16px; background: linear-gradient(180deg, var(--c-panel), var(--c-superficie)); color: var(--c-texto); text-decoration: none; }
+.jornada-vivo.is-mio { border: 2px solid #f2b632; }
+.jornada-vivo__cab { display: flex; align-items: center; gap: 8px; font-family: var(--font-ui); }
+.jornada-vivo__cab b { min-width: 0; overflow: hidden; font-size: 1.1rem; text-overflow: ellipsis; white-space: nowrap; }
+.jornada-vivo__cab em { flex: none; color: var(--c-oro-2); font-weight: var(--fw-bold); font-size: .9rem; }
+.jornada-vivo__minuto { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 2px 10px; border-radius: 8px; background: #c81e2d; color: #fff; font-weight: var(--fw-black); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.jornada-vivo__minuto .directo__punto { width: 7px; height: 7px; background: #fff; }
+.jornada-vivo__marcador { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.jornada-vivo__marcador > b { font-family: var(--font-ui); font-style: italic; font-weight: 900; font-size: 2.6rem; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.jornada-equipo { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
+.jornada-equipo strong { font-family: var(--font-ui); font-size: 1rem; line-height: 1.05; overflow-wrap: anywhere; }
+.jornada-vivo__barra { height: 5px; overflow: hidden; border-radius: 99px; background: var(--c-superficie-hundida); }
+.jornada-vivo__barra > span { display: block; height: 100%; background: linear-gradient(90deg, var(--c-acento-2), var(--c-acento)); }
+.jornada-vivo .hecho { animation: none; }
+.jornada-vivo .hecho.is-nuevo { animation: directo-entra .45s var(--ease) both; }
+.jornada-vivo__nada { color: var(--c-texto-suave); text-align: center; }
+.jornada-vivo__ir { display: flex; align-items: center; justify-content: center; gap: 4px; color: var(--c-acento-3); font-family: var(--font-ui); font-weight: var(--fw-bold); }
+.jornada-cuenta { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding: 14px; border: 1px solid #f2b632; border-radius: 14px; background: var(--c-panel); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: 1.1rem; }
+.jornada-cuenta strong { font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.jornada-cuenta.is-pequena { padding: 0; border: 0; background: none; color: var(--c-texto-suave); font-size: 1rem; }
+.jornada-fin { display: flex; flex-direction: column; gap: var(--sp-2); }
+.jornada-fin h2 { margin: 0; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: 1.6rem; text-align: center; text-transform: uppercase; }
+.jornada-hora { display: grid; gap: 4px; }
+.jornada-hora h4 { margin: 6px 0 0; color: var(--c-oro-2); font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: 1.05rem; }
+.jornada-hora ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.jornada-fila { display: grid; grid-template-columns: 26px minmax(0, 1fr) 58px minmax(0, 1fr); align-items: center; gap: 6px; min-height: 52px; padding: 5px 8px; border: 1px solid var(--c-borde-fuerte); border-radius: 12px; background: var(--c-panel); color: var(--c-texto); text-decoration: none; }
+.jornada-fila.is-mio { border-color: #f2b632; }
+.jornada-fila.is-vivo { border-color: #ef3b4a; }
+.jornada-fila__equipo { display: flex; align-items: center; gap: 5px; min-width: 0; font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: .92rem; line-height: 1.05; }
+.jornada-fila__equipo.is-local { justify-content: flex-end; text-align: right; }
+.jornada-fila__equipo > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.jornada-fila__equipo .escudo { width: 26px; height: auto; flex: none; }
+.jornada-fila__centro { display: flex; flex-direction: column; align-items: center; font-family: var(--font-ui); }
+.jornada-fila__centro b { font-weight: 900; font-size: 1.2rem; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.jornada-fila__centro small { color: var(--c-texto-suave); font-size: .75rem; }
+.jornada-fila.is-vivo .jornada-fila__centro small { color: var(--c-error); font-weight: var(--fw-bold); }
+@media (prefers-reduced-motion: reduce) { .jornada-vivo .hecho.is-nuevo { animation: none; } }

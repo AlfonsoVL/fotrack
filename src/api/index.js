@@ -92,6 +92,8 @@ export const empezarTemporada = (id) => a().empezarTemporada({ id });
 export const quitarEquipo = (id, ref) => a().quitarEquipo({ id, ref });
 // Modo carrera (7 dic, rama `carrera`)
 export const carrera = () => a().carrera();
+/** Tu club de la carrera en una línea, para Mis ligas (`null` sin club). */
+export const carreraResumen = () => a().carreraResumen();
 export const crearCarrera = (club, futbolista) => a().crearCarrera({ club, futbolista });
 export const unirseCarrera = (codigo, futbolista) => a().unirseCarrera({ codigo, futbolista });
 export const carreraInvitacion = (codigo) => a().carreraInvitacion({ codigo });
@@ -140,6 +142,8 @@ export function avisos({ forzar = false } = {}) {
 export const traspasoCrear = () => a().traspasoCrear();
 export const traspasoCanjear = (codigo) => a().traspasoCanjear(codigo);
 export const directo = (id, numero = null, { previa = false, copa = false } = {}) => a().directo({ id, ...(numero ? { numero } : {}), ...(previa ? { previa: true } : {}), ...(copa ? { copa: true } : {}) });
+/** La jornada de hoy en todas tus ligas (domingo desde las 19:00): { ligas: [...] }. */
+export const directos = () => a().directos();
 /** Crónica escrita de un partido terminado (`p.cronicaRef`) o portada de una jornada (j|liga|lunes): { titular, texto, vista } |
  * { pendiente } | {}; con `soloLeer`, lo que ya haya ({ vista, porEscribir }). Con t|liga|lunes, { titulares } ya escritos. */
 export const cronica = (ref, { soloLeer = false } = {}) => a().cronica({ ref, soloLeer });

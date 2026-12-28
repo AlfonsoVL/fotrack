@@ -894,6 +894,7 @@ export const redistribuirHabilidades = conEspera(servicio.redistribuirHabilidade
 export const empezarTemporada = conEspera(servicio.empezarTemporada);
 export const quitarEquipo = conEspera(servicio.quitarEquipo);
 export const carrera = conEspera(servicio.carrera);
+export const carreraResumen = conEspera(servicio.carreraResumen);
 export const crearCarrera = conEspera(servicio.crearCarrera);
 export const unirseCarrera = conEspera(servicio.unirseCarrera);
 export const carreraInvitacion = conEspera(servicio.carreraInvitacion);
@@ -926,6 +927,7 @@ export const apoyo = conEspera(async () => {
     ...cuentasApoyo([{ mes, base: 4.1, cronicas: 0.12 }], [{ mes, importes: [3] }], mes) };
 });
 export const directo = conEspera(servicio.directo);
+export const directos = conEspera(servicio.directos);
 export const cronica = conEspera(servicio.cronica);
 export const caras = conEspera(servicio.caras);
 export const charla = conEspera(servicio.charla);

@@ -84,6 +84,18 @@ function TarjetaInstalar() {
   return caja;
 }
 
+const soloUna = (lista) => (lista?.length === 1 ? lista : []);
+function AvisoVariasLigas(avisos, onRuta) {
+  const directo = avisos?.directo?.length > 1;
+  const lista = directo ? avisos.directo : avisos?.previa || [];
+  if (lista.length < 2) return null;
+  return h('button', { class: ['aviso-fichajes', directo ? 'aviso-directo' : 'aviso-previa'], type: 'button', onclick: () => onRuta('directo') },
+    h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, directo ? h('span', { class: 'directo__punto' }) : Ilustrado('newspaper', 22)),
+    h('span', {}, h('strong', {}, directo ? `¡Tus ${lista.length} ligas juegan en directo!` : `Hoy juegan tus ${lista.length} ligas`),
+      h('small', {}, `${lista.map((l) => l.nombre).join(' y ')}${directo ? ': síguelas a la vez' : ': la jornada empieza a las 20:00'}`)),
+    icon('chevron-right', { size: 20 }));
+}
+
 export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onReiniciarDemo }) {
   const elegido = NIVELES.find((n) => estados?.[n]) || null;
   const pulsar = (n) => (elegido ? onNivel(n) : confirmarNivel(n, () => onNivel(n)));
@@ -100,11 +112,13 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
       icon('chevron-right', { size: 20 })) : null,
     TarjetaInstalar(),
     avisos?.entrenador ? TarjetaPuntos(avisos.entrenador, { onClick: () => onRuta(avisos.entrenador.creado ? 'equipo/entrenador/habilidades' : 'equipo/entrenador') }) : null,
-    ...(avisos?.directo || []).slice(0, 2).map((l) => h('button', { class: 'aviso-fichajes aviso-directo', type: 'button', onclick: () => onRuta(`directo/${encodeURIComponent(l.id)}`) },
+    // Con la jornada en varias ligas, un solo aviso que lleva a la página que las junta (28 dic)
+    AvisoVariasLigas(avisos, onRuta),
+    ...soloUna(avisos?.directo).map((l) => h('button', { class: 'aviso-fichajes aviso-directo', type: 'button', onclick: () => onRuta(`directo/${encodeURIComponent(l.id)}`) },
       h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, h('span', { class: 'directo__punto' })),
       h('span', {}, h('strong', {}, `¡${l.nombre} juega en directo!`), h('small', {}, 'La jornada se está jugando ahora: 5 minutos de partido')),
       icon('chevron-right', { size: 20 }))),
-    ...(avisos?.previa || []).slice(0, 2).map((l) => h('button', { class: 'aviso-fichajes aviso-previa', type: 'button', onclick: () => onRuta(`directo/${encodeURIComponent(l.id)}`) },
+    ...soloUna(avisos?.previa).map((l) => h('button', { class: 'aviso-fichajes aviso-previa', type: 'button', onclick: () => onRuta(`directo/${encodeURIComponent(l.id)}`) },
       h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado('newspaper', 22)),
       h('span', {}, h('strong', {}, `${l.nombre}: hoy hay partido`), h('small', {}, 'Alineaciones cerradas. Mira la previa: empieza a las 20:00')),
       icon('chevron-right', { size: 20 }))),

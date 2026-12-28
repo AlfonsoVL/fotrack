@@ -14,10 +14,10 @@ const SERVICIO = {
   equipo: 'equipo', candidatos: 'candidatos', guardar_equipo: 'guardarEquipo',
   ligas: 'ligas', crear_liga: 'crearLiga', unirse_liga: 'unirseLiga', liga: 'liga',
   entrenador: 'entrenador', guardar_entrenador: 'guardarEntrenador', mejorar_habilidad: 'mejorarHabilidad', redistribuir_habilidades: 'redistribuirHabilidades', empezar_temporada: 'empezarTemporada',
-  quitar_equipo: 'quitarEquipo', directo: 'directo', cronica: 'cronica', caras: 'caras', charla: 'charla', guardar_favorita: 'guardarFavorita', recuperar_favorita: 'recuperarFavorita', editar_favorita: 'editarFavorita', guardar_estadio: 'guardarEstadio', jugador_semana: 'jugadorSemana', abrir_sobre_semana: 'abrirSobreSemana', guardar_quiniela: 'guardarQuiniela', premios: 'premios', abrir_premio: 'abrirPremio',
+  quitar_equipo: 'quitarEquipo', directo: 'directo', directos: 'directos', cronica: 'cronica', caras: 'caras', charla: 'charla', guardar_favorita: 'guardarFavorita', recuperar_favorita: 'recuperarFavorita', editar_favorita: 'editarFavorita', guardar_estadio: 'guardarEstadio', jugador_semana: 'jugadorSemana', abrir_sobre_semana: 'abrirSobreSemana', guardar_quiniela: 'guardarQuiniela', premios: 'premios', abrir_premio: 'abrirPremio',
   fichajes: 'fichajes', avisos: 'avisos', ofrecer_cromo: 'ofrecerCromo', proponer_fichaje: 'proponerFichaje',
   responder_fichaje: 'responderFichaje', cancelar_fichaje: 'cancelarFichaje', reciclaje: 'reciclaje', reciclar: 'reciclar', escudo_club: 'escudoClub', escudo_liga: 'escudoLiga', guardar_avatar: 'guardarAvatar',
-  carrera: 'carrera', carrera_crear: 'crearCarrera', carrera_unirse: 'unirseCarrera', carrera_invitacion: 'carreraInvitacion',
+  carrera: 'carrera', carrera_resumen: 'carreraResumen', carrera_crear: 'crearCarrera', carrera_unirse: 'unirseCarrera', carrera_invitacion: 'carreraInvitacion',
   carrera_futbolista: 'guardarFutbolistaCarrera', carrera_mejorar: 'mejorarCarrera', carrera_empezar: 'empezarCarrera', carrera_plan: 'planCarrera', carrera_partido: 'carreraPartido', carrera_decidir: 'decidirCarrera', carrera_preferencias: 'preferenciasCarrera', carrera_orden: 'ordenCarrera', carrera_directo: 'carreraDirecto', carrera_amistoso: 'amistosoCarrera', carrera_salir: 'salirCarrera', carrera_habilidades: 'habilidadesCarrera', carrera_echar: 'echarCarrera', carrera_capitan: 'capitanCarrera', carrera_escudo: 'escudoCarrera',
   push_suscribir: 'pushSuscribir', push_baja: 'pushBaja', push_estado: 'pushEstado', push_tipos: 'pushTipos',
 };

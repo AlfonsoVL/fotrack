@@ -67,6 +67,7 @@ Módulos compartidos: `_comun.js` (conexión, sesión, respuestas, errores), `_f
 |---|---|---|
 | `avisos` | `main.js` tras cada ruta | cada navegación |
 | `directo` | `DirectoScreen` | 5 s mientras hay partido, y tras cada inicio y final |
+| `directos` | `JornadaDirectoScreen` | 5 s mientras hay partido |
 | `carrera_directo` | `CarreraScreen` (directo) | 3,3 s, al cambiar de minuto (`oculta: true` en segundo plano) |
 | `liga` | `LigasScreen` en directo | 5 s, con `soloDirecto: true` (solo marcadores) |
 | `carrera` | `CarreraScreen` (pestaña Jornada en juego) | 5 s |

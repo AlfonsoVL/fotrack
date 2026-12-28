@@ -33,6 +33,7 @@ PWA pensada para móvil. Vite, JavaScript con módulos ES, **sin framework ni de
 | `#/ligas` | `LigasScreen` | `ligas`, `entrenador`, `avisos` |
 | `#/liga/<id>[/<pestaña>]` · `#/unirse/<CÓDIGO>` | `LigaScreen` (en `LigasScreen.js`) | `liga` (y cada 5 s en directo, solo marcadores) |
 | `#/liga/<id>/gaceta/<lunes>` | `GacetaScreen` | `cronica` (ref `j\|liga\|lunes`) |
+| `#/directo` (la jornada de todas tus ligas) | `JornadaDirectoScreen` | `directos` (cada 5 s) |
 | `#/directo/<liga>[/<jornada>\|vivo\|copa-…][/<local>]` | `DirectoScreen` | `directo` (cada 5 s) |
 | `#/fichajes[/…]` · `#/reciclaje` · `#/premios` · `#/jugador-semana` · `#/novedades` | su pantalla | `fichajes`, `reciclaje`, `premios`, `jugador_semana` |
 | `#/carrera[/partido\|entrenar\|trayectoria\|equipo\|liga\|plantilla\|directo\|unirse/<CÓDIGO>]` | `CarreraScreen` | `carrera`; en directo, `carrera_directo` al cambiar cada minuto (3,3 s) |
