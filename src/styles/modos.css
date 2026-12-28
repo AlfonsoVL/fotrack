@@ -4838,6 +4838,7 @@ button.carrera-llegas__dato { cursor: pointer; }
 .ligas-botones .boton-liga { justify-content: flex-start; min-height: 76px; padding: 8px; gap: 10px; font-style: italic; font-size: 1.2rem; line-height: 1.05; text-align: left; text-transform: uppercase; }
 .boton-liga > span { min-width: 0; }
 .boton-liga--unirse { border: 2px solid #f2b632; background: linear-gradient(135deg, rgb(242 182 50 / .2), transparent 70%), var(--c-superficie); }
+@media (max-width: 359px) { .ligas-botones .boton-liga { padding: 6px; gap: 6px; font-size: 1rem; } }
 
 /* ── La jornada de todas tus ligas a la vez (#/directo, 28 dic) ── */
 .directo__todas { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--c-borde-fuerte); border-radius: 12px; background: var(--c-panel); color: var(--c-texto); font-family: var(--font-ui); font-weight: var(--fw-bold); text-decoration: none; }
