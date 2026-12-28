@@ -79,6 +79,7 @@ img.escudo { object-fit: contain; }
 .reto-diario__titulo { display: inline-flex; align-items: center; gap: var(--sp-2); font-family: var(--font-ui); font-weight: var(--fw-black); color: var(--c-acento); text-transform: uppercase; font-size: var(--fs-md); }
 .reto-diario__texto { font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-xl); line-height: var(--lh-tight); margin-top: var(--sp-1); }
 .reto-diario__pie { font-size: var(--fs-sm); color: var(--c-texto-suave); margin-top: var(--sp-1); }
+.reto-diario__enlace { display: inline; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--c-acento-3); text-decoration: underline; }
 
 /* ── Niveles ── */
 .niveles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }

@@ -2659,7 +2659,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const am = await vistaAmistoso(jugador);
       const amistoso = am && (am.estado === 'previa' || am.estado === 'directo') ? { estado: am.estado, rival: am.rival.equipo }
         : am?.recibidos.length ? { estado: 'reto', rival: am.recibidos[0].equipo, retos: am.recibidos.length } : null;
-      return { carrera, amistoso, fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, previa, inicioJornada: enPrevia ? directoDe(s.lunes, reloj()).inicio : null, copa, jugadorSemana, entrenador, premios, navidad };
+      // Sin club (o con el club creado hoy) el reto es otro (28 dic): el inicio lo explica
+      const retoLibre = almacen.retoLibre ? await almacen.retoLibre(jugador).catch(() => null) : null;
+      return { retoLibre, carrera, amistoso, fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, previa, inicioJornada: enPrevia ? directoDe(s.lunes, reloj()).inicio : null, copa, jugadorSemana, entrenador, premios, navidad };
     },
 
     /** Amistoso del viernes: la vista de Mi equipo y los místers a los que se puede retar. */

@@ -96,6 +96,15 @@ function AvisoVariasLigas(avisos, onRuta) {
     icon('chevron-right', { size: 20 }));
 }
 
+/** Reto libre (28 dic): sin club, o con el club creado hoy, los futbolistas del día no son los de los demás. */
+function AvisoRetoLibre(motivo, onRuta) {
+  if (motivo === 'manana') return h('p', { class: 'reto-diario__pie' }, '¡Ya tienes club! Hoy juegas un reto libre y desde mañana, el mismo que los demás.');
+  if (motivo !== 'sin_club') return null;
+  return h('p', { class: 'reto-diario__pie' }, 'Sin club juegas un reto libre, distinto al de los demás. ',
+    h('button', { class: 'reto-diario__enlace', type: 'button', onclick: () => onRuta('equipo/entrenador') }, 'Crea tu club'),
+    ' y desde mañana tendrás el mismo.');
+}
+
 export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onReiniciarDemo }) {
   const elegido = NIVELES.find((n) => estados?.[n]) || null;
   const pulsar = (n) => (elegido ? onNivel(n) : confirmarNivel(n, () => onNivel(n)));
@@ -162,6 +171,7 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
       h('p', { class: 'reto-diario__titulo' }, icon('calendar-check', { size: 18 }), 'Reto diario'),
       h('p', { class: 'reto-diario__texto' }, 'El fútbol está en tu memoria.', h('br'), 'Demuéstralo.'),
       h('p', { class: 'reto-diario__pie' }, elegido ? `Hoy has elegido ${NOMBRE_NIVEL[elegido]} · mañana, otro reto` : 'Elige un nivel al día · 6 intentos'),
+      AvisoRetoLibre(avisos?.retoLibre, onRuta),
       h('button', { class: 'reto-diario__como', type: 'button', onclick: abrirComoFuncionaRetos }, IconoPartido('ayuda', { clase: 'reto-diario__como-img', perezoso: false }), '¿Cómo funciona cada reto?')),
     h('div', { class: 'niveles' }, NIVELES.map((n) => NivelCard(n, estados?.[n], pulsar, { cerrado: !!elegido && n !== elegido }))),
     Countdown(),
