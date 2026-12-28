@@ -346,17 +346,18 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   const memo = (fn) => { const c = new Map(); return (k) => { if (!c.has(k)) c.set(k, fn(k)); return c.get(k); }; };
 
   // Semana de descanso (6 dic, a petición del usuario: «los cromos de la semana que descansas pasan a veteranos y solo
-  // puedes usar 2»): quien el domingo anterior no jugó ningún partido porque descansaba en sus ligas puede alinear
-  // MAX_VETERANOS_DESCANSO veteranos esa semana. Sale de los cruces (`emparejar`, como al jugar la jornada), no de las
+  // puedes usar 2»): quien el domingo anterior descansó en una liga puede alinear en ella MAX_VETERANOS_DESCANSO veteranos
+  // esa semana (28 dic: cada liga por su lado; sin `ligaId`, quien no jugó en ninguna de sus ligas). Sale de los cruces (`emparejar`, como al jugar la jornada), no de las
   // jornadas guardadas, para que cuente aunque nadie haya abierto la liga.
+  const esLiga = (l, ligaId) => ligaId == null || String(l.id) === String(ligaId);
   const cacheDescanso = new Map();
-  async function descansoAnterior(jugador, lunes) {
+  async function descansoAnterior(jugador, lunes, ligaId = null) {
     const ant = semanaAnterior(lunes);
-    const clave = `${jugador}|${ant}`;
+    const clave = `${jugador}|${ant}|${ligaId ?? ''}`;
     if (cacheDescanso.has(clave)) return cacheDescanso.get(clave);
     let descanso = false; let jugo = false;
     for (const l of await almacen.ligasDe(jugador)) {
-      if (!l.inicio || !l.total || l.estado === 'inscripcion') continue;
+      if (!l.inicio || !l.total || l.estado === 'inscripcion' || !esLiga(l, ligaId)) continue;
       const k = semanasEntre(l.inicio, ant);
       if (k < 0 || k >= l.total) continue;
       const presentes = (await almacen.miembros(l.id)).filter((m) => String(m.unido).slice(0, 10) <= domingoDe(ant)).map((m) => m.jugador);
@@ -408,28 +409,32 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return t && t.length === n ? t[i] : turnoPartido(i, n, k + 1);
   }
 
-  /** Plantilla de la semana con el máximo de veteranos que toca (`veteranos.max`, ver `maxVeteranosDe`). */
-  async function plantillaDe(jugador, todos, lunes) {
+  /**
+   * Plantilla de la semana con el máximo de veteranos que toca (`veteranos.max`, ver `maxVeteranosDe`). Con `ligaId` (28
+   * dic, a petición del usuario: «los veteranos solo cuentan para su alineación»), los partidos gastados y el descanso
+   * son los de esa liga: quien juega en dos tiene en cada una lo mismo que quien solo juega en ella.
+   */
+  async function plantillaDe(jugador, todos, lunes, ligaId = null) {
     const plantilla = plantillaSemana(todos, lunes);
-    if (await descansoAnterior(jugador, lunes)) plantilla.veteranos.max = MAX_VETERANOS_DESCANSO;
+    if (await descansoAnterior(jugador, lunes, ligaId)) plantilla.veteranos.max = MAX_VETERANOS_DESCANSO;
     // Partidos como veterano (12 dic): los agotados esta temporada salen de la plantilla
     const catalogo = await almacen.catalogo();
-    const usos = usosVeteranos(todos, await jugadasDe(jugador, lunes));
+    const usos = usosVeteranos(todos, await jugadasDe(jugador, lunes, ligaId));
     return limitarUsosVeteranos(plantilla, todos, usos, (id) => catalogo.futbolistas[id]?.posicion || null);
   }
   /**
    * Quién jugó en cada jornada de liga de la temporada antes de `lunes`: [{ semana, ids }] (titulares y los que
-   * entraron desde el banquillo; una entrada por semana aunque juegues en varias ligas). La temporada de cada liga
+   * entraron desde el banquillo) en la liga `ligaId` o, sin ella, en todas las suyas (una entrada por semana). La temporada de cada liga
    * empieza en su `inicio`. Con caché corta: las jornadas pasadas no cambian.
    */
   const cacheJugadas = new Map();
-  async function jugadasDe(jugador, lunes) {
-    const clave = `${jugador}|${lunes}`;
+  async function jugadasDe(jugador, lunes, ligaId = null) {
+    const clave = `${jugador}|${lunes}|${ligaId ?? ''}`;
     const c = cacheJugadas.get(clave);
     if (c && Date.now() - c.t < 5 * 60000) return c.v;
     const porSemana = new Map(); const ahora = reloj();
     for (const l of await almacen.ligasDe(jugador)) {
-      if (!l.inicio) continue;
+      if (!l.inicio || !esLiga(l, ligaId)) continue;
       for (const j of await almacen.jornadas(l.id)) {
         if (!j?.semana || j.semana < l.inicio || j.semana >= lunes || !directoJornadaDe(j, ahora).terminado) continue;
         const p = (j.partidos || []).find((x) => x.local === jugador || x.visitante === jugador);
@@ -447,63 +452,146 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return v;
   }
 
+  /** El equipo con el que `jugador` juega esa semana en la liga `ligaId`. `tacticaPropia`: la del amistoso. */
   async function equipoDe(jugador, lunes, catalogo, corte = null, ligaId = null, tacticaPropia = null) {
     // `corte` (jornadas): fuera los cromos conseguidos después del cierre de la alineación (sin `creado`, los de antes)
     const todos = (await almacen.cromos(jugador)).filter((c) => !corte || !c.creado || Date.parse(c.creado) <= corte.getTime());
     const semana = cromosDeSemana(todos, lunes);
-    const plantilla = await plantillaDe(jugador, todos, lunes);
+    const plantilla = await plantillaDe(jugador, todos, lunes, ligaId);
     const guardado = await almacen.equipoGuardado(jugador, lunes);
     const ent = await entrenadorDe(jugador, todos);
-    const formacion = FORMACIONES[guardado?.formacion] ? guardado.formacion : FORMACION_INICIAL;
+    const dl = decisionesLiga(guardado, ligaId);
+    if (tacticaPropia) dl.tactica = tacticaPropia;
     const entrenamiento = entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id);
-    // Táctica, plan B y marcaje por liga (16 dic): los de esa liga si los tiene; si no, los generales
-    const dl = { ...decisionesLiga(guardado, ligaId), ...(tacticaPropia ? { tactica: tacticaPropia } : {}) }; // `tacticaPropia`: la del amistoso
     const crecido = await crecidoDe(jugador, lunes);
     const tras = await trasAmistoso(jugador, lunes, corte);
-    const opciones = { ...opcionesDe(jugador, lunes, ent.habilidades, guardado?.capitan || null, entrenamiento, crecido), veteranos: plantilla.veteranos,
-      ...(Array.isArray(guardado?.suplentes) ? { suplentes: guardado.suplentes } : {}), roles: rolesLimpios(formacion, guardado?.roles), tactica: dl.tactica };
-    const alineacion = guardado?.alineacion?.length ? guardado.alineacion : alinearAutomatico(catalogo, plantilla.cromos, formacion, opciones);
-    const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, alineacion, opciones);
+    const opciones = { ...opcionesDe(jugador, lunes, ent.habilidades, dl.capitan, entrenamiento, crecido), veteranos: plantilla.veteranos,
+      ...(Array.isArray(dl.suplentes) ? { suplentes: dl.suplentes } : {}), roles: rolesLimpios(dl.formacion, dl.roles), tactica: dl.tactica };
+    let alineacion = dl.alineacion.length ? dl.alineacion : alinearAutomatico(catalogo, plantilla.cromos, dl.formacion, opciones);
+    if (dl.sigue && dl.alineacion.length) {
+      // La alineación viene de otra liga: quien aquí ya no puede jugar (veterano agotado) deja su sitio a la automática
+      const validos = new Set(Object.keys(mejoresCromos(plantilla.cromos)));
+      alineacion = ajustarOnce(catalogo, plantilla, dl.formacion, alineacion, opciones).alineacion;
+      if (opciones.suplentes) opciones.suplentes = opciones.suplentes.filter((x) => !x || validos.has(x));
+    }
+    const equipo = calcularEquipo(catalogo, plantilla.cromos, dl.formacion, alineacion, opciones);
     equipo.tactica = dl.tactica;
     equipo.entrenamiento = entrenamiento;
     equipo.planB = planBLimpio(dl.planB, equipo.tactica);
     equipo.marcaje = marcajeDe(equipo, dl.marcaje);
     equipo.crecido = crecido;
-    equipo.lanzador = guardado?.lanzador && alineacion.includes(guardado.lanzador) ? guardado.lanzador : null;
+    equipo.lanzador = dl.lanzador && alineacion.includes(dl.lanzador) ? dl.lanzador : null;
     equipo.balonParado = balonParadoDe(equipo);
-    return { equipo, semana, plantilla, todos, guardado: !!guardado, alineacion, entrenador: ent, opciones, cesped: cespedLimpio(guardado?.cesped), tras };
+    equipo.cesped = cespedLimpio(guardado?.cesped);
+    return { equipo, semana, plantilla, todos, guardado: !!guardado, alineacion, entrenador: ent, opciones, cesped: equipo.cesped, tras, sigue: dl.sigue };
+  }
+  /**
+   * Un once pensado para otra semana u otra liga, con quien se puede alinear en esta: los que no están en `plantilla` o
+   * pasan del máximo de veteranos se cubren con la alineación automática. Devuelve { alineacion, faltan }.
+   */
+  function ajustarOnce(catalogo, plantilla, formacion, pedida, opciones) {
+    const validos = new Set(Object.keys(mejoresCromos(plantilla.cromos)));
+    const lista = Array.from({ length: 7 }, (_, i) => (pedida[i] && validos.has(pedida[i]) ? pedida[i] : null));
+    const limpia = limitarVeteranos(lista, plantilla.veteranos);
+    const faltan = Math.max(0, pedida.filter(Boolean).length - limpia.filter(Boolean).length);
+    if (faltan) {
+      const auto = alinearAutomatico(catalogo, plantilla.cromos, formacion, { ...opciones, capitan: null, veteranos: plantilla.veteranos });
+      limpia.forEach((x, i) => { if (!x && pedida[i] && auto[i] && !limpia.includes(auto[i])) limpia[i] = auto[i]; });
+    }
+    return { alineacion: limitarVeteranos(limpia, plantilla.veteranos), faltan };
   }
 
   /**
-   * Decisiones por liga (16 dic, a petición del usuario): quien juega en 2 o más ligas puede poner en cada una su táctica,
-   * su plan B y su marcaje; la alineación (once, banquillo, capitán, roles, lanzador), el entrenamiento y el césped son
-   * los mismos en todas. `equipos_semana.por_liga` = { ligas: { <id>: { tactica, planB, marcaje } }, usadas: [tácticas
-   * que se juegan esa semana, para la familiaridad] }. Sin entrada para la liga, las generales («Por defecto»).
+   * Decisiones por liga (16 dic la táctica, el plan B y el marcaje; 28 dic también la alineación, a petición del usuario:
+   * «así todas las decisiones son exclusivas de su liga»). Quien juega en 2 o más ligas tiene en cada una su once,
+   * banquillo, capitán, roles, lanzador, táctica, plan B y marcaje; el entrenamiento y el césped son los mismos en todas.
+   * Las columnas de `equipos_semana` son las decisiones generales y `por_liga` = { de, ligas, usadas, amistoso }:
+   *  · `de`: la liga cuyas decisiones son las generales (la primera que se toca en la semana);
+   *  · `ligas`: { <id>: decisiones } de cada otra liga que se ha tocado (hasta el 28 dic, solo táctica, plan B y marcaje);
+   *  · `usadas`: tácticas que se juegan esa semana, para la familiaridad;
+   *  · `amistoso`: la liga con cuya alineación se juega el amistoso del viernes.
+   * Una liga sin tocar juega con las generales y `sigue` dice de qué liga son (null si son suyas o no son de ninguna).
    */
   function decisionesLiga(guardado, ligaId) {
-    const general = { tactica: tacticaDe(guardado?.tactica).id, planB: guardado?.planB ?? null, marcaje: guardado?.marcaje ?? null, propia: false };
-    const x = ligaId != null ? guardado?.porLiga?.ligas?.[String(ligaId)] : null;
-    if (!x || !TACTICAS.some((t) => t.id === x.tactica)) return general;
-    return { tactica: x.tactica, planB: x.planB ?? null, marcaje: x.marcaje ?? null, propia: true };
+    const once = (x) => ({ formacion: FORMACIONES[x?.formacion] ? x.formacion : FORMACION_INICIAL, alineacion: x?.alineacion || [], suplentes: x?.suplentes ?? null,
+      capitan: x?.capitan || null, roles: x?.roles ?? null, lanzador: x?.lanzador || null });
+    const orden = (x) => ({ tactica: tacticaDe(x?.tactica).id, planB: x?.planB ?? null, marcaje: x?.marcaje ?? null });
+    const suyas = ligaId != null ? guardado?.porLiga?.ligas?.[String(ligaId)] : null;
+    if (suyas && TACTICAS.some((t) => t.id === suyas.tactica)) return { ...once(Array.isArray(suyas.alineacion) ? suyas : guardado), ...orden(suyas), sigue: null };
+    const de = guardado?.porLiga?.de ?? null;
+    return { ...once(guardado), ...orden(guardado), sigue: ligaId != null && de !== String(ligaId) ? de : null };
   }
-  /** Ligas en las que el jugador juega esta semana (temporada en juego): las de «Rival del domingo». */
-  const ligasDeSemana = (rivales) => [...new Map(rivales.map((r) => [String(r.ligaId), { id: String(r.ligaId), nombre: r.liga, escudo: r.ligaEscudo || null }])).values()];
+  /** Ligas en las que juega (o descansa) esa semana, con la temporada en juego: las de «Rival del domingo». */
+  async function ligasSemana(jugador, lunes) {
+    return (await almacen.ligasDe(jugador)).filter((l) => {
+      const k = l.estado === 'jugando' && l.inicio ? semanasEntre(l.inicio, lunes) : -1;
+      return k >= 0 && k < l.total;
+    }).map((l) => ({ id: String(l.id), nombre: l.nombre, escudo: urlImagen(l.escudoImg) || null }));
+  }
+  /** La liga que se está mirando en Mi equipo: la pedida, la única que juega o null (sin ligas; o varias y sin pedir). */
+  function ligaPedida(ligas, liga) {
+    if (liga == null || liga === '') return ligas.length === 1 ? ligas[0].id : null;
+    if (!ligas.some((l) => l.id === String(liga))) throw new ErrorServicio('Esa liga no juega esta semana');
+    return String(liga);
+  }
+  /** Guarda la fila de la semana: `x` con las columnas de `equipos_semana` (como las da `almacen.equipoGuardado`). */
+  const guardarFila = (jugador, lunes, x) => almacen.guardarEquipo(jugador, lunes, x.formacion || FORMACION_INICIAL, x.alineacion || [], x.tactica || null, x.capitan || null, x.suplentes ?? null,
+    x.cesped ?? null, x.roles ?? null, x.entrenamiento ?? null, x.lanzador || null, x.planB ?? null, x.marcaje ?? null, x.porLiga ?? null);
 
   /**
-   * Lo que ve Mi equipo de cada liga (con 2 o más): táctica, plan B y marcaje que se juegan allí, si son los generales
-   * (`porDefecto`) y el encaje de cada táctica con la moral de esa liga.
+   * El equipo de una liga como lo enseña Mi equipo: el de `equipoDe` con el encaje de cada táctica (con la moral de esa
+   * liga), galones, especialistas sin jugar y veteranos. `ligaId` null: sin ligas esta semana.
    */
-  function vistaPorLiga(equipo, guardado, rivales, habilidades, familiaridad) {
-    const ligas = ligasDeSemana(rivales);
-    if (ligas.length < 2) return { ligas, porLiga: null };
-    const porLiga = {};
-    for (const l of ligas) {
-      const dl = decisionesLiga(guardado, l.id);
-      const moral = rivales.find((r) => String(r.ligaId) === l.id && r.moral)?.moral?.valor ?? MORAL_INICIAL;
-      porLiga[l.id] = { tactica: dl.tactica, planB: planBLimpio(dl.planB, dl.tactica), marcaje: marcajeDe(equipo, dl.marcaje), porDefecto: !dl.propia,
-        encajes: encajesDe(equipo, habilidades, moral, familiaridad) };
+  async function vistaEquipo(jugador, lunes, catalogo, ligaId, rivales, galones) {
+    const { equipo, semana, plantilla, guardado, entrenador, sigue } = await equipoDe(jugador, lunes, catalogo, null, ligaId);
+    const historial = await historialDe(jugador, lunes);
+    equipo.familiaridadPrevia = familiaridades(historial, lunes, { conActual: false });
+    equipo.entrenamientoElegido = !!historial.find((x) => x.semana === lunes)?.entrenamiento;
+    equipo.encajes = encajesDe(equipo, entrenador.habilidades, rivales.find((r) => String(r.ligaId) === ligaId)?.moral?.valor ?? MORAL_INICIAL, familiaridades(historial, lunes));
+    for (const c of [...equipo.casillas, ...(equipo.banquillo || [])]) if (c?.cromo && galones[c.cromo.jugador]) c.cromo.galones = galones[c.cromo.jugador];
+    // Habilidades especiales (5 dic): los de la plantilla de la semana con habilidad que no juegan (ni de suplentes)
+    const enUso = new Set([...equipo.casillas, ...(equipo.banquillo || [])].map((c) => c?.cromo?.jugador).filter(Boolean));
+    const bloqueados = (equipo.veteranos || 0) >= equipo.maxVeteranos;
+    equipo.especialistasFuera = Object.values(mejoresCromos(plantilla.cromos))
+      .filter((c) => !enUso.has(c.jugador) && catalogo.futbolistas[c.jugador]?.especiales)
+      .map((c) => ({ ...cromoVista(catalogo, c), veterano: plantilla.veteranos.has(c.jugador) }))
+      .filter((c) => !(c.veterano && bloqueados));
+    if (equipo.balonParado) {
+      equipo.balonParado.fuera = equipo.especialistasFuera.filter((c) => c.especiales.some((e) => e.efecto === 'falta' || e.efecto === 'penalti'))
+        .map((c) => ({ id: c.jugador, nombre: c.nombre, pos: c.pos, penalti: c.especiales.some((e) => e.efecto === 'penalti'), falta: c.especiales.some((e) => e.efecto === 'falta') }));
     }
-    return { ligas, porLiga };
+    const existe = (id) => !!catalogo.futbolistas[id];
+    equipo.veteranosDisponibles = [...plantilla.veteranos].filter(existe).length;
+    // Partidos como veterano (12 dic): los agotados esta temporada, con su límite, para explicar por qué no salen
+    equipo.veteranosAgotados = (plantilla.veteranos.agotados || []).filter(existe).map((id) => ({ id, nombre: catalogo.futbolistas[id].nombre,
+      pos: ({ Portero: 'POR', Defensa: 'DEF', Centrocampista: 'MC', Delantero: 'DEL' })[catalogo.futbolistas[id].posicion] || null, ...plantilla.veteranos.usos[id] }));
+    equipo.descanso = equipo.maxVeteranos > MAX_VETERANOS;
+    equipo.liga = ligaId;
+    equipo.sigue = sigue; // liga cuyas decisiones usa por no haber tocado las suyas
+    return { equipo, cromosSemana: Object.keys(mejoresCromos(semana)).length, guardado, entrenador };
+  }
+  /**
+   * Lo que devuelven las acciones que tocan la alineación: el equipo de la liga `ligaId` y, con 2 o más ligas, `equipos`
+   * { <id>: equipo } con todos (al tocar una pueden cambiar las que la siguen).
+   */
+  async function vistasEquipo(jugador, lunes, catalogo, ligas, ligaId, rivales = null) {
+    const rs = rivales || await rivalesDe(jugador, lunes);
+    const galones = galonesDe(await almacen.jugadoresSemana(jugador));
+    const vistas = await Promise.all((ligas.length ? ligas.map((l) => l.id) : [null]).map((id) => vistaEquipo(jugador, lunes, catalogo, id, rs, galones)));
+    const una = vistas.find((v) => v.equipo.liga === ligaId) || vistas[0];
+    return { ...una, equipos: vistas.length > 1 ? Object.fromEntries(vistas.map((v) => [v.equipo.liga, v.equipo])) : null };
+  }
+
+  /** Pone un once (de una favorita o de otra liga) en `liga`, cubriendo a los que no pueden jugar en ella. Devuelve { equipo, faltan }. */
+  async function ponerOnce(jugador, liga, datos) {
+    const s = semanaAhora();
+    if (s.cerrada) throw new ErrorServicio('El equipo de esta semana ya está cerrado', 'terminada', 409);
+    const catalogo = await almacen.catalogo();
+    const todos = await almacen.cromos(jugador);
+    const plantilla = await plantillaDe(jugador, todos, s.lunes, ligaPedida(await ligasSemana(jugador, s.lunes), liga));
+    const formacion = FORMACIONES[datos.formacion] ? datos.formacion : FORMACION_INICIAL;
+    const { alineacion, faltan } = ajustarOnce(catalogo, plantilla, formacion, datos.alineacion || [], opcionesDe(jugador, s.lunes, (await entrenadorDe(jugador, todos)).habilidades, null));
+    return { equipo: await acciones.guardarEquipo(jugador, { ...datos, formacion, alineacion, liga }), faltan };
   }
 
   /**
@@ -537,12 +625,6 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   /** Jornadas de una temporada a ida y vuelta: 2·(n−1) con número par de equipos, 2·n con impar (uno descansa). */
   const jornadasDeTemporada = (n) => (n < 2 ? 0 : n % 2 ? 2 * n : 2 * (n - 1));
   const temporadaDe = (j) => j.temporada || 1;
-
-  /** Moral con la que se calcula el encaje en la pizarra: la media de las ligas en las que juegas este domingo (50 sin ligas). */
-  const moralPizarra = (rivales) => {
-    const l = rivales.filter((r) => r.rival && r.moral).map((r) => r.moral.valor);
-    return l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : MORAL_INICIAL;
-  };
 
   /** Rival de esta semana en cada liga (solo con temporada en juego) y la táctica que usó en su último partido. */
   // ── Liga del modo carrera (fase 2): 10 equipos, 18 jornadas, una por semana (jueves a las 21:00) ──
@@ -1371,8 +1453,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         ficha.sanciones = [...aplicarSanciones(ficha, sancionadosDe(anterior, m.jugador)),
           // Lesionados en la copa del miércoles (6 dic): se pierden la jornada de liga de ese domingo
           ...aplicarSanciones(ficha, lesionCopa.get(m.jugador) || new Map(), 'lesion_copa'),
-          // y los del amistoso del viernes (24 dic), en todas sus ligas
-          ...aplicarSanciones(ficha, tras?.lesionados || new Map(), 'lesion_amistoso')];
+          // y los del amistoso del viernes (24 dic), en la liga de la alineación con la que se jugó
+          ...aplicarSanciones(ficha, lesionadosAqui(tras, liga.id), 'lesion_amistoso')];
         completarBanca(ficha);
         // Moral de esta liga (resultados y charlas de la temporada) y encaje de su táctica con el once que sale
         ficha.moral = moralEnLiga(liga, jugadas, m.jugador, charlas, w).valor;
@@ -1794,18 +1876,26 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return completarBanca({ id: 'inv:1', nombre: ia.nombre, invitado: true, puntuacion: e.puntuacion, quimica: 0, formacion: e.formacion, tactica: ia.tactica, habilidades: {}, escudo: ia.escudo,
       lanzador: null, marcaje: null, jugadores: e.jugadores.map(jugador), suplentes: (e.suplentes || []).map(jugador), moral: MORAL_INICIAL, encaje: e.encaje ?? 50, sanciones: [] });
   }
+  /** Liga con cuya alineación juega `jugador` el amistoso: la elegida o, si no, la del rival que copia la IA o la primera. */
+  async function ligaAmistoso(jugador, lunes, a = null) {
+    const ligas = await ligasSemana(jugador, lunes);
+    const elegida = (await almacen.equipoGuardado(jugador, lunes))?.porLiga?.amistoso;
+    const vale = (id) => id != null && ligas.some((l) => l.id === String(id));
+    return vale(elegida) ? String(elegida) : a && a.de === jugador && !a.para && vale(a.rival?.domingo) ? String(a.rival.domingo) : ligas[0]?.id ?? null;
+  }
   async function jugarAmistoso(a, w) {
     const catalogo = await almacen.catalogo();
     const fichaDe = async (x) => {
       const m = await clubAmistoso(x);
-      const { equipo, entrenador, cesped } = await equipoDe(x, w, catalogo, limiteAmistosoDe(w), null, tacticaValida(x === a.de ? a.tacticaDe : a.tacticaPara));
+      const liga = await ligaAmistoso(x, w, a);
+      const { equipo, entrenador, cesped } = await equipoDe(x, w, catalogo, limiteAmistosoDe(w), liga, tacticaValida(x === a.de ? a.tacticaDe : a.tacticaPara));
       const f = fichaPartido(m, equipo, entrenador);
       f.cansancio = cansancioEntrenamiento(equipo.entrenamiento);
       f.estadio = entrenador.estadio; f.estadioNombre = entrenador.estadioNombre; f.cesped = cesped;
-      // Un lesionado en la copa del miércoles tampoco juega el amistoso
+      // Un lesionado en la copa del miércoles (la de la liga de esa alineación) tampoco juega el amistoso
       f.sanciones = [];
       for (const l of await almacen.ligasDe(x)) {
-        if (l.estado !== 'jugando' || !semanaDeCopa(l, w)) continue;
+        if (l.estado !== 'jugando' || !esLiga(l, liga) || !semanaDeCopa(l, w)) continue;
         f.sanciones.push(...aplicarSanciones(f, lesionadosCopa(await almacen.copa?.(l.id, l.temporada), w).get(x) || new Map(), 'lesion_copa'));
       }
       completarBanca(f);
@@ -1814,7 +1904,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const con = (t) => ({ encaje: encajes[t]?.valor ?? 50, familiaridad: encajes[t]?.familiaridad ?? null });
       Object.assign(f, con(f.tactica));
       if (equipo.planB) f.planB = { ...equipo.planB, ...con(equipo.planB.tactica) };
-      return { m, f };
+      return { m, f, liga };
     };
     // El retado juega en casa; contra la IA, tú
     const local = await fichaDe(a.para || a.de);
@@ -1832,8 +1922,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const sinAtributos = (l) => l.map(({ atributos, esp, ...j }) => j); // eslint-disable-line no-unused-vars
     const vista = ({ f, m }) => ({ nombre: f.nombre, formacion: f.formacion, puntuacion: f.puntuacion, tactica: f.tactica, escudo: f.escudo, encaje: f.encaje, moral: f.moral,
       jugadores: sinAtributos(f.jugadores), suplentes: sinAtributos(f.suplentes), mister: m.mister || null, misterAvatar: m.misterAvatar || null, ...(f.invitado ? { invitado: true } : {}) });
+    const ligas = { local: local.liga, visitante: visitante.liga ?? null }; // con la alineación de qué liga: sus lesionados solo se pierden esa
     const previos = [...local.f.sanciones.map((x) => ({ ...x, equipo: 'local' })), ...(visitante.f.sanciones || []).map((x) => ({ ...x, equipo: 'visitante' }))];
-    return { ...p, hechos: [...previos, ...p.hechos], equipos: { local: vista(local), visitante: vista(visitante) } };
+    return { ...p, ligas, hechos: [...previos, ...p.hechos], equipos: { local: vista(local), visitante: vista(visitante) } };
   }
   /**
    * Lo que deja el amistoso de esa semana en el equipo de `jugador` (efectosAmistoso) o null. Solo cuando su directo ya ha
@@ -1844,6 +1935,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const a = await amistosoAlDia(jugador, lunes);
     return a?.datos ? efectosAmistoso(a.datos, jugador) : null;
   }
+  /** Lesionados del amistoso que se pierden la jornada de la liga `ligaId` (Map id → nombre). */
+  const lesionadosAqui = (tras, ligaId) => (tras && (tras.liga == null || tras.liga === String(ligaId)) ? tras.lesionados : new Map());
   /** Rival de `jugador` en la jornada de esa semana, en cada una de sus ligas en juego: [{ liga, rival }]. */
   async function crucesDomingo(jugador, lunes) {
     const out = [];
@@ -1897,6 +1990,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const jugadoIA = !otro && miLado ? a.datos.equipos[miLado === 'local' ? 'visitante' : 'local'] : null; // ya jugado: el que salió
     const ia = otro ? null : jugadoIA || await rivalIA(a, lunes);
     const vista = { ...base, enCasa, tactica: tacticaValida(a.de === jugador ? a.tacticaDe : a.tacticaPara), rival: otro ? { equipo: otro.equipo, escudo: otro.escudo, mister: otro.mister } : { equipo: ia.nombre, escudo: ia.escudo, ia: true, tactica: ia.tactica, nivel: ia.nivel || null } };
+    // Con 2 o más ligas, con la alineación de cuál se juega
+    const ligas = await ligasSemana(jugador, lunes);
+    if (ligas.length > 1) { const id = miLado ? a.datos.ligas?.[miLado] : await ligaAmistoso(jugador, lunes, a); vista.liga = ligas.find((l) => l.id === id) || null; }
     if (a.estado === 'pendiente') return { ...vista, estado: 'enviado' };
     if (abierto) return { ...vista, estado: 'confirmado' };
     if (!d.terminado) return { ...vista, estado: d.previa ? 'previa' : 'directo' };
@@ -2058,7 +2154,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         texto: `${nombres[p.local]} ${p.golesLocal}-${p.golesVisitante} ${nombres[p.visitante]}`, jornada: j.numero };
     }
     // Las del partido ya jugado o, antes, el estadio del local y el clima de la liga ese domingo (el césped no se ve)
-    const ent = hechas ? null : await almacen.entrenador(a);
+    const ent = hechas || esInvitado(a) ? null : await almacen.entrenador(a);
     const condiciones = hechas ? { estadio: estadioDe(hechas.estadio).id, nombre: nombreEstadioLimpio(hechas.nombre) || null, clima: climaPorId(hechas.clima).id }
       : { estadio: estadioDe(ent?.estadio).id, nombre: ent?.estadioNombre ? nombreEstadioLimpio(ent.estadioNombre) || null : null, clima: climaDe(liga.id, w) };
     const estadio = condiciones.nombre || `Estadio de ${local.nombre}`;
@@ -2094,9 +2190,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const once = async (x) => {
       const m = presentes.find((p) => p.jugador === x);
       const { equipo, entrenador, tras } = await equipoDe(x, w, catalogo, limiteDe(w), liga.id);
-      if (tras?.lesionados.size) lesionadosAmistoso[x] = [...tras.lesionados.values()];
+      const tocados = lesionadosAqui(tras, liga.id);
+      if (tocados.size) lesionadosAmistoso[x] = [...tocados.values()];
       const f = fichaPartido(m, equipo, entrenador);
-      const sanciones = [...aplicarSanciones(f, sancionadosDe(anterior, x)), ...aplicarSanciones(f, lesCopa.get(x) || new Map(), 'lesion_copa'), ...aplicarSanciones(f, tras?.lesionados || new Map(), 'lesion_amistoso')];
+      const sanciones = [...aplicarSanciones(f, sancionadosDe(anterior, x)), ...aplicarSanciones(f, lesCopa.get(x) || new Map(), 'lesion_copa'), ...aplicarSanciones(f, tocados, 'lesion_amistoso')];
       completarBanca(f);
       return { vista: { nombre: f.nombre, formacion: f.formacion, escudo: f.escudo, jugadores: sinDatos(f.jugadores), suplentes: sinDatos(f.suplentes) }, sanciones };
     };
@@ -2296,9 +2393,6 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const catalogo = await almacen.catalogo();
       const s = semanaAhora();
       if (hayAmistosos(s.lunes)) await congelarCopa(jugador, s); // las lesiones de copa cuentan en el amistoso
-      const { equipo, semana, plantilla, guardado, entrenador, cesped } = await equipoDe(jugador, s.lunes, catalogo);
-      equipo.cesped = cesped;
-      const veteranos = [...plantilla.veteranos].filter((id) => catalogo.futbolistas[id]).length;
       const rivales = await rivalesDe(jugador, s.lunes);
       // Vestuario (4 dic, se mueve de la liga a Mi equipo): moral y charla de cada liga con la temporada en juego
       const vestuario = [];
@@ -2320,30 +2414,14 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         }
         vestuario.push({ liga: { id: l.id, nombre: l.nombre }, moral: vistaMoral(hm), charla: charlaDe(l, hm), quiniela });
       }
-      const historial = await historialDe(jugador, s.lunes);
-      equipo.familiaridadPrevia = familiaridades(historial, s.lunes, { conActual: false });
-      equipo.entrenamientoElegido = !!historial.find((x) => x.semana === s.lunes)?.entrenamiento;
-      equipo.encajes = encajesDe(equipo, entrenador.habilidades, moralPizarra(rivales), familiaridades(historial, s.lunes));
-      Object.assign(equipo, vistaPorLiga(equipo, await almacen.equipoGuardado(jugador, s.lunes), rivales, entrenador.habilidades, familiaridades(historial, s.lunes)));
       const js = vistaJugadorSemana(await jugadoresSemanaAlDia(jugador));
-      for (const c of [...equipo.casillas, ...(equipo.banquillo || [])]) if (c?.cromo && js.galones[c.cromo.jugador]) c.cromo.galones = js.galones[c.cromo.jugador];
-      // Habilidades especiales (5 dic): los de la plantilla de la semana con habilidad que no juegan (ni de suplentes)
-      const enUso = new Set([...equipo.casillas, ...(equipo.banquillo || [])].map((c) => c?.cromo?.jugador).filter(Boolean));
-      const bloqueados = (equipo.veteranos || 0) >= equipo.maxVeteranos;
-      equipo.especialistasFuera = Object.values(mejoresCromos(plantilla.cromos))
-        .filter((c) => !enUso.has(c.jugador) && catalogo.futbolistas[c.jugador]?.especiales)
-        .map((c) => ({ ...cromoVista(catalogo, c), veterano: plantilla.veteranos.has(c.jugador) }))
-        .filter((c) => !(c.veterano && bloqueados));
-      if (equipo.balonParado) {
-        equipo.balonParado.fuera = equipo.especialistasFuera.filter((c) => c.especiales.some((e) => e.efecto === 'falta' || e.efecto === 'penalti'))
-          .map((c) => ({ id: c.jugador, nombre: c.nombre, pos: c.pos, penalti: c.especiales.some((e) => e.efecto === 'penalti'), falta: c.especiales.some((e) => e.efecto === 'falta') }));
-      }
+      const ligas = await ligasSemana(jugador, s.lunes);
+      const { equipo, equipos, cromosSemana, guardado, entrenador } = await vistasEquipo(jugador, s.lunes, catalogo, ligas, null, rivales);
       return {
         jugadorSemana: js.ultimo ? { ultimo: js.ultimo, pendientes: js.pendientes.length } : null,
         vestuario, amistoso: await vistaAmistoso(jugador, { conOpciones: true }),
-        semana: s, equipo, guardado, cromosSemana: Object.keys(mejoresCromos(semana)).length, veteranosDisponibles: veteranos,
-        // Partidos como veterano (12 dic): los agotados esta temporada, con su límite, para explicar por qué no salen
-        veteranosAgotados: (plantilla.veteranos.agotados || []).filter((id) => catalogo.futbolistas[id]).map((id) => ({ id, nombre: catalogo.futbolistas[id].nombre, pos: ({ Portero: 'POR', Defensa: 'DEF', Centrocampista: 'MC', Delantero: 'DEL' })[catalogo.futbolistas[id].posicion] || null, ...plantilla.veteranos.usos[id] })), maxVeteranos: equipo.maxVeteranos, descanso: equipo.maxVeteranos > MAX_VETERANOS, mediaCanterano: MEDIA_CANTERANO + 2 * (entrenador.habilidades?.cantera || 0),
+        // Con 2 o más ligas, `equipos` trae el de cada una y `equipo` es el de la primera
+        semana: s, equipo, equipos, ligasSemana: ligas, guardado, cromosSemana, mediaCanterano: MEDIA_CANTERANO + 2 * (entrenador.habilidades?.cantera || 0),
         noDisponibles: [], formaciones: Object.keys(FORMACIONES),
         entrenador: await entrenadorDe(jugador, null, { conLigas: true }), tacticas: TACTICAS, rivales,
         favoritas: await almacen.favoritas(jugador), maxFavoritas: MAX_FAVORITAS,
@@ -2352,12 +2430,13 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     /**
      * Alineaciones favoritas (20 dic: hasta MAX_FAVORITAS, antes una). Guarda el equipo de esta semana tal como está
      * (formación, once, banquillo, capitán, táctica y roles). Con `id`, sustituye esa; sin él, añade otra con el
-     * nombre de la formación («2-3-1», y «2-3-1 (2)» si ya hay una). Devuelve { favoritas, id }.
+     * nombre de la formación («2-3-1», y «2-3-1 (2)» si ya hay una). `liga`: la de la alineación que se guarda.
+     * Devuelve { favoritas, id }.
      */
-    async guardarFavorita(jugador, { id } = {}) {
+    async guardarFavorita(jugador, { id, liga } = {}) {
       const catalogo = await almacen.catalogo();
       const s = semanaAhora();
-      const { equipo, alineacion } = await equipoDe(jugador, s.lunes, catalogo);
+      const { equipo, alineacion } = await equipoDe(jugador, s.lunes, catalogo, null, ligaPedida(await ligasSemana(jugador, s.lunes), liga));
       const datos = {
         formacion: equipo.formacion, alineacion: alineacion.slice(0, 7).map((x) => x || null),
         suplentes: (equipo.banquillo || []).map((b) => b?.cromo?.jugador || null), capitan: equipo.capitan || null, tactica: equipo.tactica,
@@ -2392,57 +2471,53 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     },
     /**
      * Vuelve a poner una alineación favorita ({ id }; sin él, la primera). Los que ya no están en la plantilla de la
-     * semana (o pasan del máximo de veteranos) se cubren con la alineación automática. Devuelve { equipo, faltan, favorita }.
+     * semana (o pasan del máximo de veteranos) se cubren con la alineación automática. `liga`: dónde se pone. Devuelve
+     * { equipo, faltan, favorita }.
      */
-    async recuperarFavorita(jugador, { id } = {}) {
+    async recuperarFavorita(jugador, { id, liga } = {}) {
       const lista = await almacen.favoritas(jugador);
       const fav = id ? lista.find((f) => f.id === id) : lista[0];
       if (!fav) throw new ErrorServicio(lista.length ? 'Esa favorita ya no existe' : 'Todavía no tienes una alineación favorita', 'vacio', 404);
-      const s = semanaAhora();
-      if (s.cerrada) throw new ErrorServicio('El equipo de esta semana ya está cerrado', 'terminada', 409);
-      const catalogo = await almacen.catalogo();
-      const todos = await almacen.cromos(jugador);
-      const plantilla = await plantillaDe(jugador, todos, s.lunes);
-      const validos = new Set(Object.keys(mejoresCromos(plantilla.cromos)));
-      const formacion = FORMACIONES[fav.formacion] ? fav.formacion : FORMACION_INICIAL;
-      const lista7 = (fav.alineacion || []).slice(0, 7).map((x) => (x && validos.has(x) ? x : null));
-      while (lista7.length < 7) lista7.push(null);
-      const limpia = limitarVeteranos(lista7, plantilla.veteranos);
-      const faltan = (fav.alineacion || []).filter(Boolean).length - limpia.filter(Boolean).length;
-      // Huecos: el de la automática en ese sitio, si no está ya alineado
-      if (faltan > 0) {
-        const ent = await entrenadorDe(jugador, todos);
-        const auto = alinearAutomatico(catalogo, plantilla.cromos, formacion, { ...opcionesDe(jugador, s.lunes, ent.habilidades, null), veteranos: plantilla.veteranos });
-        limpia.forEach((x, i) => { if (!x && auto[i] && !limpia.includes(auto[i])) limpia[i] = auto[i]; });
-      }
-      const equipo = await acciones.guardarEquipo(jugador, { formacion, alineacion: limitarVeteranos(limpia, plantilla.veteranos), tactica: fav.tactica,
-        capitan: fav.capitan || null, suplentes: Array.isArray(fav.suplentes) ? fav.suplentes : null, ...(Array.isArray(fav.roles) ? { roles: fav.roles } : {}) });
-      return { equipo, faltan: Math.max(0, faltan), favorita: fav };
+      const r = await ponerOnce(jugador, liga, { formacion: fav.formacion, alineacion: fav.alineacion, tactica: fav.tactica, capitan: fav.capitan || null,
+        suplentes: Array.isArray(fav.suplentes) ? fav.suplentes : null, ...(Array.isArray(fav.roles) ? { roles: fav.roles } : {}) });
+      return { ...r, favorita: fav };
     },
-    async candidatos(jugador, { formacion, alineacion, indice, banquillo, suplentes }) {
+    /** Pone en la liga `liga` la alineación de otra (`de`): once, banquillo, capitán, roles y lanzador; la táctica no cambia. */
+    async copiarAlineacion(jugador, { de, liga }) {
+      const ligas = await ligasSemana(jugador, semanaAhora().lunes);
+      const { equipo, alineacion } = await equipoDe(jugador, semanaAhora().lunes, await almacen.catalogo(), null, ligaPedida(ligas, de));
+      return ponerOnce(jugador, liga, { formacion: equipo.formacion, alineacion, capitan: equipo.capitan || null, roles: equipo.roles, lanzador: equipo.lanzador,
+        suplentes: equipo.banquilloAuto ? null : (equipo.banquillo || []).map((b) => b?.cromo?.jugador || null) });
+    },
+    async candidatos(jugador, { formacion, alineacion, indice, banquillo, suplentes, liga }) {
       const catalogo = await almacen.catalogo();
       const s = semanaAhora();
       const todos = await almacen.cromos(jugador);
-      const plantilla = await plantillaDe(jugador, todos, s.lunes);
+      const ligaId = ligaPedida(await ligasSemana(jugador, s.lunes), liga);
+      const plantilla = await plantillaDe(jugador, todos, s.lunes, ligaId);
+      const guardado = await almacen.equipoGuardado(jugador, s.lunes);
+      const dl = decisionesLiga(guardado, ligaId);
       if (banquillo !== undefined && banquillo !== null) {
         // Sitio del banquillo (0, 1 o 2): los cromos de la semana que no son titulares, de cualquier posición
         const b = Number(banquillo);
         if (!(b >= 0 && b < MAX_SUPLENTES)) throw new ErrorServicio('Sitio no válido');
         const ent = await entrenadorDe(jugador, todos);
-        const guardado = await almacen.equipoGuardado(jugador, s.lunes);
         return candidatosBanquillo(catalogo, plantilla.cromos, (Array.isArray(alineacion) ? alineacion : []).slice(0, 7),
           (Array.isArray(suplentes) ? suplentes : []).slice(0, MAX_SUPLENTES), b,
-          { ...opcionesDe(jugador, s.lunes, ent.habilidades, guardado?.capitan || null, entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id), await crecidoDe(jugador, s.lunes)), veteranos: plantilla.veteranos });
+          { ...opcionesDe(jugador, s.lunes, ent.habilidades, dl.capitan, entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id), await crecidoDe(jugador, s.lunes)), veteranos: plantilla.veteranos });
       }
       const i = Number(indice);
       if (!FORMACIONES[formacion] || !(i >= 0 && i < 7)) throw new ErrorServicio('Sitio no válido');
       const ent = await entrenadorDe(jugador, todos);
-      const guardado = await almacen.equipoGuardado(jugador, s.lunes);
       return candidatos(catalogo, plantilla.cromos, formacion, Array.isArray(alineacion) ? alineacion.slice(0, 7) : [], i,
-        { ...opcionesDe(jugador, s.lunes, ent.habilidades, guardado?.capitan || null, entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id), await crecidoDe(jugador, s.lunes)), veteranos: plantilla.veteranos,
-          roles: rolesLimpios(formacion, guardado?.formacion === formacion ? guardado?.roles : null), tactica: tacticaDe(guardado?.tactica).id });
+        { ...opcionesDe(jugador, s.lunes, ent.habilidades, dl.capitan, entrenamientoLimpio(guardado?.entrenamiento, tacticaDe(guardado?.tactica).id), await crecidoDe(jugador, s.lunes)), veteranos: plantilla.veteranos,
+          roles: rolesLimpios(formacion, dl.formacion === formacion ? dl.roles : null), tactica: dl.tactica });
     },
-    async guardarEquipo(jugador, { formacion, alineacion, tactica, capitan, suplentes, cesped, roles, entrenamiento, lanzador, planB, marcaje, liga }) {
+    /**
+     * Guarda la alineación y las decisiones de la semana. `liga`: para cuál son, si juega en 2 o más (ver decisionesLiga).
+     * Lo que no llega se queda como estaba. `comun` (césped o entrenamiento): solo cambia lo que es igual en todas las ligas.
+     */
+    async guardarEquipo(jugador, { formacion, alineacion, tactica, capitan, suplentes, cesped, roles, entrenamiento, lanzador, planB, marcaje, liga, comun }) {
       const s = semanaAhora();
       if (s.cerrada) throw new ErrorServicio('El equipo de esta semana ya está cerrado', 'terminada', 409);
       if (!FORMACIONES[formacion]) throw new ErrorServicio('Formación no válida');
@@ -2450,71 +2525,53 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       await amistosoAlDia(jugador, s.lunes); // desde las 19:00 del viernes, el amistoso ya no cambia con el once
       const catalogo = await almacen.catalogo();
       const todos = await almacen.cromos(jugador);
-      const plantilla = await plantillaDe(jugador, todos, s.lunes);
-      const validos = new Set(Object.keys(mejoresCromos(plantilla.cromos)));
-      const lista = (Array.isArray(alineacion) ? alineacion : []).slice(0, 7).map((x) => (validos.has(x) ? x : null));
-      while (lista.length < 7) lista.push(null);
-      const sinDuplicados = limitarVeteranos(lista.map((x, i) => (x && lista.indexOf(x) === i ? x : null)), plantilla.veteranos);
+      const ligas = await ligasSemana(jugador, s.lunes);
+      const ligaId = ligaPedida(ligas, liga);
       const anterior = await almacen.equipoGuardado(jugador, s.lunes);
-      const rivales = await rivalesDe(jugador, s.lunes);
-      // Con `liga` (16 dic), táctica, plan B y marcaje son los de esa liga; lo general (y la alineación) no cambia
-      const ligaId = liga != null && liga !== '' ? String(liga) : null;
-      if (ligaId && !ligasDeSemana(rivales).some((l) => l.id === ligaId)) throw new ErrorServicio('Esa liga no juega esta semana');
-      const t = !ligaId && TACTICAS.some((x) => x.id === tactica) ? tactica : tacticaDe(anterior?.tactica).id;
-      const pedido = capitan === undefined ? anterior?.capitan : capitan;
-      const cap = pedido && sinDuplicados.includes(pedido) ? pedido : null;
-      // Banquillo: el pedido (ids de la plantilla, no titulares, sin repetir) o, si no se manda, el que había (null = automático)
-      const pedidos = suplentes === undefined ? anterior?.suplentes ?? null : suplentes;
-      const banca = Array.isArray(pedidos)
-        ? pedidos.slice(0, MAX_SUPLENTES).map((x, i, l) => (x && validos.has(x) && !sinDuplicados.includes(x) && l.indexOf(x) === i ? x : null))
-        : null;
-      // Sin rellenar con null hasta MAX_SUPLENTES: un banquillo de antes (2 sitios, 20 dic) completa el tercero solo
-      // (completarBanquillo); el navegador manda los tres sitios, con null en el que se deja vacío a propósito.
-      const campo = cespedLimpio(cesped === undefined ? anterior?.cesped : cesped);
-      // Roles de la pizarra: los pedidos o los de antes (si la formación cambia, se vuelve a los de por defecto)
-      const papeles = rolesLimpios(formacion, roles !== undefined ? roles : anterior?.formacion === formacion ? anterior?.roles : null);
-      // Entrenamiento: el pedido o el de antes; null = normal de la táctica puesta (se guarda null para que siga a la táctica)
+      // Lo que vale para todas las ligas. Entrenamiento: null = normal de la táctica puesta (se guarda null para que siga a la táctica)
       const pedidoEnt = entrenamiento === undefined ? anterior?.entrenamiento ?? null : entrenamiento;
-      const entGuardar = pedidoEnt ? entrenamientoLimpio(pedidoEnt, t) : null;
-      // Lanzador de faltas y penaltis: el pedido o el de antes, si sigue de titular (null = automático)
-      const pedidoLanz = lanzador === undefined ? anterior?.lanzador ?? null : lanzador;
-      const lanz = pedidoLanz && sinDuplicados.includes(pedidoLanz) ? pedidoLanz : null;
-      // Plan B: el pedido o el de antes (null = sin plan B; si coincide con la táctica de la semana, se quita)
-      const plan = planBLimpio(planB === undefined || ligaId ? anterior?.planB : planB, t);
-      // Marcaje al hombre: el pedido o el de antes, si sigue de titular de campo (se comprueba con el equipo calculado)
-      const pedidoMarca = marcaje === undefined || ligaId ? anterior?.marcaje ?? null : marcaje;
-      const ent = await entrenadorDe(jugador, todos);
-      const entrenamientoAhora = entrenamientoLimpio(entGuardar, t);
-      const crecido = await crecidoDe(jugador, s.lunes);
-      const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, sinDuplicados, { ...opcionesDe(jugador, s.lunes, ent.habilidades, cap, entrenamientoAhora, crecido), veteranos: plantilla.veteranos,
-        ...(banca ? { suplentes: banca } : {}), roles: papeles, tactica: t });
-      equipo.tactica = t;
-      equipo.cesped = campo;
-      equipo.entrenamiento = entrenamientoAhora;
-      equipo.crecido = crecido;
-      equipo.lanzador = lanz;
-      equipo.planB = plan;
-      equipo.marcaje = marcajeDe(equipo, pedidoMarca);
-      // Decisiones por liga: la pedida se parte de la que tenía (o de las generales) y se le aplica lo que llega
-      const ligasPropias = { ...(anterior?.porLiga?.ligas || {}) };
-      if (ligaId) {
-        const base = decisionesLiga(anterior, ligaId);
-        const tl = TACTICAS.some((x) => x.id === tactica) ? tactica : base.tactica;
-        const pedidoMarcaLiga = marcaje === undefined ? base.marcaje : marcaje;
-        ligasPropias[ligaId] = { tactica: tl, planB: planBLimpio(planB === undefined ? base.planB : planB, tl),
-          marcaje: pedidoMarcaLiga === '*' ? null : marcajeDe(equipo, pedidoMarcaLiga) };
+      const fila = { ...(anterior || {}), cesped: cespedLimpio(cesped === undefined ? anterior?.cesped : cesped) };
+      const propias = { ...(anterior?.porLiga?.ligas || {}) };
+      let de = anterior?.porLiga?.de ?? null;
+      if (!comun || ligas.length < 2) {
+        const plantilla = await plantillaDe(jugador, todos, s.lunes, ligaId);
+        const antes = decisionesLiga(anterior, ligaId);
+        const validos = new Set(Object.keys(mejoresCromos(plantilla.cromos)));
+        const lista = (Array.isArray(alineacion) ? alineacion : []).slice(0, 7).map((x) => (validos.has(x) ? x : null));
+        while (lista.length < 7) lista.push(null);
+        const once = limitarVeteranos(lista.map((x, i) => (x && lista.indexOf(x) === i ? x : null)), plantilla.veteranos);
+        const t = TACTICAS.some((x) => x.id === tactica) ? tactica : antes.tactica;
+        const titular = (x) => (x && once.includes(x) ? x : null);
+        // Banquillo: el pedido (ids de la plantilla, no titulares, sin repetir) o, si no se manda, el que había (null = automático)
+        const pedidos = suplentes === undefined ? antes.suplentes : suplentes;
+        const banca = Array.isArray(pedidos)
+          ? pedidos.slice(0, MAX_SUPLENTES).map((x, i, l) => (x && validos.has(x) && !once.includes(x) && l.indexOf(x) === i ? x : null))
+          : null;
+        // Sin rellenar con null hasta MAX_SUPLENTES: un banquillo de antes (2 sitios, 20 dic) completa el tercero solo
+        // (completarBanquillo); el navegador manda los tres sitios, con null en el que se deja vacío a propósito.
+        // Roles de la pizarra: los pedidos o los de antes (si la formación cambia, se vuelve a los de por defecto)
+        const papeles = rolesLimpios(formacion, roles !== undefined ? roles : antes.formacion === formacion ? antes.roles : null);
+        const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, once, { veteranos: plantilla.veteranos, roles: papeles, tactica: t });
+        const decisiones = { formacion, alineacion: once, suplentes: banca, capitan: titular(capitan === undefined ? antes.capitan : capitan), roles: papeles,
+          lanzador: titular(lanzador === undefined ? antes.lanzador : lanzador), tactica: t, planB: planBLimpio(planB === undefined ? antes.planB : planB, t),
+          marcaje: marcajeDe(equipo, marcaje === undefined ? antes.marcaje : marcaje) };
+        // La primera liga que se toca en la semana es la general, a la que siguen las que aún no se han tocado
+        const libre = !anterior?.alineacion?.length;
+        if (ligas.length < 2 || !ligaId || libre || de === ligaId) {
+          Object.assign(fila, decisiones);
+          delete propias[ligaId];
+          if (ligas.length < 2) de = null; else if (libre) de = ligaId;
+        } else propias[ligaId] = decisiones;
       }
-      const conPropias = { tactica: t, planB: plan, marcaje: equipo.marcaje, porLiga: { ligas: ligasPropias } };
-      const usadas = [...new Set(ligasDeSemana(rivales).map((l) => decisionesLiga(conPropias, l.id).tactica))];
-      const porLiga = Object.keys(ligasPropias).length ? { ligas: ligasPropias, usadas: usadas.length ? usadas : [t] } : null;
-      await almacen.guardarEquipo(jugador, s.lunes, formacion, sinDuplicados, t, cap, banca, campo, papeles, entGuardar, lanz, plan, equipo.marcaje, porLiga);
-      equipo.balonParado = balonParadoDe(equipo);
-      equipo.entrenamientoElegido = !!entGuardar;
-      const historial = await historialDe(jugador, s.lunes);
-      equipo.familiaridadPrevia = familiaridades(historial, s.lunes, { conActual: false });
-      equipo.encajes = encajesDe(equipo, ent.habilidades, moralPizarra(rivales), familiaridades(historial, s.lunes));
-      Object.assign(equipo, vistaPorLiga(equipo, { ...conPropias, porLiga }, rivales, ent.habilidades, familiaridades(historial, s.lunes)));
-      return equipo;
+      const general = tacticaDe(fila.tactica).id;
+      fila.entrenamiento = pedidoEnt ? entrenamientoLimpio(pedidoEnt, general) : null;
+      const amistoso = anterior?.porLiga?.amistoso ?? null;
+      const porLiga = { de, ligas: propias, ...(amistoso ? { amistoso } : {}) };
+      const usadas = [...new Set(ligas.map((l) => decisionesLiga({ ...fila, porLiga }, l.id).tactica))];
+      fila.porLiga = de || amistoso || Object.keys(propias).length ? { ...porLiga, usadas: usadas.length ? usadas : [general] } : null;
+      await guardarFila(jugador, s.lunes, fila);
+      const v = await vistasEquipo(jugador, s.lunes, catalogo, ligas, ligaId);
+      return v.equipos ? { ...v.equipo, equipos: v.equipos } : v.equipo;
     },
 
     entrenador: (jugador) => vistaEntrenador(jugador),
@@ -2724,6 +2781,14 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     /** Tu táctica solo para el amistoso (null = la de la semana). */
     async amistosoTactica(jugador, { tactica = null }) {
       comprobarReto(await almacen.tacticaAmistoso(jugador, await plazoAmistoso(jugador), tacticaValida(tactica)));
+      return vistaAmistoso(jugador, { conOpciones: true });
+    },
+    /** Con la alineación de qué liga juegas el amistoso (con 2 o más). */
+    async amistosoAlineacion(jugador, { liga }) {
+      const lunes = await plazoAmistoso(jugador);
+      const ligaId = ligaPedida(await ligasSemana(jugador, lunes), liga);
+      const fila = await almacen.equipoGuardado(jugador, lunes);
+      await guardarFila(jugador, lunes, { ...(fila || {}), porLiga: { ...(fila?.porLiga || { ligas: {} }), amistoso: ligaId } });
       return vistaAmistoso(jugador, { conOpciones: true });
     },
     async amistosoRetirar(jugador) {

@@ -8,6 +8,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-28',
     cambios: [
+      { id: '2026-12-28-alineacion-por-liga', icono: 'shirt', titulo: 'Una alineación para cada liga',
+        texto: 'Si juegas en varias ligas, ya no necesitas un equipo que valga para todas. En Mi equipo eliges la liga y le pones su alineación, su banquillo y su táctica, o los copias de otra. Los partidos de tus veteranos se cuentan en cada liga por separado, y una roja o una lesión solo te afecta en la liga donde pasó.' },
       { id: '2026-12-28-amistosos', icono: 'shirt', titulo: 'Amistosos para ensayar los viernes',
         texto: 'Desde el viernes 8 de enero puedes retar a otro míster, también de otra liga, o jugar contra una copia de tu rival del domingo. Si aciertas con su táctica, llegas con ventaja, y tu segundo entrenador te hace un informe. Cuidado: quien se lesione se pierde el domingo. Lo tienes en Mi equipo › Liga.' },
       { id: '2026-12-28-todas-las-ligas', icono: 'radio', titulo: 'Todas tus ligas en directo, a la vez',

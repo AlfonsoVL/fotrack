@@ -43,7 +43,7 @@ Módulos compartidos: `_comun.js` (conexión, sesión, respuestas, errores), `_f
 | Líneas (aprox.) | Contenido |
 |---|---|
 | 1-90 | Importaciones, `refMiembro`, `ErrorServicio`, arranque y envoltorio del catálogo (cuelga las habilidades especiales). |
-| 90-500 | Ayudantes del entrenador y del equipo: `entrenadorDe`, `puntosDeLiga`, `premiosAlDia`, `crecidoDe`, `miembrosDe`, `descansoAnterior`, `turnosSemana`, `plantillaDe`, `jugadasDe`, `equipoDe`, `decisionesLiga`. |
+| 90-500 | Ayudantes del entrenador y del equipo: `entrenadorDe`, `puntosDeLiga`, `premiosAlDia`, `crecidoDe`, `miembrosDe`, `descansoAnterior`, `turnosSemana`, `plantillaDe`, `jugadasDe`, `equipoDe`, `decisionesLiga`, `ajustarOnce`. |
 | 500-1000 | Modo carrera por dentro: `jugarClub`, `ponerAlDiaCarrera`, `decisionesCarrera`, `vistaLigaCarrera`, `vistaCarrera`, amistosos. |
 | 1000-1300 | Liga: `rivalesDe`, `calendarioTemporada`, `moralEnLiga`, `fichaPartido`, sanciones y **`ponerAlDia`**. |
 | 1300-1790 | Copa (`sortearCopa`, `rondasCopa`, `directoCopa`, `vistaCopa`), previa (`previaDe`, `previaJornada`), jugador de la semana, `partidoHasta`. |

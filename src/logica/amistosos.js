@@ -4,7 +4,8 @@
 // para ese partido y, contra la IA, la del rival y su nivel, o una copia del último equipo de tu rival del domingo. Deja:
 //  · partido preparado (`PARTIDO_PREPARADO` en liga.js) si el rival del domingo juega con la táctica ensayada;
 //  · familiaridad con la táctica que has jugado (`FAMILIARIDAD.ensayo` en manager.js);
-//  · el informe del segundo entrenador (informeAmistoso.js); y el lesionado se pierde la jornada de liga.
+//  · el informe del segundo entrenador (informeAmistoso.js); y el lesionado se pierde la jornada de la liga
+//    con cuya alineación has jugado.
 // Sin puntos, sobres ni partidos de veterano.
 // Aquí solo lo puro; los partidos, en servicio.js, y los retos (con bloqueo), en la migración 119 y en mock.js.
 import { TACTICAS, tactica } from './manager.js';
@@ -25,13 +26,13 @@ export function rivalIALimpio(x) {
 /** Lado de `jugador` en un amistoso jugado, o null. */
 export const ladoDe = (p, jugador) => (p?.local === jugador ? 'local' : p?.visitante === jugador ? 'visitante' : null);
 
-/** Lo que deja el amistoso a un equipo: la táctica que ha jugado, la que ha ensayado (la de salida del rival) y los lesionados (id → nombre). */
+/** Lo que deja el amistoso a un equipo: la táctica que ha jugado, la que ha ensayado (la de salida del rival), los lesionados (id → nombre) y la liga de su alineación, la única que se pierden (null: todas). */
 export function efectosAmistoso(p, jugador) {
   const lado = ladoDe(p, jugador);
   if (!lado) return null;
   const lesiones = (p.hechos || []).filter((h) => h.equipo === lado && h.tipo === 'lesion' && h.id);
   return { tactica: tactica(p.equipos[lado].tactica).id, ensayada: tactica(p.equipos[lado === 'local' ? 'visitante' : 'local'].tactica).id,
-    lesionados: new Map(lesiones.map((h) => [h.id, h.autor])) };
+    liga: p.ligas?.[lado] ?? null, lesionados: new Map(lesiones.map((h) => [h.id, h.autor])) };
 }
 
 /** Mensajes de los códigos que devuelven los retos. */
