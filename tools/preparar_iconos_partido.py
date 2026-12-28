@@ -21,7 +21,8 @@ HOJAS = {'retos': RETOS,
          'club': ['quimica', 'cronica', 'camiseta', 'corona', 'megafono', 'directo'],
          'avisos': ['destello', 'cronometro', 'campana', 'aviso', 'fallo', 'escudo'],
          'habilidades': ['hab-vestuario', 'hab-quimica', 'hab-ataque', 'hab-defensa', 'hab-contra', 'hab-cantera', 'hab-libreta', 'hab-fisico', 'hab-balon'],
-         'gaceta': ['periodico', 'maquina-escribir']}
+         'gaceta': ['periodico', 'maquina-escribir'],
+         'botones-liga': ['crear-liga', 'unirse-liga']}
 
 if __name__ == '__main__':
     if len(sys.argv) not in (2, 3):
