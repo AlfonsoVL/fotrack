@@ -142,8 +142,11 @@ export function normalizarCromo(c, f) {
   return { ...c, nivel: nivelCromo(c), rareza: rarezaJugador(f), _normal: true };
 }
 
+/** ¿Se acertó saliendo de la app más de 15 s (28 dic)? Conserva la medalla de su nivel, pero no suma. En «Consolación» no cambia nada. */
+export const perdioSello = (c) => !!c?.sinExtra && NIVEL_EXTRA[nivelCromo(c)] > 0;
 /** Lo que el cromo suma a la media del futbolista: sello del nivel + estrellas. */
-export const extraCromo = (cromo) => (NIVEL_EXTRA[nivelCromo(cromo)] || 0) + CALIDAD_EXTRA[calidadCromo(cromo)];
+export const extraNivel = (cromo) => (perdioSello(cromo) ? 0 : NIVEL_EXTRA[nivelCromo(cromo)] || 0);
+export const extraCromo = (cromo) => extraNivel(cromo) + CALIDAD_EXTRA[calidadCromo(cromo)];
 /** Nombre del sello: el del nivel del reto o «Consolación». */
 export const nombreSello = (nivel, NOMBRES) => (nivel === 'consuelo' ? SELLO_CONSUELO.nombre : nivel === 'reciclaje' ? SELLO_RECICLAJE.nombre : nivel === 'sobre' ? SELLO_SOBRE.nombre : NOMBRES[nivel]);
 

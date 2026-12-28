@@ -166,7 +166,7 @@ export async function empezarReto(nivel, fecha) {
   return pintar(f, nivel, partida(f, nivel));
 }
 
-export async function responder(retoId, { id, texto } = {}) {
+export async function responder(retoId, { id, texto, salio = false } = {}) {
   await espera();
   const [fecha, nivel] = String(retoId).split(':');
   const todas = partidas();
@@ -181,6 +181,7 @@ export async function responder(retoId, { id, texto } = {}) {
   }
   const j = jugadorDelDia(nivel, fecha);
   const acierto = n === normalizar(j.nombre) || (j.alias || []).some((a) => normalizar(a) === n);
+  if (salio) p.salio = true;
   p.intentos.push({ nombre: nombreDicho, acierto, hora: horaMadrid() });
   if (acierto) p.estado = 'ganado';
   else if (p.intentos.length >= MAX_INTENTOS) p.estado = 'perdido';
@@ -189,17 +190,17 @@ export async function responder(retoId, { id, texto } = {}) {
 
   let logrosPartida = [];
   if (p.estado !== 'jugando') {
-    if (acierto) guardarCromo(j, nivel, fecha, p.intentos.length);
+    if (acierto) guardarCromo(j, nivel, fecha, p.intentos.length, p.salio);
     else guardarConsuelo(j, nivel, fecha);
     logrosPartida = evaluarLogros();
   }
   return pintar(fecha, nivel, p, { ultimo: { acierto }, logrosPartida });
 }
 
-function guardarCromo(j, nivel, fecha, intentos) {
+function guardarCromo(j, nivel, fecha, intentos, salio) {
   const cromos = leer('demo.cromos', []);
   const reto = clave(fecha, nivel);
-  cromos.push({ id: `c${Date.now()}${cromos.length}`, jugador: j.id, rareza: rarezaJugador(CATALOGO_DEMO.futbolistas[j.id]), nivel, aLaPrimera: intentos === 1, intentos, fecha, origen: 'reto', reto, creado: reloj().toISOString() });
+  cromos.push({ id: `c${Date.now()}${cromos.length}`, jugador: j.id, rareza: rarezaJugador(CATALOGO_DEMO.futbolistas[j.id]), nivel, aLaPrimera: intentos === 1, intentos, fecha, origen: 'reto', reto, creado: reloj().toISOString(), ...(salio ? { sinExtra: true } : {}) });
   // Sobre de regalo: un cromo al azar de un reto ya pasado o ya terminado (nunca de uno por jugar),
   // con más probabilidad de portero o defensa si esa semana faltan (sobreRellenaHuecos).
   const hoy = hoyMadrid();
@@ -675,7 +676,7 @@ const almacen = {
       const c = origen.find((x) => String(x.id) === String(cromoId));
       if (!c) throw new ErrorJuego('Ese cromo ya no está disponible', { tipo: 'terminada' });
       quitarCromo(de, c.id);
-      darCromo(para, { id: `f${Date.now()}${f.seq++}`, jugador: c.jugador, rareza: c.rareza, aLaPrimera: false, fecha: hoy, origen: 'fichaje', calidadFija: calidad, reto: esSobreSinSello(c) ? clave(hoy, 'facil') : c.reto });
+      darCromo(para, { id: `f${Date.now()}${f.seq++}`, jugador: c.jugador, rareza: c.rareza, aLaPrimera: false, fecha: hoy, origen: 'fichaje', calidadFija: calidad, reto: esSobreSinSello(c) ? clave(hoy, 'facil') : c.reto, ...(c.sinExtra ? { sinExtra: true } : {}) });
     };
     mover(p.para, p.de, cromoPide, calidadPide);
     mover(p.de, p.para, cromoDa, calidadDa);

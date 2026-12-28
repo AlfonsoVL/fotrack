@@ -125,7 +125,7 @@ export const almacen = {
   async cromos(jugador) {
     return firmadas(`cromos|${jugador}`, huella('futrack.cromos c', 'c.jugador_id = $1', 'c'), `select c.id::text, c.futbolista_id as jugador, c.rareza, c.a_la_primera as "aLaPrimera",
         case when c.origen in ('fichaje', 'reciclaje') then to_char((c.fichado_at at time zone 'Europe/Madrid')::date, 'YYYY-MM-DD') else to_char(r.fecha, 'YYYY-MM-DD') end as fecha,
-        c.origen, c.calidad as "calidadFija", r.nivel, ${instante('c.creado_at')} as creado,
+        c.origen, c.calidad as "calidadFija", c.sin_extra as "sinExtra", r.nivel, ${instante('c.creado_at')} as creado,
         case when c.origen <> 'reto' then null else
         (select count(*)::int from futrack.partidas pa join futrack.intentos i on i.partida_id = pa.id where pa.reto_id = c.reto_id and pa.jugador_id = c.jugador_id) end as intentos
       from futrack.cromos c join futrack.retos r on r.id = c.reto_id where c.jugador_id = $1 order by c.id`, [jugador]);

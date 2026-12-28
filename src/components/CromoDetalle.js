@@ -54,6 +54,7 @@ export async function abrirCromo(futbolista, semana = null) {
           d.nivel ? h('br') : null, d.nivel === 'consuelo' ? `Cromo de consolación por fallar un reto: ${NIVEL_EXTRA.consuelo} de media`
             : d.nivel === 'reciclaje' ? 'Cromo reciclado de tus repetidos: sin extra de media'
             : d.nivel === 'sobre' ? 'Salió de un sobre: sin extra de media'
+            : d.sinExtra ? `Reto ${NOMBRE_NIVEL[d.nivel]}, sin su +${NIVEL_EXTRA[d.nivel]}: se salió de la app durante el reto`
             : d.nivel ? `Sello del reto ${NOMBRE_NIVEL[d.nivel]}: ${NIVEL_EXTRA[d.nivel] ? `+${NIVEL_EXTRA[d.nivel]} de media` : 'sin extra'}` : null)),
       LeyendaPlegada()),
   });

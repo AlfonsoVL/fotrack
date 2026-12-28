@@ -32,9 +32,9 @@ Postgres en **Neon** (proyecto `lucky-feather-82892543`, rama `production`, base
 | `jugadores` [001] | id (uuid), token_hash, creado_at, visto_at | Sesión anónima. |
 | `jugador_tokens` [045] | token_hash, jugador_id→jugadores | Más dispositivos para el mismo jugador (traspaso). |
 | `traspasos`, `traspasos_fallos` [045] | codigo_hash, jugador_id, expira_at · at | Códigos de traspaso de 10 min y freno de intentos. |
-| `partidas` [001] | id, jugador_id→jugadores, reto_id→retos, estado, creada_at, terminada_at · único (jugador_id, reto_id) | Una por jugador y reto. |
+| `partidas` [001] | id, jugador_id→jugadores, reto_id→retos, estado, creada_at, terminada_at + salio [122] · único (jugador_id, reto_id) | Una por jugador y reto. |
 | `intentos` [001] | id, partida_id→partidas, nombre, acierto | Índice (partida_id, id). |
-| `cromos` [001] | id, jugador_id→jugadores, futbolista_id→futbolistas, reto_id→retos, rareza, a_la_primera, creado_at + origen, calidad, fichado_at | `origen`: reto · sobre · fichaje · premio · consuelo · reciclaje. Índice único (jugador, reto, origen) solo para `reto`. |
+| `cromos` [001] | id, jugador_id→jugadores, futbolista_id→futbolistas, reto_id→retos, rareza, a_la_primera, creado_at + origen, calidad, fichado_at, sin_extra [122] | `origen`: reto · sobre · fichaje · premio · consuelo · reciclaje. Índice único (jugador, reto, origen) solo para `reto`. |
 | `jugador_logros` [001] | jugador_id, logro_id→logros, conseguido_at | |
 
 ### Equipo, club y ligas de cromos
@@ -109,7 +109,7 @@ Devuelven `jsonb` listo para pintar, con el mismo contrato que `src/api/mock.js`
 | Función | Qué hace |
 |---|---|
 | `sesion(token)` | Devuelve el id del jugador (lo crea si no existe); reconoce `jugador_tokens`. Se llama en **cada** petición. |
-| `empezar_reto(jugador, nivel)` · `responder(jugador, reto, texto)` | El reto diario. Bloqueo por jugador para «un nivel al día». Al acertar o fallar crean cromos, sobres y consolación y evalúan logros. |
+| `empezar_reto(jugador, nivel)` · `responder(jugador, reto, texto, salio)` | El reto diario. Bloqueo por jugador para «un nivel al día». Al acertar o fallar crean cromos, sobres y consolación y evalúan logros. |
 | `_estado(partida)` | **Decide qué se ve**: tramos según nivel y fallos, pistas, y la ficha completa solo con la partida terminada. |
 | `estados_hoy` · `mis_estadisticas` · `mis_cromos` · `mis_logros` · `logros_vitrina(jugador, extra)` | Lecturas del jugador. |
 | `_metricas` · `_evaluar_logros` | Métricas para medallas (con lista blanca de métricas `extra` que calcula el servidor en JS). |
