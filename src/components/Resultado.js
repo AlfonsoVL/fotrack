@@ -10,7 +10,8 @@ import { Escudo } from './Escudo.js';
 import { Silueta } from './Silueta.js';
 import { anios } from '../lib/format.js';
 import { textoCompartir, compartir } from '../lib/share.js';
-import { juegoLimpio, salidasDe } from '../lib/juegoLimpio.js';
+import { juegoLimpio, salidasDe, perdioExtra } from '../lib/juegoLimpio.js';
+import { NIVEL_EXTRA } from '../logica/atributos.js';
 import { Toast } from './Toast.js';
 
 function Confeti() {
@@ -42,9 +43,10 @@ function JuegoLimpio(estado) {
   const limpio = juegoLimpio(estado.reto?.id);
   if (limpio == null) return null;
   const n = salidasDe(estado.reto.id);
+  const extra = estado.estado === 'ganado' && perdioExtra(estado.reto.id) ? NIVEL_EXTRA[estado.reto.nivel] : 0;
   return limpio
     ? h('p', { class: 'juego-limpio is-limpio' }, icon('lock', { size: 16 }), h('span', {}, h('strong', {}, 'Sin salir de la app'), ' · sale en el resultado que compartes'))
-    : h('p', { class: 'juego-limpio' }, icon('unlock', { size: 16 }), h('span', {}, n === 1 ? 'Saliste de la app una vez durante el reto' : `Saliste de la app ${n} veces durante el reto`, ' · sin candado'));
+    : h('p', { class: 'juego-limpio' }, icon('unlock', { size: 16 }), h('span', {}, n === 1 ? 'Saliste de la app una vez durante el reto' : `Saliste de la app ${n} veces durante el reto`, extra ? ` · sin candado y sin el +${extra} en el cromo` : ' · sin candado'));
 }
 
 function BotonCompartir(estado, clase = 'btn--primario') {

@@ -4,7 +4,7 @@
 // cromos = [{ id, jugador, rareza, aLaPrimera, fecha }]
 // Los huecos vacíos solo dicen posición y época, nunca el nombre (no destripan retos futuros).
 
-import { atributosCromo, calidadCromo, extraCromo, nivelCromo, rarezaJugador, POS_CORTA } from './atributos.js';
+import { atributosCromo, calidadCromo, extraCromo, nivelCromo, perdioSello, rarezaJugador, POS_CORTA } from './atributos.js';
 import { avatarDe } from './avatar.js';
 
 const ORDEN_RAREZA = { bronce: 1, plata: 2, oro: 3, leyenda: 4 };
@@ -60,6 +60,7 @@ export function cromoVista(catalogo, cromo, clubId = null) {
     nacionalidad: f.nacionalidad,
     rareza: rarezaJugador(f),
     nivel: nivelCromo(cromo),
+    ...(perdioSello(cromo) ? { sinExtra: true } : {}),
     aLaPrimera: !!cromo.aLaPrimera,
     calidad: calidadCromo(cromo),
     origen: cromo.origen || 'reto',

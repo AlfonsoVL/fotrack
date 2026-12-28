@@ -29,6 +29,9 @@ import { JornadaDirectoScreen } from './screens/JornadaDirectoScreen.js';
 import { NOMBRE_NIVEL } from './lib/format.js';
 import { leer, guardar } from './lib/storage.js';
 import { Toast } from './components/Toast.js';
+import { vigilarSalidas } from './lib/juegoLimpio.js';
+
+vigilarSalidas(); // un reto a medias: salir de la app cuenta en cualquier pantalla
 
 aplicarTemaGuardado();
 cargarSprite();

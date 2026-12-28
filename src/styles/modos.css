@@ -1483,6 +1483,7 @@ button.carta:active { transform: scale(0.97); }
 .juego-limpio.is-limpio { color: var(--c-acento); }
 .juego-limpio.is-limpio strong { color: var(--c-acento); }
 .juego-limpio svg { flex-shrink: 0; }
+.juego-limpio--aviso.is-perdido { color: var(--c-oro); }
 .juego-limpio--aviso { font-size: var(--fs-xs); margin-top: calc(var(--sp-2) * -1); }
 
 /* ── Mi equipo en cuatro pestañas (4 dic) ── */

@@ -9,7 +9,7 @@ import { AttemptCounter } from '../components/AttemptCounter.js';
 import { Trayectoria } from '../components/Trayectoria.js';
 import { Pistas, PremioLeyenda } from '../components/Pistas.js';
 import { TarjetaPuntos } from '../components/PuntosEntrenador.js';
-import { vigilarReto } from '../lib/juegoLimpio.js';
+import { vigilarReto, dejarDeVigilar, perdioExtra } from '../lib/juegoLimpio.js';
 import { BuscadorJugador } from '../components/BuscadorJugador.js';
 import { Historial } from '../components/Historial.js';
 import { Resultado } from '../components/Resultado.js';
@@ -18,6 +18,8 @@ import { NuevoCromo } from '../components/NuevoCromo.js';
 import { precargarSobre } from '../components/AbrirSobre.js';
 import { AperturaInocentes, precargarInocente } from '../components/AperturaInocentes.js';
 import { Chasquido, precargarChasquido } from '../components/Chasquido.js';
+import { NIVEL_EXTRA } from '../logica/atributos.js';
+import { NOMBRE_NIVEL } from '../lib/format.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast, ToastMedalla } from '../components/Toast.js';
 
@@ -49,15 +51,25 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
 
   const barra = () => TopBar({ chip: NivelChip(nivel), derecha: AttemptCounter(estado), onVolver: onInicio });
 
-  // Juego limpio (4 dic): mientras el reto está en juego se apuntan las salidas de la app de más de 15 s
-  let pararVigilancia = null;
-  const dejarDeVigilar = () => { pararVigilancia?.(); pararVigilancia = null; };
-  window.addEventListener('hashchange', dejarDeVigilar, { once: true });
+  // Juego limpio: mientras el reto está en juego, salir de la app más de 15 s quita el extra del nivel al cromo (28 dic)
+  // y el candado del resultado. Se avisa siempre bajo el buscador, y al volver el aviso cambia sin repintar lo demás.
+  function AvisoSalida() {
+    const extra = NIVEL_EXTRA[estado.reto?.nivel] || 0;
+    const nombre = NOMBRE_NIVEL[estado.reto?.nivel];
+    const perdido = extra > 0 && perdioExtra(estado.reto?.id);
+    return h('p', { class: ['juego-limpio', 'juego-limpio--aviso', perdido && 'is-perdido'], role: perdido ? 'status' : null },
+      perdido ? `Has salido de Futrack más de 15 segundos: si aciertas, tu cromo no llevará el +${extra} de ${nombre}`
+        : extra ? `🔒 Si sales de Futrack más de 15 segundos, tu cromo pierde el +${extra} de ${nombre}`
+          : '🔒 Si no sales de Futrack hasta acabar, tu resultado lleva el candado');
+  }
+  const alSalir = () => { if (estado?.estado === 'jugando') contenedor.querySelector('.juego-limpio--aviso')?.replaceWith(AvisoSalida()); };
+  window.addEventListener('futrack:salida', alSalir);
+  window.addEventListener('hashchange', () => window.removeEventListener('futrack:salida', alSalir), { once: true });
 
   function pintar({ pistaNueva = null } = {}) {
-    if (estado.estado === 'jugando' && !pararVigilancia) pararVigilancia = vigilarReto(estado.reto?.id);
+    if (estado.estado === 'jugando') vigilarReto(estado.reto?.id);
     if (estado.estado !== 'jugando') {
-      dejarDeVigilar();
+      dejarDeVigilar(estado.reto?.id);
       render(contenedor, h('div', { class: 'pantalla pantalla--reto' }, barra(), Resultado(estado, { onInicio, onRuta })));
       // Al acertar: cuánto falta para el próximo punto de habilidad (o los que tienes por gastar) y, si has ganado
       // uno, el aviso de celebración (lo saca main.js al refrescar los avisos)
@@ -78,8 +90,7 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
       PremioLeyenda(estado),
       Pistas(estado, { nueva: pistaNueva }),
       h('div', { class: 'reto__buscador' }, buscador),
-      estado.intentos.length === 0 ? h('p', { class: 'juego-limpio juego-limpio--aviso' },
-        '🔒 Si no sales de Futrack hasta acabar, tu resultado lleva el candado') : null,
+      AvisoSalida(),
       Historial(estado)));
   }
 
@@ -160,7 +171,8 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
     const pistasAntes = estado.pistas.filter((p) => !p.bloqueada).length;
     const clubesAntes = estado.trayectoria.length;
     try {
-      estado = await api.responder(estado.reto.id, { id: sugerencia.id, texto: sugerencia.nombre });
+      estado = await api.responder(estado.reto.id, { id: sugerencia.id, texto: sugerencia.nombre, salio: perdioExtra(estado.reto.id) });
+      if (estado.estado !== 'jugando') dejarDeVigilar(estado.reto.id);
       const abiertas = estado.pistas.filter((p) => !p.bloqueada);
       const nueva = abiertas.length > pistasAntes ? abiertas[abiertas.length - 1].tipo : null;
       if (estado.estado === 'jugando') {

@@ -54,7 +54,7 @@ export function Carta(c, { onClick = null, etiqueta = null } = {}) {
     h('span', { class: 'carta__rareza', style: caja(700 + aj.rareza, 190 + aj.rarezaY, 236, 60) }, NOMBRE_RAREZA[c.rareza] || ''),
     // Estrellas de calidad (intentos que costó acertarlo) dentro del escudo de la media, porque suman a la media;
     // en la placa de la rareza se leían como el rango de la carta
-    c.nivel ? h('span', { class: 'carta__sello', style: caja(66, 626, 158, 60) }, Sello(c.nivel)) : null,
+    c.nivel ? h('span', { class: 'carta__sello', style: caja(66, 626, 158, 60) }, Sello(c.nivel, { sinExtra: c.sinExtra })) : null,
     // Habilidad especial (5 dic): placa con su firma a la derecha, sobre la banda del nombre, con el efecto escrito
     // debajo; la secundaria, más pequeña a su izquierda
     c.especiales?.length ? h('span', { class: 'carta__especial', style: caja(784, 584, 176, 196) }, PlacaEspecial(c.especiales[0], { tamano: 'carta', cinta: true })) : null,

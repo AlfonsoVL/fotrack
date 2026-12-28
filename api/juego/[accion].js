@@ -59,7 +59,7 @@ export default async function handler(req, res) {
         const reto = Number.parseInt(b.retoId, 10);
         const texto = String(b.texto || '').slice(0, 60);
         if (!Number.isFinite(reto)) return enviar(res, 400, { error: 'Reto no válido', tipo: 'sin_reto' });
-        return enviar(res, 200, await conAvatar(await llamar('responder', [id, reto, texto])));
+        return enviar(res, 200, await conAvatar(await llamar('responder', [id, reto, texto, b.salio === true])));
       }
       case 'estadisticas': return enviar(res, 200, await llamar('mis_estadisticas', [id]));
       case 'hoy': return enviar(res, 200, await llamar('estados_hoy', [id]));
