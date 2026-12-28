@@ -199,6 +199,10 @@ function SeguirTodas(hoy) {
     h('span', { class: 'btn btn--primario btn--compacto' }, icon(vivo ? 'play' : 'newspaper', { size: 16 }), vivo ? 'Ver el directo' : 'Ver los partidos'));
 }
 
+/** Botón grande de Mis ligas con su icono ilustrado (28 dic, dibujos del usuario). */
+const BotonLiga = (dibujo, texto, clase, onclick) => h('button', { class: ['btn', 'boton-liga', clase], type: 'button', onclick },
+  Ilustrado(null, 56, { dibujo }), h('span', {}, texto));
+
 export function LigasScreen({ contenedor, onInicio, onRuta }) {
   async function cargar() {
     render(contenedor, LoadingState());
@@ -228,8 +232,8 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
         ligas.length ? h('ul', { class: 'ligas' }, ligas.map((l) => h('li', {}, TarjetaLiga(datosLiga(l))))) : h('div', { class: 'ligas-vacio' },
           Ilustrado('users', 88, { clase: 'vacio__img' }), h('p', {}, 'Todavía no estás en ninguna liga. Crea una y comparte el código con tus amigos, o únete a la suya.')),
         h('div', { class: 'ligas-botones' },
-          h('button', { class: ['btn', ligas.length ? 'btn--secundario' : 'btn--primario'], type: 'button', onclick: crear }, icon('plus', { size: 18 }), 'Crear liga'),
-          h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => abrirUnirse('', (liga) => onRuta(`liga/${liga.id}`)) }, 'Unirse con código'))),
+          BotonLiga('crear-liga', 'Crear liga', 'btn--primario', crear),
+          BotonLiga('unirse-liga', 'Unirse con\u00a0código', 'btn--secundario boton-liga--unirse', () => abrirUnirse('', (liga) => onRuta(`liga/${liga.id}`))))),
       h('section', { class: 'ligas-grupo' },
         h('h2', {}, 'Modo carrera', h('span', {}, '11 contra 11')),
         TarjetaLiga(datosCarrera(carrera))),
