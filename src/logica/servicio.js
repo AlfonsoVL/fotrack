@@ -2154,7 +2154,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         texto: `${nombres[p.local]} ${p.golesLocal}-${p.golesVisitante} ${nombres[p.visitante]}`, jornada: j.numero };
     }
     // Las del partido ya jugado o, antes, el estadio del local y el clima de la liga ese domingo (el césped no se ve)
-    const ent = hechas ? null : await almacen.entrenador(a);
+    const ent = hechas || esInvitado(a) ? null : await almacen.entrenador(a);
     const condiciones = hechas ? { estadio: estadioDe(hechas.estadio).id, nombre: nombreEstadioLimpio(hechas.nombre) || null, clima: climaPorId(hechas.clima).id }
       : { estadio: estadioDe(ent?.estadio).id, nombre: ent?.estadioNombre ? nombreEstadioLimpio(ent.estadioNombre) || null : null, clima: climaDe(liga.id, w) };
     const estadio = condiciones.nombre || `Estadio de ${local.nombre}`;
