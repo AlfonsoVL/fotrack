@@ -4346,6 +4346,14 @@ button.inocente:active { transform: scale(0.97); }
 .fj__nombre.is-largo { font-size: calc(var(--f) * .175); line-height: 1.34; letter-spacing: 0; }
 .fj__pos { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 99px; background: rgb(4 14 24 / .88); color: #fff; font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: max(10px, calc(var(--f) * .165)); line-height: 1.1; white-space: nowrap; }
 .fj__pos.is-fuera { background: #c81e2d; }
+.fj.fj.is-baja { --aro: #ff4d57; --aro-2: #c3121f; }
+.fj.is-baja > .fj__circulo { box-shadow: 0 0 0 1.5px rgb(3 12 22 / .75), 0 0 0 calc(var(--f) * .045 + 1.5px) #f0303c, 0 0 14px rgb(255 50 60 / .75); }
+.fj.is-baja .fj__cara { filter: grayscale(.85) brightness(.55); }
+.fj__baja { display: inline-grid; place-items: center; width: 24px; height: 24px; }
+.fj__baja .tarjeta { width: 15px; height: 21px; border-radius: 3px; }
+.fj__baja img { width: 100%; height: 100%; object-fit: contain; }
+.fj__circulo > .fj__baja { position: absolute; z-index: 2; left: 50%; top: 46%; width: calc(var(--f) * .5); height: calc(var(--f) * .5); transform: translate(-50%, -50%); filter: drop-shadow(0 2px 3px rgb(0 0 0 / .8)); }
+.fj__circulo > .fj__baja .tarjeta { width: 64%; height: 92%; border-radius: calc(var(--f) * .05); border: 1.5px solid #fff; transform: rotate(8deg); }
 .fj--vacia .fj__circulo { display: grid; place-items: center; background: rgb(255 255 255 / .05); border: 2px dashed #7f93a7; box-shadow: none; color: #b9c7d5; }
 
 .campo { container-type: inline-size; }
@@ -4396,6 +4404,7 @@ button.inocente:active { transform: scale(0.97); }
 .jugador-hoja__chapas > span:not(.cromo__calidad), .jugador-hoja__quimica > span { padding: 3px 9px; border-radius: 99px; border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); }
 .jugador-hoja__chapas > span.is-capitan { border-color: #ffd34d; background: #ffd34d; color: #2a1d00; text-transform: uppercase; }
 .jugador-hoja__aviso { display: flex; gap: 5px; color: var(--c-error-texto); font-size: var(--fs-sm); line-height: 1.25; }
+.jugador-hoja__aviso.is-suave { color: var(--c-texto-suave); }
 .jugador-hoja__aviso .icon { flex: none; margin-top: 1px; }
 .jugador-hoja__quimica { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .jugador-hoja__quimica strong { font-family: var(--font-ui); font-style: italic; text-transform: uppercase; }

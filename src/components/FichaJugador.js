@@ -9,6 +9,7 @@ import { Avatar } from './Avatar.js';
 import { Retrato } from './Retrato.js';
 import { PlacaEspecial } from './PlacaEspecial.js';
 import { Marca } from './Sello.js';
+import { IconoPartido } from './IconoPartido.js';
 
 /** Cortes del color de la media. Altos a propósito: con 90, el 72 % de los titulares (jornada del 20 dic) saldría verde. */
 export const NIVELES_MEDIA = [
@@ -28,19 +29,24 @@ export function ChapaForma(forma) {
     icon(n > 0 ? 'arrow-up' : n < 0 ? 'arrow-down' : 'minus', { size: 12 }), n ? signo(n) : null);
 }
 
+/** Marca de quien no puede jugar (28 dic): tarjeta roja o cruz de lesión, encima de la cara. tipo = 'sancion' | 'lesion'. */
+export const MarcaBaja = (tipo) => h('span', { class: 'fj__baja' },
+  tipo === 'lesion' ? IconoPartido('lesion', { perezoso: false }) : h('span', { class: 'tarjeta tarjeta--roja' }));
+
 export const ChapaMedia = (media) => h('span', { class: ['fj__media', `is-${nivelMedia(media)}`] }, String(media));
 
 /**
- * x = casilla o suplente de Mi equipo: { cromo, media, forma, pos, fueraDePosicion, capitan, veterano }. Sin `cromo`, un
+ * x = casilla o suplente de Mi equipo: { cromo, media, forma, pos, fueraDePosicion, capitan, veterano, baja }. Sin `cromo`, un
  * canterano con el retrato `cantera`. Decorativa: la etiqueta accesible la pone el botón que la envuelve.
  */
 export function FichaJugador(x, { cantera = null, rol = null, pie = true, tamano = null } = {}) {
   const c = x.cromo;
   const retrato = c ? c.avatar?.retrato : cantera;
   const nombre = c ? apellidoDe(c.nombre) : 'Canterano';
-  return h('span', { class: ['fj', c ? `rareza-${c.rareza}` : 'rareza-cantera', tamano && `fj--${tamano}`], 'aria-hidden': 'true' },
+  return h('span', { class: ['fj', c ? `rareza-${c.rareza}` : 'rareza-cantera', tamano && `fj--${tamano}`, x.baja && 'is-baja'], 'aria-hidden': 'true' },
     h('span', { class: 'fj__circulo' },
       h('span', { class: 'fj__cara' }, retrato ? Retrato(retrato) : Avatar(c?.avatar, { clase: 'fj__avatar' })),
+      x.baja ? MarcaBaja(x.baja.tipo) : null,
       ChapaMedia(x.media),
       x.capitan ? h('span', { class: 'fj__capitan' }, 'C') : null,
       c?.especiales?.length ? PlacaEspecial(c.especiales[0], { tamano: 'mini', clase: 'fj__especial' }) : null,

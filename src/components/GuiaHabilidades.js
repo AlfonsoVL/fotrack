@@ -50,8 +50,8 @@ export const GUIA_HABILIDADES = {
   },
   cantera: {
     resumen: 'Los canteranos que tapan huecos juegan mejor.',
-    beneficios: ['Sube la media de cada canterano de tu once, que de serie es 60.'],
-    ideal: 'Te interesa si sueles tener huecos sin cromo. Con el once completo no hace nada.',
+    beneficios: ['Sube la media de cada canterano, en el once y en el banquillo, que de serie es 60.'],
+    ideal: 'Te interesa si sueles tener huecos sin cromo. Con el once y el banquillo completos no hace nada.',
     filas: [['Media de cada canterano', (n) => String(60 + 2 * n)]],
   },
   libreta: {
