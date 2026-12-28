@@ -16,12 +16,12 @@ export function Forma(racha = []) {
     racha.map((x) => h('i', { class: `previa__bola is-${x}`, 'aria-hidden': 'true' }, x)));
 }
 
-function Lado(t, lado) {
+function Lado(t, lado, amistoso) {
   return h('div', { class: ['previa__lado', `previa__lado--${lado}`] },
     escudoDe(t, 'lg'),
     h('strong', { class: 'previa__club' }, t.nombre),
-    h('span', { class: 'previa__puesto' }, t.invitado ? 'Invitado' : t.puesto && t.pj ? `${t.puesto}.º · ${t.pts} ${t.pts === 1 ? 'punto' : 'puntos'}` : 'Se estrena'),
-    t.invitado ? h('span', { class: 'previa__forma texto-suave' }, 'De fuera de la liga') : Forma(t.racha));
+    h('span', { class: 'previa__puesto' }, amistoso ? (t.invitado ? 'Equipo IA' : 'Amistoso') : t.invitado ? 'Invitado' : t.puesto && t.pj ? `${t.puesto}.º · ${t.pts} ${t.pts === 1 ? 'punto' : 'puntos'}` : 'Se estrena'),
+    amistoso ? null : t.invitado ? h('span', { class: 'previa__forma texto-suave' }, 'De fuera de la liga') : Forma(t.racha));
 }
 function Mister(t) {
   if (!t.mister && !t.misterAvatar) return h('div', {});
@@ -34,9 +34,9 @@ function Mister(t) {
 /** Cara a cara: escudos, puesto, forma y místers. En medio, `VS` y, si la hay, `cuenta` (la cuenta atrás). */
 export function CaraACara(pv, cuenta = null) {
   return h('section', { class: 'previa__cara' },
-    Lado(pv.local, 'local'),
+    Lado(pv.local, 'local', pv.amistoso),
     h('div', { class: 'previa__centro' }, h('span', { class: 'previa__vs' }, 'VS'), cuenta),
-    Lado(pv.visitante, 'visitante'),
+    Lado(pv.visitante, 'visitante', pv.amistoso),
     h('div', { class: 'previa__misters' }, Mister(pv.local), Mister(pv.visitante)));
 }
 
@@ -46,7 +46,8 @@ export function DatosPartido(pv) {
     h('span', { class: 'previa__moral-barra', 'aria-hidden': 'true' }, h('i', { class: t.moral >= 60 ? 'is-alta' : t.moral <= 40 ? 'is-baja' : 'is-media', style: { width: `${t.moral}%` } })), h('b', {}, String(t.moral)));
   return h('section', { class: 'previa__datos' },
     CondicionesPartido(pv.condiciones, { local: pv.local.nombre, estadio: pv.estadio, espectadores: pv.espectadores, arbitro: pv.arbitro }),
-    h('div', { class: 'previa__moral' }, h('small', {}, 'Moral del vestuario'), moral(pv.local), moral(pv.visitante)));
+    // En un amistoso los dos salen con la moral en 50: no dice nada
+    pv.amistoso ? null : h('div', { class: 'previa__moral' }, h('small', {}, 'Moral del vestuario'), moral(pv.local), moral(pv.visitante)));
 }
 
 /** La crónica previa, en un recorte de periódico. */

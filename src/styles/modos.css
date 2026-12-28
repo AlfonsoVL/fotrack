@@ -4559,6 +4559,57 @@ button.inocente:active { transform: scale(0.97); }
 .filtrar__pie .btn { margin: 0; padding-inline: 8px; white-space: nowrap; }
 @media (max-width: 374px) { .elige__cuerpo, .elige__pie { padding-inline: var(--sp-3); } .elige__filtro { padding-inline: 5px; font-size: 13px; gap: 2px; } .elige__boton { column-gap: 17px; padding-left: 16px; } .elige__filtros { gap: 4px; } }
 
+/* ── Amistoso del viernes (24 dic): tarjeta de Mi equipo › Liga y hoja para elegir rival ── */
+.rival-card.amistoso { border-color: var(--c-acento-3); background: radial-gradient(ellipse at top, color-mix(in srgb, var(--c-acento-3) 14%, transparent), transparent 70%), rgb(var(--c-panel-rgb)); margin-block: var(--sp-3); }
+.amistoso__cab { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.amistoso .rival-card__titulo { display: flex; align-items: center; gap: 8px; color: var(--c-acento-3); font-size: var(--fs-lg); text-align: left; }
+.amistoso__nota { margin: 0; text-align: center; font-size: var(--fs-sm); color: var(--c-texto-suave); }
+.amistoso .btn { margin: 0; font-size: var(--fs-md); }
+.amistoso > .btn { width: 100%; }
+.amistoso__botones { width: 100%; display: grid; gap: var(--sp-2); }
+.amistoso__reto { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 10px; padding: 10px; border-radius: 14px; background: var(--c-superficie-hundida); border: 1px solid var(--c-borde-fuerte); }
+.amistoso__reto strong, .amistoso-rival__texto strong { display: block; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-md); line-height: 1.1; overflow-wrap: anywhere; }
+.amistoso__reto small, .amistoso-rival small { color: var(--c-texto-suave); }
+.amistoso__reto-botones { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.amistoso__saldo { width: 100%; margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: var(--fs-sm); }
+.amistoso__saldo li { display: grid; grid-template-columns: 22px 1fr; align-items: center; gap: 8px; }
+.amistoso__saldo .is-bien .icono, .amistoso__saldo .is-bien svg { color: var(--c-acento-3); }
+.amistoso__planes { width: 100%; margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.amistoso__planes li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--c-superficie-hundida); }
+.amistoso__planes span { flex: 1; min-width: 0; }
+.amistoso small.texto-suave { text-align: center; }
+.amistoso__planes .btn { flex: none; width: auto; margin: 0; }
+.amistoso__planes small { display: block; color: var(--c-texto-suave); }
+.amistoso__planes strong { font-family: var(--font-ui); font-weight: var(--fw-black); }
+.amistoso-ia h3 { margin: var(--sp-4) 0 var(--sp-2); font-size: var(--fs-md); }
+.amistoso-ia > div > h3:first-child { margin-top: 0; }
+.amistoso-ia .btn { width: 100%; margin: var(--sp-4) 0 0; }
+.amistoso-ia__opciones { display: grid; gap: 8px; }
+.amistoso-ia__opcion { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; justify-items: center; gap: 10px; padding: 10px; text-align: left; color: var(--c-texto); border-radius: 14px; border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie-hundida); cursor: pointer; }
+.amistoso-ia__opcion span:last-child { justify-self: start; }
+.amistoso-ia__opcion strong { display: block; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-md); line-height: 1.1; overflow-wrap: anywhere; }
+.amistoso-ia__opcion small { color: var(--c-texto-suave); }
+.amistoso-ia__opcion.is-activa { border-color: var(--c-acento); background: var(--c-acento-suave); }
+.amistoso-ia__img { width: 40px; height: 40px; object-fit: contain; }
+.informe h3 { margin: 0 0 var(--sp-2); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-xl); line-height: 1.1; }
+.informe__texto { padding-bottom: var(--sp-3); margin-bottom: var(--sp-3); border-bottom: 1px solid var(--c-borde); }
+.informe__texto p { margin: 0 0 var(--sp-2); }
+.informe__puntos { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.informe__puntos li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: start; }
+.informe__puntos svg { margin-top: 2px; color: var(--c-texto-suave); }
+.informe__puntos .is-bien svg { color: var(--c-acento-3); }
+.informe__puntos .is-mal svg { color: var(--c-error-texto); }
+.amistoso__img { width: 22px; height: 22px; object-fit: contain; flex: none; }
+.amistoso-buscar { display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie-hundida); }
+.amistoso-buscar input { flex: 1; min-width: 0; height: 46px; border: 0; background: none; color: var(--c-texto); font-size: 16px; outline: none; }
+.amistoso-buscar:focus-within { border-color: var(--c-acento-3); }
+.amistoso-lista h3 { margin: var(--sp-3) 0 var(--sp-2); font-size: var(--fs-md); }
+.amistoso-lista ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.amistoso-rival { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--c-borde); background: var(--c-superficie); }
+.amistoso-rival.is-ocupado { opacity: .6; }
+.amistoso-rival .btn { margin: 0; }
+.amistoso-rival__motivo { max-width: 92px; text-align: right; }
+
 /* ===== Modo carrera en dos zonas: «Mi jugador» (verde) y «El club» (dorado) (28 dic, tableros del usuario) ===== */
 .pantalla--carrera { --zona: var(--c-acento); --zona-fondo: #2EE66B; --zona-tinta: #04210F; }
 .pantalla--carrera.zona-club { --zona: var(--c-oro-2); --zona-fondo: #F2B632; --zona-tinta: #2A1D00; }
