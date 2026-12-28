@@ -117,11 +117,13 @@ async function enrutar() {
     document.title = 'Reciclaje · Futrack';
     ReciclajeScreen({ contenedor, onVolver: () => (window.history.length > 1 ? window.history.back() : ir('album/repetidos')) });
   } else if (ruta === 'carrera' || ruta.startsWith('carrera/')) {
-    // Modo carrera (7 dic, rama `carrera`): #/carrera, #/carrera/futbolista, #/carrera/unirse/<CODIGO>
+    // Modo carrera: #/carrera/<partido|entrenar|trayectoria|equipo|liga|plantilla>, #/carrera/directo y
+    // #/carrera/unirse/<CODIGO>; #/carrera abre la pestaña que toca. Del directo se vuelve a la liga y no a Partido, que
+    // en los dos minutos de antes salta sola al directo.
     document.title = 'Modo carrera · Futrack';
     const [, sub, codigo] = ruta.split('/');
-    CarreraScreen({ contenedor, vista: ['futbolista', 'directo', 'partido'].includes(sub) ? sub : 'club', codigo: sub === 'unirse' ? decodeURIComponent(codigo || '') : null,
-      onVolver: () => (['futbolista', 'directo', 'partido'].includes(sub) ? ir('carrera') : ir('ligas')), onRuta: ir });
+    CarreraScreen({ contenedor, vista: sub === 'unirse' ? null : sub || null, codigo: sub === 'unirse' ? decodeURIComponent(codigo || '') : null,
+      onVolver: () => ir(sub === 'directo' ? 'carrera/liga' : 'ligas'), onRuta: ir });
   } else if (ruta === 'ligas') {
     document.title = 'Mis ligas · Futrack';
     LigasScreen({ contenedor, onInicio: inicio, onRuta: ir });
