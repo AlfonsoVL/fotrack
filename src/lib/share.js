@@ -34,11 +34,11 @@ export function enlaceResultado(estado) {
 }
 
 export function textoCompartir(estado) {
-  const { nivel, numero } = estado.reto;
+  const { nivel, numero, libre } = estado.reto;
   const ganado = estado.estado === 'ganado';
   const marcador = `${ganado ? estado.intentos.length : 'X'}/${estado.max}`;
   return [
-    `FUTRACK #${numero} · ${EMOJI_NIVEL[nivel]} ${NOMBRE_NIVEL[nivel]} ${marcador}`,
+    `FUTRACK #${numero}${libre ? ' (reto libre)' : ''} · ${EMOJI_NIVEL[nivel]} ${NOMBRE_NIVEL[nivel]} ${marcador}`,
     casillas(estado),
     juegoLimpio(estado.reto.id) ? '🔒 Sin salir de la app' : null,
     estado.racha > 1 ? `🔥 Racha: ${estado.racha} días` : null,

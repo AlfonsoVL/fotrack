@@ -22,7 +22,7 @@ Postgres en **Neon** (proyecto `lucky-feather-82892543`, rama `production`, base
 | `futbolistas` [001] | id (texto), nombre, alias[], posicion, pais, bandera, nacimiento, seleccion_pais, seleccion_partidos, dato, nivel, verificado + ataque, creacion, defensa, porteria, avatar (jsonb), wikidata, media | Solo los `verificado` salen en álbum y calendario. `media` puesta a mano → rareza. |
 | `trayectorias` [001] | futbolista_id→futbolistas, orden, club_id→clubes, desde, hasta, cedido · PK (futbolista_id, orden) | La solución del reto. |
 | `nombres_buscador` [001] | nombre, clave + fama | Nombres para el autocompletado (índice único `text_pattern_ops` sobre `clave`). `fama` = artículos en Wikipedia, nunca a mano. Altas de un lote con `alta_nombres(ids)` [111]. |
-| `retos` [001] | id, fecha, nivel, futbolista_id→futbolistas · único (fecha, nivel) | Calendario: un futbolista por nivel y día (`programar_retos`). |
+| `retos` [001] | id, fecha, nivel, futbolista_id→futbolistas + libre [121] · únicos (fecha, nivel) con y sin `libre` | Calendario: un futbolista por nivel y día (`programar_retos`). `libre` = el de quien no tiene club; se crea el mismo día, nunca antes. Vista `retos_calendario` = solo los del calendario. |
 | `logros` [001] | id, nombre, descripcion, metrica, umbral, icono, secreta, orden + categoria, grado | Catálogo de medallas; espejo de `src/api/logros-catalogo.js`. |
 
 ### Jugador y reto diario
@@ -117,6 +117,7 @@ Devuelven `jsonb` listo para pintar, con el mismo contrato que `src/api/mock.js`
 | `_elegir_sobre` · `_elegir_consuelo` · `_bolsa_sobres` · `abrir_premio` · `abrir_sobre_semana` | Sobres y premios. |
 | `fichaje_ejecutar` · `reciclar` | Cambios atómicos de cromos. |
 | `traspaso_crear` · `traspaso_canjear` | Llevar la cuenta a otro dispositivo. |
+| `reto_libre(jugador)` [121] | null si juega el calendario de siempre; si le toca el reto libre, {motivo: `sin_club` o `espera` (club de menos de 7 días), desde}. |
 | `programar_retos(desde, dias, rehacer)` | Calendario de retos. **Ojo**: relanzarlo con `rehacer = true` deshace el equilibrado manual (ver `CLAUDE.md`). |
 | `_rareza_jugador` · `_rareza_formula` · `_reto_de` · `_comparten_club` · `_escudo` · `_reordenar` · `normalizar` · `hoy_madrid` | Auxiliares. |
 

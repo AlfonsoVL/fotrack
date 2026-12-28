@@ -96,6 +96,18 @@ function AvisoVariasLigas(avisos, onRuta) {
     icon('chevron-right', { size: 20 }));
 }
 
+/** Reto libre (28 dic): sin club, o con el club creado hace menos de 7 días, los futbolistas del día no son los de los demás. */
+function AvisoRetoLibre(libre, onRuta) {
+  if (libre?.motivo === 'espera') {
+    const dia = new Date(`${libre.desde}T12:00:00Z`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    return h('p', { class: 'reto-diario__pie' }, `Tu club es nuevo: juegas retos libres hasta el ${dia}. Ese día empiezas con los mismos que los demás.`);
+  }
+  if (libre?.motivo !== 'sin_club') return null;
+  return h('p', { class: 'reto-diario__pie' }, 'Sin club juegas un reto libre, distinto al de los demás. ',
+    h('button', { class: 'reto-diario__enlace', type: 'button', onclick: () => onRuta('equipo/entrenador') }, 'Crea tu club'),
+    ' y a los 7 días tendrás el mismo.');
+}
+
 export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onReiniciarDemo }) {
   const elegido = NIVELES.find((n) => estados?.[n]) || null;
   const pulsar = (n) => (elegido ? onNivel(n) : confirmarNivel(n, () => onNivel(n)));
@@ -162,6 +174,7 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
       h('p', { class: 'reto-diario__titulo' }, icon('calendar-check', { size: 18 }), 'Reto diario'),
       h('p', { class: 'reto-diario__texto' }, 'El fútbol está en tu memoria.', h('br'), 'Demuéstralo.'),
       h('p', { class: 'reto-diario__pie' }, elegido ? `Hoy has elegido ${NOMBRE_NIVEL[elegido]} · mañana, otro reto` : 'Elige un nivel al día · 6 intentos'),
+      AvisoRetoLibre(avisos?.retoLibre, onRuta),
       h('button', { class: 'reto-diario__como', type: 'button', onclick: abrirComoFuncionaRetos }, IconoPartido('ayuda', { clase: 'reto-diario__como-img', perezoso: false }), '¿Cómo funciona cada reto?')),
     h('div', { class: 'niveles' }, NIVELES.map((n) => NivelCard(n, estados?.[n], pulsar, { cerrado: !!elegido && n !== elegido }))),
     Countdown(),
