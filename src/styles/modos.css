@@ -4807,11 +4807,129 @@ button.carrera-llegas__dato { cursor: pointer; }
   .carrera-elclub .btn--primario .icon { display: none; }
   .carrera-opciones--intensidad .carrera-opcion small { font-size: .64rem; }
 }
-/* La cara llena su círculo (el retrato del míster trae el suyo, más pequeño) */
-.zona-club .carrera-campo__ficha.con-cara .mister, .carrera-fila-jugador .carrera-cara .mister, .carrera-mejor .carrera-cara .mister { width: 100%; height: 100%; border: 0; box-shadow: none; }
+/* La cara llena siempre su marco, redondo o cuadrado: el retrato del míster trae su propio círculo, con aro y tamaño fijo, y
+   suelto dentro de un marco más pequeño quedaba cortado y descentrado (28 dic) */
+.carrera-cara > .mister, .carrera-campo__ficha.con-cara .mister, .carrera-campo__fantasma.con-cara .mister { display: block; width: 100%; height: 100%; border: 0; border-radius: inherit; box-shadow: none; }
+.carrera-cara > .mister > .retrato { width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
 .carrera-fila-jugador .carrera-cara.is-redonda { width: 44px; height: 44px; }
 .carrera-mejor .carrera-cara { width: 44px; height: 44px; border-radius: 50%; }
 .zona-club .carrera-amistosos__botones .btn .icon { display: none; }
 .zona-jugador .carrera-atributos-caja .carrera-atributo__mas { flex-direction: row; }
 :is(.zona-jugador, .zona-club) .carrera-plegable { display: block; }
 :is(.zona-jugador, .zona-club) .carrera-plegable > summary { min-height: 54px; }
+
+/* ── Mis ligas: la misma tarjeta para la liga de cromos y el club de la carrera (28 dic) ── */
+.ligas-grupo { display: flex; flex-direction: column; gap: var(--sp-3); }
+.ligas-grupo > h2 { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); margin: 0; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: 1.35rem; line-height: 1; text-transform: uppercase; }
+.ligas-grupo > h2 span { color: var(--c-oro-2); font-size: 1rem; }
+.pantalla--ligas .liga-card { min-height: 112px; background: linear-gradient(180deg, var(--c-panel), var(--c-superficie)); }
+.pantalla--ligas .liga-card.is-directo { border-color: #ef3b4a; box-shadow: 0 0 14px rgb(239 59 74 / .3); }
+.pantalla--ligas .liga-card.is-previa { border-color: #f2b632; }
+.pantalla--ligas .liga-card__icono { width: 60px; height: 66px; }
+.liga-card__icono.is-ilustrado { background: none; clip-path: none; }
+.liga-card__icono.is-ilustrado .escudo { width: 56px; height: auto; }
+.pantalla--ligas .liga-card__datos { min-width: 0; gap: 2px; }
+.pantalla--ligas .liga-card__datos strong { line-height: 1.1; overflow-wrap: anywhere; }
+.liga-card__pie { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--sp-3); margin-top: 6px; }
+.liga-card__pie .liga-card__puesto { margin: 0; }
+.liga-card__proxima { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-ui); font-weight: var(--fw-bold); white-space: nowrap; }
+.ligas-botones { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.ligas-botones .btn { min-height: 50px; padding: 0 var(--sp-2); font-size: var(--fs-md); white-space: nowrap; }
+
+/* ── La jornada de todas tus ligas a la vez (#/directo, 28 dic) ── */
+.directo__todas { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--c-borde-fuerte); border-radius: 12px; background: var(--c-panel); color: var(--c-texto); font-family: var(--font-ui); font-weight: var(--fw-bold); text-decoration: none; }
+.pantalla--jornada .topbar__titulo { justify-self: center; padding: 0 4px 6px; text-align: center; }
+.pantalla--jornada .escudo { flex: none; height: auto; }
+.jornada-liga { display: grid; place-items: center; flex: none; width: 26px; height: 28px; }
+.jornada-liga img { width: 100%; height: 100%; object-fit: contain; }
+.jornada-liga > * { grid-area: 1 / 1; }
+.jornada-liga .escudo { width: 26px; }
+.jornada-liga .escudo text { display: none; } /* la inicial va aparte: dentro del escudo no se leería a este tamaño */
+.jornada-liga i { position: relative; color: #fff; font-family: var(--font-ui); font-style: normal; font-weight: 900; font-size: 1rem; line-height: 1; }
+.jornada-ligas { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.jornada-ligas > span { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 38px; padding: 3px 10px; border: 2px solid var(--liga); border-radius: 99px; background: linear-gradient(180deg, color-mix(in srgb, var(--liga) 55%, var(--c-panel)), color-mix(in srgb, var(--liga) 25%, var(--c-panel))); font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; white-space: nowrap; }
+.jornada-ligas b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* En juego */
+.jornada-ahora { display: flex; flex-direction: column; gap: 14px; }
+.jornada-vivo, .jornada-mio { position: relative; display: flex; flex-direction: column; gap: 7px; padding: 10px; border: 2px solid var(--liga); border-radius: 18px; background: linear-gradient(180deg, var(--c-panel), var(--c-superficie)); color: var(--c-texto); text-decoration: none; }
+.jornada-mio { --liga: #f2b632; }
+.jornada-vivo.is-mio, .jornada-mio { border-color: #f2b632; box-shadow: 0 0 14px rgb(242 182 50 / .3); }
+.jornada-vivo.is-gol { border-color: #2ee66b; box-shadow: 0 0 20px rgb(46 230 107 / .55); }
+.jornada-cinta { position: absolute; top: -9px; left: -3px; z-index: 1; padding: 2px 10px; border-radius: 6px; background: linear-gradient(180deg, #ffd34d, #f0b429); color: #2a1d00; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: .92rem; line-height: 1.2; text-transform: uppercase; transform: rotate(-3deg); }
+.jornada-vivo__cab { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 28px; padding: 0 84px; font-family: var(--font-ui); font-style: italic; text-transform: uppercase; }
+.jornada-vivo__cab b { min-width: 0; overflow: hidden; font-weight: var(--fw-black); font-size: 1.05rem; text-overflow: ellipsis; white-space: nowrap; }
+.jornada-vivo__minuto { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 99px; background: #c81e2d; color: #fff; font-style: normal; font-weight: var(--fw-black); font-size: 1rem; text-transform: none; font-variant-numeric: tabular-nums; }
+.jornada-vivo__minuto .directo__punto { width: 7px; height: 7px; background: #fff; }
+.jornada-vivo__marcador { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 6px; }
+.jornada-equipo { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; text-align: center; }
+.jornada-equipo .escudo { width: 52px; }
+.jornada-equipo strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 1rem; line-height: 1.02; text-transform: uppercase; overflow-wrap: anywhere; }
+.jornada-vivo__goles { display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: var(--font-ui); }
+.jornada-vivo__goles b { font-weight: 900; font-size: 3.5rem; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.jornada-vivo__goles em { padding: 1px 14px; border-radius: 8px; background: #2ee66b; color: #04210f; font-weight: 900; font-size: 1.15rem; line-height: 1.25; text-transform: uppercase; }
+.jornada-vivo__goles em.is-d { background: #c81e2d; color: #fff; }
+.jornada-vivo__goles em.is-e { background: #c9e6fa; color: #0b1c2e; }
+.jornada-vivo.is-gol .jornada-vivo__goles em { animation: jornada-gol .5s var(--ease) infinite alternate; }
+@keyframes jornada-gol { to { transform: scale(1.12); } }
+.jornada-vivo__goleadores { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.jornada-vivo__goleadores > span { display: grid; align-content: start; justify-items: center; gap: 1px; min-width: 0; }
+.jornada-vivo__goleadores small { display: flex; align-items: center; gap: 4px; font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: .85rem; line-height: 1.15; }
+.jornada-vivo__goleadores img { flex: none; width: 13px; height: 13px; }
+.jornada-vivo__barra { position: relative; height: 6px; margin: 5px 8px; border-radius: 99px; background: color-mix(in srgb, var(--c-texto) 16%, transparent); }
+.jornada-vivo__barra > span { display: block; height: 100%; border-radius: inherit; background: #ef3b4a; }
+.jornada-vivo__barra img { position: absolute; top: 50%; width: 17px; height: 17px; transform: translate(-50%, -50%); }
+.jornada-vivo__jugadas { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.jornada-vivo__jugadas .hecho { display: grid; grid-template-columns: 38px 24px minmax(0, 1fr); align-items: center; gap: 7px; min-height: 36px; margin: 0; padding: 2px 8px 2px 4px; border: 1px solid var(--c-borde-fuerte); border-radius: 10px; background: var(--c-panel); text-align: left; animation: none; }
+.jornada-vivo__jugadas .hecho > * { grid-row: 1; margin: 0; }
+.jornada-vivo__jugadas .hecho__minuto { grid-column: 1; width: auto; padding: 1px 0; border-radius: 8px; background: #2ee66b; color: #04210f; font-family: var(--font-ui); font-style: normal; font-weight: var(--fw-black); font-size: .92rem; text-align: center; }
+.jornada-vivo__jugadas .hecho__icono { grid-column: 2; display: grid; place-items: center; width: 24px; height: 24px; }
+.jornada-vivo__jugadas .hecho__icono img { width: 24px; height: 24px; object-fit: contain; }
+.jornada-vivo__jugadas .hecho__texto { grid-column: 3; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .82rem; font-weight: 500; line-height: 1.2; text-align: left; }
+.jornada-vivo__jugadas .hecho__texto small { display: none; }
+.jornada-vivo__jugadas .hecho--gol { border-color: #2ee66b; background: linear-gradient(90deg, rgb(46 230 107 / .28), rgb(46 230 107 / .08)); }
+.jornada-vivo__jugadas .hecho.is-nuevo { animation: directo-entra .45s var(--ease) both; }
+.jornada-vivo__nada { color: var(--c-texto-suave); text-align: center; }
+
+/* Cuenta atrás: siempre sobre la foto oscura del estadio, también en claro */
+.jornada-cuenta { display: grid; align-content: start; justify-items: center; gap: 2px; min-height: 186px; padding: 22px 12px; border-radius: 18px; background: linear-gradient(180deg, rgb(5 18 34 / .5), rgb(5 18 34 / .05) 75%), url('/iconos/estadio-carrera.webp') center / cover; color: #f3f7fb; font-family: var(--font-ui); font-style: italic; }
+.jornada-cuenta h2 { margin: 0; font-weight: var(--fw-black); font-size: 1.5rem; line-height: 1; text-transform: uppercase; text-shadow: 0 2px 6px rgb(0 0 0 / .7); }
+.jornada-cuenta strong { color: #ffc928; font-weight: 900; font-size: clamp(4.6rem, 25vw, 6.6rem); line-height: 1; text-shadow: 0 3px 0 rgb(0 0 0 / .45), 0 4px 18px rgb(0 0 0 / .7); font-variant-numeric: tabular-nums; }
+.pantalla--jornada :is(.jornada-primeros, .jornada-horas) > h3 { margin: 0; color: var(--c-oro-2); font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: 1.3rem; line-height: 1; text-transform: uppercase; }
+.jornada-primeros { display: grid; gap: 10px; }
+.jornada-cruce { position: relative; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto minmax(0, 1fr) 46px; align-items: center; justify-items: center; gap: 4px 6px; padding: 8px 10px 10px; border: 2px solid var(--liga); border-radius: 14px; background: linear-gradient(180deg, var(--c-panel), var(--c-superficie)); color: var(--c-texto); font-family: var(--font-ui); text-decoration: none; }
+.jornada-cruce.is-mio { border-color: #f2b632; }
+.jornada-cruce .jornada-cinta { left: auto; right: -3px; transform: rotate(3deg); }
+.jornada-cruce__liga { grid-column: 1 / -1; justify-self: start; display: flex; align-items: center; gap: 6px; font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; }
+.jornada-cruce > .escudo { width: 44px; }
+.jornada-cruce strong { font-weight: var(--fw-black); font-size: 1.05rem; line-height: 1.05; text-align: center; text-transform: uppercase; overflow-wrap: anywhere; }
+.jornada-cruce > b { font-style: italic; font-weight: 900; font-size: 1.7rem; line-height: 1; }
+
+/* Por horas */
+.jornada-horas { display: grid; gap: 10px; }
+.jornada-hora { position: relative; display: grid; grid-template-columns: 54px minmax(0, 1fr); align-items: start; gap: 8px; }
+.jornada-hora::before { content: ''; position: absolute; top: 0; bottom: -10px; left: 26px; width: 2px; background: var(--c-borde-fuerte); }
+.jornada-hora:last-child::before { bottom: 0; }
+.jornada-hora h4 { position: relative; margin: 6px 0 0; padding: 4px 0; border: 1px solid var(--c-borde-fuerte); border-radius: 99px; background: var(--c-superficie-2); color: var(--c-texto); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 1rem; line-height: 1.1; text-align: center; }
+.jornada-hora ul, .jornada-bloque ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.jornada-fila { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr) 46px minmax(0, 1fr) auto; align-items: center; gap: 5px; min-height: 44px; padding: 4px 8px; border: 1px solid var(--liga); border-radius: 12px; background: var(--c-panel); color: var(--c-texto); font-family: var(--font-ui); text-align: center; text-decoration: none; }
+.jornada-fila.is-mio { border: 2px solid #f2b632; }
+.jornada-fila .jornada-cinta { top: -9px; left: auto; right: -2px; padding: 0 7px; font-size: .74rem; transform: none; }
+.jornada-fila__equipo { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; font-weight: var(--fw-bold); font-size: .92rem; line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere; }
+.jornada-fila > b { font-weight: 900; font-size: 1.25rem; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.jornada-fila > small { padding: 1px 8px; border-radius: 99px; background: #c9d8e6; color: #0b1c2e; font-weight: var(--fw-black); font-size: .78rem; text-transform: uppercase; }
+.jornada-fila > .escudo { width: 28px; }
+.jornada-fila.is-escudos { grid-template-columns: 30px minmax(0, 1fr) 52px minmax(0, 1fr) 30px; }
+
+/* Final */
+.jornada-mio { padding: 18px 10px 12px; }
+.jornada-mio .jornada-equipo .escudo { width: 62px; }
+.jornada-bloque { overflow: hidden; border: 2px solid var(--liga); border-radius: 18px; background: linear-gradient(180deg, var(--c-panel), var(--c-superficie)); font-family: var(--font-ui); }
+.jornada-bloque h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 7px 12px; background: color-mix(in srgb, var(--liga) 38%, var(--c-panel)); font-style: italic; font-weight: var(--fw-black); font-size: 1.2rem; line-height: 1; text-transform: uppercase; }
+.jornada-bloque h3 span:not(.jornada-liga) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jornada-bloque h3 small { flex: none; font-size: 1rem; }
+.jornada-bloque ul { padding: 0 8px; }
+.jornada-bloque .jornada-fila:not(.is-mio) { border-color: var(--c-borde); }
+.jornada-bloque p { margin: 8px 12px 0; color: var(--c-texto-suave); text-align: center; }
+.jornada-bloque .btn { width: calc(100% - 48px); min-height: 44px; margin: 12px 24px; }
+@media (prefers-reduced-motion: reduce) { .jornada-vivo__jugadas .hecho.is-nuevo, .jornada-vivo.is-gol .jornada-vivo__goles em { animation: none; } }

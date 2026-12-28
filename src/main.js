@@ -25,6 +25,7 @@ import { CarreraScreen } from './screens/CarreraScreen.js';
 import { FichajesScreen } from './screens/FichajesScreen.js';
 import { ReciclajeScreen } from './screens/ReciclajeScreen.js';
 import { DirectoScreen } from './screens/DirectoScreen.js';
+import { JornadaDirectoScreen } from './screens/JornadaDirectoScreen.js';
 import { NOMBRE_NIVEL } from './lib/format.js';
 import { leer, guardar } from './lib/storage.js';
 import { Toast } from './components/Toast.js';
@@ -44,8 +45,12 @@ const ir = (ruta) => {
 
 let nivelConfirmado = null; // nivel elegido en el inicio (con su confirmación) que aún no se ha abierto
 
+// Un partido abierto desde la jornada de todas las ligas (#/directo) vuelve a ella, no a su liga
+let deTodas = false;
+
 async function enrutar() {
   const ruta = (window.location.hash || '#/').replace(/^#\/?/, '');
+  deTodas = ruta === 'directo' || (deTodas && ruta.startsWith('directo/'));
   document.querySelectorAll('.toasts').forEach((t) => t.replaceChildren());
   const contenedor = h('div', { class: 'app-main__inner anim-fade' });
   render(main, contenedor);
@@ -131,6 +136,9 @@ async function enrutar() {
     // Amistoso del viernes (24 dic): previa, directo y repetición del tuyo de esta semana
     document.title = 'Amistoso · Futrack';
     DirectoScreen({ contenedor, ligaId: 'amistoso', amistoso: true, onVolver: () => ir('equipo/liga') });
+  } else if (ruta === 'directo') { // la jornada de todas tus ligas a la vez (28 dic)
+    document.title = 'En directo · Futrack';
+    JornadaDirectoScreen({ contenedor, onVolver: () => ir('ligas') });
   } else if (ruta.startsWith('directo/')) {
     const [, ligaId, numero, local] = ruta.split('/');
     document.title = 'En directo · Futrack';
@@ -142,7 +150,7 @@ async function enrutar() {
     const vivo = n === 'vivo';
     if (copa) document.title = 'Copa · Futrack';
     DirectoScreen({ contenedor, ligaId: decodeURIComponent(ligaId || ''), numero: n && !vivo ? Number(n) : null, copa,
-      partido: local ? decodeURIComponent(local) : null, onVolver: () => ir(`liga/${ligaId}${copa ? '/copa' : ''}`) });
+      partido: local ? decodeURIComponent(local) : null, onVolver: () => ir(deTodas ? 'directo' : `liga/${ligaId}${copa ? '/copa' : ''}`) });
   } else if (ruta.startsWith('liga/')) {
     document.title = 'Liga · Futrack';
     const [idLiga, pestanaLiga, lunes] = ruta.slice(5).split('/');

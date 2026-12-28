@@ -14,8 +14,8 @@ export const configurado = (() => {
 // Acciones que solo leen. Cualquier otra puede cambiar lo que devuelve `avisos` (puntos, sobres, propuestas…), así que
 // antes y después de ella se avisa a quien guarde respuestas (`alEscribir`; lo usa index.js con los avisos).
 const LECTURAS = new Set(['sesion', 'hoy', 'estadisticas', 'cromos', 'logros', 'album', 'coleccion', 'pagina', 'cromo', 'repetidos',
-  'equipo', 'candidatos', 'ligas', 'liga', 'entrenador', 'fichajes', 'avisos', 'directo', 'amistoso', 'cronica', 'caras', 'premios', 'jugador_semana', 'reciclaje', 'inocentes',
-  'carrera', 'carrera_directo', 'carrera_partido', 'carrera_invitacion', 'push_clave', 'push_estado', 'apoyo']);
+  'equipo', 'candidatos', 'ligas', 'liga', 'entrenador', 'fichajes', 'avisos', 'directo', 'directos', 'amistoso', 'cronica', 'caras', 'premios', 'jugador_semana', 'reciclaje', 'inocentes',
+  'carrera', 'carrera_resumen', 'carrera_directo', 'carrera_partido', 'carrera_invitacion', 'push_clave', 'push_estado', 'apoyo']);
 let trasEscribir = () => {};
 export const alEscribir = (f) => { trasEscribir = f; };
 
@@ -80,6 +80,7 @@ export const liga = (d) => llamar('liga', d);
 export const empezarTemporada = (d) => llamar('empezar_temporada', d);
 export const quitarEquipo = (d) => llamar('quitar_equipo', d);
 export const carrera = () => llamar('carrera');
+export const carreraResumen = () => llamar('carrera_resumen');
 export const crearCarrera = (d) => llamar('carrera_crear', d);
 export const unirseCarrera = (d) => llamar('carrera_unirse', d);
 export const carreraInvitacion = (d) => llamar('carrera_invitacion', d);
@@ -111,6 +112,7 @@ export const amistosoRetar = (d) => llamar('amistoso_retar', d);
 export const amistosoResponder = (d) => llamar('amistoso_responder', d);
 export const amistosoRetirar = () => llamar('amistoso_retirar');
 export const amistosoTactica = (d) => llamar('amistoso_tactica', d);
+export const directos = () => llamar('directos');
 export const cronica = (d) => llamar('cronica', d);
 export const caras = (d) => llamar('caras', d);
 export const charla = (d) => llamar('charla', d);

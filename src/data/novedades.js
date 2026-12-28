@@ -6,6 +6,13 @@
 
 export const NOVEDADES = [
   {
+    fecha: '2026-12-28',
+    cambios: [
+      { id: '2026-12-28-todas-las-ligas', icono: 'radio', titulo: 'Todas tus ligas en directo, a la vez',
+        texto: 'Si juegas en varias ligas, el domingo puedes seguir los partidos de todas en una sola página: los que se juegan a la misma hora, juntos, con sus goles y lo que va pasando. Entra desde el inicio o desde Mis ligas y toca un partido para verlo entero.' },
+    ],
+  },
+  {
     fecha: '2026-12-26',
     cambios: [
       { id: '2026-12-26-punto-jornadas', icono: 'calendar-days', titulo: 'Puntos de entrenador para todos',
