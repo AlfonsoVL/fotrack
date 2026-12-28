@@ -36,7 +36,7 @@ PWA pensada para móvil. Vite, JavaScript con módulos ES, **sin framework ni de
 | `#/directo/<liga>[/<jornada>\|vivo\|copa-…][/<local>]` | `DirectoScreen` | `directo` (cada 5 s) |
 | `#/directo/amistoso/vivo` | `DirectoScreen` (`amistoso`) | `directo` {amistoso: true} |
 | `#/fichajes[/…]` · `#/reciclaje` · `#/premios` · `#/jugador-semana` · `#/novedades` | su pantalla | `fichajes`, `reciclaje`, `premios`, `jugador_semana` |
-| `#/carrera[/futbolista\|partido\|directo\|unirse/<CÓDIGO>]` | `CarreraScreen` | `carrera`; en directo, `carrera_directo` al cambiar cada minuto (3,3 s) |
+| `#/carrera[/partido\|entrenar\|trayectoria\|equipo\|liga\|plantilla\|directo\|unirse/<CÓDIGO>]` | `CarreraScreen` | `carrera`; en directo, `carrera_directo` al cambiar cada minuto (3,3 s) |
 
 ## Ciclo de vida de una pantalla
 
