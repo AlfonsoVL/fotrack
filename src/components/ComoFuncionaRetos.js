@@ -58,7 +58,7 @@ export function abrirComoFuncionaRetos() {
     titulo: '¿Cómo funcionan los retos?',
     contenido: () => h('div', { class: 'como-retos' },
       h('ul', { class: 'como-retos__general' },
-        h('li', {}, IconoPartido('calendario', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Un reto al día. '), 'Cada nivel tiene su futbolista, el mismo para todos los que tienen club, pero solo puedes jugar uno: al empezarlo, los demás se cierran hasta mañana. Sin club juegas un reto libre, con otros futbolistas; si creas el tuyo, desde el día siguiente tendrás el de todos.')),
+        h('li', {}, IconoPartido('calendario', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Un reto al día. '), 'Cada nivel tiene su futbolista, el mismo para todos los que tienen club, pero solo puedes jugar uno: al empezarlo, los demás se cierran hasta mañana. Sin club juegas un reto libre, con otros futbolistas; si creas el tuyo, a los 7 días tendrás el de todos.')),
         h('li', {}, IconoPartido('trayectoria', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Adivina por su trayectoria. '), 'Los escudos van del primer club (arriba) al último. Tienes 6 intentos y eliges el nombre de la lista.')),
         h('li', {}, IconoPartido('pista', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Pistas. '), 'Cada fallo abre una: posición, nacionalidad, década de nacimiento, selección y partidos, e iniciales.')),
         h('li', {}, Marca('estrella', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Estrellas. '), `Cuanto antes aciertes, mejor cromo: a la primera 3★ (+${CALIDAD_EXTRA[3]}), en 2-3 intentos 2★ (+${CALIDAD_EXTRA[2]}), en 4-6, 1★.`)),

@@ -1,7 +1,7 @@
 -- Retos libres (28 dic): quien no tiene club juega otros cuatro futbolistas, para que mirar los retos en una ventana
 -- privada no sirva en la cuenta de siempre.
--- · Juega el calendario de siempre quien tiene club (Mi equipo) o futbolista en el modo carrera desde antes de hoy.
---   Crearlo hoy no basta: cuenta desde mañana. Los clubes que ya existen no notan nada.
+-- · Juega el calendario de siempre quien tiene club (Mi equipo) o futbolista en el modo carrera desde hace 7 días
+--   o más. Los clubes que ya existían al publicarlo no esperan.
 -- · El reto libre de cada nivel se elige al azar la primera vez que alguien lo pide ese día: nunca hay retos libres
 --   futuros en la tabla, así que las migraciones de calendario (por fecha y nivel) siguen valiendo tal cual.
 -- · Quien ya ha empezado un reto hoy sigue con el suyo, aunque cree el club después.
@@ -18,26 +18,28 @@ create unique index if not exists retos_libres_fecha_nivel on futrack.retos (fec
 create or replace view futrack.retos_calendario as
   select id, fecha, nivel, futbolista_id from futrack.retos where not libre;
 
--- null = juega el calendario de siempre; si no, por qué le toca el libre: 'sin_club' o 'manana' (lo ha creado hoy)
-create or replace function futrack._motivo_libre(p_jugador uuid) returns text language sql stable as $$
-  select case
-    when min(x.desde) is null then 'sin_club'
-    when min(x.desde) < futrack.hoy_madrid() then null
-    else 'manana' end
+-- Desde qué día juega el calendario de siempre: 7 días después de crear el club (o su futbolista de carrera); los
+-- creados antes de publicar esto, sin espera. null = no tiene club
+create or replace function futrack._calendario_desde(p_jugador uuid) returns date language sql stable as $$
+  select min((x.creado at time zone 'Europe/Madrid')::date
+    + case when x.creado < timestamptz '2026-12-28 18:45:00+01' then 0 else 7 end)
   from (
-    select (e.creado_at at time zone 'Europe/Madrid')::date as desde from futrack.entrenadores e
-      where e.jugador_id = p_jugador and btrim(e.club) <> ''
+    select e.creado_at as creado from futrack.entrenadores e where e.jugador_id = p_jugador and btrim(e.club) <> ''
     union all
-    select (c.unido_at at time zone 'Europe/Madrid')::date from futrack.carrera_futbolistas c where c.jugador_id = p_jugador
+    select c.unido_at from futrack.carrera_futbolistas c where c.jugador_id = p_jugador
   ) x
 $$;
 
--- Lo mismo para el aviso del inicio: con el reto de hoy empezado, manda el que está jugando
-create or replace function futrack.reto_libre(p_jugador uuid) returns text language sql stable as $$
-  select case when exists (
+-- Para el aviso del inicio: null si juega el calendario; si no, {motivo: sin_club | espera, desde}. Con el reto de hoy
+-- empezado, manda el que está jugando
+create or replace function futrack.reto_libre(p_jugador uuid) returns jsonb language sql stable as $$
+  select case
+    when d.desde <= futrack.hoy_madrid() then null
+    when exists (
       select 1 from futrack.partidas pa join futrack.retos r on r.id = pa.reto_id
-      where pa.jugador_id = p_jugador and r.fecha = futrack.hoy_madrid() and not r.libre)
-    then null else futrack._motivo_libre(p_jugador) end
+      where pa.jugador_id = p_jugador and r.fecha = futrack.hoy_madrid() and not r.libre) then null
+    else jsonb_build_object('motivo', case when d.desde is null then 'sin_club' else 'espera' end, 'desde', d.desde) end
+  from (select futrack._calendario_desde(p_jugador) as desde) d
 $$;
 
 -- El reto libre de hoy de un nivel; si aún no existe, lo elige: nadie que salga en el calendario 30 días antes o
@@ -73,7 +75,7 @@ begin
     if v_otro <> p_nivel then raise exception 'Hoy ya has elegido el nivel %', v_otro; end if;
     return futrack._estado(v_partida);
   end if;
-  if futrack._motivo_libre(p_jugador) is null then
+  if futrack._calendario_desde(p_jugador) <= futrack.hoy_madrid() then
     select id into v_reto from futrack.retos_calendario where fecha = futrack.hoy_madrid() and nivel = p_nivel;
   else
     v_reto := futrack._reto_libre_hoy(p_nivel);

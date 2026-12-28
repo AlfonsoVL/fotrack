@@ -456,10 +456,10 @@ export const almacen = {
       on conflict do nothing returning 1`, [ligaId, jugador, semana, opcion, efecto, reaccion || null]);
     return r.length > 0;
   },
-  /** Si hoy le toca el reto libre (migración 121): 'sin_club', 'manana' (club creado hoy) o null (el reto de siempre). */
+  /** Si hoy le toca el reto libre (migración 121): {motivo: 'sin_club' | 'espera', desde} o null (el reto de siempre). */
   async retoLibre(jugador) {
-    const [x] = await db().query('select futrack.reto_libre($1) as motivo', [jugador]);
-    return x?.motivo || null;
+    const [x] = await db().query('select futrack.reto_libre($1) as libre', [jugador]);
+    return x?.libre || null;
   },
   // Duelo de retos y quiniela (migración 031)
   /** Retos terminados de varios jugadores entre dos fechas: [{ jugador, fecha, nivel, estado, intentos }]. */

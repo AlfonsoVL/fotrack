@@ -96,13 +96,16 @@ function AvisoVariasLigas(avisos, onRuta) {
     icon('chevron-right', { size: 20 }));
 }
 
-/** Reto libre (28 dic): sin club, o con el club creado hoy, los futbolistas del día no son los de los demás. */
-function AvisoRetoLibre(motivo, onRuta) {
-  if (motivo === 'manana') return h('p', { class: 'reto-diario__pie' }, '¡Ya tienes club! Hoy juegas un reto libre y desde mañana, el mismo que los demás.');
-  if (motivo !== 'sin_club') return null;
+/** Reto libre (28 dic): sin club, o con el club creado hace menos de 7 días, los futbolistas del día no son los de los demás. */
+function AvisoRetoLibre(libre, onRuta) {
+  if (libre?.motivo === 'espera') {
+    const dia = new Date(`${libre.desde}T12:00:00Z`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    return h('p', { class: 'reto-diario__pie' }, `Tu club es nuevo: juegas retos libres hasta el ${dia}. Ese día empiezas con los mismos que los demás.`);
+  }
+  if (libre?.motivo !== 'sin_club') return null;
   return h('p', { class: 'reto-diario__pie' }, 'Sin club juegas un reto libre, distinto al de los demás. ',
     h('button', { class: 'reto-diario__enlace', type: 'button', onclick: () => onRuta('equipo/entrenador') }, 'Crea tu club'),
-    ' y desde mañana tendrás el mismo.');
+    ' y a los 7 días tendrás el mismo.');
 }
 
 export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onReiniciarDemo }) {

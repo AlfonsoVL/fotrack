@@ -117,7 +117,7 @@ Devuelven `jsonb` listo para pintar, con el mismo contrato que `src/api/mock.js`
 | `_elegir_sobre` · `_elegir_consuelo` · `_bolsa_sobres` · `abrir_premio` · `abrir_sobre_semana` | Sobres y premios. |
 | `fichaje_ejecutar` · `reciclar` | Cambios atómicos de cromos. |
 | `traspaso_crear` · `traspaso_canjear` | Llevar la cuenta a otro dispositivo. |
-| `reto_libre(jugador)` [121] | null si juega el calendario de siempre; `sin_club` o `manana` (club creado hoy) si le toca el reto libre. |
+| `reto_libre(jugador)` [121] | null si juega el calendario de siempre; si le toca el reto libre, {motivo: `sin_club` o `espera` (club de menos de 7 días), desde}. |
 | `programar_retos(desde, dias, rehacer)` | Calendario de retos. **Ojo**: relanzarlo con `rehacer = true` deshace el equilibrado manual (ver `CLAUDE.md`). |
 | `_rareza_jugador` · `_rareza_formula` · `_reto_de` · `_comparten_club` · `_escudo` · `_reordenar` · `normalizar` · `hoy_madrid` | Auxiliares. |
 
