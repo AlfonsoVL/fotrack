@@ -42,7 +42,7 @@ Postgres en **Neon** (proyecto `lucky-feather-82892543`, rama `production`, base
 | Tabla | Columnas | Notas |
 |---|---|---|
 | `entrenadores` [004] | jugador_id→jugadores (PK), nombre, club, colores, patron, habilidades + estadio, estadio_nombre, escudo_img, avatar | Un entrenador (club) por jugador, para todas sus ligas. |
-| `equipos_semana` [003] | jugador_id, semana (lunes) · PK; formacion, alineacion + tactica, capitan, suplentes, cesped, roles, entrenamiento, lanzador, plan_b, marcaje, por_liga | Decisiones de la semana. Sin fila = alineación automática. |
+| `equipos_semana` [003] | jugador_id, semana (lunes) · PK; formacion, alineacion + tactica, capitan, suplentes, cesped, roles, entrenamiento, lanzador, plan_b, marcaje, por_liga | Decisiones de la semana. `por_liga` = {de, ligas: {id: once y táctica}, usadas, amistoso}: el equipo de cada liga; las columnas son las de la liga `de`. Sin fila = alineación automática. |
 | `alineaciones_favoritas` [022] | jugador_id (PK), datos | desde el 20 dic `datos` = {lista: [hasta 5 favoritas con id y nombre]}; las filas viejas (una favorita suelta) se leen como la primera |
 | `ligas` [003] | id, codigo, nombre, creador→jugadores + estado, temporada, inicio, total, palmares, escudo_img | `estado`: inscripcion · jugando · terminada. |
 | `liga_miembros` [003] | liga_id→ligas, jugador_id→jugadores · PK; equipo, unido_at + ventaja | Índice por jugador. |

@@ -147,6 +147,10 @@ export const amistoso = () => a().amistoso();
 /** `ref` (un míster) o `rival` (el de la IA: { domingo } o { tactica, nivel }); `tactica`, la tuya solo para el viernes. */
 export const amistosoRetar = (d = {}) => a().amistosoRetar(d);
 export const amistosoTactica = (tactica) => a().amistosoTactica({ tactica });
+/** Con la alineación de qué liga se juega el amistoso (con 2 o más ligas). */
+export const amistosoAlineacion = (liga) => a().amistosoAlineacion({ liga });
+/** Pone en `liga` la alineación de la liga `de`: { equipo, faltan }. */
+export const copiarAlineacion = (de, liga) => a().copiarAlineacion({ de, liga });
 export const amistosoResponder = (id, acepta) => a().amistosoResponder({ id, acepta });
 export const amistosoRetirar = () => a().amistosoRetirar();
 /** La jornada de hoy en todas tus ligas (domingo desde las 19:00): { ligas: [...] }. */
@@ -157,8 +161,8 @@ export const cronica = (ref, { soloLeer = false } = {}) => a().cronica({ ref, so
 /** Retratos de futbolistas por su nombre (como mucho 60): { caras: { nombre: retrato } }. */
 export const caras = (nombres) => a().caras({ nombres });
 export const charla = (id, opcion) => a().charla({ id, opcion });
-export const guardarFavorita = (id = null) => a().guardarFavorita(id ? { id } : {});
-export const recuperarFavorita = (id = null) => a().recuperarFavorita(id ? { id } : {});
+export const guardarFavorita = (id = null, liga = null) => a().guardarFavorita({ ...(id ? { id } : {}), liga });
+export const recuperarFavorita = (id = null, liga = null) => a().recuperarFavorita({ ...(id ? { id } : {}), liga });
 export const renombrarFavorita = (id, nombre) => a().editarFavorita({ id, nombre });
 export const borrarFavorita = (id) => a().editarFavorita({ id, borrar: true });
 export const guardarEstadio = (estadio) => a().guardarEstadio({ estadio });

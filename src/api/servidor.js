@@ -112,6 +112,8 @@ export const amistosoRetar = (d) => llamar('amistoso_retar', d);
 export const amistosoResponder = (d) => llamar('amistoso_responder', d);
 export const amistosoRetirar = () => llamar('amistoso_retirar');
 export const amistosoTactica = (d) => llamar('amistoso_tactica', d);
+export const amistosoAlineacion = (d) => llamar('amistoso_alineacion', d);
+export const copiarAlineacion = (d) => llamar('copiar_alineacion', d);
 export const directos = () => llamar('directos');
 export const cronica = (d) => llamar('cronica', d);
 export const caras = (d) => llamar('caras', d);
