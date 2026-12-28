@@ -133,13 +133,80 @@ export async function abrirUnirse(codigo = '', onHecho) {
   } else abrirFormulario();
 }
 
+// ── Tarjetas de Mis ligas (28 dic, a petición del usuario): la misma para una liga de cromos y para el club de la carrera ──
+/** «Dom 3 ene · 20:00» en hora de Madrid. */
+function fechaCorta(ms) {
+  const f = new Date(ms).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'short', day: 'numeric', month: 'short' }).replace(/[.,]/g, '');
+  return `${f[0].toUpperCase()}${f.slice(1)} · ${horaDe(ms)}`;
+}
+const Punto = () => h('span', { class: 'directo__punto', 'aria-hidden': 'true' });
+const textoTemporada = (x) => (x.estado === 'terminada' ? `Temporada ${x.temporada} terminada` : `Jornada ${x.jornada} de ${x.total}`);
+const equipos = (n) => `${n} ${n === 1 ? 'equipo' : 'equipos'}`;
+
+/** Escudo, nombre, una línea con lo básico y, debajo, el puesto y lo próximo (o lo que está pasando ahora). */
+function TarjetaLiga({ href, escudo, nombre, linea, puesto = null, puntos = 0, estado = null, proxima = null }) {
+  return h('a', { class: ['liga-card', estado?.clase], href },
+    escudo,
+    h('span', { class: 'liga-card__datos' },
+      h('strong', {}, nombre),
+      h('span', {}, linea),
+      h('span', { class: 'liga-card__pie' },
+        puesto ? h('span', { class: 'liga-card__puesto' }, icon('trophy', { size: 16, className: 'icono-oro' }), `${puesto}.º`, h('span', {}, `${puntos} pts`)) : null,
+        estado ? h('span', { class: ['liga-card__puesto', estado.pildora] }, estado.icono, estado.texto)
+          : proxima ? h('span', { class: 'liga-card__proxima' }, icon('calendar-days', { size: 15 }), fechaCorta(proxima)) : null)),
+    icon('chevron-right', { size: 22 }));
+}
+
+function datosLiga(l) {
+  const directo = (texto) => ({ clase: 'is-directo', pildora: 'liga-card__directo', icono: Punto(), texto });
+  const previa = (icono, texto) => ({ clase: 'is-previa', pildora: 'liga-card__previa', icono: icon(icono, { size: 14 }), texto });
+  const porEstrenar = porVer(l);
+  const estado = l.copa?.estado === 'directo' ? directo(`Copa en directo · ${l.copa.ronda}`)
+    : l.copa?.estado === 'previa' ? previa('trophy', `Copa · ${l.copa.ronda} · 20:00`)
+    : l.enDirecto ? directo('Jornada en directo')
+    : l.copa?.estado === 'sorteo' ? previa('trophy', 'Copa: ya hay sorteo')
+    : l.enPrevia ? previa('newspaper', 'Previa · 20:00')
+    : porEstrenar ? { pildora: 'liga-card__directo is-repe', icono: icon('play', { size: 14 }), texto: 'Jornada jugada: ¡mírala!' } : null;
+  return {
+    href: l.copa && l.copa.estado !== 'sorteo' ? `#/directo/${l.id}/copa-vivo` : l.copa ? `#/liga/${l.id}/copa` : `#/liga/${l.id}`,
+    escudo: l.escudo ? h('img', { class: 'liga-card__icono liga-card__escudo', src: l.escudo, alt: '', loading: 'lazy' }) : h('span', { class: 'liga-card__icono' }, Ilustrado('users', 26)),
+    nombre: l.nombre, linea: `${equipos(l.equipos)} · ${l.estado === 'inscripcion' ? 'En inscripción' : textoTemporada(l)}`,
+    // Sin destripar: con la jornada en juego o por ver, el puesto no sale
+    puesto: l.enDirecto || porEstrenar || !l.jornada ? null : l.posicion, puntos: l.puntos, estado, proxima: l.proxima,
+  };
+}
+
+function datosCarrera(c) {
+  if (!c) {
+    return { href: '#/carrera', escudo: h('span', { class: 'liga-card__icono is-ilustrado' }, Ilustrado(null, 48, { dibujo: 'camiseta' })), nombre: 'Crea o únete a un club',
+      linea: 'Sé un futbolista del club de tus amigos y mejóralo con los retos' };
+  }
+  return {
+    href: c.enDirecto ? '#/carrera/directo' : '#/carrera', escudo: h('span', { class: 'liga-card__icono is-ilustrado' }, escudoDe({ nombre: c.nombre, escudo: c.escudo }, 'md')), nombre: c.nombre,
+    linea: `${c.division} · ${c.estado === 'jugando' || c.estado === 'terminada' ? textoTemporada(c) : 'Pretemporada'}`,
+    puesto: c.enDirecto || !c.jornada ? null : c.posicion, puntos: c.puntos, proxima: c.proxima,
+    estado: c.enDirecto ? { clase: 'is-directo', pildora: 'liga-card__directo', icono: Punto(), texto: 'Partido en directo' } : null,
+  };
+}
+
+/** Con la jornada de hoy en dos ligas o más: una página para seguirlas a la vez (#/directo). */
+function SeguirTodas(hoy) {
+  const vivo = hoy.some((l) => l.enDirecto);
+  return h('a', { class: ['en-directo', !vivo && 'en-directo--previa'], href: '#/directo' },
+    h('span', { class: 'en-directo__cabecera' }, vivo ? Punto() : icon('newspaper', { size: 14 }), vivo ? 'En directo' : 'Hoy a las 20:00'),
+    h('strong', {}, `Sigue tus ${hoy.length} ligas a la vez`),
+    h('span', { class: 'en-directo__nota' }, `Los partidos de ${hoy.map((l) => l.nombre).join(' y ')}, en una sola página.`),
+    h('span', { class: 'btn btn--primario btn--compacto' }, icon(vivo ? 'play' : 'newspaper', { size: 16 }), vivo ? 'Ver el directo' : 'Ver los partidos'));
+}
+
 export function LigasScreen({ contenedor, onInicio, onRuta }) {
   async function cargar() {
     render(contenedor, LoadingState());
     let ligas;
     let club = '';
     let avisos = null;
-    try { [ligas, club, avisos] = await Promise.all([api.ligas(), api.entrenador().then((e) => (e?.creado ? e.club : '')).catch(() => ''), api.avisos().catch(() => null)]); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio })); return; }
+    let carrera = null;
+    try { [ligas, club, avisos, carrera] = await Promise.all([api.ligas(), api.entrenador().then((e) => (e?.creado ? e.club : '')).catch(() => ''), api.avisos().catch(() => null), api.carreraResumen().catch(() => null)]); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio })); return; }
     const crear = () => formulario({
       titulo: 'Crear liga',
       campos: [
@@ -152,36 +219,26 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
         cerrar(); onRuta(`liga/${liga.id}`);
       },
     });
+    const hoy = ligas.filter((l) => l.enDirecto || l.enPrevia);
     render(contenedor, h('div', { class: 'pantalla pantalla--ligas' },
       TopBar({ titulo: 'Mis ligas', onVolver: onInicio, derecha: BotonReglasLiga() }),
-      ligas.length ? h('ul', { class: 'ligas' }, ligas.map((l) => h('li', {},
-        h('a', { class: 'liga-card', href: l.copa && l.copa.estado !== 'sorteo' ? `#/directo/${l.id}/copa-vivo` : l.copa ? `#/liga/${l.id}/copa` : `#/liga/${l.id}` },
-          l.escudo ? h('img', { class: 'liga-card__icono liga-card__escudo', src: l.escudo, alt: '', loading: 'lazy' }) : h('span', { class: 'liga-card__icono' }, Ilustrado('users', 26)),
-          h('span', { class: 'liga-card__datos' },
-            h('strong', {}, l.nombre),
-            h('span', {}, `${l.equipos} ${l.equipos === 1 ? 'equipo' : 'equipos'} · ${l.estado === 'inscripcion' ? 'En inscripción' : l.estado === 'terminada' ? `Temporada ${l.temporada} terminada` : `Temporada ${l.temporada} · jornada ${l.jornada}/${l.total}`}`),
-            l.copa?.estado === 'directo' ? h('span', { class: 'liga-card__puesto liga-card__directo' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), `Copa en directo · ${l.copa.ronda}`)
-              : l.copa?.estado === 'previa' ? h('span', { class: 'liga-card__puesto liga-card__previa' }, icon('trophy', { size: 14 }), `Copa · ${l.copa.ronda} · 20:00`)
-              : l.enDirecto ? h('span', { class: 'liga-card__puesto liga-card__directo' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'Jornada en directo')
-              : l.copa?.estado === 'sorteo' ? h('span', { class: 'liga-card__puesto liga-card__previa' }, icon('trophy', { size: 14 }), 'Copa: ya hay sorteo')
-              : l.enPrevia ? h('span', { class: 'liga-card__puesto liga-card__previa' }, icon('newspaper', { size: 14 }), 'Previa · 20:00')
-              : porVer(l) ? h('span', { class: 'liga-card__puesto liga-card__directo is-repe' }, icon('play', { size: 14 }), 'Jornada jugada: ¡mírala!')
-                : h('span', { class: 'liga-card__puesto' }, icon('trophy', { size: 16, className: 'icono-oro' }), l.posicion ? `${l.posicion}.º` : '—', h('span', {}, `${l.puntos} pts`))),
-          icon('chevron-right', { size: 22 }))))) : h('section', { class: 'ligas-vacio' },
-        Ilustrado('users', 88, { clase: 'vacio__img' }), h('p', {}, 'Todavía no estás en ninguna liga. Crea una y comparte el código con tus amigos, o únete a la suya.')),
+      hoy.length > 1 ? SeguirTodas(hoy) : null,
+      h('section', { class: 'ligas-grupo' },
+        h('h2', {}, 'Liga de cromos', h('span', {}, '7 contra 7')),
+        ligas.length ? h('ul', { class: 'ligas' }, ligas.map((l) => h('li', {}, TarjetaLiga(datosLiga(l))))) : h('div', { class: 'ligas-vacio' },
+          Ilustrado('users', 88, { clase: 'vacio__img' }), h('p', {}, 'Todavía no estás en ninguna liga. Crea una y comparte el código con tus amigos, o únete a la suya.')),
+        h('div', { class: 'ligas-botones' },
+          h('button', { class: ['btn', ligas.length ? 'btn--secundario' : 'btn--primario'], type: 'button', onclick: crear }, icon('plus', { size: 18 }), 'Crear liga'),
+          h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => abrirUnirse('', (liga) => onRuta(`liga/${liga.id}`)) }, 'Unirse con código'))),
+      h('section', { class: 'ligas-grupo' },
+        h('h2', {}, 'Modo carrera', h('span', {}, '11 contra 11')),
+        TarjetaLiga(datosCarrera(carrera))),
       AvisosPush({ abrir: () => abrirAjustes({ seccion: 'avisos' }) }),
-      // Modo carrera (7 dic, rama `carrera`): cada uno es un futbolista de un club de amigos
-      h('a', { class: 'tarjeta-fichajes tarjeta-carrera', href: '#/carrera' },
-        h('span', { class: 'tarjeta-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado(null, 40, { dibujo: 'trayectoria' })),
-        h('span', {}, h('strong', {}, 'Modo carrera'), h('small', {}, 'Sé un futbolista del club de tus amigos y mejóralo con los retos')),
-        icon('chevron-right', { size: 22 })),
       ligas.length ? h('a', { class: 'tarjeta-fichajes', href: '#/fichajes' },
         h('span', { class: 'tarjeta-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado('handshake', 26)),
         h('span', {}, h('strong', {}, 'Mercado de fichajes'), h('small', {}, avisos?.fichajes ? `${avisos.fichajes} ${avisos.fichajes === 1 ? 'propuesta' : 'propuestas'} esperando respuesta` : 'Cambia tus repetidos con los equipos de tus ligas')),
         avisos?.fichajes ? h('span', { class: 'nav__aviso nav__aviso--suelto' }, String(avisos.fichajes)) : null,
         icon('chevron-right', { size: 20 })) : null,
-      h('button', { class: 'btn btn--primario', type: 'button', onclick: crear }, 'Crear liga'),
-      h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => abrirUnirse('', (liga) => onRuta(`liga/${liga.id}`)) }, 'Unirse con código'),
       TarjetaReglasLiga()));
   }
   cargar();

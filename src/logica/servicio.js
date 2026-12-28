@@ -2540,6 +2540,30 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         })))).sort((x, y) => x.turno - y.turno),
       };
     },
+    /**
+     * La jornada de hoy en todas las ligas del jugador, para seguirlas en una sola página (28 dic): [] fuera del domingo
+     * desde las 19:00. Cada una con el formato de `directo` y solo lo que pinta esa página (sin alineaciones ni previas).
+     */
+    async directos(jugador) {
+      const s = semanaAhora();
+      if (!s.cerrada) return { ligas: [], cuantas: 0 };
+      const enJuego = (await almacen.ligasDe(jugador)).filter((l) => l.inicio && l.inicio <= s.lunes && semanasEntre(l.inicio, s.lunes) < l.total);
+      const equipo = (e) => ({ nombre: e?.nombre, escudo: e?.escudo || null });
+      // Si una liga falla, las demás se siguen viendo
+      const r = await Promise.allSettled(enJuego.map(async (l) => {
+        const d = await acciones.directo(jugador, { id: l.id });
+        if (d.semana !== s.lunes) return null;
+        return {
+          liga: { ...d.liga, escudo: urlImagen(l.escudoImg) }, numero: d.numero, total: d.total, semana: d.semana, previa: !!d.previa, terminado: d.terminado,
+          inicio: d.inicio, fin: d.fin, descanso: d.descanso, ahora: d.ahora, descansa: d.descansa,
+          partidos: d.partidos.map((p) => ({ mio: p.mio, turno: p.turno, inicio: p.inicio, fin: p.fin, estado: p.estado, completo: p.completo,
+            goles: p.goles || [], hechos: p.hechos || [], golesLocal: p.golesLocal, golesVisitante: p.golesVisitante, claves: p.claves,
+            equipos: { local: equipo(p.equipos?.local), visitante: equipo(p.equipos?.visitante) } })),
+        };
+      }));
+      if (r.length && r.every((x) => x.status === 'rejected')) throw r[0].reason;
+      return { ligas: r.map((x) => x.value).filter(Boolean), cuantas: enJuego.length }; // `cuantas`: también las que han fallado
+    },
     /** Charla tras el partido: una por partido, hasta el domingo siguiente a las 19:00. Devuelve { charla, moral }. */
     async charla(jugador, { id, opcion }) {
       const liga0 = await almacen.liga(id);
@@ -2661,6 +2685,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           puntos: yo?.pts || 0, estado: l.estado, temporada: l.temporada, jornada: deEsta.length, total: l.total,
           // Para no destripar el resultado: semana de la última jornada jugada y si hay una en directo ahora
           ultimaSemana: deEsta[deEsta.length - 1]?.semana || null, enDirecto: !!directo,
+          // Cuándo empieza la próxima jornada (nada si la temporada no está en juego o ya se jugó la última)
+          proxima: l.estado === 'jugando' && l.inicio && deEsta.length < l.total ? cierreDe(sumarSemanas(l.inicio, deEsta.length)).getTime() : null,
           copa: copaHoy ? { estado: copaHoy.estado, ronda: copaHoy.ronda, mio: copaHoy.mio, local: copaHoy.local } : null,
           enPrevia: !directo && (() => { const sp = semanaAhora(); return sp.cerrada && !sp.jugada && l.estado === 'jugando' && !!l.inicio && l.inicio <= sp.lunes && semanasEntre(l.inicio, sp.lunes) < l.total; })(),
         });
@@ -2672,6 +2698,21 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     // Cada participante es un futbolista de un club de amigos (hasta 16). Gana puntos con los retos desde que entra
     // (como el duelo) y los gasta en mejorar sus atributos. Un club por persona; manda el creador (capitán).
     async carrera(jugador) { return vistaCarrera(jugador); },
+    /** Lo justo del club de la carrera para su tarjeta de Mis ligas (28 dic); `null` sin club. */
+    async carreraResumen(jugador) {
+      const cd = await almacen.carreraDe(jugador);
+      if (!cd) return null;
+      const al = await ponerAlDiaCarrera(cd.club, cd.futbolistas);
+      const c = al.club;
+      const liga = vistaLigaCarrera(c, cd.futbolistas, al, jugador);
+      const yo = liga?.clasificacion.find((x) => x.soyYo);
+      return {
+        nombre: c.nombre, estado: c.estado, temporada: c.temporada, division: DIVISIONES[divisionesClub(c).actual], jugadores: cd.futbolistas.length,
+        escudo: { siglas: siglasDe(c.nombre), colores: c.colores, patron: c.patron || 'liso', nombre: c.nombre, url: urlImagen(c.escudoImg) },
+        jornada: liga?.jugadas || 0, total: liga?.total || null, posicion: yo?.posicion || null, puntos: yo?.pts || 0,
+        enDirecto: !!liga?.enJuego, proxima: c.estado === 'jugando' ? liga?.proxima?.hora || null : null,
+      };
+    },
     async crearCarrera(jugador, { club = {}, futbolista = {} } = {}) {
       if (await almacen.carreraDe(jugador)) throw new ErrorServicio('Ya juegas en un club de la carrera', 'limite', 409);
       const nombre = nombreClubLimpio(club.nombre);

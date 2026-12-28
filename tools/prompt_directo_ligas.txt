@@ -1,0 +1,20 @@
+Diseño de interfaz móvil (UI mockup) de la app de fútbol «Futrack», en un tablero horizontal de 1536×1024 px con 3 pantallas de móvil en vertical, una al lado de la otra, cada una con proporción 390×844 (iPhone), sobre un fondo oscuro liso. La imagen adjunta es cómo se ve hoy: respeta su estilo (colores, letra, tarjetas, escudos), pero mejora la pantalla «En directo» para que tenga la emoción de un multifútbol de la tele.
+
+ESTILO: «estadio de noche». Fondo azul marino muy oscuro (#07111E a #0A1A2C) con dos focos difuminados en las esquinas superiores y un verde césped (#12783A) muy suave abajo. Tarjetas azules (#0E2236) con borde fino (#1C3D5A) y esquinas de 16 px. Texto blanco (#F3F7FB) y secundario (#A9BDD0). Rojo (#EF3B4A) para lo que está en directo, dorado (#F2B632) para «tu partido», verde neón (#2EE66B) para botones y goles. Títulos y marcadores en Barlow Condensed negra, cursiva y mayúsculas; textos en Barlow. Iconos ilustrados a color, con volumen. Escudos inventados, nunca de clubes reales; sin fotos ni caras de personas.
+
+TEXTOS: solo los indicados, exactos, en español de España y legibles (13 px como mínimo). Nada de relleno ni datos inventados.
+
+CÓMO FUNCIONA: el usuario juega en dos ligas de amigos, «Villalobos» y «Regadera». El domingo, a cada hora empieza a la vez un partido de cada liga, así que siempre hay dos partidos en juego. Los dos tienen que verse enteros sin desplazar la pantalla.
+
+CABECERA igual en las 3 pantallas: botón «‹», título centrado con subrayado verde corto y botón redondo de altavoz. Debajo, dos pastillas con un escudo pequeño: «Villalobos · J5» en azul y «Regadera · J3» en naranja. Ese color identifica a cada liga en toda la pantalla. Barra inferior con 5 pestañas: Inicio, Reto, Álbum, Mi equipo, Ligas («Ligas» marcada en verde).
+
+PANTALLA 1, título «EN DIRECTO», con los dos partidos en juego en dos tarjetas compactas, una encima de la otra. Cada tarjeta: arriba, liga y pastilla roja con punto y minuto; en el centro, marcador gigante entre dos escudos grandes con su nombre; debajo, los goleadores en pequeño a cada lado; una barra de progreso con un balón en cada minuto de gol; y las dos últimas jugadas en una línea cada una, con minuto e icono.
+Tarjeta 1, con borde dorado y cinta «TU PARTIDO»: Villalobos, 52', «Rayo del Pueblo 1 - 1 Deportivo Norte». Goleadores: «Vega 12'» y «Soto 38'». Jugadas: «49' Disparo de Vega, tapado» y «46' Córner para Rayo del Pueblo».
+Tarjeta 2, en el momento de un gol, con brillo verde y la palabra «¡GOL!» junto al marcador: Regadera, 52', «Puerto Chico 3 - 0 Unión Palmera». Goleadores: «Luna 9', 52'» y «Rico 31'». Jugadas: «52' ¡Gol de Luna!» y «47' Paradón del portero».
+Debajo asoma «TODOS LOS PARTIDOS», agrupado por horas en filas finas con el color de su liga: «20:00» con «Real Canasta 2 - 1 Trivela» y «Atlético Siesta 0 - 0 Los Balcones», las dos con la etiqueta «Final».
+
+PANTALLA 2, título «PREVIA», antes de empezar: cuenta atrás enorme «04:32» con el texto «Empieza la jornada», sobre una ilustración de un estadio vacío iluminado. Debajo, «LOS PRIMEROS · 20:00» con dos tarjetas de cruce, escudos grandes y «VS»: «Real Canasta VS Trivela» (Villalobos) y «Atlético Siesta VS Los Balcones» (Regadera). Después, una línea de tiempo vertical con el resto: «20:06» con «Rayo del Pueblo VS Deportivo Norte» (borde dorado y «Tu partido») y «Puerto Chico VS Unión Palmera»; «20:12» con «Inter del Parque VS Costa Clara» y «Sporting Farola VS La Plaza».
+
+PANTALLA 3, título «FINAL»: arriba, tarjeta dorada «TU PARTIDO» con «Rayo del Pueblo 2 - 1 Deportivo Norte» y la chapa verde «Ganado». Debajo, un bloque por liga, con su color y su escudo.
+«VILLALOBOS · JORNADA 5»: «Real Canasta 2 - 1 Trivela», «Rayo del Pueblo 2 - 1 Deportivo Norte» e «Inter del Parque 0 - 2 Costa Clara», y el botón «Ver clasificación».
+«REGADERA · JORNADA 3»: «Atlético Siesta 0 - 0 Los Balcones», «Puerto Chico 4 - 0 Unión Palmera» y «Sporting Farola 1 - 1 La Plaza», y el botón «Ver clasificación».
