@@ -11,7 +11,7 @@ import { TopBar } from '../components/TopBar.js';
 import { abrirCromo } from '../components/CromoDetalle.js';
 import { MEDIA_MAX, mediaConForma } from '../logica/atributos.js';
 import { Estrellas, RAREZA } from '../components/Cromo.js';
-import { FichaJugador, ChapaForma, ChapaMedia, NIVELES_MEDIA, signo } from '../components/FichaJugador.js';
+import { FichaJugador, ChapaForma, ChapaMedia, MarcaBaja, NIVELES_MEDIA, signo } from '../components/FichaJugador.js';
 import { trazosQuimica } from '../logica/trazosQuimica.js';
 import { Retrato } from '../components/Retrato.js';
 import { abrirHoja } from '../components/Hoja.js';
@@ -27,7 +27,7 @@ import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEn
 import { liderazgoDe, FORMACIONES, FORMACION_INICIAL, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA, MAX_VETERANOS } from '../logica/equipo.js';
 import { eficaciaMarcaje } from '../logica/liga.js';
 import { IconoPartido } from '../components/IconoPartido.js';
-import { TarjetaAmistoso, lesionadosAmistoso } from '../components/Amistoso.js';
+import { TarjetaAmistoso, lesionadosAmistoso, bajasAmistoso } from '../components/Amistoso.js';
 import { ComoSeCalculaQuimica } from '../components/ReglasLiga.js';
 import { ALTURAS, RIEGOS, estadioDe, factorCondiciones, estiloArbitro } from '../logica/condiciones.js';
 
@@ -80,9 +80,41 @@ const SITIOS_CAMPO = {
   '3-1-2': [[50, 82], [16, 65], [50, 59], [84, 65], [50, 35], [28, 11], [72, 11]],
 };
 
+/**
+ * Quién no puede jugar esta semana (28 dic, a petición del usuario): id → { tipo, corto, textos, puede }. Con varias ligas, puede
+ * faltar en una y jugar en las demás. Los lesionados del amistoso, solo cuando ya se ha visto (lesionadosAmistoso).
+ */
+function bajasDe(d) {
+  const rivales = d.rivales || [];
+  const domingo = rivales.filter((r) => !r.descansa);
+  const varias = rivales.length > 1;
+  const todas = [...rivales.flatMap((r) => (r.bajas || []).map((b) => ({ ...b, liga: r.liga, ligaId: r.ligaId }))),
+    ...(domingo.length ? bajasAmistoso(d.amistoso).map((b) => ({ ...b, motivo: 'lesion_amistoso' })) : [])];
+  const TEXTO = {
+    sancion: (b) => `Sancionado${varias ? ` en ${b.liga}` : ''}: vio la roja en la última jornada y no juega este domingo.`,
+    lesion_copa: (b) => `Lesionado en la copa${varias ? ` de ${b.liga}` : ''}: no juega la jornada de liga de este domingo.`,
+    sancion_copa: (b) => `Sancionado en la copa${varias ? ` de ${b.liga}` : ''}: vio la roja en la ronda anterior y no juega la de este miércoles.`,
+    lesion_amistoso: () => 'Lesionado en el amistoso: no juega este domingo.',
+  };
+  const out = new Map();
+  for (const id of new Set(todas.map((b) => b.id))) {
+    const suyas = todas.filter((b) => b.id === id);
+    const [b] = suyas;
+    const tipo = b.motivo.startsWith('lesion') ? 'lesion' : 'sancion';
+    const fuera = new Set(suyas.filter((x) => x.motivo !== 'sancion_copa').map((x) => x.ligaId));
+    const puede = suyas.some((x) => x.motivo === 'lesion_amistoso') ? [] : domingo.filter((r) => !fuera.has(r.ligaId));
+    const textos = suyas.map((x) => TEXTO[x.motivo](x));
+        out.set(id, { tipo, corto: `${tipo === 'lesion' ? 'Lesionado' : 'Sancionado'}${b.motivo === 'sancion_copa' ? ' en la copa' : ''}${varias && b.liga ? ` (${b.liga})` : ''}`, textos,
+      puede: fuera.size && puede.length ? `Este domingo sí puede jugar en ${puede.map((r) => r.liga).join(' y en ')}.` : null });
+  }
+  return out;
+}
+/** Pone (o quita) la marca `baja` en una lista de casillas, suplentes o candidatos. */
+const conBajas = (lista, bajas) => { for (const c of lista || []) if (c?.cromo) c.baja = bajas.get(c.cromo.jugador) || null; return lista; };
+
 /** Etiqueta para lectores de pantalla de una ficha del campo o del banquillo. */
 const describe = (c) => (c.cromo
-  ? `${NOMBRE_POS[c.pos]}: ${c.cromo.nombre}, media ${c.media}, forma ${signo(c.forma || 0)}${c.capitan ? ', capitán' : ''}${c.veterano ? ', de una semana anterior' : ''}${c.fueraDePosicion ? ', fuera de su posición' : ''}`
+  ? `${NOMBRE_POS[c.pos]}: ${c.cromo.nombre}, media ${c.media}, forma ${signo(c.forma || 0)}${c.capitan ? ', capitán' : ''}${c.veterano ? ', de una semana anterior' : ''}${c.fueraDePosicion ? ', fuera de su posición' : ''}${c.baja ? `, ${c.baja.corto}` : ''}`
   : `${NOMBRE_POS[c.pos]}: canterano, media ${c.media}`);
 
 /** Campo visto desde arriba con las 7 fichas (24 dic, diseño del usuario) y las líneas de química que suman, cada una con
@@ -189,7 +221,8 @@ function abrirLeyendaFicha(e, habilidades) {
         fila(h('span', { class: 'fj__capitan' }, 'C'), 'Capitán', 'Suma química por cada compañero con el que tiene relación.'),
         fila(PlacaEspecial({ efecto: 'regate', nombre: 'Habilidad especial', efectoNombre: 'Regate', principal: true }, { tamano: 'sm' }), 'Habilidad especial', 'Lo que fue su firma: ayuda un poco en el partido mientras juega.'),
         fila(Marca('veterano', { clase: 'fj__veterano' }), 'Veterano', 'Cromo de una semana anterior: solo caben unos pocos en el equipo.'),
-        fila(h('span', { class: 'fj__pos is-fuera' }, icon('triangle-alert', { size: 11 }), 'DEF'), 'Fuera de su sitio', 'Juega en un puesto que no es el suyo: baja su media y resta 1 de química.')),
+        fila(h('span', { class: 'fj__pos is-fuera' }, icon('triangle-alert', { size: 11 }), 'DEF'), 'Fuera de su sitio', 'Juega en un puesto que no es el suyo: baja su media y resta 1 de química.'),
+        fila([MarcaBaja('sancion'), MarcaBaja('lesion')], 'Sancionado o lesionado', 'Con el aro en rojo: no puede jugar el próximo partido. Si lo dejas, entra un suplente en su lugar. Toca su ficha para ver por qué.')),
       h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => abrirForma(e, habilidades) }, icon('trending-up', { size: 20 }), 'Más sobre la forma')),
   });
 }
@@ -458,6 +491,8 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
               h('span', {}, `${NOMBRE_POS[c.pos]}`),
               c.capitan ? h('span', { class: 'is-capitan' }, 'Capitán') : null,
               titular ? null : h('span', {}, 'Suplente')),
+            c.baja ? c.baja.textos.map((t) => h('p', { class: 'jugador-hoja__aviso' }, icon('triangle-alert', { size: 14 }), t)) : null,
+            c.baja && titular ? h('p', { class: 'jugador-hoja__aviso is-suave' }, [c.baja.puede, 'Si lo dejas, entrará un suplente en su lugar o, si no tienes, un canterano.'].filter(Boolean).join(' ')) : null,
             c.fuera ? h('p', { class: 'jugador-hoja__aviso' }, icon('triangle-alert', { size: 14 }), `Fuera de su sitio: es ${NOMBRE_POS[cromo.pos].toLowerCase()} y ahí tendría ${mediaConForma(cromo.atributos.media, c.forma)}.`) : null,
             cromo.especiales?.length ? h('p', { class: 'candidato__especial' }, `✦ ${cromo.especiales.map((x) => x.efectoNombre).join(' · ')}`) : null,
             textoQuedan(c))),
@@ -490,7 +525,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     let lista;
     try { lista = await api.candidatos(d.equipo.formacion, alineacion(), indice); } catch { Toast('No se han podido cargar tus cromos.', { tipo: 'error' }); return; }
     abrirElegirJugador({
-      titulo: 'Elegir jugador', lista, sitio, sale: sitio.cromo ? sitio : null, equipo: d.equipo, maxVeteranos: d.maxVeteranos, agotados: d.veteranosAgotados, mediaCanterano: d.mediaCanterano,
+      titulo: 'Elegir jugador', lista: conBajas(lista, bajasDe(d)), sitio, sale: sitio.cromo ? sitio : null, equipo: d.equipo, maxVeteranos: d.maxVeteranos, agotados: d.veteranosAgotados, mediaCanterano: d.mediaCanterano,
       alElegir: (id) => {
         const l = alineacion(); const antes = l.indexOf(id);
         if (antes >= 0) l[antes] = l[indice];
@@ -603,7 +638,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     let lista;
     try { lista = await api.candidatos(d.equipo.formacion, alineacion(), null, { banquillo: i, suplentes: banca }); } catch { Toast('No se han podido cargar tus cromos.', { tipo: 'error' }); return; }
     abrirElegirJugador({
-      titulo: `Suplente ${i + 1}`, lista, sale: d.equipo.banquillo?.[i] || null, equipo: d.equipo, maxVeteranos: d.maxVeteranos,
+      titulo: `Suplente ${i + 1}`, lista: conBajas(lista, bajasDe(d)), sale: d.equipo.banquillo?.[i] || null, equipo: d.equipo, maxVeteranos: d.maxVeteranos,
       alElegir: (id) => {
         const nueva = [...banca]; const otro = nueva.indexOf(id);
         if (otro >= 0) nueva[otro] = nueva[i];
@@ -764,6 +799,8 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
   function SeccionEquipo() {
     if (d.semana.cerrada) return Cerrado();
     const e = d.equipo;
+    const bajas = bajasDe(d);
+    conBajas(e.casillas, bajas); conBajas(e.banquillo, bajas);
     // Aviso de pocos cromos (14 dic, a petición del usuario): solo mientras el reto de hoy está por jugar; si ya lo
     // has jugado no queda nada que hacer hoy y el límite de veteranos ya se ve al elegir jugador.
     const pocos = d.cromosSemana < 7 && !retoHecho;

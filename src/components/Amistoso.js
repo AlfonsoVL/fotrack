@@ -23,6 +23,8 @@ const lista = (xs) => (xs.length < 2 ? xs[0] || '' : `${xs.slice(0, -1).join(', 
 
 /** Lesionados del amistoso que se pierden el domingo; vacío mientras el resultado esté sin ver. */
 export const lesionadosAmistoso = (a) => (a?.estado === 'jugado' && jornadaVista(VISTA, a.semana) ? a.lesionados || [] : []);
+/** Lo mismo, con sus ids: [{ id, nombre }]. */
+export const bajasAmistoso = (a) => lesionadosAmistoso(a).map((nombre, i) => ({ id: a.lesionadosIds?.[i], nombre })).filter((x) => x.id);
 
 /** Qué se gana y qué se arriesga. */
 export function abrirAyudaAmistoso() {

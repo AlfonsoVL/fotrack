@@ -78,7 +78,7 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
   const dialogo = h('dialog', { class: 'hoja hoja--elige', 'aria-label': titulo }, caja);
   const cerrar = () => { dialogo.close(); dialogo.remove(); };
 
-  const ficha = (c) => FichaJugador({ cromo: c.cromo, media: c.mediaAqui ?? c.media, forma: c.forma, veterano: c.veterano }, { pie: false });
+  const ficha = (c) => FichaJugador({ cromo: c.cromo, media: c.mediaAqui ?? c.media, forma: c.forma, veterano: c.veterano, baja: c.baja }, { pie: false });
   const cara = (id) => h('span', { class: 'elige__cara', 'aria-hidden': 'true' }, retratos.get(id) ? Retrato(retratos.get(id)) : icon('user', { size: 14 }));
 
   function Sale() {
@@ -125,6 +125,7 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
   /** Lo que se sabe de cada fila además de la media: dónde está ahora, si rinde menos aquí y sus partidos de veterano. */
   function notasDe(c) {
     const notas = [];
+    if (c.baja) notas.push(h('span', { class: 'is-mala' }, icon('triangle-alert', { size: 12 }), c.baja.corto));
     if (c.bloqueado) return [h('span', { class: 'is-mala' }, icon('lock', { size: 12 }), `Ya tienes ${maxVeteranos} de semanas anteriores`)];
     if (enCampo && c.alineado) notas.push(h('span', {}, icon('shirt', { size: 12 }), `Juega de ${c.enSitio}`));
     if (c.enBanquillo) notas.push(h('span', {}, icon('armchair', { size: 12 }), 'Ya está en el banquillo'));
@@ -163,7 +164,7 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
     const vistas = coincide.slice(0, 2);
     return h('li', { class: ['elige__fila', abierta && 'is-elegida', c.bloqueado && 'is-bloqueada'] },
       h('button', { type: 'button', class: 'elige__boton', disabled: c.bloqueado, 'aria-pressed': String(abierta), dataset: { id: c.cromo.jugador },
-        'aria-label': [c.cromo.nombre, `media ${c.mediaAqui ?? c.media}`, `forma ${signo(c.forma || 0)}`, enCampo ? `química ${signo(c.quimica)}` : null,
+        'aria-label': [c.cromo.nombre, `media ${c.mediaAqui ?? c.media}`, `forma ${signo(c.forma || 0)}`, c.baja?.corto, enCampo ? `química ${signo(c.quimica)}` : null,
           coincide.length ? `coincide con ${coincide.map((x) => apellidoDe(x.nombre)).join(', ')}` : null].filter(Boolean).join(', '),
         onclick: () => { elegido = abierta ? null : c.cromo.jugador; pintar(`[data-id="${c.cromo.jugador}"]`); } },
       ficha(c),

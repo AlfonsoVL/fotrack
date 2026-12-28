@@ -1094,12 +1094,30 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     });
   }
 
+  /**
+   * Futbolistas de `jugador` que no pueden jugar esa semana en la liga `l`: [{ id, nombre, motivo }] con motivo `sancion`
+   * (roja en la última jornada), `lesion_copa` (el miércoles) o `sancion_copa` (roja en la ronda anterior, hasta que se
+   * juega la de esta semana). Lo mismo que aplican ponerAlDia y jugarRondaCopa; de la copa, nada hasta que acaba su directo.
+   */
+  function bajasLiga(jugador, lunes, { ultimaJornada = null, copa = null, juegaDomingo }) {
+    const lista = (motivo, m) => [...(m || [])].map(([id, nombre]) => ({ id, nombre, motivo }));
+    const out = juegaDomingo ? lista('sancion', sancionadosDe(ultimaJornada, jugador)) : [];
+    if (!copa) return out;
+    if (juegaDomingo) out.push(...lista('lesion_copa', lesionadosCopa(copaVisible(copa), lunes).get(jugador)));
+    const i = copa.rondas.findIndex((r) => r.semana === lunes);
+    if (i > 0 && !copa.rondas[i].partidos && copa.rondas[i - 1].partidos
+      && crucesRonda(copa, i).some((c) => c.local === jugador || c.visitante === jugador)) {
+      out.push(...lista('sancion_copa', sancionadosDe({ partidos: copa.rondas[i - 1].partidos }, jugador)));
+    }
+    return out;
+  }
+
   async function rivalesDe(jugador, lunes) {
     const out = [];
     const quinielas = await almacen.quinielasDe(jugador);
     const cerrada = semanaAhora().lunes !== lunes || semanaAhora().cerrada;
     for (const l0 of await almacen.ligasDe(jugador)) {
-      const { liga: l, jornadas } = await ponerAlDia(l0);
+      const { liga: l, jornadas, copa } = await ponerAlDia(l0);
       if (l.estado !== 'jugando' || !l.inicio) continue;
       const k = semanasEntre(l.inicio, lunes);
       if (k < 0 || k >= l.total) continue;
@@ -1117,7 +1135,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           return { clave: refMiembro(l.id, local), local: vista(local), visitante: vista(visitante) };
         });
         const elegido = q?.local && partidos.some((p) => p[0] === q.local);
-        out.push({ liga: l.nombre, ligaId: l.id, ligaEscudo: urlImagen(l.escudoImg), rival: null, descansa: true, sancionados: [], clima: climaPorId(climaDe(l.id, lunes)), calendario, jornada: k + 1,
+        out.push({ liga: l.nombre, ligaId: l.id, ligaEscudo: urlImagen(l.escudoImg), rival: null, descansa: true, sancionados: [], bajas: bajasLiga(jugador, lunes, { copa, juegaDomingo: false }), clima: climaPorId(climaDe(l.id, lunes)), calendario, jornada: k + 1,
           quiniela: { partidos: otros, pronostico: elegido ? { signo: q.signo, mios: q.mios, suyos: q.suyos, partido: refMiembro(l.id, q.local) } : null, cerrada } });
         continue;
       }
@@ -1159,6 +1177,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         arbitro = { nombre: designado.nombre, estilo: designado.estilo, pitados, amarillas, rojas };
       }
       out.push({ liga: l.nombre, ligaId: l.id, ligaEscudo: urlImagen(l.escudoImg), rival: miembros.find((m) => m.jugador === rival)?.equipo || 'Rival', enCasa, ultimaTactica: ultima, ultimaEstrella: estrella, sancionados,
+        bajas: bajasLiga(jugador, lunes, { ultimaJornada, copa, juegaDomingo: true }),
         moral: { valor: moral, estado: estadoMoral(moral) }, estadio, estadioNombre, clima: climaPorId(climaDe(l.id, lunes)), arbitro, calendario, jornada: k + 1, hora,
         quiniela: { pronostico: q && !q.local ? { signo: q.signo, mios: q.mios, suyos: q.suyos } : null, cerrada } });
     }
@@ -1873,7 +1892,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     if (!d.terminado) return { ...vista, estado: d.previa ? 'previa' : 'directo' };
     const p = a.datos; const local = ladoDe(p, jugador) === 'local'; const ef = efectosAmistoso(p, jugador);
     return { ...vista, estado: 'jugado', mios: local ? p.golesLocal : p.golesVisitante, suyos: local ? p.golesVisitante : p.golesLocal,
-      jugada: ef.tactica, ensayada: ef.ensayada, familiaridad: FAMILIARIDAD.ensayo, informe: `a|${lunes}`, lesionados: [...ef.lesionados.values()] };
+      jugada: ef.tactica, ensayada: ef.ensayada, familiaridad: FAMILIARIDAD.ensayo, informe: `a|${lunes}`, lesionados: [...ef.lesionados.values()], lesionadosIds: [...ef.lesionados.keys()] };
   }
   /** Comprueba plazo y club antes de tocar los retos. Devuelve el lunes de la semana. */
   async function plazoAmistoso(jugador) {
