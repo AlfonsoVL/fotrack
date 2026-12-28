@@ -1,25 +1,30 @@
 // La jornada en directo de todas tus ligas en una sola página (#/directo). 28 dic 2026, a petición del usuario.
 // Todas las ligas juegan el domingo con los mismos turnos (20:00, 20:06…), así que en cada turno hay un partido de cada
-// una a la vez: arriba, los que se están jugando ahora, con su marcador y lo último que ha pasado; debajo, todos los de
-// la jornada por horas. Tocar uno lo abre en el directo de siempre (DirectoScreen).
+// una a la vez. Con el diseño del usuario (28 dic): cada liga con su color, los partidos en juego en grande, la cuenta
+// atrás sobre el estadio cuando no hay ninguno y, al final, los resultados de cada liga. Tocar un partido lo abre en el
+// directo de siempre (DirectoScreen). Solo para quien juega ese domingo en 2 ligas o más: con una, va a su directo.
 import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
 import { TopBar } from '../components/TopBar.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
-import { escudoDe, nombreDe, eventosDe, filaHecho } from '../components/Partido.js';
+import { Escudo } from '../components/Escudo.js';
+import { escudoDe, eventosDe, filaHecho } from '../components/Partido.js';
 import { textoCuenta } from '../components/Previa.js';
 import { rotulo } from '../components/Rotulo.js';
 import { Ilustrado, precargarIconosRotulo } from '../components/IconoPartido.js';
 import { prepararAudio } from '../lib/sonidos.js';
 import { prepararNarrador, jugadaMarcador } from '../lib/narrador.js';
+import { apellidoDe } from '../lib/format.js';
 import { conLimite, esperaSondeo, alVolver } from '../lib/sondeo.js';
 import { horaDe, minutoTranscurrido } from '../logica/equipo.js';
 import { BotonSonido, hastaMinuto, jornadaVista, marcarVista } from './DirectoScreen.js';
 
 const SONDEO = 5000;
 const REINTENTO = 2000;
-const LINEAS = 3; // últimas jugadas de cada partido en juego
+const LINEAS = 2; // últimas jugadas de cada partido en juego: con dos partidos, todo cabe en la pantalla
+const RECIEN = 2; // minutos que un gol se queda señalado en su tarjeta
+const COLORES = ['#1f7ae0', '#f07f1b', '#8b4be0', '#12a08c', '#d6407f']; // el de cada liga en toda la página, por orden
 const ROTULO_MS = 2700; // lo que dura un rótulo: si caen dos goles a la vez, uno detrás de otro
 
 export function JornadaDirectoScreen({ contenedor, onVolver }) {
@@ -75,48 +80,95 @@ export function JornadaDirectoScreen({ contenedor, onVolver }) {
   }
 
   // ── Piezas ──
-  const EscudoLiga = (l, clase) => (l.liga.escudo ? h('img', { class: clase, src: l.liga.escudo, alt: '' }) : Ilustrado('users', 22, { clase }));
-  const Equipo = (p, lado) => h('span', { class: 'jornada-equipo' }, escudoDe(p.equipos[lado], 'md'), h('strong', {}, nombreDe(p, lado)));
+  const colorDe = (l) => COLORES[Math.max(0, ligas.indexOf(l)) % COLORES.length];
+  const SelloLiga = (l) => h('span', { class: 'jornada-liga', 'aria-hidden': 'true', 'data-sin-ampliar': '' }, l.liga.escudo ? h('img', { src: l.liga.escudo, alt: '' })
+    : [Escudo({ siglas: '', colores: [colorDe(l), '#ffffff'], patron: 'liso' }, { tamano: 'sm' }), h('i', {}, l.liga.nombre.trim().charAt(0).toUpperCase())]);
+  const nombre = (p, lado) => p.equipos[lado].nombre;
+  const Equipo = (p, lado) => h('span', { class: 'jornada-equipo' }, escudoDe(p.equipos[lado], 'md'), h('strong', {}, nombre(p, lado)));
+  const Marcador = (p) => h('b', { 'aria-label': `${p.golesLocal} a ${p.golesVisitante}` }, `${p.golesLocal} - ${p.golesVisitante}`);
+  const Cinta = () => h('span', { class: 'jornada-cinta' }, 'Tu partido');
+  /** «Luna 9', 52'»: los goles de un equipo, juntos por goleador. */
+  function Goleadores(p, lado) {
+    const porAutor = new Map();
+    for (const g of p.goles) if (g.equipo === lado) porAutor.set(g.autor, [...(porAutor.get(g.autor) || []), `${g.minuto}'`]);
+    return h('span', {}, [...porAutor].map(([autor, minutos]) => h('small', {}, h('img', { src: '/sellos/balon.webp', alt: '' }), `${apellidoDe(autor)} ${minutos.join(', ')}`)));
+  }
 
-  /** Un partido que se está jugando: marcador, goleadores y lo último que ha pasado. */
+  /** Un partido que se está jugando: marcador, goleadores, la barra con sus goles y lo último que ha pasado. */
   function EnJuego(x) {
     const { l, p, minuto } = x;
     const eventos = eventosDe(p).filter((e) => e.minuto).reverse().slice(0, LINEAS);
-    return h('a', { class: ['jornada-vivo', p.mio && 'is-mio'], href: enlace(x) },
-      h('span', { class: 'jornada-vivo__cab' }, EscudoLiga(l, 'jornada-liga'), h('b', {}, l.liga.nombre), p.mio ? h('em', {}, 'Tu partido') : null,
+    const gol = p.goles.some((g) => minuto - g.minuto <= RECIEN);
+    return h('a', { class: ['jornada-vivo', p.mio && 'is-mio', gol && 'is-gol'], style: { '--liga': colorDe(l) }, href: enlace(x) },
+      p.mio ? Cinta() : null,
+      h('span', { class: 'jornada-vivo__cab' }, SelloLiga(l), h('b', {}, l.liga.nombre),
         h('span', { class: 'jornada-vivo__minuto' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), minuto === 45 ? 'Descanso' : `${minuto}'`)),
-      h('span', { class: 'jornada-vivo__marcador' }, Equipo(p, 'local'), h('b', { 'aria-label': `${p.golesLocal} a ${p.golesVisitante}` }, `${p.golesLocal} - ${p.golesVisitante}`), Equipo(p, 'visitante')),
-      h('span', { class: 'jornada-vivo__barra', 'aria-hidden': 'true' }, h('span', { style: { width: `${(minuto / 90) * 100}%` } })),
-      eventos.length ? h('ol', { class: 'cronologia cronologia--directo' }, eventos.map((e) => {
+      h('span', { class: 'jornada-vivo__marcador' }, Equipo(p, 'local'),
+        h('span', { class: 'jornada-vivo__goles' }, Marcador(p), gol ? h('em', {}, '¡Gol!') : null), Equipo(p, 'visitante')),
+      p.goles.length ? h('span', { class: 'jornada-vivo__goleadores' }, Goleadores(p, 'local'), Goleadores(p, 'visitante')) : null,
+      h('span', { class: 'jornada-vivo__barra', 'aria-hidden': 'true' }, h('span', { style: { width: `${(minuto / 90) * 100}%` } }),
+        p.goles.map((g) => h('img', { src: '/sellos/balon.webp', alt: '', style: { left: `${Math.min(100, (g.minuto / 90) * 100)}%` } }))),
+      eventos.length ? h('ol', { class: 'jornada-vivo__jugadas' }, eventos.map((e) => {
         const li = filaHecho(p, e, { ilustrado: true });
         const k = `${clave(l, p)}|${e.tipo}|${e.minuto}|${e.autor || e.entra || ''}`;
         if (!lineasVistas.has(k)) { lineasVistas.add(k); li.classList.add('is-nuevo'); }
         return li;
-      })) : h('span', { class: 'jornada-vivo__nada' }, 'Rueda el balón…'),
-      h('span', { class: 'jornada-vivo__ir' }, 'Ver este partido', icon('chevron-right', { size: 18 })));
+      })) : h('span', { class: 'jornada-vivo__nada' }, 'Rueda el balón…'));
   }
 
-  function Fila(x) {
+  /** Un partido en una línea. `escudos`: los de los equipos en vez del de la liga (en el bloque de su liga). */
+  function Fila(x, { escudos = false } = {}) {
     const { l, p, estado, minuto, tapado } = x;
-    const centro = estado === 'espera' ? 'VS' : tapado ? '? - ?' : `${p.golesLocal} - ${p.golesVisitante}`;
-    return h('li', {}, h('a', { class: ['jornada-fila', p.mio && 'is-mio', estado === 'vivo' && 'is-vivo'], href: enlace(x) },
-      EscudoLiga(l, 'jornada-liga'),
-      h('span', { class: 'jornada-fila__equipo is-local' }, h('span', {}, nombreDe(p, 'local')), escudoDe(p.equipos.local, 'sm')),
-      h('span', { class: 'jornada-fila__centro' }, h('b', {}, centro), estado === 'espera' ? null : h('small', {}, estado === 'vivo' ? `${minuto}'` : 'Final')),
-      h('span', { class: 'jornada-fila__equipo' }, escudoDe(p.equipos.visitante, 'sm'), h('span', {}, nombreDe(p, 'visitante')))));
+    return h('li', {}, h('a', { class: ['jornada-fila', escudos && 'is-escudos', p.mio && 'is-mio', estado === 'vivo' && 'is-vivo'], style: { '--liga': colorDe(l) }, href: enlace(x) },
+      escudos ? escudoDe(p.equipos.local, 'sm') : SelloLiga(l),
+      h('span', { class: 'jornada-fila__equipo' }, nombre(p, 'local')),
+      estado === 'espera' ? h('b', {}, 'VS') : tapado ? h('b', { 'aria-label': 'Resultado sin ver' }, '? - ?') : Marcador(p),
+      h('span', { class: 'jornada-fila__equipo' }, nombre(p, 'visitante')),
+      escudos ? escudoDe(p.equipos.visitante, 'sm') : estado === 'espera' ? null : h('small', {}, estado === 'vivo' ? `${minuto}'` : 'Final'),
+      p.mio && !escudos ? Cinta() : null));
   }
 
+  /** Los partidos por horas, en una línea de tiempo. */
   function PorHoras(lista) {
+    if (!lista.length) return null;
     const horas = [...new Set(lista.map((x) => x.p.inicio))];
-    return h('section', { class: 'partido-seccion jornada-horas' }, h('h3', {}, 'Todos los partidos'),
-      horas.map((t) => h('div', { class: 'jornada-hora' }, h('h4', {}, horaDe(t)), h('ul', {}, lista.filter((x) => x.p.inicio === t).map(Fila)))));
+    return h('section', { class: 'jornada-horas' }, h('h3', {}, 'Todos los partidos'),
+      horas.map((t) => h('div', { class: 'jornada-hora' }, h('h4', {}, horaDe(t)), h('ul', {}, lista.filter((x) => x.p.inicio === t).map((x) => Fila(x))))));
+  }
+
+  /** Sin partidos en juego: la cuenta atrás sobre el estadio y los cruces que vienen, en grande. */
+  function CuentaAtras(proximos, primeros) {
+    const { inicio } = proximos[0].p;
+    return [
+      h('section', { class: 'jornada-cuenta' }, h('h2', {}, primeros ? 'Empieza la jornada' : 'Siguientes partidos'),
+        h('strong', { role: 'timer' }, textoCuenta(inicio - ahoraSrv()))),
+      h('section', { class: 'jornada-primeros' }, h('h3', {}, `${primeros ? 'Los primeros' : 'A continuación'} · ${horaDe(inicio)}`),
+        proximos.map((x) => h('a', { class: ['jornada-cruce', x.p.mio && 'is-mio'], style: { '--liga': colorDe(x.l) }, href: enlace(x) },
+          h('span', { class: 'jornada-cruce__liga' }, SelloLiga(x.l), x.l.liga.nombre), x.p.mio ? Cinta() : null,
+          escudoDe(x.p.equipos.local, 'md'), h('strong', {}, nombre(x.p, 'local')), h('b', {}, 'VS'), h('strong', {}, nombre(x.p, 'visitante')), escudoDe(x.p.equipos.visitante, 'md'))))];
+  }
+
+  /** Jornada terminada: tus partidos en grande y los resultados de cada liga con su clasificación. */
+  function Final(lista) {
+    return [
+      lista.filter((x) => x.p.mio && !x.tapado).map((x) => {
+        const { p } = x;
+        const dif = (p.golesLocal - p.golesVisitante) * (p.mio === 'local' ? 1 : -1);
+        return h('a', { class: 'jornada-mio', href: enlace(x) }, Cinta(), h('span', { class: 'jornada-vivo__marcador' }, Equipo(p, 'local'),
+          h('span', { class: 'jornada-vivo__goles' }, Marcador(p), h('em', { class: dif > 0 ? 'is-v' : dif < 0 ? 'is-d' : 'is-e' }, dif > 0 ? 'Ganado' : dif < 0 ? 'Perdido' : 'Empate')), Equipo(p, 'visitante')));
+      }),
+      ligas.map((l) => h('section', { class: 'jornada-bloque', style: { '--liga': colorDe(l) } },
+        h('h3', {}, SelloLiga(l), h('span', {}, l.liga.nombre), h('small', {}, `Jornada ${l.numero}`)),
+        h('ul', {}, lista.filter((x) => x.l === l).map((x) => Fila(x, { escudos: true }))),
+        tapadas.has(l.liga.id) ? h('p', {}, 'Aún no has visto esta jornada. Toca un partido para verla.') : null,
+        h('a', { class: 'btn btn--primario', href: `#/liga/${encodeURIComponent(l.liga.id)}` }, icon('trophy', { size: 18 }), 'Ver clasificación')))];
   }
 
   function pintar() {
     if (!ligas.length) {
       render(contenedor, h('div', { class: 'pantalla pantalla--directo pantalla--jornada' }, TopBar({ titulo: 'En directo', onVolver }),
         h('section', { class: 'directo__pregunta' }, Ilustrado('radio', 72), h('h2', {}, 'Ahora no hay jornada'),
-          h('p', {}, 'Los domingos, desde las 19:00, podrás seguir aquí a la vez los partidos de todas tus ligas.'),
+          h('p', {}, 'Los domingos, desde las 19:00, quien juega en 2 ligas o más puede seguir aquí todos sus partidos a la vez.'),
           h('a', { class: 'btn btn--primario', href: '#/ligas' }, 'Ir a Mis ligas'))));
       return;
     }
@@ -124,16 +176,14 @@ export function JornadaDirectoScreen({ contenedor, onVolver }) {
     const jugando = lista.filter((x) => x.estado === 'vivo');
     const proximo = lista.find((x) => x.estado === 'espera');
     const fin = acabado();
+    // Los que ya salen en grande no se repiten en la lista por horas
+    const grandes = jugando.length || fin || !proximo ? jugando : lista.filter((x) => x.p.inicio === proximo.p.inicio);
     render(contenedor, h('div', { class: 'pantalla pantalla--directo pantalla--jornada' },
       TopBar({ titulo: fin ? 'Final' : lista.some((x) => x.estado !== 'espera') ? 'En directo' : 'Previa', onVolver: () => { parar(); onVolver(); }, derecha: BotonSonido() }),
-      h('p', { class: 'directo__liga' }, ligas.map((l) => `${l.liga.nombre} · J${l.numero}`).join('  |  ')),
+      h('div', { class: 'jornada-ligas' }, ligas.map((l) => h('span', { style: { '--liga': colorDe(l) } }, SelloLiga(l), h('b', {}, l.liga.nombre), `J${l.numero}`))),
       jugando.length ? h('section', { class: 'jornada-ahora', 'aria-label': 'Se están jugando ahora' }, jugando.map(EnJuego)) : null,
-      proximo ? h('p', { class: ['jornada-cuenta', jugando.length && 'is-pequena'] }, icon('clock', { size: 16 }),
-        jugando.length ? `Los siguientes, a las ${horaDe(proximo.p.inicio)}`
-          : [`${proximo.p.inicio === lista[0].p.inicio ? 'Empieza la jornada' : 'Siguientes partidos'} en `, h('strong', {}, textoCuenta(proximo.p.inicio - ahoraSrv()))]) : null,
-      fin ? h('section', { class: 'jornada-fin' }, h('h2', {}, 'Jornada terminada'),
-        ligas.map((l) => h('a', { class: 'btn btn--secundario', href: `#/liga/${encodeURIComponent(l.liga.id)}` }, icon('trophy', { size: 18 }), `Clasificación de ${l.liga.nombre}`))) : null,
-      PorHoras(lista)));
+      !fin && !jugando.length && proximo ? CuentaAtras(grandes, proximo.p.inicio === lista[0].p.inicio) : null,
+      fin ? Final(lista) : PorHoras(lista.filter((x) => !grandes.includes(x)))));
   }
 
   // ── Reloj y preguntas al servidor (como en DirectoScreen) ──
@@ -191,6 +241,8 @@ export function JornadaDirectoScreen({ contenedor, onVolver }) {
     try {
       const r = await api.directos();
       if (!vivo()) return;
+      // Con una sola liga no hay nada que juntar: su directo de siempre (sin dejar esta página en el historial)
+      if (r.cuantas === 1 && r.ligas.length) { location.replace(`#/directo/${encodeURIComponent(r.ligas[0].liga.id)}`); return; }
       for (const l of r.ligas) if (l.terminado && !jornadaVista(l.liga.id, l.semana)) tapadas.add(l.liga.id);
       recibir(r);
       const lista = partidosAhora();

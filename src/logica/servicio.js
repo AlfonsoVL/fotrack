@@ -2546,7 +2546,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
      */
     async directos(jugador) {
       const s = semanaAhora();
-      if (!s.cerrada) return { ligas: [] };
+      if (!s.cerrada) return { ligas: [], cuantas: 0 };
       const enJuego = (await almacen.ligasDe(jugador)).filter((l) => l.inicio && l.inicio <= s.lunes && semanasEntre(l.inicio, s.lunes) < l.total);
       const equipo = (e) => ({ nombre: e?.nombre, escudo: e?.escudo || null });
       // Si una liga falla, las demás se siguen viendo
@@ -2562,7 +2562,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         };
       }));
       if (r.length && r.every((x) => x.status === 'rejected')) throw r[0].reason;
-      return { ligas: r.map((x) => x.value).filter(Boolean) };
+      return { ligas: r.map((x) => x.value).filter(Boolean), cuantas: enJuego.length }; // `cuantas`: también las que han fallado
     },
     /** Charla tras el partido: una por partido, hasta el domingo siguiente a las 19:00. Devuelve { charla, moral }. */
     async charla(jugador, { id, opcion }) {
