@@ -4756,8 +4756,10 @@ button.carrera-llegas__dato { cursor: pointer; }
   .carrera-elclub .btn--primario .icon { display: none; }
   .carrera-opciones--intensidad .carrera-opcion small { font-size: .64rem; }
 }
-/* La cara llena su círculo (el retrato del míster trae el suyo, más pequeño) */
-.zona-club .carrera-campo__ficha.con-cara .mister, .carrera-fila-jugador .carrera-cara .mister, .carrera-mejor .carrera-cara .mister { width: 100%; height: 100%; border: 0; box-shadow: none; }
+/* La cara llena siempre su marco, redondo o cuadrado: el retrato del míster trae su propio círculo, con aro y tamaño fijo, y
+   suelto dentro de un marco más pequeño quedaba cortado y descentrado (28 dic) */
+.carrera-cara > .mister, .carrera-campo__ficha.con-cara .mister, .carrera-campo__fantasma.con-cara .mister { display: block; width: 100%; height: 100%; border: 0; border-radius: inherit; box-shadow: none; }
+.carrera-cara > .mister > .retrato { width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
 .carrera-fila-jugador .carrera-cara.is-redonda { width: 44px; height: 44px; }
 .carrera-mejor .carrera-cara { width: 44px; height: 44px; border-radius: 50%; }
 .zona-club .carrera-amistosos__botones .btn .icon { display: none; }
