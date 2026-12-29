@@ -390,11 +390,6 @@ button.cromo:active { transform: scale(0.97); }
 .btn-icono:disabled { opacity: 0.35; }
 .btn-icono--mas:not(:disabled) { background: var(--c-acento); border-color: transparent; color: var(--c-acento-texto); box-shadow: 0 0 12px rgba(46, 230, 107, 0.45); }
 
-.cabecera-club { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); color: inherit; text-decoration: none; }
-.cabecera-club__datos { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-.cabecera-club__datos strong { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-xl); line-height: 1.1; }
-.cabecera-club__datos span { color: var(--c-texto-suave); font-size: var(--fs-sm); }
-.cabecera-club__puntos { display: inline-flex; align-items: center; gap: 2px; padding: 2px 8px; border-radius: var(--r-pill); background: #ffd34d; color: #2a1d00; font-family: var(--font-ui); font-weight: var(--fw-black); }
 .crear-club { display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-3); border-radius: var(--r-lg); border: 2px dashed var(--c-acento); background: var(--c-acento-suave); color: var(--c-texto); text-align: left; }
 .crear-club > span { display: flex; flex: 1; flex-direction: column; }
 .crear-club strong { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-lg); }
@@ -1542,13 +1537,6 @@ button.carta:active { transform: scale(0.97); }
 .mister--lg { width: 96px; height: 96px; border-width: 3px; }
 .mister--xl { width: 168px; height: 168px; border-width: 4px; border-color: var(--c-acento); }
 .tabla__mister { display: inline-flex; align-items: center; gap: 4px; }
-.tarjeta-mister { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-lg); background: var(--c-superficie); border: 1px solid var(--c-borde); }
-.tarjeta-mister.is-vacia { border-style: dashed; border-color: var(--c-acento); }
-.tarjeta-mister__hueco { display: grid; place-items: center; width: 96px; height: 96px; flex: none; border-radius: 50%; border: 2px dashed var(--c-borde-fuerte); color: var(--c-texto-tenue); }
-.tarjeta-mister__texto { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.tarjeta-mister__texto strong { font-family: var(--font-ui); font-size: var(--fs-lg); }
-.tarjeta-mister__texto small { color: var(--c-texto-suave); }
-.tarjeta-mister .btn { width: auto; flex: none; }
 .editor-mister { display: flex; flex-direction: column; gap: var(--sp-3); }
 .editor-mister__cabeza { position: sticky; top: calc(-1 * var(--sp-4)); z-index: 4; display: flex; align-items: center; justify-content: center; gap: var(--sp-4); padding: var(--sp-2) 0; background: var(--c-fondo-2); }
 .editor-mister__cabeza .mister--xl { width: 128px; height: 128px; }
@@ -3407,13 +3395,6 @@ button.carrera-campo__sitio { cursor: pointer; }
 .pantalla--equipo .seccion-titulo { font-style: italic; font-size: var(--fs-xl); letter-spacing: .01em; }
 .pantalla--equipo .seccion-titulo__estrella { color: var(--c-oro-2); }
 .pantalla--equipo .seccion-titulo--icono .icono-ilustrado.seccion-titulo__img { width: 30px; height: 30px; }
-.pantalla--equipo-entrenador .cabecera-club { border: 2px solid #F2B632; box-shadow: 0 0 18px rgba(242, 182, 50, .28), inset 0 0 24px rgba(242, 182, 50, .08); position: relative; }
-.pantalla--equipo-entrenador .cabecera-club .cabecera-club__datos { min-width: 0; }
-.pantalla--equipo-entrenador .cabecera-club .cabecera-club__datos strong { font-size: var(--fs-xl); font-style: italic; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
-.cabecera-club__puntos small { font-size: 10px; font-weight: var(--fw-bold); margin-left: 2px; }
-.pantalla--equipo-entrenador .cabecera-club__puntos { flex: none; display: grid; grid-template-columns: auto auto; align-items: center; justify-items: center; column-gap: 3px; padding: 4px 10px; border-radius: 10px; background: linear-gradient(180deg, #3a2a05, #1f1702); color: #F2B632; border: 1px solid #F2B632; line-height: 1; }
-.pantalla--equipo-entrenador .cabecera-club__puntos b { font-size: 1.4rem; }
-.pantalla--equipo-entrenador .cabecera-club__puntos small { grid-column: 1 / -1; margin: 0; }
 /* tácticas: 2×2 y debajo las dos de fuera del círculo (juego directo y equilibrada; 17 dic) */
 .pantalla--equipo .tacticas__lista { grid-template-columns: 1fr 1fr; }
 .pantalla--equipo .tactica { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 8px; align-items: center; border-radius: 14px; }
@@ -3469,11 +3450,6 @@ button.carrera-campo__sitio { cursor: pointer; }
 .guia-lista button > svg { flex: none; }
 .guia-lista small { color: var(--c-texto-suave); }
 /* estadio */
-.estadio__hero { position: relative; margin: 0 calc(-1 * var(--sp-4)); height: 150px; overflow: hidden; }
-.estadio__hero-img { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; display: block; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
-.estadio__rotulo { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; max-width: calc(100% - 32px); padding: 8px 8px 8px 18px; border-radius: var(--r-pill); border: 2px solid #F2B632; background: rgba(7, 17, 30, .92); color: #fff; box-shadow: 0 0 16px rgba(242, 182, 50, .3); }
-.estadio__rotulo strong { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-xl); font-style: italic; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.estadio__lapiz { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); }
 .estadio__nota--centro { text-align: center; }
 .pantalla--equipo .estadio__opcion { position: relative; align-items: center; text-align: center; border-radius: 14px; padding: 12px 8px; }
 .pantalla--equipo .estadio__opcion.is-activa { border: 2px solid var(--c-acento); box-shadow: 0 0 16px rgba(46, 230, 107, .3); }
@@ -4011,7 +3987,6 @@ button.inocente:active { transform: scale(0.97); }
 .copa__repe { font-family: var(--font-ui); font-weight: var(--fw-black); font-style: italic; text-transform: uppercase; }
 /* Tema claro: el dorado oscuro no lleva la sombra pensada para el brillante */
 [data-theme='light'] :is(.tu-equipo__puesto, .fichajes-resumen__dato strong, .jsemana-marcador__goles, .premios-hero__texto strong, .est-tarjeta__valor, .est-coleccion__total strong, .album-resumen__cifras strong) { text-shadow: none; }
-[data-theme='light'] .estadio__lapiz { background: rgb(255 255 255 / .16); color: #fff; }
 [data-theme='light'] .pantalla--carrera .carrera-whatsapp { border-color: #128c4a; color: #0f7a40; }
 .regla p .icon, .regla li .icon { display: inline-block; vertical-align: -2px; }
 /* Escudos de media y campo: fondo siempre oscuro, así que ahí el dorado no cambia con el tema */
@@ -4938,3 +4913,29 @@ button.carrera-llegas__dato { cursor: pointer; }
 .jornada-bloque p { margin: 8px 12px 0; color: var(--c-texto-suave); text-align: center; }
 .jornada-bloque .btn { width: calc(100% - 48px); min-height: 44px; margin: 12px 24px; }
 @media (prefers-reduced-motion: reduce) { .jornada-vivo__jugadas .hecho.is-nuevo, .jornada-vivo.is-gol .jornada-vivo__goles em { animation: none; } }
+
+/* ── Cabeceras con imagen de Mi equipo (29 dic, components/CabeceraSeccion.js) ── */
+/* Las fotos son de 2,6:1. La placa tapa el tercio de abajo, igual en las cuatro pestañas para que no salte al cambiar. */
+.cabecera-img { position: relative; margin: 0 calc(-1 * var(--sp-4)); aspect-ratio: 2.6; overflow: hidden; }
+.cabecera-img__foto { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
+.cabecera-img--estadio .cabecera-img__foto { object-position: center 40%; }
+.cabecera-img__placa { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; max-width: calc(100% - 32px); min-height: 46px; margin: 0; padding: 6px 8px 6px 18px; border-radius: var(--r-pill); border: 2px solid #F2B632; background: rgba(7, 17, 30, .92); color: #fff; box-shadow: 0 0 16px rgba(242, 182, 50, .3); }
+.cabecera-img__placa.is-fija { padding-right: 18px; }
+.cabecera-img__placa strong { min-width: 0; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-xl); font-style: italic; line-height: 1.2; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 3px; }
+.cabecera-img__lapiz { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3); background: #12263d; }
+/* Escudo o retrato, justo encima de la placa */
+.cabecera-img__encima { position: absolute; left: 0; right: 0; top: 8px; bottom: 48px; display: grid; place-items: center; pointer-events: none; }
+.cabecera-img__encima > * { pointer-events: auto; }
+.cabecera-img__encima .escudo { width: auto; height: 100%; max-height: 104px; aspect-ratio: 1; min-height: 0; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .8)); }
+.cabecera-img__mister { position: relative; display: grid; height: 100%; min-height: 0; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; }
+.cabecera-img__mister .mister, .cabecera-img__hueco { width: 100%; height: 100%; border: 3px solid #F2B632; box-shadow: 0 0 18px rgba(0, 0, 0, .7); }
+.cabecera-img__hueco { display: grid; place-items: center; border-radius: 50%; border-style: dashed; background: #0d1b2e; }
+.cabecera-img__cambiar { position: absolute; top: 2px; right: -4px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #F2B632; background: #12263d; }
+.cabecera-img__crear { align-self: center; display: inline-flex; align-items: center; gap: 6px; }
+/* Puntos por gastar */
+.boton-puntos { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 14px; border: 0; border-radius: 14px; background: linear-gradient(180deg, #ffd866, #f2b632); color: #2a1d00; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-lg); line-height: 1.1; text-align: left; box-shadow: 0 0 18px rgba(242, 182, 50, .35); }
+.boton-puntos > span { flex: 1; }
+.boton-puntos > b { font-style: italic; text-transform: uppercase; }
+.boton-puntos .icon { flex: none; }
+.metrica--oro .metrica__valor { color: var(--c-oro); }
+.pantalla--equipo .metrica__nota { text-align: center; line-height: 1.15; }

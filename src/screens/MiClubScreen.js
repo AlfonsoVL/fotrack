@@ -7,6 +7,7 @@ import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
 import { Escudo } from '../components/Escudo.js';
+import { CabeceraSeccion } from '../components/CabeceraSeccion.js';
 import { abrirHoja } from '../components/Hoja.js';
 import { Toast } from '../components/Toast.js';
 import { SubirEscudo } from '../components/SubirEscudo.js';
@@ -81,17 +82,6 @@ export function abrirFormClub(ent, onGuardado) {
   });
 }
 
-/** Cabecera con el escudo propio y el míster (se usa también en el equipo de la semana). */
-export function CabeceraClub(ent, { onEditar = null, onAbrir = null } = {}) {
-  const cuerpo = [Escudo(escudoPropio(ent), { tamano: 'md' }),
-    h('span', { class: 'cabecera-club__datos' }, h('strong', {}, ent.club), h('span', {}, ent.nombre ? `Míster ${ent.nombre}` : 'Ponle nombre a tu míster')),
-    (ent.avatar || ent.avatarDefecto) && onAbrir ? RetratoMister(ent.avatar || ent.avatarDefecto, { escudo: escudoDeEntrenador(ent), nombre: ent.nombre, tamano: 'md', etiqueta: ent.nombre ? `Míster ${ent.nombre}` : 'Tu míster' }) : null, // en Entrenador ya sale en TarjetaMister
-    ent.puntos?.disponibles ? h('span', { class: 'cabecera-club__puntos', title: 'Puntos de habilidad por gastar' }, icon('star', { size: 14, fill: true }), h('b', {}, String(ent.puntos.disponibles)), h('small', {}, ent.puntos.disponibles === 1 ? 'punto' : 'puntos')) : null];
-  if (onAbrir) return h('a', { class: 'cabecera-club', href: '#/equipo/entrenador', onclick: (e) => { e.preventDefault(); onAbrir(); } }, cuerpo, icon('chevron-right', { size: 20 }));
-  return h('div', { class: 'cabecera-club' }, cuerpo,
-    onEditar ? h('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Editar el club', onclick: onEditar }, icon('pencil', { size: 20 })) : null);
-}
-
 function Nivel(n, max) {
   return h('span', { class: 'nivel-hab', 'aria-label': `Nivel ${n} de ${max}` }, Array.from({ length: max }, (_, i) => h('span', { class: ['nivel-hab__punto', i < n && 'is-lleno'] })));
 }
@@ -130,22 +120,27 @@ export function SinClub(dc, actualizar, que = 'Ponle nombre a tu club, diseña s
 /** Caja de la maestría de una habilidad con lo que ya tiene este míster. */
 const maestriaDeHab = (dc, hab) => CajaMaestria(hab.id, dc.habilidades.maestria || null, dc.catalogo.find((x) => x.id === dc.habilidades.maestria)?.nombre);
 
-/** Cabecera del club con editar (pestaña Entrenador). */
-export function CabeceraEditable(dc, actualizar) {
-  return CabeceraClub(dc, { onEditar: () => abrirFormClub(dc, (r) => actualizar(r)) });
+/** Cabecera de la pestaña Equipo: tu escudo y el nombre de tu club, que se cambian al tocar la placa. */
+export function CabeceraEquipo(dc, actualizar) {
+  const editar = () => abrirFormClub(dc, (r) => actualizar(r));
+  return CabeceraSeccion({ imagen: 'equipo', nombre: dc?.creado ? dc.club : 'Crea tu club', onEditar: editar, etiqueta: dc?.creado ? 'Editar el club' : 'Ponle nombre y escudo',
+    encima: dc?.creado ? Escudo(escudoPropio(dc), { tamano: 'lg' }) : null });
 }
 
-/** Tu míster (5 dic): el avatar del entrenador y el botón para hacerlo o cambiarlo. */
-export function TarjetaMister(dc, actualizar) {
-  const editar = () => abrirEditorAvatar(dc, (r) => actualizar(r));
-  return h('section', { class: ['tarjeta-mister', !dc.avatar && 'is-vacia'] },
-    dc.avatar || dc.avatarDefecto ? RetratoMister(dc.avatar || dc.avatarDefecto, { escudo: escudoDeEntrenador(dc), nombre: dc.nombre, tamano: 'lg', etiqueta: dc.nombre ? `Míster ${dc.nombre}` : 'Tu míster' })
-      : h('span', { class: 'tarjeta-mister__hueco', 'aria-hidden': 'true' }, icon('user', { size: 40 })),
-    h('span', { class: 'tarjeta-mister__texto' },
-      h('strong', {}, dc.avatar && dc.nombre ? `Míster ${dc.nombre}` : 'Ponle cara a tu míster'),
-      h('small', {}, dc.avatar ? 'Así te ven en la clasificación de tus ligas.' : dc.avatarDefecto ? 'De momento llevas uno por defecto con tu escudo. Elige piel, cara, peinado, barba y ropa.' : 'Elige piel, cara, peinado, barba y la ropa con los colores que quieras.')),
-    h('button', { class: ['btn', 'btn--compacto', dc.avatar ? 'btn--secundario' : 'btn--primario'], type: 'button', onclick: editar },
-      icon(dc.avatar ? 'pencil' : 'plus', { size: 16 }), dc.avatar ? 'Cambiar' : 'Crear'));
+/** Cabecera de la pestaña Entrenador: el retrato del míster (se cambia al tocarlo), su nombre y los puntos por gastar. */
+export function CabeceraEntrenador(dc, actualizar, onMejorar) {
+  const avatar = dc.avatar || dc.avatarDefecto;
+  const n = dc.puntos?.disponibles || 0;
+  const cara = () => abrirEditorAvatar(dc, (r) => actualizar(r));
+  return [
+    CabeceraSeccion({ imagen: 'entrenador', nombre: dc.nombre ? `Míster ${dc.nombre}` : 'Ponle nombre a tu míster', onEditar: () => abrirFormClub(dc, (r) => actualizar(r)), etiqueta: 'Cambiar el nombre',
+      encima: h('button', { class: 'cabecera-img__mister', type: 'button', onclick: cara, 'aria-label': dc.avatar ? 'Cambiar la cara de tu míster' : 'Ponle cara a tu míster' },
+        avatar ? RetratoMister(avatar, { escudo: escudoDeEntrenador(dc), nombre: dc.nombre, tamano: 'lg' }) : h('span', { class: 'cabecera-img__hueco' }, icon('user', { size: 40 })),
+        h('span', { class: 'cabecera-img__cambiar', 'aria-hidden': 'true' }, icon('pencil', { size: 13 }))) }),
+    n > 0 ? h('button', { class: 'boton-puntos', type: 'button', onclick: onMejorar }, icon('star', { size: 22, fill: true }),
+      h('span', {}, `Tienes ${n} ${n === 1 ? 'punto' : 'puntos'}`), h('b', {}, mejorablesDe(dc).length ? 'Mejorar' : 'Ver'), icon('chevron-right', { size: 20 })) : null,
+    dc.avatar ? null : h('button', { class: 'enlace cabecera-img__crear', type: 'button', onclick: cara }, icon('pencil', { size: 16 }), 'Ponle cara a tu míster'),
+  ];
 }
 
 const fechaLarga = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -212,6 +207,9 @@ function abrirRedistribuir(dc, actualizar) {
   });
 }
 
+/** Habilidades que se pueden subir con los puntos que hay. */
+const mejorablesDe = (dc) => dc.catalogo.filter((hab) => dc.habilidades[hab.id] < dc.max && dc.puntos.disponibles >= dc.habilidades[hab.id] + 1);
+
 /** Habilidades del míster (rejilla, 13 dic) y puntos de habilidad (cuántos, cómo se ganan). */
 export function PuntosYHabilidades(dc, actualizar, contenedor) {
   const p = dc.puntos;
@@ -220,7 +218,7 @@ export function PuntosYHabilidades(dc, actualizar, contenedor) {
   const jornadasHechas = (p.jornadas || 0) % JORNADAS_POR_PUNTO;
   const de = p.desglose || {};
   const fila = (icono, texto, n) => h('li', {}, icon(icono, { size: 16 }), h('span', {}, texto), h('strong', {}, `+${n || 0}`));
-  const mejorables = dc.catalogo.filter((hab) => dc.habilidades[hab.id] < dc.max && p.disponibles >= dc.habilidades[hab.id] + 1);
+  const mejorables = mejorablesDe(dc);
   return [
     h('h3', { class: 'seccion-titulo seccion-titulo--icono', id: 'habilidades' }, icon('star', { size: 22, fill: true, className: 'seccion-titulo__estrella' }), 'Habilidades del míster'),
     h('ul', { class: 'habilidades-rejilla' }, dc.catalogo.map((hab) => {
@@ -296,10 +294,7 @@ export function EstadioClub(dc, actualizar) {
   const bloqueado = dc.estadioBloqueado;
   const nombre = dc.estadioNombre || `Estadio de ${dc.club}`;
   return h('section', { class: 'estadio' },
-    h('div', { class: 'estadio__hero' },
-      h('img', { class: 'estadio__hero-img', src: '/iconos/estadio-hero.webp', alt: '', loading: 'lazy', decoding: 'async' }),
-      h('button', { class: 'estadio__rotulo', type: 'button', onclick: () => editarNombreEstadio(dc, actualizar), 'aria-label': `${nombre}. Cambiar el nombre` },
-        h('strong', {}, nombre), h('span', { class: 'estadio__lapiz' }, icon('pencil', { size: 16 })))),
+    CabeceraSeccion({ imagen: 'estadio', nombre, onEditar: () => editarNombreEstadio(dc, actualizar), etiqueta: 'Cambiar el nombre' }),
     h('p', { class: 'texto-suave estadio__nota estadio__nota--centro' }, 'Sale en el directo, en la ficha del partido y en el rival del domingo.'),
     h('h3', { class: 'seccion-titulo' }, 'Medidas del campo'),
     h('div', { class: 'estadio__opciones', role: 'radiogroup', 'aria-label': 'Medidas del estadio' }, (dc.estadios || []).map((est) => {

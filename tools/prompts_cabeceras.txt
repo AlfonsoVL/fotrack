@@ -1,0 +1,14 @@
+Cabeceras de Mi equipo (29 dic). Una imagen por prompt, 1536x1024, adjuntando una captura de la pestaña Estadio solo como
+referencia de estilo. Después: python3 -I tools/preparar_cabeceras.py <equipo|entrenador|liga> <imagen.png>
+
+COMÚN
+Crea una imagen de cabecera para una app de fútbol, en horizontal, 1536×1024 px. Ilustración digital semirrealista y cinematográfica, de noche, en azul marino (#071426 a #1E4E8C) con focos de luz blanca azulada, pequeños toques de verde neón (#2EE66B) y detalles dorados (#F5B932). Todo lo importante en la franja horizontal central (entre el 25 % y el 75 % de la altura), porque se recortará muy apaisada; el centro de la parte baja, despejado y oscuro, porque encima irá una placa con el nombre. Bordes inferior y laterales fundidos con azul marino muy oscuro. Sin personas en primer plano, texto, números, letras, logotipos, marcas ni escudos.
+
+EQUIPO
+Interior de un vestuario de fútbol profesional visto de frente y simétrico, justo antes del partido. Taquillas oscuras a ambos lados con camisetas lisas de color morado colgadas, bancos, botas y un balón clásico. Al fondo, en el centro, la salida al túnel con la luz del campo entrando.
+
+ENTRENADOR
+La zona técnica de un estadio vista desde el césped. A la izquierda, un banquillo moderno con asientos vacíos. A la derecha, una pizarra táctica sobre un trípode con un campo dibujado. Detrás, la grada desenfocada y los focos encendidos. El tercio central, despejado: ahí va el retrato del entrenador.
+
+LIGA
+Un trofeo de liga dorado, de diseño inventado y con dos asas, sobre un pedestal oscuro en el centro del césped de un estadio lleno. Confeti dorado y verde cayendo, focos detrás del trofeo y la grada desenfocada. El trofeo completo entre el 22 % y el 62 % de la altura. Que no se parezca a ningún trofeo real.
