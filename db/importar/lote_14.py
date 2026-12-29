@@ -128,7 +128,7 @@ FUTBOLISTAS = [
      [c('grenoble', 2007, 2010), c('valencia', 2010, 2016), cedido('union-deportiva-almeria', 2011, 2011), c('west-ham-united', 2016, 2017),
       c('galatasaray-s-k', 2017, 2022), c('fatih-karagumruk', 2023, 2024), c('amanat-baghdad', 2025, 2025)]),
     ('Papu Gómez', 'facil', M, AR, 1988, ('Argentina', 17), ['Papu Gomez', 'Alejandro Gómez', 'Alejandro Darío Gómez'],
-     'Dio 16 asistencias en la Serie A 2019-20 con el Atalanta, récord del torneo.',
+     'Dio 16 asistencias en la Serie A 2019-20 con el Atalanta, récord del torneo hasta 2026.',
      [c('arsenal-de-sarandi', 2005, 2009), c('san-lorenzo-de-almagro', 2009, 2010), c('catania', 2010, 2013), c('metalist-jarkov', 2013, 2014),
       c('atalanta-bc', 2014, 2021), c('sevilla', 2021, 2023), c('ac-monza', 2023, 2024), c('calcio-padova', 2025, 2026)]),
     ('Antony', 'facil', F, BR, 2000, ('Brasil', 16), ['Antony Matheus dos Santos', 'Antony Santos', 'Antony dos Santos'],

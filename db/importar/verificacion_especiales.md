@@ -157,7 +157,7 @@ Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu
 
 ## Lote 14 (29 dic 2026), comprobados en Wikipedia en inglés
 - **Willy Caballero**: 480 minutos sin encajar con el Málaga, récord del club (octubre de 2011).
-- **Papu Gómez**: 16 asistencias en la Serie A 2019-20, récord del torneo.
+- **Papu Gómez**: 16 asistencias en la Serie A 2019-20, récord del torneo hasta 2026.
 - **Andriy Lunin**: dos penaltis parados al Manchester City en la tanda de la Champions de 2024.
 - **Kim Min-jae**: mejor defensa de la Serie A 2022-23.
 - **Vitinha**: 1.602 pases en la Champions 2025-26, récord de una edición.
@@ -174,3 +174,19 @@ Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu
 - **Tostão**: cuatro asistencias en el Mundial de 1970.
 - **Flórián Albert**: cuatro goles en el Mundial de 1962.
 - Sin dato a propósito: el resto (39 con habilidad en total; ver `especialistas.js`).
+
+## Lote 15 (29 dic 2026), comprobados en Wikipedia en inglés
+- **Joan García**: el portero con más paradas de la Liga 2024-25.
+- **Mario Götze**: gol de la victoria en la final del Mundial de 2014.
+- **Cole Palmer**: doce penaltis de doce en la Premier League (récord en ese momento).
+- **Michael Olise**: siete asistencias en el Mundial de 2026, récord.
+- **Lucas Chevalier**: dos penaltis parados en la tanda de la Supercopa de Francia (8 ene 2026).
+- **Federico Dimarco**: 17 asistencias en la Serie A 2025-26, récord.
+- **João Neves**: 57 entradas en la Champions 2024-25 hasta las semifinales.
+- **Désiré Doué**: dos goles y una asistencia en la final de la Champions de 2025.
+- **Viktor Gyökeres**: 39 goles en la liga portuguesa 2024-25.
+- **Anatoliy Trubin**: tres penaltis parados al Rennes en la tanda de la Europa League de 2023.
+- **Micky van de Ven**: el más rápido registrado en la Premier League (datos desde 2020-21).
+- **Kingsley Coman**: único gol de la final de la Champions de 2020.
+- **Serhou Guirassy**: 13 goles en la Champions 2024-25, máximo goleador empatado con Raphinha.
+- Sin dato a propósito: el resto (44 con habilidad en total; ver `especialistas.js`).

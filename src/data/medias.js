@@ -196,4 +196,15 @@ export const MEDIAS = {
   'filippo-inzaghi': 88, 'david-trezeguet': 88, 'mario-balotelli': 84, 'toni-schumacher': 90, 'jan-tomaszewski': 87,
   'antoni-ramallets': 91, 'tony-adams': 89, 'luis-pereira': 88, 'maxime-bossis': 88, aldair: 88,
   'juan-alberto-schiaffino': 92, 'toninho-cerezo': 88, tostao: 91, 'omar-sivori': 93, 'florian-albert': 92,
+  // ── Lote 15 (29 dic): 7 porteros, 15 defensas, 12 medios y 16 delanteros ──
+  'joan-garcia': 85, 'eric-garcia': 81, 'cuti-romero': 86, 'denzel-dumfries': 84, 'ibrahima-konate': 85,
+  'marc-casado': 78, 'pablo-barrios': 82, 'nico-paz': 85, 'mario-gotze': 86, endrick: 80,
+  'franco-mastantuono': 79, 'giuliano-simeone': 81, 'cole-palmer': 87, 'michael-olise': 91, 'rafael-leao': 86,
+  'christian-pulisic': 85, 'marco-reus': 88, 'diogo-costa': 86, 'lucas-chevalier': 81, 'guglielmo-vicario': 82,
+  'nuno-mendes': 88, 'josko-gvardiol': 86, 'federico-dimarco': 86, 'lisandro-martinez': 84, 'reece-james': 85,
+  'jonathan-tah': 85, 'dominik-szoboszlai': 88, 'moises-caicedo': 88, 'joao-neves': 88, 'ryan-gravenberch': 86,
+  'rayan-cherki': 85, 'desire-doue': 88, 'viktor-gyokeres': 87, 'marcus-thuram': 85, 'dean-henderson': 80,
+  'anatoliy-trubin': 82, 'senne-lammens': 81, 'micky-van-de-ven': 84, 'diogo-dalot': 80, 'nico-schlotterbeck': 84,
+  'jurrien-timber': 84, 'jeremie-frimpong': 83, 'eberechi-eze': 85, 'sandro-tonali': 85, 'weston-mckennie': 80,
+  'kingsley-coman': 85, 'raheem-sterling': 87, 'omar-marmoush': 83, 'hugo-ekitike': 84, 'serhou-guirassy': 85,
 };

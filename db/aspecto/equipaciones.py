@@ -781,4 +781,16 @@ EQUIPACION = {
     'nacional-am': ('lisa', '#0055a4', B, B),
     'cerro-porteno': ('rayas-anchas', '#0055a4', '#d71920', B),
     'millwall': ('lisa', '#13294b', B, B),
+    # Lote 15 (29 dic)
+    'fortuna-dusseldorf': ('lisa', '#d71920', B, B),
+    'rot-weiss-ahlen': ('lisa', '#d71920', B, B),
+    'sc-freiburg': ('lisa', '#d71920', N, N),
+    'wigan-athletic': ('rayas-anchas', '#0055a4', B, B),
+    'wycombe-wanderers': ('mitades', '#75aadb', '#13294b', B),
+    'grimsby-town': ('rayas-anchas', B, N, N),
+    'independiente-del-valle': ('lisa', N, '#0055a4', '#0055a4'),
+    'brommapojkarna': ('rayas-anchas', '#d71920', N, N),
+    'laval': ('lisa', '#f58220', N, N),
+    'beerschot-va': ('lisa', '#5b2a86', B, B),
+    'amiens': ('lisa', B, N, N),
 }
