@@ -5,6 +5,8 @@ import { h } from '../lib/dom.js';
 
 export const MONIGOTE = '/inocentes/monigote.webp';
 export const Monigote = (clase = '') => h('img', { class: ['monigote', clase], src: MONIGOTE, alt: '', 'aria-hidden': 'true', draggable: 'false' });
+/** Para `Escudo()`: en el álbum van como un club más. */
+export const ESCUDO_INOCENTES = { nombre: 'Santos Inocentes', siglas: 'SI', colores: ['#a3221b', '#ffe9a8'], url: MONIGOTE };
 export const imagenInocente = (c) => `/inocentes/${c.id}.webp`;
 
 export function CartaInocente(c, { onClick = null, mini = false } = {}) {

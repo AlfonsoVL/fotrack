@@ -1,10 +1,12 @@
-// Santos Inocentes (`#/album/inocentes`): la página especial del álbum. Existe desde que se termina el reto del 28 de
+// Santos Inocentes (`#/album/inocentes`): su página del álbum, con el aspecto de la de un club (29 dic). Existe desde que se termina el reto del 28 de
 // diciembre. El sobre se abre al terminarlo (RetoScreen); aquí solo queda por abrir si se salió antes de hacerlo.
 import { h, render } from '../lib/dom.js';
 import * as api from '../api/index.js';
 import { TopBar } from '../components/TopBar.js';
 import { AperturaInocentes, precargarInocente, verInocente } from '../components/AperturaInocentes.js';
-import { CartaInocente, Monigote } from '../components/CartaInocente.js';
+import { CartaInocente, ESCUDO_INOCENTES } from '../components/CartaInocente.js';
+import { Escudo } from '../components/Escudo.js';
+import { Progreso } from './AlbumScreen.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
 
@@ -30,12 +32,15 @@ export function InocentesScreen({ contenedor, onVolver }) {
     render(contenedor, LoadingState('Abriendo el álbum…'));
     let d;
     try { d = await api.inocentes(); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); return; }
-    render(contenedor, h('div', { class: 'pantalla pantalla--inocentes' },
+    render(contenedor, h('div', { class: 'pantalla pantalla--club pantalla--inocentes' },
       TopBar({ titulo: 'Santos Inocentes', onVolver }),
-      h('section', { class: 'inocentes-hero' }, d.porAbrir ? null : Monigote(),
-        h('div', {}, h('p', { class: 'inocentes-hero__titulo' }, 'La plantilla más divertida del año'),
-          h('p', {}, h('strong', {}, `${d.tengo} de ${d.total}`), ' cromos'),
-          h('small', {}, 'A cada entrenador le tocó uno: pregunta en tu liga quién salió en los demás. Son de broma: no se alinean ni cuentan.'))),
+      h('header', { class: ['club-cabecera', d.tengo === d.total && 'is-completa'] },
+        Escudo(ESCUDO_INOCENTES, { tamano: 'xl' }),
+        h('div', {},
+          h('p', { class: 'club-cabecera__nombre' }, 'Página especial'),
+          Progreso(d.tengo, d.total),
+          h('p', { class: 'club-cabecera__cuenta' }, `${d.tengo} de ${d.total} cromos`),
+          h('small', {}, 'Salieron el 28 de diciembre, uno por entrenador. Son de broma: no se alinean ni cuentan.'))),
       d.porAbrir ? h('button', { class: 'btn btn--primario', type: 'button', onclick: (e) => abrir(e.currentTarget) }, 'Abrir tu sobre') : null,
       h('ul', { class: 'inocentes-rejilla' }, d.cartas.map((c) => h('li', {}, c.id
         ? CartaInocente(c, { mini: true, onClick: () => verInocente(c) })
