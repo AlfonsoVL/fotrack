@@ -44,10 +44,10 @@ const TIPO = {
 
 const metrica = (titulo, valor, extra = '', nota = null) => h('div', { class: ['metrica', extra] }, h('span', { class: 'metrica__titulo' }, titulo), h('span', { class: 'metrica__valor' }, valor),
   nota ? h('small', { class: 'metrica__nota' }, nota) : null);
-function Metricas(e) {
+function Metricas(e, clase = '') {
   // La química no se suma tal cual (12 dic): se enseña lo que aporta a la puntuación
   const aporte = e.aporte ?? e.quimica;
-  return h('div', { class: 'metricas' }, metrica('Media', String(e.media)),
+  return h('div', { class: ['metricas', clase] }, metrica('Media', String(e.media)),
     metrica('Química', `${e.quimica >= 0 ? '+' : ''}${e.quimica}`, 'metrica--quimica', aporte !== e.quimica ? `aporta ${aporte >= 0 ? '+' : ''}${aporte}` : null),
     metrica('Puntuación', String(e.puntuacion)));
 }
@@ -810,7 +810,6 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const dias = Math.ceil(d.semana.segundosParaCierre / 86400);
     return [
       CabeceraEquipo(dc, actualizarClub),
-      Metricas(e),
       ChipsLiga(),
       NotaLiga(),
       pocos ? h('p', { class: 'aviso-equipo', role: 'status' }, icon('info', { size: 20 }),
@@ -820,11 +819,14 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         `El domingo descansaste${ligaActual() ? ` en ${ligaActual().nombre}` : ''}: esta semana puedes alinear hasta ${e.maxVeteranos} cromos de semanas anteriores (en vez de ${MAX_VETERANOS}), para aprovechar los que no llegaste a usar.`) : null,
       d.jugadorSemana ? TarjetaJugadorSemana({ ...d.jugadorSemana.ultimo, pendientes: d.jugadorSemana.pendientes }, { onClick: () => onRuta('jugador-semana') }) : null,
       BotonPizarra(e),
-      Campo(e, { onCasilla: tocarSitio, club: d.entrenador?.creado ? d.entrenador.colores : null, escudo: d.entrenador?.creado ? escudoPropio(d.entrenador) : null }),
-      LeyendaQuimica(e),
-      LeyendaFicha(e, d.entrenador?.habilidades),
-      Favorita(),
-      CopiarDe('la alineación', copiarAlineacion),
+      // Las cifras van pegadas al campo y se quedan arriba al bajar, para verlas mientras cambias jugadores (29 dic)
+      h('div', { class: 'zona-campo' },
+        Metricas(e, 'metricas--fijas'),
+        Campo(e, { onCasilla: tocarSitio, club: d.entrenador?.creado ? d.entrenador.colores : null, escudo: d.entrenador?.creado ? escudoPropio(d.entrenador) : null }),
+        LeyendaQuimica(e),
+        LeyendaFicha(e, d.entrenador?.habilidades),
+        Favorita(),
+        CopiarDe('la alineación', copiarAlineacion)),
       h('div', { class: 'equipo__acciones' },
         pocos ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => onRuta('reto') }, 'Jugar reto del día') : null),
       pocos ? h('p', { class: 'texto-suave texto-centro' }, icon('calendar-days', { size: 16 }), ` Quedan ${dias} ${dias === 1 ? 'día' : 'días'} (hasta el domingo)`) : null,
