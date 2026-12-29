@@ -24,8 +24,9 @@ export const DIA_PARTIDO_NOMBRE = 'jueves';
 export const SIN_PARTIDO = new Set(['12-24', '12-25', '12-31', '01-01', '01-06']);
 // Jornadas adelantadas a un día sin partido (una entrada por jornada): se juegan entre dos jueves y las siguientes corren
 // un puesto, así que la liga sigue sin huecos. Solo para las temporadas empezadas antes de ese día.
-// A petición del usuario: el día de Navidad se jugaron dos (24 y 25 dic) y la liga se retoma el jueves 7 de enero (26 dic).
-export const FECHAS_EXTRA = ['2026-12-25', '2026-12-25'];
+// A petición del usuario: el día de Navidad se jugaron dos (24 y 25 dic) y otra el
+// miércoles 30 de diciembre (29 dic); la liga sigue el jueves 7 de enero.
+export const FECHAS_EXTRA = ['2026-12-25', '2026-12-25', '2026-12-30'];
 // Jornadas que no empiezan a las 21:00 (`fecha|número` → hora y minutos antes en que se cierran alineación y preferencias)
 export const HORAS_MOVIDAS = { '2026-12-25|3': { hora: 21, minuto: 20, cierre: 2 } };
 const esDiaPartido = (iso) => DIAS_PARTIDO.includes(diaSemana(iso)) && !SIN_PARTIDO.has(iso.slice(5));
