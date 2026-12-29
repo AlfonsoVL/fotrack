@@ -24,7 +24,7 @@ import { escudoPropio, SinClub, CabeceraEquipo, CabeceraEntrenador, PuntosYHabil
 import { CabeceraSeccion } from '../components/CabeceraSeccion.js';
 import { Escudo } from '../components/Escudo.js';
 import { EscudoEquipo } from '../components/EscudoEquipo.js';
-import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento, extraLibreta, nivelHabilidad, formaVestuario, PLAN_B_MINUTOS, PLAN_B_CUANDO } from '../logica/manager.js';
+import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento, extraFamiliaridad, extraLibreta, nivelHabilidad, formaVestuario, PLAN_B_MINUTOS, PLAN_B_CUANDO } from '../logica/manager.js';
 import { liderazgoDe, FORMACIONES, FORMACION_INICIAL, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA, MAX_VETERANOS } from '../logica/equipo.js';
 import { eficaciaMarcaje } from '../logica/liga.js';
 import { IconoPartido } from '../components/IconoPartido.js';
@@ -1164,30 +1164,39 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     if (!ent) return null;
     const previa = d.equipo.familiaridadPrevia || {};
     const int = intensidadDe(ent.intensidad);
-    const antes = previa[ent.tactica] ?? FAMILIARIDAD.base;
-    const despues = Math.min(100, antes + int.familiaridad);
     const vestuario = d.entrenador?.habilidades?.vestuario || 0;
-    const forma = formaEntrenamiento(ent, vestuario);
     const elegir = (cambio) => guardar(d.equipo.formacion, alineacion(), { entrenamiento: { ...ent, ...cambio }, comun: true });
-    const coste = [
-      forma > 0 ? `+${forma} de forma a todos` : forma < 0 ? `−${-forma} de forma a todos` : null,
-      int.cansancio ? 'se cansan antes en la segunda parte' : null,
-      int.id === 'intensa' && forma === 0 ? 'tu gestión de vestuario evita que pierdan forma' : null,
-    ].filter(Boolean);
+    // 29 dic: cada opción enseña lo suyo sin tener que elegirla (lo que cuesta cada intensidad y lo que gana cada táctica)
+    const efectos = (x) => {
+      const forma = formaEntrenamiento({ ...ent, intensidad: x.id }, vestuario);
+      const lista = [forma ? `${forma > 0 ? '+' : '−'}${Math.abs(forma)} de forma` : null, x.cansancio ? 'Se cansan antes' : null].filter(Boolean);
+      return lista.length ? lista : ['Sin coste'];
+    };
+    const enJuego = new Set(d.equipo.porLiga ? Object.values(d.equipo.porLiga).map((x) => x.tactica) : [d.equipo.tactica]);
     return h('section', { class: 'entreno' },
       h('h3', { class: 'seccion-titulo' }, 'Entrenamiento de la semana'),
       h('p', { class: 'texto-suave' }, 'Entrena una táctica (no tiene por qué ser la que juegas): gana familiaridad ya para este domingo y se le queda.'),
-      h('div', { class: 'entreno__tacticas', role: 'radiogroup', 'aria-label': 'Táctica que entrenas' }, d.tacticas.map((t) => h('button', {
-        type: 'button', role: 'radio', 'aria-checked': String(t.id === ent.tactica), class: ['entreno__tactica', t.id === ent.tactica && 'is-activa'],
-        onclick: () => { if (t.id !== ent.tactica) elegir({ tactica: t.id }); },
-      }, IconoTactica(t, 24), h('span', {}, t.nombre)))),
+      h('h4', { class: 'entreno__sub' }, 'Cuánto aprietas'),
       h('div', { class: 'entreno__intensidades', role: 'radiogroup', 'aria-label': 'Intensidad' }, INTENSIDADES.map((x) => h('button', {
         type: 'button', role: 'radio', 'aria-checked': String(x.id === ent.intensidad), class: ['entreno__intensidad', `is-${x.id}`, x.id === ent.intensidad && 'is-activa'],
         onclick: () => { if (x.id !== ent.intensidad) elegir({ intensidad: x.id }); },
-      }, h('strong', {}, x.nombre), h('small', {}, `+${x.familiaridad} familiaridad`)))),
-      h('p', { class: 'entreno__resumen' }, IconoTactica(tacticaDe(ent.tactica), 22),
-        h('span', {}, h('strong', {}, tacticaDe(ent.tactica).nombre), `: familiaridad ${antes} → ${despues} este domingo`,
-          coste.length ? ` · ${coste.join(' · ')}` : ' · sin coste', '.')),
+      }, h('strong', {}, x.nombre), h('small', {}, `+${x.familiaridad} familiaridad`), efectos(x).map((t) => h('small', { class: 'entreno__efecto' }, t))))),
+      h('h4', { class: 'entreno__sub' }, 'Qué táctica entrenas'),
+      h('div', { class: 'tacticas__lista', role: 'radiogroup', 'aria-label': 'Táctica que entrenas' }, d.tacticas.map((t) => {
+        const antes = previa[t.id] ?? FAMILIARIDAD.base;
+        const despues = Math.min(100, antes + int.familiaridad);
+        const encaje = extraFamiliaridad(despues) - extraFamiliaridad(antes);
+        return h('button', {
+          type: 'button', role: 'radio', 'aria-checked': String(t.id === ent.tactica), class: ['tactica', 'tactica--entreno', t.id === ent.tactica && 'is-activa'],
+          onclick: () => { if (t.id !== ent.tactica) elegir({ tactica: t.id }); },
+        }, IconoTactica(t, 28), h('strong', {}, t.nombre), h('span', {}, enJuego.has(t.id) ? 'La juegas' : 'No la juegas'),
+        h('span', { class: 'entreno__familiaridad' }, h('span', {}, 'Familiaridad'),
+          h('b', {}, despues > antes ? [`${antes} → `, h('em', {}, despues)] : `${antes}`)),
+        h('span', { class: 'tactica__barra entreno__barra', 'aria-hidden': 'true' },
+          h('span', { style: { width: `${antes}%` } }), h('span', { class: 'entreno__gana', style: { width: `${despues - antes}%` } })),
+        h('span', { class: ['tactica__familiaridad', despues === antes && 'entreno__tope'] }, despues === antes ? 'Ya está al máximo' : encaje ? `+${encaje} de encaje` : 'Casi al máximo'));
+      })),
+      h('p', { class: 'texto-suave entreno__nota' }, `La que ni juegas ni entrenas pierde ${FAMILIARIDAD.baja} cada semana, sin bajar de ${FAMILIARIDAD.base}.`),
       d.equipo.entrenamientoElegido ? null : h('p', { class: 'texto-suave entreno__nota' }, 'Si no eliges, se entrena en normal la táctica que tengas puesta.'));
   }
 

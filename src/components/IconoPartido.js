@@ -32,5 +32,5 @@ export function Ilustrado(lucide, tam = 20, { clase = '', dibujo = null } = {}) 
   if (!src) return icon(lucide, { size: tam, className: clase });
   return h('img', { class: ['icono-ilustrado', clase], src, alt: '', 'aria-hidden': 'true', decoding: 'async', draggable: 'false', width: tam, height: tam, style: `width:${tam}px;height:${tam}px` });
 }
-const TAC = { presion: 'tac-presion', posesion: 'tac-posesion', autobus: 'tac-autobus', contra: 'tac-contraataque', equilibrada: 'tac-equilibrada' };
+const TAC = { presion: 'tac-presion', posesion: 'tac-posesion', autobus: 'tac-autobus', contra: 'tac-contraataque', equilibrada: 'tac-equilibrada', directo: 'tac-directo' };
 export const IconoTactica = (t, tam = 16) => (TAC[t?.id] ? Ilustrado(null, tam, { dibujo: TAC[t.id], clase: 'icono-tactica' }) : icon(t?.icono || 'circle', { size: tam, className: 'icono-tactica' }));
