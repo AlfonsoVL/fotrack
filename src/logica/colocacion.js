@@ -108,8 +108,33 @@ export function efectoColocacion(mios, suyos, tacticaMia) {
 }
 
 /**
- * Lo que enseña la pizarra: qué cambia tu colocación frente a dejar tu equipo como viene de serie, contra una alineación
- * del rival (la de su último partido, o null = un equipo normal). Equipos = { formacion, tactica, jugadores: [{ pos, zona,
+ * Formaciones que ha usado un equipo en sus últimos partidos (29 dic, para la pizarra; ya se ven en la ficha de cada uno).
+ * Sin jugadores: los cromos cambian cada semana y de un domingo a otro repiten 1 o 2 de 7 (aviso del usuario).
+ * → { partidos, usadas: { '2-3-1': { veces, tactica, zonas } }, ultima } (táctica y huecos, los de la última vez)
+ */
+export function formacionesUsadas(jornadas, equipo, max = 5) {
+  const out = { partidos: 0, usadas: {}, ultima: null };
+  for (const j of [...jornadas].sort((a, b) => String(b.semana).localeCompare(String(a.semana)))) {
+    const p = (j.partidos || []).find((x) => x.local === equipo || x.visitante === equipo);
+    const lado = p?.local === equipo ? 'local' : 'visitante';
+    const e = p?.equipos?.[lado];
+    if (!FORMACIONES[e?.formacion]) continue;
+    out.partidos += 1; out.ultima ||= e.formacion;
+    const u = (out.usadas[e.formacion] ||= { veces: 0, tactica: p.tacticas?.[lado] || null, zonas: (e.jugadores || []).map((x) => x.zona || x.rol || null) });
+    u.veces += 1;
+    if (out.partidos === max) break;
+  }
+  return out;
+}
+/** Un rival de nivel parejo con esa formación, para lecturaColocacion. Sin `usada`, con el dibujo de serie. */
+export function rivalCon(formacion, usada = null) {
+  return { formacion, tactica: usada?.tactica || 'equilibrada',
+    jugadores: FORMACIONES[formacion].map((s, i) => ({ pos: s.pos, zona: usada?.zonas?.[i] || zonasDe(s).find((z) => z.defecto).id, atributos: { ataque: 90, defensa: 90 } })) };
+}
+
+/**
+ * Lo que enseña la pizarra: qué cambia tu colocación frente a dejar tu equipo como viene de serie, contra un rival
+ * (rivalCon; null = la 2-3-1 de siempre). Equipos = { formacion, tactica, jugadores: [{ pos, zona,
  * atributos?, ataque?, media? }] }. Los carriles, vistos desde tu campo (0 = tu izquierda).
  * → { movido, ataque: [cambio por carril], defensa: [cambio del peligro rival por carril], altura, mias, suyas (cambio de
  *    ocasiones: 0,02 = +2 %) }
@@ -119,9 +144,10 @@ export function lecturaColocacion(mio, rival = null) {
     const col = sitioColocacion(e.formacion, i, j.zona);
     return { ...j, col: col && serie ? { x: col.x0, x0: col.x0, alto: 0 } : col };
   });
-  const otro = rival || { formacion: '2-3-1', tactica: 'equilibrada', jugadores: FORMACIONES['2-3-1'].map((s) => ({ pos: s.pos, zona: zonasDe(s).find((z) => z.defecto).id, atributos: { ataque: 90, defensa: 90 } })) };
+  const otro = rival || rivalCon('2-3-1');
   const A = con(mio); const S = con(mio, true); const R = con(otro);
-  const cambio = (v, base) => v.map((x, k) => (base[k] > 0.01 ? x / base[k] - 1 : 0));
+  // Sobre el peligro medio de una zona: mejorar donde el rival es flojo se nota más que donde está cerrado
+  const cambio = (v, base) => v.map((x, k) => (x - base[k]) / Math.max(0.01, suma(base) / 3));
   const suyo = carriles(R);
   const contra = (yo) => peligro(suyo.ataque, carriles(yo).defensa).reverse(); // su izquierda es tu derecha
   const ef = efectoColocacion;

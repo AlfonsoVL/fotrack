@@ -32,6 +32,7 @@ import { descansoDe,
   lunesDe, semanasEntre, semanaAnterior, directoDe, directoJornadaDe, partidoEnJornada, turnoPartido, horaDe, MAX_PARTIDOS_JORNADA, ESCALONADO_DESDE, TURNOS_LIGAS_DESDE, turnosSinChoques, cierreDe, DURACION_DIRECTO, limiteCopaDe, directoCopaDe, limiteAmistosoDe, directoAmistosoDe, aporteQuimica,
   usosVeteranos, limitarUsosVeteranos,
 } from './equipo.js';
+import { formacionesUsadas } from './colocacion.js';
 import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada, lanzadorAuto, valorBalonParado } from './liga.js';
 import { tiposAvisoLimpios, IDS_AVISO } from './avisosTipos.js';
 import { MAX_FICHAJES_SEMANA, MAX_PENDIENTES, CADUCA_HORAS, copias, copiaParaCambiar, caducada, usadosSemana, diaMadrid } from './fichajes.js';
@@ -1232,7 +1233,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       // Expulsados en la última jornada de esta liga: se pierden la de este domingo
       const ultimaJornada = [...jornadas].filter((j) => j.semana < lunes).sort((x, y) => y.semana.localeCompare(x.semana))[0];
       const sancionados = [...sancionadosDe(ultimaJornada, jugador).values()];
-      let ultima = null; let estrella = null; let ultimoOnce = null;
+      let ultima = null; let estrella = null;
       for (const j of [...jornadas].reverse()) {
         const p = (j.partidos || []).find((x) => x.local === rival || x.visitante === rival);
         if (!p?.tacticas) continue;
@@ -1240,12 +1241,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         // Su mejor jugador de campo en ese partido (6 dic, pista para el marcaje al hombre: su once no se sabe hasta el domingo)
         const suEquipo = p.local === rival ? p.equipos?.local : p.equipos?.visitante;
         const once = suEquipo?.jugadores || [];
-        // Cómo se colocó (29 dic, para la pizarra): lo mismo que ya se ve en la ficha de ese partido
-        if (suEquipo?.formacion && once.length) ultimoOnce = { formacion: suEquipo.formacion, tactica: ultima, jugadores: once.map((x) => ({ pos: x.pos, zona: x.zona || x.rol || null, media: x.media, ataque: x.ataque })) };
         const mejor = once.filter((x) => x.pos !== 'POR' && !x.cantera).sort((a, b) => (b.media || 0) - (a.media || 0))[0];
         estrella = mejor ? { nombre: mejor.nombre, media: mejor.media, pos: mejor.pos } : null;
         break;
       }
+      const formacionesRival = formacionesUsadas(jornadas, rival);
       const moral = moralEnLiga(l, jornadas, jugador, await charlasDe(l.id)).valor;
       const enCasa = par[0] === jugador;
       // Se juega en el estadio del local (fijo y conocido); el césped del rival no se ve hasta el partido
@@ -1266,7 +1266,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         }
         arbitro = { nombre: designado.nombre, estilo: designado.estilo, pitados, amarillas, rojas };
       }
-      out.push({ liga: l.nombre, ligaId: l.id, ligaEscudo: urlImagen(l.escudoImg), rival: miembros.find((m) => m.jugador === rival)?.equipo || 'Rival', enCasa, ultimaTactica: ultima, ultimaEstrella: estrella, ultimoOnce, sancionados,
+      out.push({ liga: l.nombre, ligaId: l.id, ligaEscudo: urlImagen(l.escudoImg), rival: miembros.find((m) => m.jugador === rival)?.equipo || 'Rival', enCasa, ultimaTactica: ultima, ultimaEstrella: estrella, formacionesRival, sancionados,
         bajas: bajasLiga(jugador, lunes, { ultimaJornada, copa, juegaDomingo: true }),
         moral: { valor: moral, estado: estadoMoral(moral) }, estadio, estadioNombre, clima: climaPorId(climaDe(l.id, lunes)), arbitro, puesto, calendario, jornada: k + 1, hora, inicio,
         escudos: { mio: miembros.find((m) => m.jugador === jugador)?.escudo || null, rival: miembros.find((m) => m.jugador === rival)?.escudo || null },

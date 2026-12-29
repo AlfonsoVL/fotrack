@@ -25,7 +25,7 @@ import { CabeceraSeccion } from '../components/CabeceraSeccion.js';
 import { Escudo } from '../components/Escudo.js';
 import { EscudoEquipo } from '../components/EscudoEquipo.js';
 import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento, extraFamiliaridad, extraLibreta, nivelHabilidad, formaVestuario, PLAN_B_MINUTOS, PLAN_B_CUANDO } from '../logica/manager.js';
-import { lecturaColocacion } from '../logica/colocacion.js';
+import { lecturaColocacion, rivalCon } from '../logica/colocacion.js';
 import { liderazgoDe, FORMACIONES, FORMACION_INICIAL, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA, MAX_VETERANOS } from '../logica/equipo.js';
 import { eficaciaMarcaje } from '../logica/liga.js';
 import { IconoPartido } from '../components/IconoPartido.js';
@@ -392,11 +392,12 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const hoja = abrirHoja({ titulo: 'Pizarra', clase: 'hoja--pizarra', contenido: cuerpo });
     // Se guarda el hueco exacto (5 dic: «llegador:izq»; el rol del partido es la parte de antes de los dos puntos)
     const huecoDe = (c) => c.zona || c.rol;
-    // Qué cambia la colocación (29 dic, logica/colocacion.js: las mismas cuentas que el partido), contra cómo jugó el rival
-    // de este domingo su último partido. `cambio` = { indice, zona } mientras se arrastra una ficha.
+    // Qué cambia la colocación (29 dic, logica/colocacion.js: las mismas cuentas que el partido), contra cada formación con
+    // la que puede salir el rival, sin contar jugadores: sus cromos cambian cada semana (aviso del usuario). `cambio` = { indice, zona } mientras se arrastra una ficha.
     // Diseño B del usuario (29 dic): barra fina con el veredicto y, en el propio campo, las tres zonas teñidas con sus
     // flechas (arriba tu ataque, abajo el suyo). Se crean una vez y pintarLectura solo cambia lo de dentro.
-    const lectura = h('div', { class: 'pizarra__lectura', 'aria-live': 'polite' });
+    const lectura = h('div', { class: 'pizarra__lectura' });
+    let contra = null; // formación del rival que se mira
     const franjas = [0, 1, 2].map(() => h('i'));
     const luces = h('div', { class: 'pizarra__luces', 'aria-hidden': 'true' }, franjas);
     const flechasMias = h('div', { class: 'pizarra__flechas is-mias' });
@@ -409,8 +410,14 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     };
     function pintarLectura(cambio = null) {
       const e = d.equipo; const r = rivalPizarra();
-      const l = lecturaColocacion({ formacion: e.formacion, tactica: e.tactica,
-        jugadores: e.casillas.map((c) => ({ pos: c.pos, zona: cambio?.indice === c.indice ? cambio.zona : huecoDe(c), media: c.media, ataque: c.cromo ? undefined : 45, atributos: c.cromo?.atributos })) }, r?.ultimoOnce || null);
+      const suyas = r?.formacionesRival || { partidos: 0, usadas: {}, ultima: null };
+      const veces = (f) => suyas.usadas[f]?.veces || 0;
+      // De entrada, la que más usa (a igualdad, la última); sin partidos, la 2-3-1
+      contra ||= Object.keys(FORMACIONES).sort((a, b) => veces(b) - veces(a) || (b === suyas.ultima) - (a === suyas.ultima) || (b === '2-3-1') - (a === '2-3-1'))[0];
+      const mio = { formacion: e.formacion, tactica: e.tactica,
+        jugadores: e.casillas.map((c) => ({ pos: c.pos, zona: cambio?.indice === c.indice ? cambio.zona : huecoDe(c), media: c.media, ataque: c.cromo ? undefined : 45, atributos: c.cromo?.atributos })) };
+      const lecturas = Object.fromEntries(Object.keys(FORMACIONES).map((f) => [f, lecturaColocacion(mio, rivalCon(f, suyas.usadas[f]))]));
+      const l = lecturas[contra];
       const nivel = (v) => (Math.abs(v) < 0.03 ? 0 : Math.abs(v) < 0.15 ? 1 : 2);
       const tono = (v, bueno, min = 0.0005) => (Math.abs(v) < min ? null : (v > 0) === bueno ? 'is-bien' : 'is-mal');
       const pct = (v) => (Math.abs(v) < 0.0005 ? 'igual' : `${v > 0 ? '+' : '−'}${Math.abs(v * 100).toFixed(1).replace('.', ',')} %`);
@@ -418,13 +425,20 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       const flechas = (texto, v, bueno) => v.map((x, k) => { const n = nivel(x);
         return h('span', { class: tono(x, bueno, 0.03), 'aria-label': `${texto} por ${k === 1 ? 'el' : 'la'} ${LADOS[k]}: ${!n ? 'igual' : `${x > 0 ? 'sube' : 'baja'}${n === 2 ? ' mucho' : ''}`}` },
           h('small', { 'aria-hidden': 'true' }, texto), h('b', { 'aria-hidden': 'true' }, n ? (x > 0 ? '▲' : '▼').repeat(n) : '=')); });
-      const neto = l.mias - l.suyas;
-      const [veredicto, clase] = !l.movido ? ['De serie', null] : neto > 0.005 ? ['Te viene bien', 'is-bien'] : neto < -0.005 ? ['Te viene mal', 'is-mal'] : ['Se compensa', null];
+      const juicio = (x) => { const neto = x.mias - x.suyas;
+        return !x.movido ? ['De serie', null, ''] : neto > 0.005 ? ['Te viene bien', 'is-bien', '▲'] : neto < -0.005 ? ['Te viene mal', 'is-mal', '▼'] : ['Se compensa', null, '=']; };
+      const [veredicto, clase] = juicio(l);
+      const opcion = (f) => { const [texto, color, signo] = juicio(lecturas[f]); const n = veces(f);
+        return h('button', { type: 'button', role: 'radio', 'aria-checked': String(f === contra), class: ['pizarra__rival', color, f === contra && 'is-activa'],
+          'aria-label': `Si sale con ${f}: ${texto}. ${n ? `La usó en ${n} de sus últimos ${suyas.partidos} partidos` : 'No la ha usado últimamente'}`,
+          onclick: () => { contra = f; pintarLectura(); lectura.querySelector('.pizarra__rival.is-activa')?.focus(); } },
+        h('strong', {}, f, signo ? h('i', { 'aria-hidden': 'true' }, signo) : null), h('small', { 'aria-hidden': 'true' }, n ? `${n} de ${suyas.partidos}` : '–')); };
       const cifra = (texto, v, bueno) => h('span', { class: 'pizarra__cifra' }, h('small', {}, texto), h('strong', { class: tono(v, bueno) }, pct(v)));
       lectura.replaceChildren(
         h('p', { class: 'pizarra__contra' }, r?.escudos?.rival ? Escudo(r.escudos.rival, { tamano: 'sm', etiqueta: '' }) : null,
-          h('strong', {}, r?.ultimoOnce ? `Contra ${r.rival}` : 'Contra un equipo normal'), h('small', {}, r?.ultimoOnce ? 'su último partido' : 'aún sin datos del rival')),
-        h('div', { class: 'pizarra__saldo' }, h('b', { class: ['pizarra__veredicto', clase] }, veredicto), cifra('Tus ocasiones', l.mias, true), cifra('Las suyas', l.suyas, false)));
+          h('strong', {}, r ? `Si ${r.rival}` : 'Si tu rival'), h('small', {}, suyas.partidos ? 'sale con… (veces que la usó)' : 'sale con…')),
+        h('div', { class: 'pizarra__rivales', role: 'radiogroup', 'aria-label': 'Formación del rival' }, Object.keys(FORMACIONES).map(opcion)),
+        h('div', { class: 'pizarra__saldo' }, h('b', { class: ['pizarra__veredicto', clase], 'aria-live': 'polite' }, veredicto), cifra('Tus ocasiones', l.mias, true), cifra('Las suyas', l.suyas, false)));
       // La luz de cada zona = lo que ganas atacando por ahí menos lo que gana él
       franjas.forEach((f, k) => { const v = l.ataque[k] - l.defensa[k]; f.className = [tono(v, true, 0.03), nivel(v) === 2 && 'is-fuerte'].filter(Boolean).join(' '); });
       flechasMias.replaceChildren(...flechas('Tu ataque', l.ataque, true));
