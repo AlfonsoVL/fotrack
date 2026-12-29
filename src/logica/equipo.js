@@ -356,7 +356,7 @@ export const ROLES = {
   POR: [{ id: 'portero', nombre: 'Portero', dx: 0, dy: 0, defecto: true, texto: 'Bajo palos.' }],
   DEF: [
     { id: 'central', nombre: 'Central', dx: 0, dy: 0, defecto: true, texto: 'Se queda atrás: no deja huecos y cuenta entero para el autobús.',
-      huecos: [{ id: 'alto', dy: -8 }] },
+      huecos: [{ id: 'alto', dy: -8 }, { id: 'bajo', dy: 8 }, { id: 'izq', centro: -13 }, { id: 'der', centro: 13 }, { id: 'banda', fuera: 11 }, { id: 'dentro', fuera: -11 }] },
     { id: 'lateral', nombre: 'Lateral que sube', lado: true, dx: 13, dy: -9, texto: 'Sube por la banda: ayuda a la posesión y llega al área, pero deja hueco atrás y se cansa antes.',
       huecos: [{ id: 'alto', fuera: 2, dy: -8 }, { id: 'bajo', fuera: 2, dy: 7 }] },
   ],
@@ -364,7 +364,7 @@ export const ROLES = {
     { id: 'pivote', nombre: 'Pivote', dentro: 10, dy: 10, texto: 'Delante de la defensa: ayuda al autobús y corta con faltas tácticas, pero apenas tira.',
       huecos: [{ id: 'izq', centro: -12 }, { id: 'der', centro: 12 }, { id: 'banda', fuera: 10 }] },
     { id: 'mixto', nombre: 'Box to box', dx: 0, dy: 0, defecto: true, texto: 'Va y viene: hace de todo un poco.',
-      huecos: [{ id: 'dentro', fuera: -9 }] },
+      huecos: [{ id: 'dentro', fuera: -9 }, { id: 'banda', fuera: 9 }, { id: 'izq', centro: -13 }, { id: 'der', centro: 13 }] },
     { id: 'llegador', nombre: 'Llegador', centro: 10, dy: -11, texto: 'Pisa el área: más tiros y goles y cuenta en el contraataque, pero se cansa antes.',
       huecos: [{ id: 'izq', centro: -20 }, { id: 'medio', centro: -10, dy: -2 }, { id: 'dentro', fuera: -12 }, { id: 'banda', fuera: 8, dy: 2 }] },
   ],

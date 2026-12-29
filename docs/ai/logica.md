@@ -23,6 +23,7 @@ Módulos **puros**: sin DOM, sin red, sin base de datos y sin `Date.now()` impl�
 |---|---|
 | `liga.js` | **El motor**: `simularPartido` (seis tramos de 15', goles, tarjetas, cambios del míster, plan B, marcaje, lesiones, balón parado, habilidades), `emparejar` (calendario todos contra todos), `clasificacion`, trofeos. Determinista por semilla. |
 | `manager.js` | Tácticas y su círculo, encaje táctico, familiaridad, habilidades (nueve desde el 22 dic), la maestría del nivel 5 (`nivelHabilidad` es lo que lee el motor), su redistribución gratis y puntos del entrenador, forma de la semana, plan B. |
+| `colocacion.js` | Lo que cambia mover una ficha en la pizarra (7 contra 7): duelos por zonas y altura de la defensa. La usan el motor (`liga.js`) y la pizarra, para enseñar justo lo que se simula. |
 | `condiciones.js` | Estadio, césped, clima y árbitros. |
 | `moral.js` | Moral del vestuario y charlas. |
 | `acciones.js` · `narracion.js` · `cronica.js` | Texto: frase de cada hecho (`textoAccion`), jugadas narradas de relleno (córners, faltas, jugadas) y crónica final. Cada uno con **su propio azar** derivado de la semilla, para no alterar el resultado. |

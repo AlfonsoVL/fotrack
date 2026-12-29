@@ -5064,3 +5064,17 @@ button.carrera-llegas__dato { cursor: pointer; }
 .pantalla--inicio .tarjeta-puntos strong { font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; }
 .pantalla--inicio .barra-progreso > span { background: linear-gradient(90deg, #25d45e, #58ff92); }
 @media (max-width: 379px) { .inicio-reto__hecho { gap: 12px; padding: 10px 8px; } .inicio-reto__hecho .inicio-reto__cinta { padding: 4px 12px; font-size: var(--fs-xl); } .inicio-reto__cab p { font-size: 0.8125rem; } }
+
+/* Pizarra: qué cambia la colocación (29 dic, logica/colocacion.js). Se queda arriba mientras arrastras una ficha */
+.pizarra__lectura { position: sticky; top: calc(-1 * var(--sp-4)); z-index: 6; display: grid; gap: 6px; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--c-borde-fuerte); border-radius: var(--r-md); background: var(--c-panel); font-size: var(--fs-sm); }
+.pizarra__lectura p { margin: 0; }
+.pizarra__contra { font-size: var(--fs-xs); color: var(--c-texto-suave); }
+.pizarra__contra strong { color: var(--c-texto); }
+.pizarra__carriles { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 2px var(--sp-2); align-items: center; }
+.pizarra__carriles small, .pizarra__carriles b { text-align: center; }
+.pizarra__carriles small { font-size: var(--fs-xs); color: var(--c-texto-suave); }
+.pizarra__carriles b { font-weight: var(--fw-black); color: var(--c-texto-suave); }
+.pizarra__lectura .is-bien { color: var(--c-acento); }
+.pizarra__lectura .is-mal { color: var(--c-error-texto); }
+.pizarra__saldo { font-weight: var(--fw-bold); }
+.pizarra__veredicto { min-height: 2.6em; font-size: var(--fs-xs); color: var(--c-texto-suave); }

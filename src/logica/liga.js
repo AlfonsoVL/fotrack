@@ -13,6 +13,7 @@ import { elegirMvp } from './notas.js';
 import { describirAcciones } from './acciones.js';
 import { narrarJugadas } from './narracion.js';
 import { factorCondiciones, cansancioClima, lineaCondiciones, condicionesLimpias, estiloArbitro } from './condiciones.js';
+import { sitioColocacion, efectoColocacion } from './colocacion.js';
 import { nivelEspecial as esp, nivelEspecial as nivelEsp, mult, TOPE_ESPECIALES } from './especiales.js';
 
 export function hash(texto) {
@@ -284,7 +285,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   };
   const preparar = (e, lado) => ({
     e, lado, base: Math.max(20, e.puntuacion || 60),
-    campo: (e.jugadores || []).map((j) => ({ ...j, sitio: j.pos, valor: j.media || 60, inicial: j.media || 60, amarillas: 0, desgaste: 0 })),
+    campo: (e.jugadores || []).map((j, i) => ({ ...j, col: sitioColocacion(e.formacion, i, j.zona), sitio: j.pos, valor: j.media || 60, inicial: j.media || 60, amarillas: 0, desgaste: 0 })),
     banquillo: (e.suplentes || []).filter(Boolean).map((j) => ({ ...j })),
     expulsados: 0, bajas: 0, golpes: [], cambios: 0, propio: 1, alRival: 1, faltas: 0, tarjetas: 0, fallos: 0, paradas: 0, goles: 0,
   });
@@ -338,7 +339,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     const linea = dibujo && s.pos !== 'POR' && LINEA[s.pos] !== LINEA[tit.sitio]; // cambio de dibujo: el que entra juega en su puesto
     const sitio = linea ? s.pos : tit.sitio;
     const rol = linea ? ROL_DEFECTO[sitio] : tit.rol;
-    const nuevo = { ...s, sitio, rol, zona: linea ? null : tit.zona, valor: valorEnSitio(s, sitio, rol, t.e.tactica), inicial: tit.inicial, amarillas: 0, desgaste: 0, entro: true };
+    const nuevo = { ...s, sitio, rol, zona: linea ? null : tit.zona, col: linea && tit.col ? { x: tit.col.x0, x0: tit.col.x0, alto: 0 } : tit.col, valor: valorEnSitio(s, sitio, rol, t.e.tactica), inicial: tit.inicial, amarillas: 0, desgaste: 0, entro: true };
     t.campo[t.campo.indexOf(tit)] = nuevo;
     // El que entra por el marcador, si es de su línea, sigue el marcaje (con su eficacia)
     if (t.marcaje && t.marcaje.marcador === tit && !linea) Object.assign(t.marcaje, { marcador: nuevo, eficacia: eficaciaMarcaje(nuevo) });
@@ -493,7 +494,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       const m = minutoDe([[t.lado, sale.nombre]], Math.min(minuto, hasta), hasta, { tras: true });
       hacerCambio(t, sale, suplente, 'portero', m, m);
       const nuevo = t.campo.find((j) => j.entro && j.nombre === suplente.nombre);
-      if (nuevo) Object.assign(nuevo, { sitio: 'POR', rol: 'portero', zona: null, valor: suplente.media || nuevo.valor });
+      if (nuevo) Object.assign(nuevo, { sitio: 'POR', rol: 'portero', zona: null, col: null, valor: suplente.media || nuevo.valor });
       return;
     }
     const j = [...campo].sort((a, b) => (b.atributos?.porteria ?? 0) - (a.atributos?.porteria ?? 0) || a.valor - b.valor)[0];
@@ -743,8 +744,12 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     // Modo carrera: los momentos clave son ocasiones de verdad, así que el motor genera menos (por equipo)
     const fg0 = condiciones?.factorGoles ?? 1;
     const fgL = typeof fg0 === 'object' ? fg0.local ?? 1 : fg0; const fgV = typeof fg0 === 'object' ? fg0.visitante ?? 1 : fg0;
-    const lambdaL = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 * ratio ** GOLES.exponente + 0.15) * fL)) / 6 * especialesTramo(L, V, tramo) * PESO_TRAMO[tramo] * piernas(L, V) * L.propio * V.alRival * aficion(tramo) * fgL;
-    const lambdaV = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 / ratio ** GOLES.exponente) * fV)) / 6 * especialesTramo(V, L, tramo) * PESO_TRAMO[tramo] * piernas(V, L) * V.propio * L.alRival * fgV;
+    // Colocación en la pizarra (29 dic, colocacion.js): zonas y altura de la defensa, con los que siguen en el campo.
+    // Si nadie ha movido una ficha, 1.
+    const colL = efectoColocacion(enJuego(L), enJuego(V), tactica(L.e.tactica).id).factor;
+    const colV = efectoColocacion(enJuego(V), enJuego(L), tactica(V.e.tactica).id).factor;
+    const lambdaL = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 * ratio ** GOLES.exponente + 0.15) * fL)) / 6 * especialesTramo(L, V, tramo) * PESO_TRAMO[tramo] * piernas(L, V) * L.propio * V.alRival * aficion(tramo) * fgL * colL;
+    const lambdaV = Math.min(GOLES.lambdaMax, Math.max(0.3, (1.35 / ratio ** GOLES.exponente) * fV)) / 6 * especialesTramo(V, L, tramo) * PESO_TRAMO[tramo] * piernas(V, L) * V.propio * L.alRival * fgV * colV;
     // Marcaje al hombre: al equipo del marcado le cuesta más generar
     const conMarca = (t) => (marcaActiva(rivalDe(t)) ? conEficacia(MARCAJE.rival, rivalDe(t).marcaje.eficacia) : 1);
     ocasiones(L, V, lambdaL * porteroRival(L) * conMarca(L), desde, hasta, tramo);
@@ -774,7 +779,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   const equipoMvp = elegido?.equipo === 'visitante' ? V : elegido ? L : (ganador || L);
   const jugaron = [...(equipoMvp.e.jugadores || []), ...equipoMvp.campo.filter((j) => j.entro), ...(equipoMvp.e.suplentes || [])]; // el suplente que entró y luego se lesionó ya no está en el campo
   const mvp0 = elegido ? jugaron.find((j) => j && j.nombre === elegido.nombre) || { nombre: elegido.nombre } : null;
-  const limpiar = ({ valor, inicial, desgaste, amarillas, sitio, entro, expulsado, lesionado, marca, ...resto }) => resto; // eslint-disable-line no-unused-vars
+  const limpiar = ({ col, valor, inicial, desgaste, amarillas, sitio, entro, expulsado, lesionado, marca, ...resto }) => resto; // eslint-disable-line no-unused-vars
   const mvp = mvp0 ? { ...limpiar(mvp0), equipo: equipoMvp.lado } : null;
   const pesoPosesion = { posesion: 8, presion: 3, contra: -5, autobus: -8 };
   const posesion = Math.round(Math.min(70, Math.max(30, 50 + (Math.max(20, local.puntuacion || 60) / Math.max(20, visitante.puntuacion || 60) - 1) * 25

@@ -6,6 +6,13 @@
 
 export const NOVEDADES = [
   {
+    fecha: '2026-12-29',
+    cambios: [
+      { id: '2026-12-29-pizarra-zonas', icono: 'hand', titulo: 'Mover fichas en la pizarra ya cuenta',
+        texto: 'Carga una banda donde tu rival tenga pocos defensas, o adelanta y retrasa a los tuyos: ganas ocasiones por un lado y dejas espacio por otro. Mientras arrastras una ficha en Mi equipo › Pizarra, ves qué cambia contra cómo jugó tu rival su último partido. Ninguna colocación vale contra todos.' },
+    ],
+  },
+  {
     fecha: '2026-12-28',
     cambios: [
       { id: '2026-12-28-alineacion-por-liga', icono: 'shirt', titulo: 'Una alineación para cada liga',

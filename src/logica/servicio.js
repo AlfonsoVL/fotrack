@@ -1232,13 +1232,16 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       // Expulsados en la última jornada de esta liga: se pierden la de este domingo
       const ultimaJornada = [...jornadas].filter((j) => j.semana < lunes).sort((x, y) => y.semana.localeCompare(x.semana))[0];
       const sancionados = [...sancionadosDe(ultimaJornada, jugador).values()];
-      let ultima = null; let estrella = null;
+      let ultima = null; let estrella = null; let ultimoOnce = null;
       for (const j of [...jornadas].reverse()) {
         const p = (j.partidos || []).find((x) => x.local === rival || x.visitante === rival);
         if (!p?.tacticas) continue;
         ultima = p.local === rival ? p.tacticas.local : p.tacticas.visitante;
         // Su mejor jugador de campo en ese partido (6 dic, pista para el marcaje al hombre: su once no se sabe hasta el domingo)
-        const once = (p.local === rival ? p.equipos?.local : p.equipos?.visitante)?.jugadores || [];
+        const suEquipo = p.local === rival ? p.equipos?.local : p.equipos?.visitante;
+        const once = suEquipo?.jugadores || [];
+        // Cómo se colocó (29 dic, para la pizarra): lo mismo que ya se ve en la ficha de ese partido
+        if (suEquipo?.formacion && once.length) ultimoOnce = { formacion: suEquipo.formacion, tactica: ultima, jugadores: once.map((x) => ({ pos: x.pos, zona: x.zona || x.rol || null, media: x.media, ataque: x.ataque })) };
         const mejor = once.filter((x) => x.pos !== 'POR' && !x.cantera).sort((a, b) => (b.media || 0) - (a.media || 0))[0];
         estrella = mejor ? { nombre: mejor.nombre, media: mejor.media, pos: mejor.pos } : null;
         break;
@@ -1263,7 +1266,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         }
         arbitro = { nombre: designado.nombre, estilo: designado.estilo, pitados, amarillas, rojas };
       }
-      out.push({ liga: l.nombre, ligaId: l.id, ligaEscudo: urlImagen(l.escudoImg), rival: miembros.find((m) => m.jugador === rival)?.equipo || 'Rival', enCasa, ultimaTactica: ultima, ultimaEstrella: estrella, sancionados,
+      out.push({ liga: l.nombre, ligaId: l.id, ligaEscudo: urlImagen(l.escudoImg), rival: miembros.find((m) => m.jugador === rival)?.equipo || 'Rival', enCasa, ultimaTactica: ultima, ultimaEstrella: estrella, ultimoOnce, sancionados,
         bajas: bajasLiga(jugador, lunes, { ultimaJornada, copa, juegaDomingo: true }),
         moral: { valor: moral, estado: estadoMoral(moral) }, estadio, estadioNombre, clima: climaPorId(climaDe(l.id, lunes)), arbitro, puesto, calendario, jornada: k + 1, hora, inicio,
         escudos: { mio: miembros.find((m) => m.jugador === jugador)?.escudo || null, rival: miembros.find((m) => m.jugador === rival)?.escudo || null },

@@ -1,6 +1,6 @@
 // Simulación de comprobación del plan B: invariantes en muchos partidos al azar
 import { simularPartido } from '../src/logica/liga.js';
-import { canteranosBanca } from '../src/logica/equipo.js';
+import { canteranosBanca, zonasDe, rolBase, FORMACIONES } from '../src/logica/equipo.js';
 import { textoAccion } from '../src/logica/acciones.js';
 import { cumplePlanB, planBLimpio } from '../src/logica/manager.js';
 import { arbitroDe } from '../src/logica/condiciones.js';
@@ -23,10 +23,16 @@ function equipo(l) {
     suplentes: (n === 0 ? [] : [j(l, 7, pick(['DEF', 'MC', 'DEL', 'POR']), base - 3), ...(n >= 2 ? [j(l, 8, pick(['DEF', 'MC', 'DEL']), base - 4)] : []), ...(n === 3 ? [j(l, 9, pick(['DEF', 'MC', 'DEL']), base - 4)] : [])])
       .concat(rnd() < 0.5 ? canteranosBanca(Array(n).fill({ pos: 'MC' })).map(({ nombre, pos, media }) => ({ nombre, cantera: true, pos, ataque: 45, media })) : []) }; // la mitad, completado con canteranos (28 dic)
 }
+/** Dos de cada tres equipos, con las fichas movidas en la pizarra (29 dic, colocacion.js). */
+function colocado(e) {
+  const f = Object.keys(FORMACIONES).find((k) => FORMACIONES[k].map((s) => s.pos).join() === e.jugadores.map((x) => x.pos).join());
+  if (rnd() < 0.34) return e;
+  return { ...e, formacion: f, jugadores: e.jugadores.map((x, i) => { const zona = pick(zonasDe(FORMACIONES[f][i])).id; return { ...x, zona, rol: rolBase(zona) }; }) };
+}
 const N = 50000; const fallos = {}; const mal = (k, ej) => { fallos[k] = fallos[k] || { n: 0, ej }; fallos[k].n++; };
 let conPlan = 0; let activados = 0; let porCond = {};
 for (let i = 0; i < N; i++) {
-  const L = equipo('L'); const V = equipo('V');
+  const L = colocado(equipo('L')); const V = colocado(equipo('V'));
   let r;
   const aforo = pick([18000, 30000, 42000]);
   const cond = rnd() < 0.8 ? { estadio: 'normal', clima: pick(['despejado', 'lluvia', 'calor', 'frio', 'viento']), arbitro: arbitroDe(`inv${i}`), espectadores: Math.round(aforo * (0.05 + rnd() * 0.95)), aforo } : null;
