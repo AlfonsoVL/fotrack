@@ -20,7 +20,8 @@ import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
 import { duracionCorta, apellidoDe } from '../lib/format.js';
 import { Marca } from '../components/Sello.js';
-import { escudoPropio, SinClub, CabeceraEditable, TarjetaMister, PuntosYHabilidades, EstadioClub } from './MiClubScreen.js';
+import { escudoPropio, SinClub, CabeceraEquipo, CabeceraEntrenador, PuntosYHabilidades, EstadioClub } from './MiClubScreen.js';
+import { CabeceraSeccion } from '../components/CabeceraSeccion.js';
 import { Escudo } from '../components/Escudo.js';
 import { EscudoEquipo } from '../components/EscudoEquipo.js';
 import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento, extraLibreta, nivelHabilidad, formaVestuario, PLAN_B_MINUTOS, PLAN_B_CUANDO } from '../logica/manager.js';
@@ -41,14 +42,14 @@ const TIPO = {
   debil: { titulo: 'Mismo club', icono: 'shield', texto: (v) => `Jugaron en el mismo club en distintas épocas (${v.clubNombre}).` },
 };
 
+const metrica = (titulo, valor, extra = '', nota = null) => h('div', { class: ['metrica', extra] }, h('span', { class: 'metrica__titulo' }, titulo), h('span', { class: 'metrica__valor' }, valor),
+  nota ? h('small', { class: 'metrica__nota' }, nota) : null);
 function Metricas(e) {
-  const m = (titulo, valor, extra = '', nota = null) => h('div', { class: ['metrica', extra] }, h('span', { class: 'metrica__titulo' }, titulo), h('span', { class: 'metrica__valor' }, valor),
-    nota ? h('small', { class: 'metrica__nota' }, nota) : null);
   // La química no se suma tal cual (12 dic): se enseña lo que aporta a la puntuación
   const aporte = e.aporte ?? e.quimica;
-  return h('div', { class: 'metricas' }, m('Media', String(e.media)),
-    m('Química', `${e.quimica >= 0 ? '+' : ''}${e.quimica}`, 'metrica--quimica', aporte !== e.quimica ? `aporta ${aporte >= 0 ? '+' : ''}${aporte}` : null),
-    m('Puntuación', String(e.puntuacion)));
+  return h('div', { class: 'metricas' }, metrica('Media', String(e.media)),
+    metrica('Química', `${e.quimica >= 0 ? '+' : ''}${e.quimica}`, 'metrica--quimica', aporte !== e.quimica ? `aporta ${aporte >= 0 ? '+' : ''}${aporte}` : null),
+    metrica('Puntuación', String(e.puntuacion)));
 }
 
 // Canterano: un chaval inventado distinto en cada hueco, con la camiseta del club del míster (o gris si aún no lo ha
@@ -539,12 +540,12 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
   const suplentesActuales = () => (d.equipo.banquillo || []).map((b) => b?.cromo?.jugador || null);
   // ── Vestuario (4 dic, antes en cada liga): moral de tu equipo en cada liga y la charla tras el partido ──
   function Vestuario() {
-    const lista = d.vestuario || [];
+    const lista = primeroLaElegida(d.vestuario || [], (v) => v.liga.id);
     if (!lista.length) return null;
     return h('section', { class: 'vestuario-equipo' },
-      lista.map((v, i) => TarjetaVestuario({
+      lista.map((v) => TarjetaVestuario({
         ligaId: v.liga.id, moral: v.moral, charla: v.charla, quiniela: v.quiniela, titulo: lista.length > 1 ? `Vestuario · ${v.liga.nombre}` : 'Vestuario',
-        onCambio: (r) => { d.vestuario[i] = { ...v, moral: r.moral, charla: r.charla }; pintar(); },
+        onCambio: (r) => { d.vestuario[d.vestuario.indexOf(v)] = { ...v, moral: r.moral, charla: r.charla }; pintar(); },
       })),
       lista.length > 1 ? h('p', { class: 'texto-suave vestuario-equipo__nota' }, 'La moral es distinta en cada liga: sube y baja con los resultados y las charlas de esa liga.') : null);
   }
@@ -777,6 +778,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
   function Cerrado() {
     const e = d.equipo;
     return [
+      CabeceraEquipo(dc, actualizarClub),
       h('section', { class: 'cerrado' },
         IconoPartido('cerrado', { clase: 'cerrado__icono', perezoso: false }),
         h('h2', {}, d.semana.jugada ? 'Equipo cerrado' : 'Alineaciones cerradas'),
@@ -807,6 +809,8 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const pocos = d.cromosSemana < 7 && !retoHecho;
     const dias = Math.ceil(d.semana.segundosParaCierre / 86400);
     return [
+      CabeceraEquipo(dc, actualizarClub),
+      Metricas(e),
       ChipsLiga(),
       NotaLiga(),
       pocos ? h('p', { class: 'aviso-equipo', role: 'status' }, icon('info', { size: 20 }),
@@ -815,7 +819,6 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       e.descanso ? h('p', { class: 'aviso-equipo aviso-equipo--descanso', role: 'status' }, icon('repeat', { size: 20 }),
         `El domingo descansaste${ligaActual() ? ` en ${ligaActual().nombre}` : ''}: esta semana puedes alinear hasta ${e.maxVeteranos} cromos de semanas anteriores (en vez de ${MAX_VETERANOS}), para aprovechar los que no llegaste a usar.`) : null,
       d.jugadorSemana ? TarjetaJugadorSemana({ ...d.jugadorSemana.ultimo, pendientes: d.jugadorSemana.pendientes }, { onClick: () => onRuta('jugador-semana') }) : null,
-      Metricas(e),
       BotonPizarra(e),
       Campo(e, { onCasilla: tocarSitio, club: d.entrenador?.creado ? d.entrenador.colores : null, escudo: d.entrenador?.creado ? escudoPropio(d.entrenador) : null }),
       LeyendaQuimica(e),
@@ -834,12 +837,13 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
   const Cierre = () => (d.semana.cerrada ? null
     : h('p', { class: 'cierre' }, Ilustrado('timer', 22, { clase: 'cierre__img' }), h('span', {}, h('strong', {}, `Se cierra en ${duracionCorta(d.semana.segundosParaCierre)}`), ` · alineaciones hasta las ${HORA_LIMITE}; la jornada, a las ${CIERRE_HORA}:00`)));
 
+  const irAHabilidades = () => contenedor.querySelector('#habilidades')?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+
   // ── Pestaña Entrenador: el míster, cómo juega y cómo entrena; puntos y habilidades ──
   function SeccionEntrenador() {
     if (!dc?.creado) return [SinClub(dc || d.entrenador, actualizarClub), d.semana.cerrada ? null : [DecisionesLiga(), Entrenamiento()]];
     return [
-      CabeceraEditable(dc, actualizarClub),
-      TarjetaMister(dc, actualizarClub),
+      CabeceraEntrenador(dc, actualizarClub, irAHabilidades),
       d.semana.cerrada ? null : [DecisionesLiga(), Entrenamiento(), Cierre()],
       PuntosYHabilidades(dc, actualizarClub, contenedor),
     ];
@@ -854,6 +858,26 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     ];
   }
 
+  // Con 2 o más ligas, la elegida va primero (cabecera, rival, calendario y vestuario) y debajo siguen las demás, para
+  // que no se quede ninguna quiniela ni charla sin ver.
+  const primeroLaElegida = (lista, idDe) => {
+    const id = ligaActual()?.id;
+    return id ? [...lista].sort((a, b) => (String(idDe(b)) === id) - (String(idDe(a)) === id)) : lista;
+  };
+  /** Cabecera de la pestaña Liga (29 dic): el trofeo, el nombre de la liga y cómo vas en su clasificación. */
+  function CabeceraLiga() {
+    const r = primeroLaElegida(d.rivales || [], (x) => x.ligaId)[0];
+    const p = r?.puesto;
+    return [
+      CabeceraSeccion({ imagen: 'liga', nombre: r?.liga || 'Tu liga' }),
+      p ? h('div', { class: 'metricas' },
+        metrica('Puesto', p.pj ? `${p.n}.º` : '–', 'metrica--oro', p.pj ? `de ${p.de} equipos` : 'sin jugar aún'),
+        metrica('Puntos', String(p.pts), '', `${p.pj} ${p.pj === 1 ? 'partido' : 'partidos'}`),
+        metrica('Goles', `${p.gf}-${p.gc}`, '', `diferencia ${p.dg > 0 ? '+' : ''}${p.dg}`)) : null,
+      ChipsLiga(),
+    ];
+  }
+
   // ── Pestaña Liga: el domingo en cada liga (rival, clima, sancionados, quiniela) y el vestuario ──
   function SeccionLiga() {
     const rivales = d.semana.jugada ? null : Rivales(); // de 19:00 a 20:00 se ven, sin poder tocar la quiniela
@@ -861,11 +885,12 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const calendario = MiCalendario();
     const amistoso = TarjetaAmistoso(d.amistoso, { club: dc, equipo: (d.equipos && d.equipos[d.amistoso?.liga?.id]) || d.equipo, ligas: ligasSemana(), onRuta, onCambio: (a) => { d.amistoso = a; pintar(); } });
     return [
+      CabeceraLiga(),
       rivales,
       amistoso,
       calendario,
       vestuario,
-      !rivales && !vestuario && !amistoso ? h('section', { class: 'club-vacio' }, Ilustrado('trophy', 80, { clase: 'vacio__img' }),
+      !rivales && !vestuario && !amistoso ? h('section', { class: 'club-vacio' },
         h('h2', {}, d.semana.cerrada ? 'Jornada jugada' : 'Sin partido este domingo'),
         h('p', {}, d.semana.cerrada ? 'Mira cómo ha ido en tus ligas.' : 'Cuando juegues una liga con la temporada en juego, aquí verás tu rival del domingo, la quiniela y el vestuario.')) : null,
       h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => onRuta('ligas') }, icon('trophy', { size: 20 }), 'Clasificación y jornadas'),
@@ -903,7 +928,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     try { const [e, c] = await Promise.all([api.equipo(), api.entrenador()]); recibir(e); dc = c; pintar(); } catch { /* se queda lo pintado */ }
   }
 
-  /** Chips para elegir la liga (con 2 o más): en Equipo y en Entrenador. */
+  /** Chips para elegir la liga (con 2 o más): en Equipo, en Entrenador y en Liga. */
   function ChipsLiga() {
     const ls = ligasSemana();
     if (!ls) return null;
@@ -1136,7 +1161,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
 
   // 13 dic (diseño de Mi equipo): tarjeta dorada con los dos escudos y tres fichas (táctica, tiempo, árbitro) que abren su detalle
   function Rivales() {
-    const lista = (d.rivales || []).filter((r) => r.rival || r.descansa);
+    const lista = primeroLaElegida((d.rivales || []).filter((r) => r.rival || r.descansa), (r) => r.ligaId);
     if (!lista.length) return null;
     const tocados = lesionadosAmistoso(d.amistoso); const conPartido = lista.find((r) => !r.descansa && (!d.amistoso?.liga || String(r.ligaId) === d.amistoso.liga.id)); // en la liga con cuya alineación se jugó
     const miEscudo = () => (dc?.creado ? Escudo(escudoPropio(dc), { tamano: 'lg' }) : EscudoEquipo(dc?.club || 'Tu equipo', { tamano: 'lg' }));
@@ -1180,7 +1205,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
 
   // ── Tu calendario (7 dic, a petición del usuario): por liga, los 2 últimos resultados y las 4 próximas jornadas ──
   function MiCalendario() {
-    const ligas = (d.rivales || []).filter((r) => (r.calendario || []).length);
+    const ligas = primeroLaElegida((d.rivales || []).filter((r) => (r.calendario || []).length), (r) => r.ligaId);
     if (!ligas.length) return null;
     const fecha = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' }).replace('.', '');
     const fila = (c, actual) => h('li', { class: ['mi-cal__fila', c.jugada && 'is-jugada', actual && 'is-actual'] },

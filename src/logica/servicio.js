@@ -1209,6 +1209,10 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const { partidos } = emparejar(presentes.map((m) => m.jugador), k);
       const par = partidos.find((p) => p.includes(jugador));
       const calendario = await miCalendario(l, miembros, jornadas, jugador);
+      // Cómo va en la clasificación (29 dic, cabecera de Mi equipo › Liga); la jornada en directo aún no cuenta
+      const { tabla } = tablaTemporada(l, miembros, jornadas);
+      const mia = tabla.find((x) => x.id === jugador);
+      const puesto = mia ? { n: mia.posicion, de: tabla.length, pts: mia.pts, pj: mia.pj, gf: mia.gf, gc: mia.gc, dg: mia.dg } : null;
       // Quiniela del domingo (4 dic): tu pronóstico de tu partido o, si descansas (26 dic), del que elijas de tu liga; hasta el cierre
       const q = quinielas.find((x) => String(x.liga) === String(l.id) && x.semana === lunes);
       if (!par) {
@@ -1217,7 +1221,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           return { clave: refMiembro(l.id, local), local: vista(local), visitante: vista(visitante) };
         });
         const elegido = q?.local && partidos.some((p) => p[0] === q.local);
-        out.push({ liga: l.nombre, ligaId: l.id, ligaEscudo: urlImagen(l.escudoImg), rival: null, descansa: true, sancionados: [], bajas: bajasLiga(jugador, lunes, { copa, juegaDomingo: false }), clima: climaPorId(climaDe(l.id, lunes)), calendario, jornada: k + 1,
+        out.push({ liga: l.nombre, ligaId: l.id, ligaEscudo: urlImagen(l.escudoImg), rival: null, descansa: true, sancionados: [], bajas: bajasLiga(jugador, lunes, { copa, juegaDomingo: false }), clima: climaPorId(climaDe(l.id, lunes)), puesto, calendario, jornada: k + 1,
           quiniela: { partidos: otros, pronostico: elegido ? { signo: q.signo, mios: q.mios, suyos: q.suyos, partido: refMiembro(l.id, q.local) } : null, cerrada } });
         continue;
       }
@@ -1260,7 +1264,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       }
       out.push({ liga: l.nombre, ligaId: l.id, ligaEscudo: urlImagen(l.escudoImg), rival: miembros.find((m) => m.jugador === rival)?.equipo || 'Rival', enCasa, ultimaTactica: ultima, ultimaEstrella: estrella, sancionados,
         bajas: bajasLiga(jugador, lunes, { ultimaJornada, copa, juegaDomingo: true }),
-        moral: { valor: moral, estado: estadoMoral(moral) }, estadio, estadioNombre, clima: climaPorId(climaDe(l.id, lunes)), arbitro, calendario, jornada: k + 1, hora,
+        moral: { valor: moral, estado: estadoMoral(moral) }, estadio, estadioNombre, clima: climaPorId(climaDe(l.id, lunes)), arbitro, puesto, calendario, jornada: k + 1, hora,
         quiniela: { pronostico: q && !q.local ? { signo: q.signo, mios: q.mios, suyos: q.suyos } : null, cerrada } });
     }
     return out;
