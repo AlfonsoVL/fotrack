@@ -207,4 +207,15 @@ export const MEDIAS = {
   'anatoliy-trubin': 82, 'senne-lammens': 81, 'micky-van-de-ven': 84, 'diogo-dalot': 80, 'nico-schlotterbeck': 84,
   'jurrien-timber': 84, 'jeremie-frimpong': 83, 'eberechi-eze': 85, 'sandro-tonali': 85, 'weston-mckennie': 80,
   'kingsley-coman': 85, 'raheem-sterling': 87, 'omar-marmoush': 83, 'hugo-ekitike': 84, 'serhou-guirassy': 85,
+  // ── Lote 16 (29 dic): 5 porteros, 14 defensas, 12 medios y 19 delanteros ──
+  'anthony-gordon': 84, 'gabriel-jesus': 84, 'karim-adeyemi': 82, 'ademola-lookman': 86, 'conor-gallagher': 81,
+  'gonzalo-garcia': 80, 'marc-bernal': 79, 'oihan-sancet': 84, 'jack-grealish': 84, 'alejandro-garnacho': 82,
+  savinho: 82, 'willian-pacho': 86, 'harry-maguire': 82, 'cody-gakpo': 85, 'serge-gnabry': 85,
+  'nathan-ake': 83, 'giovanni-di-lorenzo': 84, 'leon-goretzka': 85, 'xavi-simons': 84, 'jeremy-doku': 85,
+  'lucas-paqueta': 84, 'bradley-barcola': 85, 'kobbie-mainoo': 82, 'alex-meret': 83, estevao: 84,
+  'warren-zaire-emery': 84, 'jadon-sancho': 84, 'piero-hincapie': 84, 'scott-mctominay': 85, 'bart-verbruggen': 84,
+  'matvey-safonov': 83, 'nick-pope': 82, 'aaron-ramsdale': 80, 'marc-guehi': 85, 'riccardo-calafiori': 84,
+  'milos-kerkez': 82, 'konrad-laimer': 83, 'levi-colwill': 82, 'malo-gusto': 82, 'edmond-tapsoba': 84,
+  'pierre-kalulu': 82, 'evan-ndicka': 83, 'julian-brandt': 84, 'tijjani-reijnders': 85, 'mason-mount': 83,
+  'benjamin-sesko': 84, 'matheus-cunha': 85, 'joao-pedro': 84, 'bryan-mbeumo': 85, 'kenan-yildiz': 85,
 };

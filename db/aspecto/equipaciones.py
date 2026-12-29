@@ -793,4 +793,12 @@ EQUIPACION = {
     'laval': ('lisa', '#f58220', N, N),
     'beerschot-va': ('lisa', '#5b2a86', B, B),
     'amiens': ('lisa', B, N, N),
+    # Lote 16 (29 dic)
+    'afc-wimbledon': ('lisa', '#1f3a93', '#ffd200', '#ffd200'),
+    'york-city': ('lisa', '#d71920', '#13294b', B),
+    'cuneo': ('lisa', B, '#d71920', '#d71920'),
+    'matera': ('rayas-anchas', B, '#0055a4', '#0055a4'),
+    'vfl-bochum': ('lisa', '#005ca9', B, B),
+    'fk-krasnodar': ('lisa', N, '#1a5c3a', '#1a5c3a'),
+    'gyor': ('lisa', '#00843d', B, B),
 }

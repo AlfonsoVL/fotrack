@@ -190,3 +190,14 @@ Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu
 - **Kingsley Coman**: único gol de la final de la Champions de 2020.
 - **Serhou Guirassy**: 13 goles en la Champions 2024-25, máximo goleador empatado con Raphinha.
 - Sin dato a propósito: el resto (44 con habilidad en total; ver `especialistas.js`).
+
+## Lote 16 (29 dic 2026), comprobados en Wikipedia en inglés
+- **Karim Adeyemi**: 36,65 km/h el 4 feb 2023, entonces récord de la Bundesliga.
+- **Ademola Lookman**: los tres goles de la final de la Europa League de 2024.
+- **Gonzalo García**: máximo goleador del Mundial de Clubes de 2025 (4 goles).
+- **Jack Grealish**: 167 faltas recibidas en la Premier 2019-20, récord de una temporada.
+- **Jérémy Doku**: 13 regates completados en un partido de la Premier (23 feb 2025), tope de esa temporada.
+- **Kobbie Mainoo**: gol decisivo de la final de la FA Cup de 2024.
+- **Alex Meret**: penalti parado a Dybala en la tanda de la Copa de Italia de 2020.
+- **Matvey Safonov**: cuatro penaltis parados en la final de la Intercontinental de 2025.
+- Sin dato a propósito: el resto (44 con habilidad en total; ver `especialistas.js`).

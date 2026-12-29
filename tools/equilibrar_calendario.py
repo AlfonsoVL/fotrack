@@ -491,7 +491,22 @@ cole-palmer|Inglaterra|Del|oro|chelsea,manchester-city
 michael-olise|Francia|Del|oro|crystal-palace,fc-bayern-munich,reading
 rafael-leao|Portugal|Del|oro|galatasaray-s-k,lille-osc,milan,sporting-cp
 christian-pulisic|Estados Unidos|Del|plata|borussia-dortmund,chelsea,milan
-marco-reus|Alemania|Del|oro|borussia-dortmund,borussia-monchengladbach,la-galaxy,rot-weiss-ahlen"""
+marco-reus|Alemania|Del|oro|borussia-dortmund,borussia-monchengladbach,la-galaxy,rot-weiss-ahlen
+anthony-gordon|Inglaterra|Del|plata|barcelona,everton-f-c,newcastle-united
+gabriel-jesus|Brasil|Del|plata|arsenal,barcelona,manchester-city,sociedade-esportiva-palmeiras
+karim-adeyemi|Alemania|Del|plata|barcelona,borussia-dortmund,fc-red-bull-salzburg
+ademola-lookman|Nigeria|Del|oro|atalanta-bc,atletico,charlton-athletic,everton-f-c,rb-leipzig
+conor-gallagher|Inglaterra|Cen|plata|atletico,chelsea,tottenham-hotspur
+gonzalo-garcia|España|Del|bronce|fulham,real-madrid
+marc-bernal|España|Cen|bronce|barcelona
+oihan-sancet|España|Cen|plata|athletic-club
+jack-grealish|Inglaterra|Del|plata|aston-villa,manchester-city
+alejandro-garnacho|Argentina|Del|plata|chelsea,man-utd
+savinho|Brasil|Del|plata|atletico-mineiro,manchester-city,tottenham-hotspur
+willian-pacho|Ecuador|Def|oro|eintracht-frankfurt,independiente-del-valle,psg,royal-antwerp
+harry-maguire|Inglaterra|Def|plata|hull-city,leicester-city,man-utd,sheffield-united
+cody-gakpo|Países Bajos|Del|plata|liverpool,psv-eindhoven
+serge-gnabry|Alemania|Del|plata|arsenal,fc-bayern-munich,werder-bremen"""
 
 A = {}
 for line in ATTRS.split('\n'):
