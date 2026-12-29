@@ -174,13 +174,13 @@ async function enrutar() {
     render(contenedor, LoadingState());
     let stats = null;
     let estados = {};
-    let album = null;
+    let resumen = null;
     try {
-      [stats, estados, album, avisos] = await Promise.all([api.misEstadisticas(), api.estadosDeHoy(), api.album().catch(() => null), api.avisos().catch(() => avisos)]);
+      [stats, estados, resumen, avisos] = await Promise.all([api.misEstadisticas(), api.estadosDeHoy(), api.inicio().catch(() => null), api.avisos().catch(() => avisos)]);
     } catch { /* secundario: el inicio se pinta igual */ }
     if (!contenedor.isConnected) return;
     render(contenedor, HomeScreen({
-      stats, estados, album, avisos, onNivel: (n) => { nivelConfirmado = n; ir(`reto/${n}`); }, onRuta: ir,
+      stats, estados, inicio: resumen, avisos, onNivel: (n) => { nivelConfirmado = n; ir(`reto/${n}`); }, onRuta: ir,
       onReiniciarDemo: api.esDemo() ? () => { api.reiniciarDemo(); window.location.reload(); } : null,
     }));
   }

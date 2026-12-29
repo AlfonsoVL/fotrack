@@ -23,7 +23,7 @@ PWA pensada para móvil. Vite, JavaScript con módulos ES, **sin framework ni de
 
 | Ruta | Pantalla | Acciones que pide al entrar |
 |---|---|---|
-| `#/` | `HomeScreen` | `estadisticas`, `hoy`, `album`, `avisos` |
+| `#/` | `HomeScreen` | `estadisticas`, `hoy`, `inicio`, `avisos` |
 | `#/reto` · `#/reto/<nivel>` | `RetoScreen` | `hoy`, `empezar`; luego `responder` |
 | `#/estadisticas` | `EstadisticasScreen` | `estadisticas`, `coleccion` |
 | `#/logros` (`#/medallas`) | `LogrosScreen` | `logros` |

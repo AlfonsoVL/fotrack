@@ -965,6 +965,7 @@ export const amistosoRetirar = conEspera(servicio.amistosoRetirar);
 export const amistosoTactica = conEspera(servicio.amistosoTactica);
 export const amistosoAlineacion = conEspera(servicio.amistosoAlineacion);
 export const copiarAlineacion = conEspera(servicio.copiarAlineacion);
+export const inicio = conEspera(servicio.inicio);
 export const directos = conEspera(servicio.directos);
 export const cronica = conEspera(servicio.cronica);
 export const caras = conEspera(servicio.caras);

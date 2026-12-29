@@ -59,6 +59,7 @@ export const pushTipos = no;
 export const fichajes = no;
 export const avisos = no;
 export const directo = no;
+export const inicio = no;
 export const directos = no;
 export const charla = no;
 export const guardarFavorita = no;

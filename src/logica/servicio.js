@@ -1227,7 +1227,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       }
       const rival = par[0] === jugador ? par[1] : par[0];
       // Hora de tu partido (13 dic: los partidos de la jornada se juegan uno detrás de otro)
-      const hora = horaDe(partidoEnJornada(lunes, await turnoEnLiga(l, lunes, partidos.indexOf(par), partidos.length, k)).inicio);
+      const { inicio } = partidoEnJornada(lunes, await turnoEnLiga(l, lunes, partidos.indexOf(par), partidos.length, k));
+      const hora = horaDe(inicio);
       // Expulsados en la última jornada de esta liga: se pierden la de este domingo
       const ultimaJornada = [...jornadas].filter((j) => j.semana < lunes).sort((x, y) => y.semana.localeCompare(x.semana))[0];
       const sancionados = [...sancionadosDe(ultimaJornada, jugador).values()];
@@ -1264,7 +1265,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       }
       out.push({ liga: l.nombre, ligaId: l.id, ligaEscudo: urlImagen(l.escudoImg), rival: miembros.find((m) => m.jugador === rival)?.equipo || 'Rival', enCasa, ultimaTactica: ultima, ultimaEstrella: estrella, sancionados,
         bajas: bajasLiga(jugador, lunes, { ultimaJornada, copa, juegaDomingo: true }),
-        moral: { valor: moral, estado: estadoMoral(moral) }, estadio, estadioNombre, clima: climaPorId(climaDe(l.id, lunes)), arbitro, puesto, calendario, jornada: k + 1, hora,
+        moral: { valor: moral, estado: estadoMoral(moral) }, estadio, estadioNombre, clima: climaPorId(climaDe(l.id, lunes)), arbitro, puesto, calendario, jornada: k + 1, hora, inicio,
+        escudos: { mio: miembros.find((m) => m.jugador === jugador)?.escudo || null, rival: miembros.find((m) => m.jugador === rival)?.escudo || null },
         quiniela: { pronostico: q && !q.local ? { signo: q.signo, mios: q.mios, suyos: q.suyos } : null, cerrada } });
     }
     return out;
@@ -2068,6 +2070,76 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return estado ? { estado, ronda: r.nombre, numero: r.numero, fecha: r.fecha, ...miCruce(i) } : null;
   }
 
+  /**
+   * Los próximos partidos del jugador en todas sus competiciones, del más cercano al más lejano, para el inicio (29 dic):
+   * [{ tipo: 'liga'|'copa'|'amistoso'|'carrera', titulo, inicio, yo, rival: { nombre, escudo }, enCasa, cerrada, equipo }].
+   * `equipo` = cómo está la alineación de esa liga: { guardada, huecos (canteranos), bajas, bajasAmistoso }, o null si es la de
+   * otra semana. Jugada la jornada del domingo, la de la semana siguiente. Los que están en juego no salen: los cuenta `avisos`.
+   */
+  async function proximosPartidos(jugador) {
+    const s = semanaAhora(); const ahora = reloj(); const out = [];
+    const lunes = s.jugada ? sumarSemanas(s.lunes, 1) : s.lunes;
+    const rivales = await rivalesDe(jugador, lunes);
+    const am = await vistaAmistoso(jugador);
+    const catalogo = rivales.length && !s.jugada ? await almacen.catalogo() : null;
+    const alineacion = async (ligaId, bajas, lesionados = []) => {
+      if (!catalogo) return null;
+      const { equipo, guardado } = await equipoDe(jugador, lunes, catalogo, null, String(ligaId));
+      const once = equipo.casillas.map((c) => c.cromo?.jugador || null);
+      const fuera = new Set(bajas.map((b) => b.id));
+      return { guardada: guardado && decisionesLiga(await almacen.equipoGuardado(jugador, lunes), String(ligaId)).alineacion.some(Boolean),
+        huecos: once.filter((x) => !x).length, bajas: once.filter((x) => fuera.has(x)).length,
+        bajasAmistoso: once.filter((x) => x && !fuera.has(x) && lesionados.includes(x)).length };
+    };
+    for (const r of rivales) {
+      if (r.descansa) { out.push({ tipo: 'liga', titulo: r.liga, ligaId: r.ligaId, descansa: true, inicio: cierreDe(lunes).getTime() }); continue; }
+      const delDomingo = (r.bajas || []).filter((b) => b.motivo !== 'sancion_copa');
+      const lesionados = am?.estado === 'jugado' && (!am.liga || am.liga.id === String(r.ligaId)) ? am.lesionadosIds : [];
+      out.push({ tipo: 'liga', titulo: r.liga, ligaId: r.ligaId, jornada: r.jornada, inicio: r.inicio, enCasa: r.enCasa, cerrada: s.cerrada && !s.jugada, semana: s.lunes,
+        yo: { escudo: r.escudos.mio }, rival: { nombre: r.rival, escudo: r.escudos.rival }, equipo: await alineacion(r.ligaId, delDomingo, lesionados) });
+    }
+    // Copa: la ronda de esta semana (miércoles), si aún no ha empezado y el cruce ya se sabe
+    const dc = directoCopaDe(s.lunes, ahora);
+    if (ahora.getTime() < dc.inicio) {
+      for (const l of await almacen.ligasDe(jugador)) {
+        const copa = l.temporada && semanaDeCopa(l, s.lunes) ? await almacen.copa?.(l.id, l.temporada) : null;
+        const i = copa ? copa.rondas.findIndex((x) => x.semana === s.lunes) : -1;
+        if (i < 0 || (i > 0 && !copa.rondas[i - 1].partidos)) continue;
+        const c = crucesRonda(copa, i).find((x) => x.local === jugador || x.visitante === jugador);
+        if (!c) continue;
+        const otro = c.local === jugador ? c.visitante : c.local;
+        const miembros = await miembrosDe(l.id);
+        const m = esInvitado(otro) ? null : miembros.find((x) => x.jugador === otro);
+        const bajas = (rivales.find((r) => String(r.ligaId) === String(l.id))?.bajas || []).filter((b) => b.motivo === 'sancion_copa');
+        out.push({ tipo: 'copa', titulo: `Copa de ${l.nombre}`, ligaId: l.id, ronda: copa.rondas[i].nombre, inicio: dc.inicio, enCasa: c.local === jugador, cerrada: dc.previa,
+          yo: { escudo: miembros.find((x) => x.jugador === jugador)?.escudo || null },
+          rival: { nombre: esInvitado(otro) ? copa.invitados[otro]?.nombre : m?.equipo || 'Rival', escudo: esInvitado(otro) ? copa.invitados[otro]?.escudo || null : m?.escudo || null },
+          equipo: await alineacion(l.id, bajas) });
+      }
+    }
+    if (am?.estado === 'confirmado' || am?.estado === 'previa') {
+      out.push({ tipo: 'amistoso', titulo: 'Amistoso', inicio: am.inicio, enCasa: am.enCasa, cerrada: am.estado === 'previa', yo: { escudo: null },
+        rival: { nombre: am.rival.equipo, escudo: am.rival.escudo || null }, equipo: null });
+    }
+    // Modo carrera: lo que falta por decidir va en `avisos.carrera`
+    const cd = await almacen.carreraDe(jugador);
+    if (cd) {
+      const al = await ponerAlDiaCarrera(cd.club, cd.futbolistas);
+      const pr = al.club.estado === 'jugando' ? vistaLigaCarrera(al.club, cd.futbolistas, al, jugador)?.proxima : null;
+      if (pr?.mio) {
+        const enCasa = pr.mio.local === 'club'; const rival = enCasa ? pr.mio.visitante : pr.mio.local;
+        const nombres = nombresCarrera(al.club); const escudos = escudosCarrera(al.club);
+        out.push({ tipo: 'carrera', titulo: '11 contra 11', jornada: pr.numero, inicio: inicioJornada(pr.fecha, pr.numero), enCasa, cerrada: pr.cerrada,
+          yo: { nombre: nombres.club, escudo: escudos.club }, rival: { nombre: nombres[rival], escudo: escudos[rival] }, equipo: null });
+      }
+    }
+    // El nombre y el escudo del club, donde la competición no los trae
+    const e = await almacen.entrenador(jugador);
+    const club = tieneClub(e) ? conClub({ equipo: '' }, e) : null;
+    for (const p of out) if (p.yo) p.yo = { nombre: p.yo.nombre || club?.equipo || 'Tu equipo', escudo: p.yo.escudo || club?.escudo || null };
+    return out.sort((a, b) => Number(!!a.descansa) - Number(!!b.descansa) || a.inicio - b.inicio);
+  }
+
   /** Vista de la copa para la pestaña Copa de la liga. Nada de una ronda hasta que termina su directo. */
   function vistaCopa(liga, copa0, miembros, jugador) {
     const nombre = `Copa de ${liga.nombre}`;
@@ -2704,6 +2776,13 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         sinLiga: !comp.size, limite: { usados: usadosSemana(props, jugador, s.lunes), max: MAX_FICHAJES_SEMANA },
         mercado, misRepetidos, recibidas, enviadas, pendientes: recibidas.filter((p) => p.estado === 'pendiente').length,
       };
+    },
+    /** Inicio (29 dic): próximos partidos, si está en alguna competición y el cromo del reto de hoy (solo existe con el reto terminado). */
+    async inicio(jugador) {
+      const hoy = semanaAhora().hoy;
+      const [partidos, ligas, carrera, cromos] = await Promise.all([proximosPartidos(jugador), almacen.ligasDe(jugador), almacen.carreraDe(jugador), almacen.cromos(jugador)]);
+      const c = cromos.filter((x) => (x.origen === 'reto' || !x.origen || x.origen === 'consuelo') && x.fecha === hoy).at(-1);
+      return { partidos, compite: !!(ligas.length || carrera), cromo: c ? cromoVista(await almacen.catalogo(), c) : null };
     },
     /** Lo que avisa en la barra y en el inicio: propuestas recibidas sin contestar. */
     async avisos(jugador) {

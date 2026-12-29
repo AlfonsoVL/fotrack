@@ -8,7 +8,7 @@
 .icono-oro { color: var(--c-oro-2); }
 
 /* Panel genérico: azul marino con borde fino y brillo superior */
-.pistas, .trayectoria-panel, .reto-diario, .ficha, .stats-nivel, .racha-card, .stat, .countdown, .dato, .fallo__pista, .medallas__pie {
+.pistas, .trayectoria-panel, .ficha, .stats-nivel, .stat, .dato, .fallo__pista, .medallas__pie {
   background: linear-gradient(180deg, var(--c-superficie) 0%, var(--c-superficie-hundida) 100%);
   border: 1px solid var(--c-borde-fuerte);
   border-radius: var(--r-lg);
@@ -32,7 +32,7 @@ img.escudo { object-fit: contain; }
 
 /* ── Ajustes ── */
 .icono-btn--plano { border: 0; background: none; color: #ffffff; }
-:root[data-theme='light'] .icono-btn--plano { color: var(--c-texto); }
+:root[data-theme='light'] :not(.inicio-cabecera__ajustes) > .icono-btn--plano { color: var(--c-texto); }
 .ajustes {
   width: min(calc(100% - var(--sp-8)), 360px); padding: var(--sp-5); border-radius: var(--r-xl);
   border: 1px solid var(--c-borde-fuerte); background: var(--c-superficie); color: var(--c-texto); box-shadow: var(--sombra-3);
@@ -59,53 +59,6 @@ img.escudo { object-fit: contain; }
 }
 .chip-nivel .icon { color: var(--n); }
 .intentos { font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-xl); color: var(--c-acento); white-space: nowrap; }
-
-/* ── Rachas ── */
-.rachas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
-.racha-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--sp-3) var(--sp-2); }
-.racha-card__titulo { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-md); text-transform: uppercase; letter-spacing: 0.02em; color: var(--c-acento); }
-.racha-card__valor { display: inline-flex; align-items: center; gap: var(--sp-2); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 2.75rem; line-height: 1; }
-.racha-card__fuego { color: var(--c-fuego); }
-.racha-card__copa { color: var(--c-oro-2); }
-.racha-card__pie { font-size: var(--fs-sm); color: var(--c-texto-suave); }
-
-/* ── Reto diario ── */
-.reto-diario {
-  text-align: center; padding: var(--sp-3) var(--sp-4);
-  border-color: color-mix(in srgb, var(--c-acento) 70%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c-acento) 14%, var(--c-superficie)), color-mix(in srgb, var(--c-acento) 4%, var(--c-superficie-hundida)));
-  box-shadow: 0 0 16px rgba(46, 230, 107, 0.18);
-}
-.reto-diario__titulo { display: inline-flex; align-items: center; gap: var(--sp-2); font-family: var(--font-ui); font-weight: var(--fw-black); color: var(--c-acento); text-transform: uppercase; font-size: var(--fs-md); }
-.reto-diario__texto { font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-xl); line-height: var(--lh-tight); margin-top: var(--sp-1); }
-.reto-diario__pie { font-size: var(--fs-sm); color: var(--c-texto-suave); margin-top: var(--sp-1); }
-.reto-diario__enlace { display: inline; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--c-acento-3); text-decoration: underline; }
-
-/* ── Niveles ── */
-.niveles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
-.nivel-card {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-height: 96px; padding: var(--sp-3); border-radius: var(--r-lg);
-  border: 2px solid color-mix(in srgb, var(--n) 85%, #fff);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--n) 62%, #000) 0%, color-mix(in srgb, var(--n2) 72%, #000) 100%);
-  color: #fff; box-shadow: 0 0 18px color-mix(in srgb, var(--n) 40%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  transition: transform var(--t-rapida) var(--ease);
-}
-.nivel-card:active { transform: scale(0.98); }
-.nivel-card__icono .icon { color: color-mix(in srgb, var(--n) 55%, #fff); filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.4)); }
-.nivel-card__nombre { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-2xl); text-transform: uppercase; line-height: 1; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
-.nivel-card__estado { font-size: var(--fs-sm); font-weight: var(--fw-medium); }
-.nivel-card.is-ganado .nivel-card__icono .icon { color: var(--c-acento); }
-.nivel-card.is-perdido { filter: saturate(0.6) brightness(0.9); }
-
-/* ── Cuenta atrás ── */
-.countdown {
-  display: flex; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4);
-  border-radius: var(--r-pill); font-family: var(--font-ui); font-weight: var(--fw-semibold);
-}
-.countdown__etiqueta { color: var(--c-texto-suave); }
-.countdown__etiqueta::after { content: ':'; }
-.countdown__valor { font-weight: var(--fw-black); font-size: var(--fs-xl); font-variant-numeric: tabular-nums; }
 
 /* ── Trayectoria ── */
 .trayectoria-panel { padding: var(--sp-3) var(--sp-4); }
