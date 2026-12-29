@@ -474,7 +474,39 @@ juan-alberto-schiaffino|Uruguay|Cen|leyenda|as-roma,milan,penarol
 toninho-cerezo|Brasil|Cen|leyenda|america-mineiro,as-roma,atletico-mineiro,cruzeiro-e-c,paulista-futebol-clube,sampdoria,sao-paulo-fc
 tostao|Brasil|Del|leyenda|america-mineiro,cr-vasco-da-gama,cruzeiro-e-c
 omar-sivori|Argentina|Del|leyenda|atletico-river-plate,juventus,ssc-napoli
-florian-albert|Hungría|Del|leyenda|ferencvaros"""
+florian-albert|Hungría|Del|leyenda|ferencvaros
+joan-garcia|España|Por|plata|barcelona,rcd-espanyol-de-barcelona
+eric-garcia|España|Def|plata|barcelona,manchester-city
+cuti-romero|Argentina|Def|oro|atletico,belgrano,genoa-cfc,tottenham-hotspur
+denzel-dumfries|Países Bajos|Def|plata|inter,psv-eindhoven,real-madrid,sc-heerenveen,sparta-rotterdam
+ibrahima-konate|Francia|Def|plata|liverpool,rb-leipzig,real-madrid,sochaux
+marc-casado|España|Cen|bronce|barcelona
+pablo-barrios|España|Cen|plata|atletico
+nico-paz|Argentina|Cen|plata|como-1907,real-madrid
+mario-gotze|Alemania|Cen|oro|borussia-dortmund,eintracht-frankfurt,fc-bayern-munich,psv-eindhoven
+endrick|Brasil|Del|bronce|real-madrid,sociedade-esportiva-palmeiras
+franco-mastantuono|Argentina|Del|bronce|atletico-river-plate,real-madrid
+giuliano-simeone|Argentina|Del|plata|atletico
+cole-palmer|Inglaterra|Del|oro|chelsea,manchester-city
+michael-olise|Francia|Del|oro|crystal-palace,fc-bayern-munich,reading
+rafael-leao|Portugal|Del|oro|galatasaray-s-k,lille-osc,milan,sporting-cp
+christian-pulisic|Estados Unidos|Del|plata|borussia-dortmund,chelsea,milan
+marco-reus|Alemania|Del|oro|borussia-dortmund,borussia-monchengladbach,la-galaxy,rot-weiss-ahlen
+anthony-gordon|Inglaterra|Del|plata|barcelona,everton-f-c,newcastle-united
+gabriel-jesus|Brasil|Del|plata|arsenal,barcelona,manchester-city,sociedade-esportiva-palmeiras
+karim-adeyemi|Alemania|Del|plata|barcelona,borussia-dortmund,fc-red-bull-salzburg
+ademola-lookman|Nigeria|Del|oro|atalanta-bc,atletico,charlton-athletic,everton-f-c,rb-leipzig
+conor-gallagher|Inglaterra|Cen|plata|atletico,chelsea,tottenham-hotspur
+gonzalo-garcia|España|Del|bronce|fulham,real-madrid
+marc-bernal|España|Cen|bronce|barcelona
+oihan-sancet|España|Cen|plata|athletic-club
+jack-grealish|Inglaterra|Del|plata|aston-villa,manchester-city
+alejandro-garnacho|Argentina|Del|plata|chelsea,man-utd
+savinho|Brasil|Del|plata|atletico-mineiro,manchester-city,tottenham-hotspur
+willian-pacho|Ecuador|Def|oro|eintracht-frankfurt,independiente-del-valle,psg,royal-antwerp
+harry-maguire|Inglaterra|Def|plata|hull-city,leicester-city,man-utd,sheffield-united
+cody-gakpo|Países Bajos|Del|plata|liverpool,psv-eindhoven
+serge-gnabry|Alemania|Del|plata|arsenal,fc-bayern-munich,werder-bremen"""
 
 A = {}
 for line in ATTRS.split('\n'):
