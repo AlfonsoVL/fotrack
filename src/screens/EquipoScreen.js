@@ -44,12 +44,23 @@ const TIPO = {
 
 const metrica = (titulo, valor, extra = '', nota = null) => h('div', { class: ['metrica', extra] }, h('span', { class: 'metrica__titulo' }, titulo), h('span', { class: 'metrica__valor' }, valor),
   nota ? h('small', { class: 'metrica__nota' }, nota) : null);
-function Metricas(e, clase = '') {
-  // La química no se suma tal cual (12 dic): se enseña lo que aporta a la puntuación
+const conSigno = (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
+const Delta = (n) => (n ? h('span', { class: ['marcador__delta', n < 0 && 'is-baja'], 'aria-hidden': 'true' }, `${n > 0 ? '▲' : '▼'}${Math.abs(n)}`) : null);
+
+/** Marcador fijo encima del campo: media + lo que aporta la química = puntuación. `cambio` son las diferencias tras el
+ *  último cambio en el equipo. Siempre oscuro, también con el tema claro. */
+function Marcador(e, cambio) {
+  // La química no se suma tal cual (12 dic): la flecha dice lo que aporta a la puntuación
   const aporte = e.aporte ?? e.quimica;
-  return h('div', { class: ['metricas', clase] }, metrica('Media', String(e.media)),
-    metrica('Química', `${e.quimica >= 0 ? '+' : ''}${e.quimica}`, 'metrica--quimica', aporte !== e.quimica ? `aporta ${aporte >= 0 ? '+' : ''}${aporte}` : null),
-    metrica('Puntuación', String(e.puntuacion)));
+  const dato = (titulo, valor, clase, ...extra) => h('div', { class: ['marcador__dato', clase] },
+    h('span', { class: 'marcador__titulo' }, titulo), h('span', { class: 'marcador__cifras' }, h('b', {}, valor), ...extra));
+  return h('div', { class: ['marcador', cambio && 'is-cambio'], role: 'img',
+    'aria-label': `Media ${e.media}. Química ${conSigno(e.quimica)}, que aporta ${conSigno(aporte)}. Puntuación ${e.puntuacion}.` },
+    dato('Media', String(e.media), '', Delta(cambio?.media)),
+    h('span', { class: 'marcador__signo' }, '+'),
+    dato('Química', conSigno(e.quimica), `marcador__dato--quimica${e.quimica < 0 ? ' is-negativa' : ''}`, Delta(cambio?.quimica), h('span', { class: 'marcador__aporte' }, h('i', {}, conSigno(aporte)))),
+    h('span', { class: 'marcador__signo' }, '='),
+    h('div', { class: 'marcador__total' }, dato('Puntuación', String(e.puntuacion), '', Delta(cambio?.puntuacion))));
 }
 
 // Canterano: un chaval inventado distinto en cada hueco, con la camiseta del club del míster (o gris si aún no lo ha
@@ -307,6 +318,25 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
   function elegirLiga(id) { ligaSel = id; d.equipo = d.equipos[id]; pintar(); }
   /** Decisiones que se ven y se tocan. */
   const dec = () => ({ tactica: d.equipo.tactica, planB: d.equipo.planB, marcaje: d.equipo.marcaje, encajes: d.equipo.encajes, liga: ligaActual() });
+  // Lo que suben o bajan las cifras tras un cambio en el equipo: se ve 8 s y no sale al pasar a otra liga
+  let cifras = null; let cambio = null;
+  function cambioCifras(e) {
+    const ahora = { liga: ligaActual()?.id, media: e.media, quimica: e.quimica, puntuacion: e.puntuacion };
+    const antes = cifras; cifras = ahora;
+    if (!antes || antes.liga !== ahora.liga) cambio = null;
+    else if (['media', 'quimica', 'puntuacion'].some((k) => antes[k] !== ahora[k])) {
+      const este = { media: ahora.media - antes.media, quimica: ahora.quimica - antes.quimica, puntuacion: ahora.puntuacion - antes.puntuacion };
+      cambio = este;
+      setTimeout(() => {
+        if (cambio !== este) return;
+        cambio = null;
+        document.querySelector('.marcador')?.classList.remove('is-cambio');
+        document.querySelectorAll('.marcador__delta').forEach((x) => x.remove());
+      }, 8000);
+    }
+    return cambio;
+  }
+
   async function guardarDec(extra) {
     const l = ligaActual();
     const guardado = await guardar(d.equipo.formacion, alineacion(), extra);
@@ -822,7 +852,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       Favorita(),
       // Las cifras van pegadas al campo y se quedan arriba al bajar, para verlas mientras cambias jugadores (29 dic)
       h('div', { class: 'zona-campo' },
-        Metricas(e, 'metricas--fijas'),
+        Marcador(e, cambioCifras(e)),
         Campo(e, { onCasilla: tocarSitio, club: d.entrenador?.creado ? d.entrenador.colores : null, escudo: d.entrenador?.creado ? escudoPropio(d.entrenador) : null }),
         Banquillo(),
         LeyendaQuimica(e),
