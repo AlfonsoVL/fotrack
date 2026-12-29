@@ -4974,3 +4974,16 @@ button.carrera-llegas__dato { cursor: pointer; }
   .marcador__titulo { font-size: .76rem; } .marcador__signo { padding: 0; font-size: 1.1rem; } .marcador__delta { font-size: .76rem; } .marcador__aporte { font-size: .8rem; }
 }
 @media (prefers-reduced-motion: reduce) { .marcador__delta { animation: none; } }
+
+/* ── Entrenamiento de la semana con la información en cada tarjeta (29 dic) ── */
+.entreno__sub { margin: var(--sp-1) 0 0; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-md); }
+.entreno__intensidad { justify-content: flex-start; text-align: center; }
+.entreno__intensidad .entreno__efecto { color: var(--c-texto); font-weight: var(--fw-semibold); }
+.pantalla--equipo .tactica--entreno .entreno__familiaridad { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-top: 4px; }
+.entreno__familiaridad b { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-md); color: var(--c-texto); white-space: nowrap; }
+.entreno__familiaridad em { font-style: normal; color: var(--c-acento-3); }
+.pantalla--equipo .tactica--entreno .entreno__barra { grid-column: 1 / -1; display: flex; width: 100%; margin: 2px 0 4px; }
+.entreno__barra > span { flex: none; border-radius: 0; background: var(--c-texto-suave); }
+.entreno__barra > .entreno__gana { background: var(--c-acento); }
+.pantalla--equipo .tactica--entreno .tactica__familiaridad { color: var(--c-acento-3); }
+.pantalla--equipo .tactica--entreno .entreno__tope { background: var(--c-superficie-hundida); color: var(--c-texto-suave); }
