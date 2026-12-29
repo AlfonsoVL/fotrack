@@ -24,6 +24,6 @@ export function TarjetaPuntos(p, { onClick, compacta = false } = {}) {
       h('strong', {}, x.texto),
       h('span', { class: 'barra-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(x.total), 'aria-valuenow': String(x.hechos) },
         h('span', { style: { width: `${(x.hechos / x.total) * 100}%` } })),
-      compacta ? null : h('small', {}, `${x.hechos} de ${x.total} · también ganas 1 con cada domingo que ganes en liga`)),
+      compacta ? null : h('small', {}, `${x.hechos} de ${x.total} · también ganas 1 cada 3 jornadas de liga`)),
     icon('chevron-right', { size: 20 }));
 }

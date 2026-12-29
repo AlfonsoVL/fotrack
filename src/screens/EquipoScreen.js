@@ -289,6 +289,10 @@ export const SECCIONES_EQUIPO = [
   { id: 'liga', nombre: 'Liga' },
 ];
 
+/** Liga que se verá elegida la próxima vez que se abra Mi equipo (desde el partido del inicio). */
+let ligaAlAbrir = null;
+export const abrirConLiga = (id) => { ligaAlAbrir = id ? String(id) : null; };
+
 export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionInicial = 'equipo', foco = null }) {
   let d = null;
   let dc = null; // api.entrenador(): club, puntos, habilidades y estadio
@@ -300,7 +304,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
 
   // ── Decisiones por liga (16 dic la táctica; 28 dic también la alineación, a petición del usuario): con 2 o más ligas,
   // cada una tiene su equipo (`d.equipos`) y `d.equipo` es el de la elegida. Con una sola liga, todo sigue como siempre. ──
-  let ligaSel = null;
+  let ligaSel = ligaAlAbrir; ligaAlAbrir = null;
   const ligasSemana = () => (d?.equipos && (d.ligasSemana || []).length > 1 ? d.ligasSemana : null);
   const ligaActual = () => {
     const ls = ligasSemana();

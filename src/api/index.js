@@ -153,6 +153,9 @@ export const amistosoAlineacion = (liga) => a().amistosoAlineacion({ liga });
 export const copiarAlineacion = (de, liga) => a().copiarAlineacion({ de, liga });
 export const amistosoResponder = (id, acepta) => a().amistosoResponder({ id, acepta });
 export const amistosoRetirar = () => a().amistosoRetirar();
+
+/** Inicio: { partidos (próximos, del más cercano al más lejano), compite, cromo (el del reto de hoy) }. */
+export const inicio = () => a().inicio();
 /** La jornada de hoy en todas tus ligas (domingo desde las 19:00): { ligas: [...] }. */
 export const directos = () => a().directos();
 /** Crónica escrita de un partido terminado (`p.cronicaRef`) o portada de una jornada (j|liga|lunes): { titular, texto, vista } |
