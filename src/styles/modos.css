@@ -5064,3 +5064,57 @@ button.carrera-llegas__dato { cursor: pointer; }
 .pantalla--inicio .tarjeta-puntos strong { font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; }
 .pantalla--inicio .barra-progreso > span { background: linear-gradient(90deg, #25d45e, #58ff92); }
 @media (max-width: 379px) { .inicio-reto__hecho { gap: 12px; padding: 10px 8px; } .inicio-reto__hecho .inicio-reto__cinta { padding: 4px 12px; font-size: var(--fs-xl); } .inicio-reto__cab p { font-size: 0.8125rem; } }
+
+/* Pizarra: qué cambia la colocación (29 dic, logica/colocacion.js; diseño B del usuario). La barra se queda arriba mientras
+   arrastras y el campo tiñe sus tres zonas. Campo y flechas, siempre oscuros, también con el tema claro. */
+.pizarra__formaciones { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.pizarra__formaciones > *, .pizarra__formaciones > :nth-child(n+4) { grid-column: auto; }
+.pizarra__mia { margin: 0 0 calc(-1 * var(--sp-2)); font-family: var(--font-ui); font-weight: var(--fw-black); font-style: italic; font-size: var(--fs-sm); line-height: 1; text-transform: uppercase; }
+.pizarra__formacion { min-height: 34px; padding: 2px; }
+.pizarra__formacion strong { font-size: var(--fs-md); font-style: italic; }
+.pizarra__formacion.is-activa { background: #2ee66b; color: #04130a; }
+.pizarra__lectura { position: sticky; top: calc(-1 * var(--sp-4)); z-index: 6; display: grid; gap: 6px; padding: var(--sp-2); border: 2px solid #f2b632; border-radius: var(--r-md); background: var(--c-panel); }
+.pizarra__contra { display: flex; align-items: center; margin: 0; min-width: 0; font-family: var(--font-ui); font-weight: var(--fw-black); font-style: italic; text-transform: uppercase; white-space: nowrap; }
+.pizarra__contra strong { overflow: hidden; margin-left: 0.25em; text-overflow: ellipsis; font-weight: inherit; color: var(--c-oro); }
+.pizarra__contra > span { flex: none; }
+.pizarra__rivales { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.pizarra__rival { display: grid; justify-items: center; align-content: center; min-height: 36px; padding: 1px 2px; border: 1px solid var(--c-borde-fuerte); border-radius: var(--r-md); background: none; color: var(--c-texto); line-height: 1.1; }
+.pizarra__rival strong { display: flex; align-items: center; gap: 3px; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-sm); white-space: nowrap; }
+.pizarra__rival i { font-style: normal; font-size: 9px; color: var(--c-texto-suave); }
+.pizarra__rival.is-bien i { color: var(--c-acento); }
+.pizarra__rival.is-mal i { color: var(--c-error-texto); }
+.pizarra__uso { display: flex; align-items: flex-end; width: 14px; height: 16px; margin: 3px 0 1px; }
+.pizarra__rival .pizarra__uso i { width: 100%; border-radius: 2px 2px 0 0; background: linear-gradient(#ffd34d, #f2b632); }
+.pizarra__rival small { font-size: 11px; color: var(--c-texto-suave); white-space: nowrap; }
+.pizarra__rival.is-activa { border-color: var(--c-oro); box-shadow: inset 0 0 0 1px var(--c-oro); }
+.pizarra__saldo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6px; }
+.pizarra__veredicto { display: grid; place-items: center; min-height: 40px; padding: 2px 6px; border-radius: var(--r-md); background: #33475a; color: #fff; font-family: var(--font-ui); font-weight: var(--fw-black); font-style: italic; font-size: var(--fs-md); line-height: 1; text-align: center; text-transform: uppercase; }
+.pizarra__veredicto.is-bien { background: #0f7a37; }
+.pizarra__veredicto.is-mal { background: #b3202e; }
+.pizarra__cifra { display: grid; justify-items: center; line-height: 1.05; }
+.pizarra__cifra small { font-size: var(--fs-xs); color: var(--c-texto-suave); }
+.pizarra__cifra strong { font-family: var(--font-ui); font-weight: var(--fw-black); font-style: italic; font-size: var(--fs-xl); }
+.pizarra__cifra .is-bien { color: var(--c-acento); }
+.pizarra__cifra .is-mal { color: var(--c-error-texto); }
+.pizarra__tablero { width: 100%; max-width: 420px; margin: 0 auto; border-radius: 14px; background: #061522; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+.pizarra__tablero .pizarra__campo { border-radius: 0; box-shadow: none; }
+.pizarra__flechas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 1%; }
+.pizarra__flechas span { display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 28px; color: #a9bdd0; }
+.pizarra__flechas small { font-size: var(--fs-xs); white-space: nowrap; color: #d6e2ec; }
+.pizarra__flechas b { font-weight: var(--fw-black); font-size: 11px; letter-spacing: -1px; }
+.pizarra__flechas .is-bien { color: #2ee66b; }
+.pizarra__flechas .is-mal { color: #ff7a85; }
+.pizarra__luces { position: absolute; inset: 2.7% 4.5%; display: grid; grid-template-columns: repeat(3, 1fr); pointer-events: none; }
+.pizarra__luces i { transition: background-color 200ms; }
+.pizarra__luces i + i { border-left: 1px dashed rgba(255, 255, 255, 0.16); }
+.pizarra__luces .is-bien { background-color: rgba(46, 230, 107, 0.13); }
+.pizarra__luces .is-bien.is-fuerte { background-color: rgba(46, 230, 107, 0.24); }
+.pizarra__luces .is-mal { background-color: rgba(239, 59, 74, 0.16); }
+.pizarra__luces .is-mal.is-fuerte { background-color: rgba(239, 59, 74, 0.28); }
+.pizarra__aviso { display: flex; align-items: center; gap: 6px; min-height: 2.6em; margin: 0; font-size: var(--fs-sm); color: var(--c-texto-suave); }
+.pizarra__aviso .icon { flex: none; }
+@media (prefers-reduced-motion: reduce) { .pizarra__luces i { transition: none; } }
+.pizarra__contra .escudo { flex: none; margin-right: 6px; width: 24px; height: 24px; }
+.pizarra__ayuda .icon { flex: none; }
+/* El campo encoge en pantallas bajas para que se vean a la vez la barra y las flechas de arriba y de abajo */
+.pizarra__tablero { max-width: clamp(270px, calc((100dvh - 466px) * 0.667), 420px); }
