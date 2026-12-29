@@ -449,7 +449,32 @@ gunter-netzer|Alemania|Cen|leyenda|borussia-monchengladbach,grasshoppers,real-ma
 pirri|España|Cen|leyenda|granada,puebla,real-madrid
 careca|Brasil|Del|leyenda|guarani-futebol-clube,kashiwa,santos-f-c,sao-paulo-fc,ssc-napoli
 johnny-rep|Países Bajos|Del|leyenda|ajax,as-saint-etienne,fc-zwolle,feyenoord-rotterdam,hfc-haarlem,sc-bastia,valencia
-telmo-zarra|España|Del|leyenda|athletic-club,barakaldo,erandio,indautxu"""
+telmo-zarra|España|Del|leyenda|athletic-club,barakaldo,erandio,indautxu
+marko-dmitrovic|Serbia|Por|bronce|alcorcon,cd-leganes,charlton-athletic,rcd-espanyol-de-barcelona,sd-eibar,sevilla,ujpest
+willy-caballero|Argentina|Por|bronce|boca-juniors,chelsea,elche,malaga,manchester-city,southampton
+adriano-correia|Brasil|Def|plata|athletico-paranaense,barcelona,besiktas-j-k,coritiba,eupen,sevilla
+cata-diaz|Argentina|Def|bronce|atletico,atletico-rosario-central,boca-juniors,colon,cruz-azul,fuenlabrada,getafe,nueva-chicago
+lionel-scaloni|Argentina|Def|bronce|atalanta-bc,deportivo-de-a-coruna,estudiantes-de-la-plata,lazio,newell-s-old-boys,racing-de-santander
+eric-bailly|Costa de Marfil|Def|bronce|besiktas-j-k,columbus-crew,man-utd,rcd-espanyol-de-barcelona,real-oviedo,villarreal
+omar-alderete|Paraguay|Def|bronce|atletico-huracan,cerro-porteno,fc-basel,getafe,hertha-bsc,sunderland
+marcos-assuncao|Brasil|Cen|plata|al-ahli,al-shabab-dubai,as-roma,betis,criciuma,figueirense,flamengo,gremio-prudente,portuguesa,rio-branco-esporte-clube,sampaio-correa,santos-f-c,sociedade-esportiva-palmeiras
+sofiane-feghouli|Argelia|Cen|bronce|amanat-baghdad,fatih-karagumruk,galatasaray-s-k,grenoble,valencia,west-ham-united
+papu-gomez|Argentina|Cen|plata|ac-monza,arsenal-de-sarandi,atalanta-bc,calcio-padova,catania,metalist-jarkov,san-lorenzo-de-almagro,sevilla
+antony|Brasil|Del|plata|ajax,betis,man-utd,sao-paulo-fc
+ante-budimir|Croacia|Del|plata|atletico-osasuna,crotone,hnk-gorica,lokomotiva-zagreb,nk-inter-zapresic,rcd-mallorca,sampdoria,st-pauli
+emmanuel-amunike|Nigeria|Del|plata|al-najma,al-wehdat,albacete-balompie,barcelona,busan-ipark,concord,julius-berger,sporting-cp,zamalek
+toni-schumacher|Alemania|Por|leyenda|1-fc-koln,borussia-dortmund,fc-bayern-munich,fenerbahce-istanbul,schalke-04
+jan-tomaszewski|Polonia|Por|leyenda|beerschot,hercules,legia,lks-lodz,slask-wroclaw
+antoni-ramallets|España|Por|leyenda|barcelona,rcd-mallorca
+tony-adams|Inglaterra|Def|leyenda|arsenal
+luis-pereira|Brasil|Def|leyenda|associacao-desportiva-sao-caetano,atletico,flamengo,portuguesa,s-c-corinthians-paulista,santo-andre,sao-bento,sao-bernardo,sociedade-esportiva-palmeiras
+maxime-bossis|Francia|Def|leyenda|fc-nantes,racing-club-de-france
+aldair|Brasil|Def|leyenda|as-roma,flamengo,genoa-cfc,s-l-benfica
+juan-alberto-schiaffino|Uruguay|Cen|leyenda|as-roma,milan,penarol
+toninho-cerezo|Brasil|Cen|leyenda|america-mineiro,as-roma,atletico-mineiro,cruzeiro-e-c,paulista-futebol-clube,sampdoria,sao-paulo-fc
+tostao|Brasil|Del|leyenda|america-mineiro,cr-vasco-da-gama,cruzeiro-e-c
+omar-sivori|Argentina|Del|leyenda|atletico-river-plate,juventus,ssc-napoli
+florian-albert|Hungría|Del|leyenda|ferencvaros"""
 
 A = {}
 for line in ATTRS.split('\n'):
