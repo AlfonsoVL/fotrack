@@ -185,4 +185,15 @@ export const MEDIAS = {
   'alexandre-lacazette': 84, 'dirk-kuyt': 84, 'peter-crouch': 80, 'pat-jennings': 91, 'ray-clemence': 90,
   'jose-santamaria': 90, 'manfred-kaltz': 88, 'wim-suurbier': 86, 'alan-hansen': 89, 'marco-tardelli': 89,
   'gunter-netzer': 91, pirri: 90, careca: 90, 'johnny-rep': 87, 'telmo-zarra': 92,
+  // ── Lote 14 (29 dic): 9 porteros, 19 defensas, 11 medios y 11 delanteros ──
+  'marko-dmitrovic': 78, 'willy-caballero': 80, 'adriano-correia': 82, 'cata-diaz': 80, 'lionel-scaloni': 77,
+  'eric-bailly': 80, 'omar-alderete': 79, 'marcos-assuncao': 82, 'sofiane-feghouli': 80, 'papu-gomez': 83,
+  antony: 81, 'ante-budimir': 82, 'emmanuel-amunike': 82, 'andriy-lunin': 82, 'alphonse-areola': 80,
+  'marc-cucurella': 85, 'dean-huijsen': 83, 'stefan-de-vrij': 85, 'kim-min-jae': 85, 'ricardo-rodriguez': 79,
+  'enzo-fernandez': 86, vitinha: 89, 'florian-wirtz': 88, 'luis-diaz': 87, 'randal-kolo-muani': 81,
+  'joe-hart': 84, 'thomas-sorensen': 80, 'john-arne-riise': 82, 'ivan-cordoba': 85, naldo: 82,
+  'gary-cahill': 83, 'daniel-van-buyten': 83, 'ze-roberto': 85, 'radja-nainggolan': 85, 'tim-cahill': 81,
+  'filippo-inzaghi': 88, 'david-trezeguet': 88, 'mario-balotelli': 84, 'toni-schumacher': 90, 'jan-tomaszewski': 87,
+  'antoni-ramallets': 91, 'tony-adams': 89, 'luis-pereira': 88, 'maxime-bossis': 88, aldair: 88,
+  'juan-alberto-schiaffino': 92, 'toninho-cerezo': 88, tostao: 91, 'omar-sivori': 93, 'florian-albert': 92,
 };

@@ -154,3 +154,23 @@ Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu
 - **Johnny Rep**: siete goles en Mundiales, récord de Países Bajos.
 - **Telmo Zarra**: 251 goles en la Liga, récord durante casi 60 años.
 - Sin dato a propósito: el resto (35 con habilidad en total; ver `especialistas.js`).
+
+## Lote 14 (29 dic 2026), comprobados en Wikipedia en inglés
+- **Willy Caballero**: 480 minutos sin encajar con el Málaga, récord del club (octubre de 2011).
+- **Papu Gómez**: 16 asistencias en la Serie A 2019-20, récord del torneo.
+- **Andriy Lunin**: dos penaltis parados al Manchester City en la tanda de la Champions de 2024.
+- **Kim Min-jae**: mejor defensa de la Serie A 2022-23.
+- **Vitinha**: 1.602 pases en la Champions 2025-26, récord de una edición.
+- **Joe Hart**: cuatro Guantes de Oro de la Premier League.
+- **Thomas Sørensen**: con el Stoke paró cinco de seis penaltis (2009).
+- **Iván Córdoba**: 1,73 de altura y buen cabeceador.
+- **Zé Roberto**: capitán del Palmeiras en la Copa de Brasil de 2015 (nacido en julio de 1974: 41 años).
+- **Filippo Inzaghi**: diez tripletes en la Serie A, récord; los dos goles del Milan en la final de la Champions de 2007.
+- **David Trezeguet**: gol de oro en la final de la Eurocopa del 2000.
+- **Toni Schumacher**: dos penaltis parados en la tanda contra Francia (1982) y dos contra México (1986).
+- **Jan Tomaszewski**: primer portero que paró dos penaltis en un mismo Mundial (1974).
+- **Antoni Ramallets**: cinco trofeos Zamora.
+- **Tony Adams**: capitán de equipos campeones de liga en tres décadas.
+- **Tostão**: cuatro asistencias en el Mundial de 1970.
+- **Flórián Albert**: cuatro goles en el Mundial de 1962.
+- Sin dato a propósito: el resto (39 con habilidad en total; ver `especialistas.js`).
