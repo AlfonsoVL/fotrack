@@ -394,7 +394,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     const huecoDe = (c) => c.zona || c.rol;
     // Qué cambia la colocación (29 dic, logica/colocacion.js: las mismas cuentas que el partido), contra cada formación con
     // la que puede salir el rival, sin contar jugadores: sus cromos cambian cada semana (aviso del usuario). `cambio` = { indice, zona } mientras se arrastra una ficha.
-    // Diseño B del usuario (29 dic): barra fina con el veredicto y, en el propio campo, las tres zonas teñidas con sus
+    // Diseños del usuario (29 dic): tu formación en verde, la del rival en su tarjeta dorada con las veces que usó cada una y, en el propio campo, las tres zonas teñidas con sus
     // flechas (arriba tu ataque, abajo el suyo). Se crean una vez y pintarLectura solo cambia lo de dentro.
     const lectura = h('div', { class: 'pizarra__lectura' });
     let contra = null; // formación del rival que se mira
@@ -432,11 +432,13 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         return h('button', { type: 'button', role: 'radio', 'aria-checked': String(f === contra), class: ['pizarra__rival', color, f === contra && 'is-activa'],
           'aria-label': `Si sale con ${f}: ${texto}. ${n ? `La usó en ${n} de sus últimos ${suyas.partidos} partidos` : 'No la ha usado últimamente'}`,
           onclick: () => { contra = f; pintarLectura(); lectura.querySelector('.pizarra__rival.is-activa')?.focus(); } },
-        h('strong', {}, f, signo ? h('i', { 'aria-hidden': 'true' }, signo) : null), h('small', { 'aria-hidden': 'true' }, n ? `${n} de ${suyas.partidos}` : '–')); };
+        h('strong', {}, f, signo ? h('i', { 'aria-hidden': 'true' }, signo) : null),
+        suyas.partidos ? h('span', { class: 'pizarra__uso', 'aria-hidden': 'true' }, h('i', { style: { height: `${Math.max(8, (n / suyas.partidos) * 100)}%` } })) : null,
+        suyas.partidos ? h('small', { 'aria-hidden': 'true' }, `${n} de ${suyas.partidos}`) : null); };
       const cifra = (texto, v, bueno) => h('span', { class: 'pizarra__cifra' }, h('small', {}, texto), h('strong', { class: tono(v, bueno) }, pct(v)));
       lectura.replaceChildren(
         h('p', { class: 'pizarra__contra' }, r?.escudos?.rival ? Escudo(r.escudos.rival, { tamano: 'sm', etiqueta: '' }) : null,
-          h('strong', {}, r ? `Si ${r.rival}` : 'Si tu rival'), h('small', {}, suyas.partidos ? 'sale con… (veces que la usó)' : 'sale con…')),
+          h('span', {}, '¿Con qué saldrá'), h('strong', {}, r ? r.rival : 'tu rival'), h('span', {}, '?')),
         h('div', { class: 'pizarra__rivales', role: 'radiogroup', 'aria-label': 'Formación del rival' }, Object.keys(FORMACIONES).map(opcion)),
         h('div', { class: 'pizarra__saldo' }, h('b', { class: ['pizarra__veredicto', clase], 'aria-live': 'polite' }, veredicto), cifra('Tus ocasiones', l.mias, true), cifra('Las suyas', l.suyas, false)));
       // La luz de cada zona = lo que ganas atacando por ahí menos lo que gana él
@@ -524,9 +526,10 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       pintarLectura();
       const zonasSel = sel ? zonasDe({ ...sel.base, pos: sel.pos }) : [];
       cuerpo.replaceChildren(
-        h('div', { class: 'pizarra__formaciones', role: 'radiogroup', 'aria-label': 'Formación' }, Object.keys(FORMACIONES).map((f) => h('button', {
+        h('p', { class: 'pizarra__mia', 'aria-hidden': 'true' }, 'Tu formación'),
+        h('div', { class: 'pizarra__formaciones', role: 'radiogroup', 'aria-label': 'Tu formación' }, Object.keys(FORMACIONES).map((f) => h('button', {
           type: 'button', role: 'radio', 'aria-checked': String(f === e.formacion), class: ['pizarra__formacion', f === e.formacion && 'is-activa'], onclick: () => cambiar(f),
-        }, MiniPizarra(f, { activa: f === e.formacion }), h('strong', {}, f)))),
+        }, h('strong', {}, f)))),
         lectura,
         h('div', { class: 'pizarra__tablero' }, flechasMias, campo, flechasSuyas),
         avisoAltura,
@@ -538,7 +541,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
           (() => { const z = zonasSel.find((x) => x.id === huecoDe(sel)); const n = zonasSel.filter((x) => x.rol === sel.rol).length;
             return n > 1 ? h('p', { class: 'pizarra__hueco' }, icon('move', { size: 14 }), `${z?.donde ? `Hueco: ${z.donde}` : 'Hueco principal'} · ${n} huecos para este rol: arrástralo para cambiarlo: el rol es el mismo, pero cambia por dónde atacas y defiendes`) : null; })(),
           h('p', { class: 'texto-suave' }, nombreRol(sel.pos, sel.rol)?.texto || ''))
-          : h('p', { class: 'texto-suave pizarra__ayuda' }, icon('hand', { size: 16 }), ' Toca una ficha para ver sus huecos y arrástrala a otro: cambia su rol o la zona por la que juega, y el campo se ilumina: verde donde ganas y rojo donde pierdes. Se guarda por sitio: si cambias al jugador, el sitio lo mantiene.'));
+          : h('p', { class: 'texto-suave pizarra__ayuda' }, icon('hand', { size: 16 }), ' Toca una ficha para ver sus huecos y arrástrala a otro: cambia su rol o la zona por la que juega, y el campo se ilumina: verde donde ganas y rojo donde pierdes. Las barras doradas son las veces que tu rival usó cada formación en sus últimos partidos. Se guarda por sitio: si cambias al jugador, el sitio lo mantiene.'));
     }
     pintarPizarra();
     return hoja;

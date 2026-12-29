@@ -5069,19 +5069,22 @@ button.carrera-llegas__dato { cursor: pointer; }
    arrastras y el campo tiñe sus tres zonas. Campo y flechas, siempre oscuros, también con el tema claro. */
 .pizarra__formaciones { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .pizarra__formaciones > *, .pizarra__formaciones > :nth-child(n+4) { grid-column: auto; }
-.pizarra__formacion { flex-direction: column; gap: 2px; padding: 4px 2px; }
-.pizarra__formacion .pizarra-mini { width: 18px; }
-.pizarra__formacion strong { font-size: var(--fs-sm); }
-.pizarra__lectura { position: sticky; top: calc(-1 * var(--sp-4)); z-index: 6; display: grid; gap: 6px; padding: var(--sp-2); border: 1px solid var(--c-borde-fuerte); border-radius: var(--r-md); background: var(--c-panel); }
-.pizarra__contra { display: flex; align-items: center; gap: 6px; margin: 0; min-width: 0; }
-.pizarra__contra strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-ui); font-weight: var(--fw-black); font-style: italic; text-transform: uppercase; }
-.pizarra__contra small { flex: none; font-size: var(--fs-xs); color: var(--c-texto-suave); }
+.pizarra__mia { margin: 0 0 calc(-1 * var(--sp-2)); font-family: var(--font-ui); font-weight: var(--fw-black); font-style: italic; font-size: var(--fs-sm); line-height: 1; text-transform: uppercase; }
+.pizarra__formacion { min-height: 34px; padding: 2px; }
+.pizarra__formacion strong { font-size: var(--fs-md); font-style: italic; }
+.pizarra__formacion.is-activa { background: #2ee66b; color: #04130a; }
+.pizarra__lectura { position: sticky; top: calc(-1 * var(--sp-4)); z-index: 6; display: grid; gap: 6px; padding: var(--sp-2); border: 2px solid #f2b632; border-radius: var(--r-md); background: var(--c-panel); }
+.pizarra__contra { display: flex; align-items: center; margin: 0; min-width: 0; font-family: var(--font-ui); font-weight: var(--fw-black); font-style: italic; text-transform: uppercase; white-space: nowrap; }
+.pizarra__contra strong { overflow: hidden; margin-left: 0.25em; text-overflow: ellipsis; font-weight: inherit; color: var(--c-oro); }
+.pizarra__contra > span { flex: none; }
 .pizarra__rivales { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
 .pizarra__rival { display: grid; justify-items: center; align-content: center; min-height: 36px; padding: 1px 2px; border: 1px solid var(--c-borde-fuerte); border-radius: var(--r-md); background: none; color: var(--c-texto); line-height: 1.1; }
 .pizarra__rival strong { display: flex; align-items: center; gap: 3px; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-sm); white-space: nowrap; }
 .pizarra__rival i { font-style: normal; font-size: 9px; color: var(--c-texto-suave); }
 .pizarra__rival.is-bien i { color: var(--c-acento); }
 .pizarra__rival.is-mal i { color: var(--c-error-texto); }
+.pizarra__uso { display: flex; align-items: flex-end; width: 14px; height: 16px; margin: 3px 0 1px; }
+.pizarra__rival .pizarra__uso i { width: 100%; border-radius: 2px 2px 0 0; background: linear-gradient(#ffd34d, #f2b632); }
 .pizarra__rival small { font-size: 11px; color: var(--c-texto-suave); white-space: nowrap; }
 .pizarra__rival.is-activa { border-color: var(--c-oro); box-shadow: inset 0 0 0 1px var(--c-oro); }
 .pizarra__saldo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6px; }
@@ -5111,7 +5114,7 @@ button.carrera-llegas__dato { cursor: pointer; }
 .pizarra__aviso { display: flex; align-items: center; gap: 6px; min-height: 2.6em; margin: 0; font-size: var(--fs-sm); color: var(--c-texto-suave); }
 .pizarra__aviso .icon { flex: none; }
 @media (prefers-reduced-motion: reduce) { .pizarra__luces i { transition: none; } }
-.pizarra__contra .escudo { flex: none; width: 24px; height: 24px; }
+.pizarra__contra .escudo { flex: none; margin-right: 6px; width: 24px; height: 24px; }
 .pizarra__ayuda .icon { flex: none; }
 /* El campo encoge en pantallas bajas para que se vean a la vez la barra y las flechas de arriba y de abajo */
-.pizarra__tablero { max-width: clamp(280px, calc((100dvh - 425px) * 0.667), 420px); }
+.pizarra__tablero { max-width: clamp(270px, calc((100dvh - 466px) * 0.667), 420px); }
