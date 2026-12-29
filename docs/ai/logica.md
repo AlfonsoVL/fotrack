@@ -22,15 +22,18 @@ Módulos **puros**: sin DOM, sin red, sin base de datos y sin `Date.now()` impl�
 | Módulo | Contenido |
 |---|---|
 | `liga.js` | **El motor**: `simularPartido` (seis tramos de 15', goles, tarjetas, cambios del míster, plan B, marcaje, lesiones, balón parado, habilidades), `emparejar` (calendario todos contra todos), `clasificacion`, trofeos. Determinista por semilla. |
-| `manager.js` | Tácticas y su círculo, encaje táctico, familiaridad, habilidades (nueve desde el 22 dic), su redistribución gratis y puntos del entrenador, forma de la semana, plan B. |
+| `manager.js` | Tácticas y su círculo, encaje táctico, familiaridad, habilidades (nueve desde el 22 dic), la maestría del nivel 5 (`nivelHabilidad` es lo que lee el motor), su redistribución gratis y puntos del entrenador, forma de la semana, plan B. |
 | `condiciones.js` | Estadio, césped, clima y árbitros. |
 | `moral.js` | Moral del vestuario y charlas. |
 | `acciones.js` · `narracion.js` · `cronica.js` | Texto: frase de cada hecho (`textoAccion`), jugadas narradas de relleno (córners, faltas, jugadas) y crónica final. Cada uno con **su propio azar** derivado de la semilla, para no alterar el resultado. |
 | `contextoCronica.js` | Lo que rodea a un partido para la crónica con IA: tabla y rachas de antes, qué se jugaban, historial (`contextoCronica`) los hechos de una jornada entera (`hechosJornada`) y lo que pintan las pantallas (`vistaContexto`, `vistaJornada`). Solo lo usa el servicio. |
 | `previa.js` | Previa del partido: espectadores, crónica previa, claves. |
 | `notas.js` | Nota de cada futbolista y jugador de la semana. |
+| `inocentes.js` | Evento del 28 dic: personajes, sobres y página. El chasquido del primer fallo es solo pantalla (`components/Chasquido.js`). Solo lo importa `servicio.js`. |
 | `duelo.js` · `rescate.js` · `logrosLiga.js` | Duelo de retos y quiniela, sobre de rescate, métricas de medallas de liga. |
 | `copa.js` | Copa de la liga: cuadro, sorteo, invitados, prórroga y penaltis. |
+| `amistosos.js` | Amistoso del viernes (ensayo táctico): qué deja, el rival de la IA y los retos en memoria de la demo. |
+| `informeAmistoso.js` | Informe del segundo entrenador: conclusiones del amistoso (la IA solo las redacta). |
 | `imagen.js` · `avisosTipos.js` | Validación de imágenes subidas; tipos de aviso al móvil. |
 
 ### Modo carrera (fútbol 11)
@@ -39,7 +42,7 @@ Módulos **puros**: sin DOM, sin red, sin base de datos y sin `Date.now()` impl�
 |---|---|
 | `carrera.js` | Demarcaciones, 10 atributos, pesos, costes de mejora, reparto inicial, puntos por reto. |
 | `carreraLiga.js` | Rivales generados, categorías, formaciones de 11, alineación (método húngaro), fichas para el motor (`fichaClub`, `fichaRival`), fechas (jueves 21:00). |
-| `carreraMomentos.js` | Momentos clave: generación, resolución y cómo entran en el motor; momentos extra. |
+| `carreraMomentos.js` | Momentos clave: situaciones por posición (`TIPOS_DE`, en rueda con `tipoRotado`), estilo por situación, resolución y cómo entran en el motor; momentos extra. Equilibrio: `tools/carrera_momentos.mjs`. |
 | `carreraEntreno.js` · `carreraSeleccion.js` · `carreraHabilidades.js` · `carreraEstadisticas.js` | Entrenamiento específico y carga, convocatorias de selección, habilidades desbloqueables, estadísticas y premios de temporada. |
 
 ### `servicio.js`
@@ -80,6 +83,7 @@ servicio ← casi todos
 | Domingo 19:00 | Cierre de alineaciones, quiniela, fichajes de la jornada | `CORTE_MINUTOS`, `HORA_LIMITE`, `limiteDe` |
 | Domingo 20:00 | Se simula la jornada y empieza el directo (5 min por partido, escalonados) | `CIERRE_HORA`, `DURACION_DIRECTO`, `inicioPartidoDe`, `directoDe`, `partidoEnJornada` |
 | Miércoles 19:00 / 20:00 | Cierre y directo de la copa | `cierreCopaDe`, `directoCopaDe` |
+| Viernes 19:00 / 20:00 | Cierre y directo del amistoso | `cierreAmistosoDe`, `directoAmistosoDe` |
 | Jueves 21:00 | Liga del modo carrera | `DIAS_PARTIDO` en `carreraLiga.js` |
 
 `semanaActual(fecha)` devuelve `{ lunes, hoy, cerrada, jugada, … }` y es el punto de entrada para cualquier lógica que dependa de la hora. En la demo el reloj se puede adelantar con `?simular=domingo|directo|previa`.

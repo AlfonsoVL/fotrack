@@ -1,0 +1,97 @@
+9 PROMPTS COMPLETOS PARA LOS ROSTROS QUE FALTAN
+
+En cada uno: chat nuevo, adjunta primero la cara que se indica y después referencia-estilo-rostros.png, y pega el prompt entero.
+
+========== 1. NARIZ LARGA ==========
+
+Te adjunto dos imágenes. La PRIMERA es la cara que quiero. La SEGUNDA es una lámina con seis caras que define el estilo de dibujo.
+Redibuja desde cero la cara de la PRIMERA con el estilo EXACTO de la SEGUNDA, como si la hubiera dibujado el mismo ilustrador y fuera la séptima cara de la lámina. Conserva los rasgos y el gesto de la primera (forma de la cara, nariz, ojos, cejas, boca, orejas), pero no su acabado. No copies ninguna de las seis caras.
+Rasgos de esta cara: cara larga y estrecha, mejillas hundidas, cejas finas, ojos tranquilos, labios finos. La nariz es larga y aguileña, pero menos exagerada que en la primera imagen: que resulte creíble, no caricatura. Una sola cara en la imagen. Es un personaje inventado.
+Estilo: ilustración vectorial de cómic, sombreado por planos (cel shading) con solo 4 o 5 tonos lisos de piel, bordes duros y angulosos entre luz y sombra, como si la cara estuviera tallada en facetas. Contorno exterior fino y oscuro. Cejas como manchas oscuras macizas, sin pelos sueltos. Ojos pequeños y sencillos. Labios del mismo tono que la piel, apenas más oscuros, nunca rosas. Nariz y boca resueltas con pocas líneas y sombras planas. Piel marrón tostada mate, nada naranja.
+PROHIBIDO: aspecto fotográfico o 3D, degradados suaves, aerógrafo, textura o poros de piel, arrugas finas, brillos blancos, mejillas sonrosadas, sombra de barba, pestañas dibujadas una a una.
+Encuadre: lienzo cuadrado 1024×1024, de frente y simétrico, cabeza calva sin barba ni bigote, cabeza estrecha y cuello largo con las proporciones de la referencia, coronilla cerca de 100 px del borde superior, barbilla hacia 560 px, orejas enteras a la vista. Se ven el cuello y el arranque del pecho en V; camiseta lisa verde croma #00FF00 igual que el fondo. Fondo liso verde croma #00FF00. Sin texto.
+
+
+========== 2. JOVEN DE OJOS GRANDES ==========
+
+Te adjunto dos imágenes. La PRIMERA es la cara que quiero. La SEGUNDA es una lámina con seis caras que define el estilo de dibujo.
+Redibuja desde cero la cara de la PRIMERA con el estilo EXACTO de la SEGUNDA, como si la hubiera dibujado el mismo ilustrador y fuera la séptima cara de la lámina. Conserva los rasgos y el gesto de la primera (forma de la cara, nariz, ojos, cejas, boca, orejas), pero no su acabado. No copies ninguna de las seis caras.
+Rasgos de esta cara: cara redonda y juvenil, mejillas llenas, nariz pequeña y chata, ojos grandes y redondos, cejas arqueadas, media sonrisa con la boca cerrada. Una sola cara en la imagen. Es un personaje inventado.
+Estilo: ilustración vectorial de cómic, sombreado por planos (cel shading) con solo 4 o 5 tonos lisos de piel, bordes duros y angulosos entre luz y sombra, como si la cara estuviera tallada en facetas. Contorno exterior fino y oscuro. Cejas como manchas oscuras macizas, sin pelos sueltos. Ojos pequeños y sencillos. Labios del mismo tono que la piel, apenas más oscuros, nunca rosas. Nariz y boca resueltas con pocas líneas y sombras planas. Piel marrón tostada mate, nada naranja.
+PROHIBIDO: aspecto fotográfico o 3D, degradados suaves, aerógrafo, textura o poros de piel, arrugas finas, brillos blancos, mejillas sonrosadas, sombra de barba, pestañas dibujadas una a una.
+Encuadre: lienzo cuadrado 1024×1024, de frente y simétrico, cabeza calva sin barba ni bigote, cabeza estrecha y cuello largo con las proporciones de la referencia, coronilla cerca de 100 px del borde superior, barbilla hacia 560 px, orejas enteras a la vista. Se ven el cuello y el arranque del pecho en V; camiseta lisa verde croma #00FF00 igual que el fondo. Fondo liso verde croma #00FF00. Sin texto.
+
+
+========== 3. SONRISA ABIERTA ==========
+
+Te adjunto dos imágenes. La PRIMERA es la cara que quiero. La SEGUNDA es una lámina con seis caras que define el estilo de dibujo.
+Redibuja desde cero la cara de la PRIMERA con el estilo EXACTO de la SEGUNDA, como si la hubiera dibujado el mismo ilustrador y fuera la séptima cara de la lámina. Conserva los rasgos y el gesto de la primera (forma de la cara, nariz, ojos, cejas, boca, orejas), pero no su acabado. No copies ninguna de las seis caras.
+Rasgos de esta cara: cara ancha y alegre, sonrisa abierta enseñando los dientes de arriba, ojos achinados por la risa, pómulos altos. Dientes como una sola franja clara con separaciones muy finas, sin encías. Una sola cara en la imagen. Es un personaje inventado.
+Estilo: ilustración vectorial de cómic, sombreado por planos (cel shading) con solo 4 o 5 tonos lisos de piel, bordes duros y angulosos entre luz y sombra, como si la cara estuviera tallada en facetas. Contorno exterior fino y oscuro. Cejas como manchas oscuras macizas, sin pelos sueltos. Ojos pequeños y sencillos. Labios del mismo tono que la piel, apenas más oscuros, nunca rosas. Nariz y boca resueltas con pocas líneas y sombras planas. Piel marrón tostada mate, nada naranja.
+PROHIBIDO: aspecto fotográfico o 3D, degradados suaves, aerógrafo, textura o poros de piel, arrugas finas, brillos blancos, mejillas sonrosadas, sombra de barba, pestañas dibujadas una a una.
+Encuadre: lienzo cuadrado 1024×1024, de frente y simétrico, cabeza calva sin barba ni bigote, cabeza estrecha y cuello largo con las proporciones de la referencia, coronilla cerca de 100 px del borde superior, barbilla hacia 560 px, orejas enteras a la vista. Se ven el cuello y el arranque del pecho en V; camiseta lisa verde croma #00FF00 igual que el fondo. Fondo liso verde croma #00FF00. Sin texto.
+
+
+========== 4. CEJAS JUNTAS ==========
+
+Te adjunto dos imágenes. La PRIMERA es la cara que quiero. La SEGUNDA es una lámina con seis caras que define el estilo de dibujo.
+Redibuja desde cero la cara de la PRIMERA con el estilo EXACTO de la SEGUNDA, como si la hubiera dibujado el mismo ilustrador y fuera la séptima cara de la lámina. Conserva los rasgos y el gesto de la primera (forma de la cara, nariz, ojos, cejas, boca, orejas), pero no su acabado. No copies ninguna de las seis caras.
+Rasgos de esta cara: cara cuadrada, mandíbula fuerte con hoyuelo en el mentón, cejas muy gruesas casi unidas, ceño fruncido, ojos hundidos, boca seria hacia abajo. Una sola cara en la imagen. Es un personaje inventado.
+Estilo: ilustración vectorial de cómic, sombreado por planos (cel shading) con solo 4 o 5 tonos lisos de piel, bordes duros y angulosos entre luz y sombra, como si la cara estuviera tallada en facetas. Contorno exterior fino y oscuro. Cejas como manchas oscuras macizas, sin pelos sueltos. Ojos pequeños y sencillos. Labios del mismo tono que la piel, apenas más oscuros, nunca rosas. Nariz y boca resueltas con pocas líneas y sombras planas. Piel marrón tostada mate, nada naranja.
+PROHIBIDO: aspecto fotográfico o 3D, degradados suaves, aerógrafo, textura o poros de piel, arrugas finas, brillos blancos, mejillas sonrosadas, sombra de barba, pestañas dibujadas una a una.
+Encuadre: lienzo cuadrado 1024×1024, de frente y simétrico, cabeza calva sin barba ni bigote, cabeza estrecha y cuello largo con las proporciones de la referencia, coronilla cerca de 100 px del borde superior, barbilla hacia 560 px, orejas enteras a la vista. Se ven el cuello y el arranque del pecho en V; camiseta lisa verde croma #00FF00 igual que el fondo. Fondo liso verde croma #00FF00. Sin texto.
+
+
+========== 5. OJOS RASGADOS ==========
+
+Te adjunto dos imágenes. La PRIMERA es la cara que quiero. La SEGUNDA es una lámina con seis caras que define el estilo de dibujo.
+Redibuja desde cero la cara de la PRIMERA con el estilo EXACTO de la SEGUNDA, como si la hubiera dibujado el mismo ilustrador y fuera la séptima cara de la lámina. Conserva los rasgos y el gesto de la primera (forma de la cara, nariz, ojos, cejas, boca, orejas), pero no su acabado. No copies ninguna de las seis caras.
+Rasgos de esta cara: cara ovalada de rasgos finos, pómulos altos, ojos rasgados, cejas rectas, nariz recta y pequeña, labios medianos, expresión serena. Una sola cara en la imagen. Es un personaje inventado.
+Estilo: ilustración vectorial de cómic, sombreado por planos (cel shading) con solo 4 o 5 tonos lisos de piel, bordes duros y angulosos entre luz y sombra, como si la cara estuviera tallada en facetas. Contorno exterior fino y oscuro. Cejas como manchas oscuras macizas, sin pelos sueltos. Ojos pequeños y sencillos. Labios del mismo tono que la piel, apenas más oscuros, nunca rosas. Nariz y boca resueltas con pocas líneas y sombras planas. Piel marrón tostada mate, nada naranja.
+PROHIBIDO: aspecto fotográfico o 3D, degradados suaves, aerógrafo, textura o poros de piel, arrugas finas, brillos blancos, mejillas sonrosadas, sombra de barba, pestañas dibujadas una a una.
+Encuadre: lienzo cuadrado 1024×1024, de frente y simétrico, cabeza calva sin barba ni bigote, cabeza estrecha y cuello largo con las proporciones de la referencia, coronilla cerca de 100 px del borde superior, barbilla hacia 560 px, orejas enteras a la vista. Se ven el cuello y el arranque del pecho en V; camiseta lisa verde croma #00FF00 igual que el fondo. Fondo liso verde croma #00FF00. Sin texto.
+
+
+========== 6. VETERANO CON OJERAS ==========
+
+Te adjunto dos imágenes. La PRIMERA es la cara que quiero. La SEGUNDA es una lámina con seis caras que define el estilo de dibujo.
+Redibuja desde cero la cara de la PRIMERA con el estilo EXACTO de la SEGUNDA, como si la hubiera dibujado el mismo ilustrador y fuera la séptima cara de la lámina. Conserva los rasgos y el gesto de la primera (forma de la cara, nariz, ojos, cejas, boca, orejas), pero no su acabado. No copies ninguna de las seis caras.
+Rasgos de esta cara: veterano de unos 38 años, párpados caídos, bolsas bajo los ojos y tres arrugas en la frente dibujadas con líneas sencillas y sombras planas, nariz ancha, gesto cansado y sereno. Sin sombra de barba. Una sola cara en la imagen. Es un personaje inventado.
+Estilo: ilustración vectorial de cómic, sombreado por planos (cel shading) con solo 4 o 5 tonos lisos de piel, bordes duros y angulosos entre luz y sombra, como si la cara estuviera tallada en facetas. Contorno exterior fino y oscuro. Cejas como manchas oscuras macizas, sin pelos sueltos. Ojos pequeños y sencillos. Labios del mismo tono que la piel, apenas más oscuros, nunca rosas. Nariz y boca resueltas con pocas líneas y sombras planas. Piel marrón tostada mate, nada naranja.
+PROHIBIDO: aspecto fotográfico o 3D, degradados suaves, aerógrafo, textura o poros de piel, arrugas finas, brillos blancos, mejillas sonrosadas, sombra de barba, pestañas dibujadas una a una.
+Encuadre: lienzo cuadrado 1024×1024, de frente y simétrico, cabeza calva sin barba ni bigote, cabeza estrecha y cuello largo con las proporciones de la referencia, coronilla cerca de 100 px del borde superior, barbilla hacia 560 px, orejas enteras a la vista. Se ven el cuello y el arranque del pecho en V; camiseta lisa verde croma #00FF00 igual que el fondo. Fondo liso verde croma #00FF00. Sin texto.
+
+
+========== 7. LABIOS GRUESOS ==========
+
+Te adjunto dos imágenes. La PRIMERA es la cara que quiero. La SEGUNDA es una lámina con seis caras que define el estilo de dibujo.
+Redibuja desde cero la cara de la PRIMERA con el estilo EXACTO de la SEGUNDA, como si la hubiera dibujado el mismo ilustrador y fuera la séptima cara de la lámina. Conserva los rasgos y el gesto de la primera (forma de la cara, nariz, ojos, cejas, boca, orejas), pero no su acabado. No copies ninguna de las seis caras.
+Rasgos de esta cara: cara fuerte y ancha, frente alta, nariz ancha, labios gruesos, pómulos marcados, cejas inclinadas, mirada intensa. Una sola cara en la imagen. Es un personaje inventado.
+Estilo: ilustración vectorial de cómic, sombreado por planos (cel shading) con solo 4 o 5 tonos lisos de piel, bordes duros y angulosos entre luz y sombra, como si la cara estuviera tallada en facetas. Contorno exterior fino y oscuro. Cejas como manchas oscuras macizas, sin pelos sueltos. Ojos pequeños y sencillos. Labios del mismo tono que la piel, apenas más oscuros, nunca rosas. Nariz y boca resueltas con pocas líneas y sombras planas. Piel marrón tostada mate, nada naranja.
+PROHIBIDO: aspecto fotográfico o 3D, degradados suaves, aerógrafo, textura o poros de piel, arrugas finas, brillos blancos, mejillas sonrosadas, sombra de barba, pestañas dibujadas una a una.
+Encuadre: lienzo cuadrado 1024×1024, de frente y simétrico, cabeza calva sin barba ni bigote, cabeza estrecha y cuello largo con las proporciones de la referencia, coronilla cerca de 100 px del borde superior, barbilla hacia 560 px, orejas enteras a la vista. Se ven el cuello y el arranque del pecho en V; camiseta lisa verde croma #00FF00 igual que el fondo. Fondo liso verde croma #00FF00. Sin texto.
+
+
+========== 8. OREJAS GRANDES Y DIENTES SEPARADOS ==========
+
+Te adjunto dos imágenes. La PRIMERA es la cara que quiero. La SEGUNDA es una lámina con seis caras que define el estilo de dibujo.
+Redibuja desde cero la cara de la PRIMERA con el estilo EXACTO de la SEGUNDA, como si la hubiera dibujado el mismo ilustrador y fuera la séptima cara de la lámina. Conserva los rasgos y el gesto de la primera (forma de la cara, nariz, ojos, cejas, boca, orejas), pero no su acabado. No copies ninguna de las seis caras.
+Rasgos de esta cara: cara delgada, cejas arqueadas, nariz larga con la punta redonda, sonrisa leve con los dos dientes de arriba separados. Las orejas son grandes y separadas, pero algo más pequeñas que en la primera imagen. Una sola cara en la imagen. Es un personaje inventado.
+Estilo: ilustración vectorial de cómic, sombreado por planos (cel shading) con solo 4 o 5 tonos lisos de piel, bordes duros y angulosos entre luz y sombra, como si la cara estuviera tallada en facetas. Contorno exterior fino y oscuro. Cejas como manchas oscuras macizas, sin pelos sueltos. Ojos pequeños y sencillos. Labios del mismo tono que la piel, apenas más oscuros, nunca rosas. Nariz y boca resueltas con pocas líneas y sombras planas. Piel marrón tostada mate, nada naranja.
+PROHIBIDO: aspecto fotográfico o 3D, degradados suaves, aerógrafo, textura o poros de piel, arrugas finas, brillos blancos, mejillas sonrosadas, sombra de barba, pestañas dibujadas una a una.
+Encuadre: lienzo cuadrado 1024×1024, de frente y simétrico, cabeza calva sin barba ni bigote, cabeza estrecha y cuello largo con las proporciones de la referencia, coronilla cerca de 100 px del borde superior, barbilla hacia 560 px, orejas enteras a la vista. Se ven el cuello y el arranque del pecho en V; camiseta lisa verde croma #00FF00 igual que el fondo. Fondo liso verde croma #00FF00. Sin texto.
+
+
+========== 9. RUBIO CON PECAS ==========
+
+Te adjunto dos imágenes. La PRIMERA es la cara que quiero. La SEGUNDA es una lámina con seis caras que define el estilo de dibujo.
+Redibuja desde cero la cara de la PRIMERA con el estilo EXACTO de la SEGUNDA, como si la hubiera dibujado el mismo ilustrador y fuera la séptima cara de la lámina. Conserva los rasgos y el gesto de la primera (forma de la cara, nariz, ojos, cejas, boca, orejas), pero no su acabado. No copies ninguna de las seis caras.
+Rasgos de esta cara: cara rectangular nórdica, mandíbula larga, nariz recta. Excepciones al estilo: conserva los ojos AZULES, las cejas RUBIAS claras (también como manchas macizas) y unas pocas pecas planas sobre la nariz. Una sola cara en la imagen. Es un personaje inventado.
+Estilo: ilustración vectorial de cómic, sombreado por planos (cel shading) con solo 4 o 5 tonos lisos de piel, bordes duros y angulosos entre luz y sombra, como si la cara estuviera tallada en facetas. Contorno exterior fino y oscuro. Cejas como manchas oscuras macizas, sin pelos sueltos. Ojos pequeños y sencillos. Labios del mismo tono que la piel, apenas más oscuros, nunca rosas. Nariz y boca resueltas con pocas líneas y sombras planas. Piel marrón tostada mate, nada naranja.
+PROHIBIDO: aspecto fotográfico o 3D, degradados suaves, aerógrafo, textura o poros de piel, arrugas finas, brillos blancos, mejillas sonrosadas, sombra de barba, pestañas dibujadas una a una.
+Encuadre: lienzo cuadrado 1024×1024, de frente y simétrico, cabeza calva sin barba ni bigote, cabeza estrecha y cuello largo con las proporciones de la referencia, coronilla cerca de 100 px del borde superior, barbilla hacia 560 px, orejas enteras a la vista. Se ven el cuello y el arranque del pecho en V; camiseta lisa verde croma #00FF00 igual que el fondo. Fondo liso verde croma #00FF00. Sin texto.
+
+
+========== SI ALGUNA SALE REALISTA, RESPONDE EN EL MISMO CHAT ==========
+
+Sigue siendo demasiado realista. Reduce la piel a 4 tonos lisos con bordes duros, quita la textura, los brillos y los degradados, y simplifica cejas, ojos y labios como en la lámina de referencia.

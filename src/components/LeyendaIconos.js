@@ -38,8 +38,9 @@ export function LeyendaIconos() {
       sello('facil', 'Reto Fácil', 'Sin extra.'),
       sello('normal', 'Reto Normal', 'Un poco más de media.'),
       sello('dificil', 'Reto Difícil', 'Más media.'),
-      sello('leyenda', 'Reto Leyenda', 'El que más suma.'),
+      sello('leyenda', 'Reto Leyenda', 'El que más suma. Un +0 junto a la medalla quiere decir que se salió de la app durante el reto.'),
       sello('consuelo', 'Consolación', 'Te lo llevaste al fallar un reto: resta, pero es mejor que un canterano.'),
+      sello('sobre', 'Sobre', 'Salió de un sobre abierto desde el 28 de diciembre: sin extra. Los de antes conservan el sello de su reto.'),
       sello('reciclaje', 'Reciclado', 'Salió al reciclar repetidos: sin extra.'),
     ]),
     grupo('Otras marcas', [

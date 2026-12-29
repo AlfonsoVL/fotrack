@@ -70,6 +70,10 @@ export const coleccion = () => a().coleccion();
 export const paginaClub = (club) => a().paginaClub({ club });
 export const cromo = (futbolista) => a().cromo({ futbolista });
 export const repetidos = () => a().repetidos();
+/** Santos Inocentes: { porAbrir, cartas, tengo, total }. */
+export const inocentes = () => a().inocentes();
+/** Abre el sobre de broma (acertando el reto del 28 dic): { cartas }. */
+export const abrirInocentes = () => a().abrirInocentes();
 // Equipo de la semana
 export const equipo = () => a().equipo();
 export const candidatos = (formacion, alineacion, indice, extra = {}) => a().candidatos({ formacion, alineacion, indice, ...extra });
@@ -82,11 +86,14 @@ export const redistribuirHabilidades = () => a().redistribuirHabilidades();
 export const ligas = () => a().ligas();
 export const crearLiga = (nombre, equipo) => a().crearLiga({ nombre, equipo });
 export const unirseLiga = (codigo, equipo, otro = false) => a().unirseLiga({ codigo, equipo, otro });
-export const liga = (id) => a().liga({ id });
+/** `soloDirecto`: con la jornada en juego, solo los marcadores ({ soloDirecto, directo }); si ya ha acabado, la liga entera. */
+export const liga = (id, { soloDirecto = false } = {}) => a().liga({ id, ...(soloDirecto ? { soloDirecto } : {}) });
 export const empezarTemporada = (id) => a().empezarTemporada({ id });
 export const quitarEquipo = (id, ref) => a().quitarEquipo({ id, ref });
 // Modo carrera (7 dic, rama `carrera`)
 export const carrera = () => a().carrera();
+/** Tu club de la carrera en una línea, para Mis ligas (`null` sin club). */
+export const carreraResumen = () => a().carreraResumen();
 export const crearCarrera = (club, futbolista) => a().crearCarrera({ club, futbolista });
 export const unirseCarrera = (codigo, futbolista) => a().unirseCarrera({ codigo, futbolista });
 export const carreraInvitacion = (codigo) => a().carreraInvitacion({ codigo });
@@ -98,7 +105,8 @@ export const carreraPartido = (numero, indice = null) => a().carreraPartido({ nu
 export const decidirCarrera = (numero, momento, opcion) => a().decidirCarrera({ numero, momento, opcion });
 export const preferenciasCarrera = (p) => a().preferenciasCarrera(p);
 export const ordenCarrera = (o) => a().ordenCarrera(o);
-export const carreraDirecto = () => a().carreraDirecto();
+/** `oculta`: la app está en segundo plano; el partido sigue llegando, pero no cuenta como conectado. */
+export const carreraDirecto = ({ oculta = false } = {}) => a().carreraDirecto(oculta ? { oculta } : {});
 export const amistosoCarrera = (nivel) => a().amistosoCarrera({ nivel });
 export const carreraAmistoso = (n) => a().carreraPartido({ amistoso: n });
 export const salirCarrera = () => a().salirCarrera();
@@ -133,13 +141,28 @@ export function avisos({ forzar = false } = {}) {
 }
 export const traspasoCrear = () => a().traspasoCrear();
 export const traspasoCanjear = (codigo) => a().traspasoCanjear(codigo);
-export const directo = (id, numero = null, { previa = false, copa = false } = {}) => a().directo({ id, ...(numero ? { numero } : {}), ...(previa ? { previa: true } : {}), ...(copa ? { copa: true } : {}) });
+export const directo = (id, numero = null, { previa = false, copa = false, amistoso = false } = {}) => a().directo({ ...(amistoso ? { amistoso: true } : {}), id, ...(numero ? { numero } : {}), ...(previa ? { previa: true } : {}), ...(copa ? { copa: true } : {}) });
+/** Amistoso del viernes: { estado, rival, recibidos, rivales… }; las demás devuelven la vista sin `rivales`. */
+export const amistoso = () => a().amistoso();
+/** `ref` (un míster) o `rival` (el de la IA: { domingo } o { tactica, nivel }); `tactica`, la tuya solo para el viernes. */
+export const amistosoRetar = (d = {}) => a().amistosoRetar(d);
+export const amistosoTactica = (tactica) => a().amistosoTactica({ tactica });
+/** Con la alineación de qué liga se juega el amistoso (con 2 o más ligas). */
+export const amistosoAlineacion = (liga) => a().amistosoAlineacion({ liga });
+/** Pone en `liga` la alineación de la liga `de`: { equipo, faltan }. */
+export const copiarAlineacion = (de, liga) => a().copiarAlineacion({ de, liga });
+export const amistosoResponder = (id, acepta) => a().amistosoResponder({ id, acepta });
+export const amistosoRetirar = () => a().amistosoRetirar();
+/** La jornada de hoy en todas tus ligas (domingo desde las 19:00): { ligas: [...] }. */
+export const directos = () => a().directos();
 /** Crónica escrita de un partido terminado (`p.cronicaRef`) o portada de una jornada (j|liga|lunes): { titular, texto, vista } |
  * { pendiente } | {}; con `soloLeer`, lo que ya haya ({ vista, porEscribir }). Con t|liga|lunes, { titulares } ya escritos. */
 export const cronica = (ref, { soloLeer = false } = {}) => a().cronica({ ref, soloLeer });
+/** Retratos de futbolistas por su nombre (como mucho 60): { caras: { nombre: retrato } }. */
+export const caras = (nombres) => a().caras({ nombres });
 export const charla = (id, opcion) => a().charla({ id, opcion });
-export const guardarFavorita = (id = null) => a().guardarFavorita(id ? { id } : {});
-export const recuperarFavorita = (id = null) => a().recuperarFavorita(id ? { id } : {});
+export const guardarFavorita = (id = null, liga = null) => a().guardarFavorita({ ...(id ? { id } : {}), liga });
+export const recuperarFavorita = (id = null, liga = null) => a().recuperarFavorita({ ...(id ? { id } : {}), liga });
 export const renombrarFavorita = (id, nombre) => a().editarFavorita({ id, nombre });
 export const borrarFavorita = (id) => a().editarFavorita({ id, borrar: true });
 export const guardarEstadio = (estadio) => a().guardarEstadio({ estadio });
@@ -148,8 +171,8 @@ export const nombrarEstadio = (nombre) => a().guardarEstadio({ nombre });
 export const jugadorSemana = () => a().jugadorSemana();
 /** Abre el sobre de regalo del jugador de la semana: { futbolista, semana, quedan }. */
 export const abrirSobreSemana = (semana) => a().abrirSobreSemana({ semana });
-/** Quiniela del domingo de una liga: signo G|E|P y, si quieres, el marcador (tus goles y los del rival). */
-export const guardarQuiniela = (id, signo, mios = null, suyos = null) => a().guardarQuiniela({ id, signo, mios, suyos });
+/** Quiniela del domingo de una liga: signo G|E|P y, si quieres, el marcador (tus goles y los del rival; si descansas, los del `partido` elegido). */
+export const guardarQuiniela = (id, signo, mios = null, suyos = null, partido = null) => a().guardarQuiniela({ id, signo, mios, suyos, ...(partido ? { partido } : {}) });
 /** Sobres de premio (duelo de retos y quiniela): { pendientes, abiertos }. */
 export const premios = () => a().premios();
 /** Gasto del mes y donaciones de Ko-fi. Vale 5 minutos: el inicio se pinta muchas veces y el dato cambia cada hora. */

@@ -20,8 +20,10 @@ import { audio, sonidoActivo } from './sonidos.js';
 
 /** Situaciones de las cuñas publicitarias del descanso (14 dic, a petición del usuario). */
 export const CUNAS = ['aburrido', 'goleada', 'locura', 'tarjetas', 'local-pierde', 'nervios', 'grada-vacia', 'comodin'];
-/** Las que más salen (21 dic: en 31 partidos, grada vacía 10 y local pierde 9) llevan tres. */
-const TRES_CUNAS = ['grada-vacia', 'local-pierde'];
+/** Cuántas cuñas hay de cada situación (24 dic). Las que más salen (en 31 partidos, grada vacía 10, local pierde 9 y aburrido 8) llevan cinco. */
+const CUANTAS_CUNAS = { aburrido: 5, goleada: 3, locura: 3, tarjetas: 3, 'local-pierde': 5, nervios: 3, 'grada-vacia': 5, comodin: 6 };
+/** El comodín casi nunca encajaba por situación: entra en uno de cada tres descansos (24 dic). */
+const PARTE_COMODIN = 1 / 3;
 /** Frases de la intro con más de un audio (21 dic): cuántos hay; el primero va sin número (`grada-media.mp3`, `grada-media-2.mp3`…). */
 const VARIAS = { 'intro-amistoso': 2, 'clima-calor': 2, 'intro-carrera': 3, 'intro-revancha': 2, 'intro-igualados': 2, 'intro-normal': 2, 'clima-lluvia': 2, 'clima-despejado': 2, 'clima-viento': 2, 'clima-frio': 2, 'grada-media': 3 };
 const deIntro = (x) => [`/narrador/${x}.mp3`, ...Array.from({ length: (VARIAS[x] || 1) - 1 }, (_, i) => `/narrador/${x}-${i + 2}.mp3`)];
@@ -48,8 +50,8 @@ export const FRASES = {
     .map((x) => [`intro-${x}`, deIntro(`intro-${x}`)])),
   ...Object.fromEntries(['despejado', 'lluvia', 'calor', 'frio', 'viento'].map((x) => [`clima-${x}`, deIntro(`clima-${x}`)])),
   ...Object.fromEntries(['llena', 'buena', 'media'].map((x) => [`grada-${x}`, deIntro(`grada-${x}`)])),
-  // Cuñas del descanso (ver `situacionCuna`): dos por situación (tres en las de `TRES_CUNAS`); las que falten se saltan y queda el comodín
-  ...Object.fromEntries(CUNAS.map((x) => [`cuna-${x}`, (TRES_CUNAS.includes(x) ? [1, 2, 3] : [1, 2]).map((n) => `/narrador/cuna-${x}-${n}.mp3`)])),
+  // Cuñas del descanso (ver `situacionCuna`): las de `CUANTAS_CUNAS` por situación; las que falten se saltan y queda el comodín
+  ...Object.fromEntries(CUNAS.map((x) => [`cuna-${x}`, Array.from({ length: CUANTAS_CUNAS[x] }, (_, i) => `/narrador/cuna-${x}-${i + 1}.mp3`)])),
 };
 /** Retraso tras el rótulo para no pisar el pitido (s). */
 const RETRASO = { cuna: 1.2, inicio: 0.9, intro: 0.1, gol: 0.6, final: 1.4, parada: 0.2, palo: 0.2, penalti_parado: 0.2, lesion: 0.2, roja: 0.2, ultimo_empate: 0.2, ultimo_justo: 0.2 };
@@ -151,7 +153,7 @@ export function situacionCuna(p) {
 /** Cuña del descanso: la de la situación o, si no hay audio, el comodín. */
 // Devuelve los milisegundos que faltan para que acabe la cuña (0 si no ha sonado): la repetición se queda en el descanso hasta entonces
 export async function narrarCuna(p) {
-  const sit = situacionCuna(p);
+  const sit = Math.random() < PARTE_COMODIN ? 'comodin' : situacionCuna(p);
   let ok = await narrar(`cuna-${sit}`, { esperaMax: 3, retraso: RETRASO.cuna });
   if (!ok && sit !== 'comodin') ok = await narrar('cuna-comodin', { esperaMax: 3, retraso: RETRASO.cuna });
   const c = ok ? audio() : null;

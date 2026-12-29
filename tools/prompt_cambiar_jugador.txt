@@ -1,0 +1,32 @@
+Te adjunto dos imágenes: 1) la pantalla actual para cambiar a un jugador en mi app de fútbol «Futrack» (cuatro capturas: la hoja del jugador y la lista «Elegir jugador» bajando), que quiero rediseñar; 2) la alineación nueva de la app, con las fichas circulares. Usa la segunda como base del estilo: mismas fichas, colores, tipografía y dibujo de las caras (ilustración con sombras planas y contorno fino, nunca fotos). De la primera toma solo la información, no la forma: sus defectos son lo que hay que arreglar (tarjetas muy altas, mucho texto, casi nada cabe en pantalla, no se puede filtrar y la química sale como un número sin decir con quién).
+
+Crea un diseño de interfaz móvil (UI mockup) en un tablero horizontal de 1536×1024 px con 3 pantallas de móvil en vertical, una al lado de la otra, cada una con proporción 390×844, esquinas redondeadas y sombra suave, sobre un fondo neutro oscuro liso.
+
+OBJETIVO: elegir al mejor jugador para un sitio en pocos segundos. De cada candidato hay que ver, en este orden: 1.º quién es, 2.º su media en ese sitio, 3.º con quién de mi equipo coincidió (club y años, o selección), 4.º cuánto cambia la química del equipo si entra. Tienen que caber al menos 5 candidatos por pantalla sin bajar.
+
+ESTILO: «estadio de noche». Fondo azul marino muy oscuro (#07111E a #0A1A2C); tarjetas azules (#0E2236) con borde fino (#1C3D5A) y esquinas de 16 px; texto blanco (#F3F7FB) y secundario azul grisáceo (#A9BDD0); acento verde neón (#2EE66B); dorado (#F2B632); rojo suave (#FF6B6B). Títulos y números en Barlow Condensed negrita; título de pantalla en cursiva, mayúsculas, con subrayado verde neón. Textos en español de España, cortos y sin faltas. Jugadores y clubes inventados, sin parecido con personas reales, sin escudos ni marcas reales; las selecciones sí son países reales, con su bandera.
+
+LA FILA DE UN CANDIDATO (igual en todas, baja, de unos 84 px):
+- A la izquierda, ficha circular de unos 52 px con la cara; aro del color de su cromo: bronce (#C77B3B), plata (#C9D3DE), oro (#F2B632) o leyenda (degradado morado y turquesa). La media va arriba a la derecha del aro, en color: verde (94 o más), amarillo (88-93), naranja (80-87), rojo (menos). La forma va abajo, con flecha y número. Es el único sitio donde salen la media y la forma: no las repitas en texto.
+- En el centro, el apellido en blanco, la bandera de su país y, si tiene, un hexágono dorado pequeño de habilidad especial. Debajo, una línea con las coincidencias en pastillas: cara diminuta del compañero, su nombre y los puntos. Verde «+4» = compañeros en un club los mismos años; dorada «+2» = misma selección; naranja «+1» = mismo club en otra época. Como mucho dos pastillas y «+1 más». Sin coincidencias: «No coincide con nadie» en gris.
+- A la derecha, el cambio de química del equipo en un recuadro, con la palabra «química» pequeña debajo: verde si sube, gris si es 0, rojo si baja.
+- Toda la fila se toca. La elegida lleva borde y brillo verdes y una marca de verificación.
+
+DATOS (los mismos en las tres pantallas). Se cambia a OKORO, MC. El resto del equipo: SOLER POR, DUARTE DEF, KRANZ DEF, BRAVO MC, VIDAL MC, FERRI DEL.
+- MORALES, España, oro, media 96, forma +3, habilidad especial. Coincide con Vidal +4 y Bravo +2. Química +3.
+- ROCHA, Portugal, oro, media 92, forma +1, veterano (icono plateado de repetir y «quedan 2 partidos»). Coincide con Duarte +4 y Bravo +4. Química +3.
+- PAVEL, Chequia, leyenda, media 94, forma +2. No coincide con nadie. Química −2.
+- LINDT, Alemania, plata, media 90, forma 0. Coincide con Kranz +2. Química 0.
+- MARSH, Inglaterra, bronce, media 85, forma −1. Coincide con Soler +1. Química −1.
+
+PANTALLA 1 «ELEGIR JUGADOR» (a pantalla completa, con flecha para volver):
+- Arriba, franja compacta «Sale: OKORO · MC» con su ficha pequeña (media 89, forma −4, plata) y un enlace «Poner canterano».
+- Fila de filtros en píldoras: «Coinciden con mi equipo» (interruptor, apagado), «Selección ▾», «Club ▾» y un icono para ordenar con el texto «Media».
+- Pestañas pequeñas con su cuenta: «Medios 5» (activa), «Otra posición 4», «Ya juegan 6».
+- Las 5 filas de candidatos, ordenadas por media: MORALES, PAVEL, ROCHA, LINDT, MARSH. Ninguna elegida todavía.
+
+PANTALLA 2 «Morales elegido»: la misma lista con el interruptor «Coinciden con mi equipo» encendido en verde, así que PAVEL ya no sale. La fila de MORALES está elegida y desplegada, y enseña «Coincide con»: una línea verde «Vidal · Atlético Ribera · 2012-2015 · +4» y otra dorada «Bravo · selección de España · +2», esta atenuada y con la nota «ya están unidos por Vidal, no suma». Debajo, fijo abajo del todo, un panel de comparación: fichas de OKORO y MORALES con una flecha entre ellas y tres datos «Media 90 → 91», «Química +21 → +24», «Puntuación 97 → 98», las subidas en verde, y un botón verde grande a todo el ancho: «Alinear a Morales». El panel no tapa ninguna fila a medias.
+
+PANTALLA 3 «Filtro abierto»: sobre la lista atenuada sube una hoja «FILTRAR» con dos pestañas: «Selección» y «Club» (activa). Buscador «Busca un club». Primero, el grupo «Con gente de tu equipo», en el que cada fila lleva un escudo inventado y sencillo, el nombre del club, las caras diminutas de los titulares que jugaron allí y cuántos candidatos tienes de él: «Atlético Ribera · Vidal, Ferri · 1», «Real Miramar · Duarte, Bravo · 1» (marcado), «Puerto Norte · Soler · 1». Después, el grupo «Otros clubes»: «Unión Collado · 2», «Racing del Valle · 1». Arriba, la píldora del filtro puesto «Real Miramar ✕». Abajo, dos botones: «Limpiar» y «Ver 1 jugador» (verde).
+
+COMPROBACIONES: todo debe leerse en un móvil real; los nombres, números y colores tienen que coincidir entre pantallas; las filas miden todas lo mismo salvo la desplegada; las zonas que se tocan tienen al menos 44 px de alto; los botones fijos no pisan la lista; nada de párrafos ni texto de relleno.

@@ -86,3 +86,35 @@ export function sonarGol(mio = false) {
   grada.connect(lp).connect(bp).connect(env).connect(c.destination);
   grada.start(t1); grada.stop(t1 + dur + 0.1); temblor.start(t1); temblor.stop(t1 + dur + 0.1);
 }
+
+// Chasquido grabado (archivo del usuario); si no ha llegado o no se puede decodificar, suena el generado
+let grabado = null;
+export async function prepararChasquido() {
+  const c = audio(); if (!c || grabado) return;
+  try {
+    const r = await fetch('/inocentes/chasquido.mp3');
+    if (!r.ok) return;
+    const datos = await r.arrayBuffer();
+    grabado = await new Promise((ok, mal) => { const p = c.decodeAudioData(datos, ok, mal); p?.catch?.(mal); });
+  } catch { /* se queda el generado */ }
+}
+
+/** Chasquido de dedos (inocentada del 28 de diciembre): el grabado o, sin él, uno con eco y viento. */
+export function chasquear() {
+  if (!sonidoActivo()) return;
+  const c = audio(); if (!c) return;
+  if (grabado) { const s = c.createBufferSource(); s.buffer = grabado; s.connect(c.destination); s.start(); return; }
+  const t0 = c.currentTime + 0.02;
+  const golpe = (t, vol) => {
+    const s = c.createBufferSource(); s.buffer = ruido(c);
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2300; f.Q.value = 1.6;
+    const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+    s.connect(f).connect(g).connect(c.destination); s.start(t); s.stop(t + 0.09);
+  };
+  [[0, 0.9], [0.16, 0.3], [0.32, 0.12]].forEach(([d, v]) => golpe(t0 + d, v));
+  const viento = c.createBufferSource(); viento.buffer = ruido(c); viento.loop = true;
+  const lp = c.createBiquadFilter(); lp.type = 'bandpass'; lp.Q.value = 0.9;
+  lp.frequency.setValueAtTime(300, t0 + 0.6); lp.frequency.linearRampToValueAtTime(1100, t0 + 2); lp.frequency.linearRampToValueAtTime(250, t0 + 3.4);
+  const g = c.createGain(); g.gain.setValueAtTime(0, t0 + 0.6); g.gain.linearRampToValueAtTime(0.16, t0 + 1.6); g.gain.linearRampToValueAtTime(0, t0 + 3.4);
+  viento.connect(lp).connect(g).connect(c.destination); viento.start(t0 + 0.6); viento.stop(t0 + 3.5);
+}

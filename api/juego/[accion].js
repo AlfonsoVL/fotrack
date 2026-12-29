@@ -1,7 +1,7 @@
 // POST /api/juego/<accion>: sesion · empezar · responder · estadisticas · hoy · logros · cromos
 // y album · coleccion · pagina · cromo · repetidos · equipo · candidatos · guardar_equipo · ligas · crear_liga · unirse_liga · liga
 // · entrenador · guardar_entrenador · mejorar_habilidad · redistribuir_habilidades · empezar_temporada · quitar_equipo
-// · fichajes · avisos · ofrecer_cromo · proponer_fichaje · responder_fichaje · cancelar_fichaje · reciclaje · reciclar · escudo_club · escudo_liga · guardar_avatar
+// · fichajes · avisos · ofrecer_cromo · amistoso · amistoso_retar · amistoso_responder · amistoso_retirar · amistoso_tactica · proponer_fichaje · responder_fichaje · cancelar_fichaje · reciclaje · reciclar · inocentes · abrir_inocentes · escudo_club · escudo_liga · guardar_avatar
 import { randomInt } from 'node:crypto';
 import { llamar, jugador, nuevaSesion, mismoOrigen, enviar, error, leerCuerpo } from '../_comun.js';
 import { servicio, conAvatar, almacen } from '../_futrack.js';
@@ -10,14 +10,14 @@ import { estadoApoyo } from '../_apoyo.js';
 
 // Acciones del álbum, el equipo y las ligas (lógica común en src/logica/servicio.js)
 const SERVICIO = {
-  album: 'album', coleccion: 'coleccion', pagina: 'paginaClub', cromo: 'cromo', repetidos: 'repetidos',
+  album: 'album', coleccion: 'coleccion', pagina: 'paginaClub', cromo: 'cromo', repetidos: 'repetidos', inocentes: 'inocentes', abrir_inocentes: 'abrirInocentes',
   equipo: 'equipo', candidatos: 'candidatos', guardar_equipo: 'guardarEquipo',
   ligas: 'ligas', crear_liga: 'crearLiga', unirse_liga: 'unirseLiga', liga: 'liga',
   entrenador: 'entrenador', guardar_entrenador: 'guardarEntrenador', mejorar_habilidad: 'mejorarHabilidad', redistribuir_habilidades: 'redistribuirHabilidades', empezar_temporada: 'empezarTemporada',
-  quitar_equipo: 'quitarEquipo', directo: 'directo', cronica: 'cronica', charla: 'charla', guardar_favorita: 'guardarFavorita', recuperar_favorita: 'recuperarFavorita', editar_favorita: 'editarFavorita', guardar_estadio: 'guardarEstadio', jugador_semana: 'jugadorSemana', abrir_sobre_semana: 'abrirSobreSemana', guardar_quiniela: 'guardarQuiniela', premios: 'premios', abrir_premio: 'abrirPremio',
+  quitar_equipo: 'quitarEquipo', directo: 'directo', directos: 'directos', amistoso: 'amistoso', amistoso_retar: 'amistosoRetar', amistoso_responder: 'amistosoResponder', amistoso_retirar: 'amistosoRetirar', amistoso_tactica: 'amistosoTactica', amistoso_alineacion: 'amistosoAlineacion', copiar_alineacion: 'copiarAlineacion', cronica: 'cronica', caras: 'caras', charla: 'charla', guardar_favorita: 'guardarFavorita', recuperar_favorita: 'recuperarFavorita', editar_favorita: 'editarFavorita', guardar_estadio: 'guardarEstadio', jugador_semana: 'jugadorSemana', abrir_sobre_semana: 'abrirSobreSemana', guardar_quiniela: 'guardarQuiniela', premios: 'premios', abrir_premio: 'abrirPremio',
   fichajes: 'fichajes', avisos: 'avisos', ofrecer_cromo: 'ofrecerCromo', proponer_fichaje: 'proponerFichaje',
   responder_fichaje: 'responderFichaje', cancelar_fichaje: 'cancelarFichaje', reciclaje: 'reciclaje', reciclar: 'reciclar', escudo_club: 'escudoClub', escudo_liga: 'escudoLiga', guardar_avatar: 'guardarAvatar',
-  carrera: 'carrera', carrera_crear: 'crearCarrera', carrera_unirse: 'unirseCarrera', carrera_invitacion: 'carreraInvitacion',
+  carrera: 'carrera', carrera_resumen: 'carreraResumen', carrera_crear: 'crearCarrera', carrera_unirse: 'unirseCarrera', carrera_invitacion: 'carreraInvitacion',
   carrera_futbolista: 'guardarFutbolistaCarrera', carrera_mejorar: 'mejorarCarrera', carrera_empezar: 'empezarCarrera', carrera_plan: 'planCarrera', carrera_partido: 'carreraPartido', carrera_decidir: 'decidirCarrera', carrera_preferencias: 'preferenciasCarrera', carrera_orden: 'ordenCarrera', carrera_directo: 'carreraDirecto', carrera_amistoso: 'amistosoCarrera', carrera_salir: 'salirCarrera', carrera_habilidades: 'habilidadesCarrera', carrera_echar: 'echarCarrera', carrera_capitan: 'capitanCarrera', carrera_escudo: 'escudoCarrera',
   push_suscribir: 'pushSuscribir', push_baja: 'pushBaja', push_estado: 'pushEstado', push_tipos: 'pushTipos',
 };
@@ -59,7 +59,7 @@ export default async function handler(req, res) {
         const reto = Number.parseInt(b.retoId, 10);
         const texto = String(b.texto || '').slice(0, 60);
         if (!Number.isFinite(reto)) return enviar(res, 400, { error: 'Reto no válido', tipo: 'sin_reto' });
-        return enviar(res, 200, await conAvatar(await llamar('responder', [id, reto, texto])));
+        return enviar(res, 200, await conAvatar(await llamar('responder', [id, reto, texto, b.salio === true])));
       }
       case 'estadisticas': return enviar(res, 200, await llamar('mis_estadisticas', [id]));
       case 'hoy': return enviar(res, 200, await llamar('estados_hoy', [id]));

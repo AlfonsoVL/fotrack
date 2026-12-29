@@ -132,9 +132,9 @@ export function crucesRonda(copa, i) {
 
 /**
  * Ficha de un equipo invitado para simular: siete jugadores de la media `media` (± un poco), 2-3-1 equilibrado y
- * tres suplentes. `quimica` = la media de la de los rivales de esa ronda.
+ * tres suplentes. `quimica` = la media de la de los rivales de esa ronda; `tope` = media máxima de un jugador.
  */
-export function fichaInvitado(id, nombre, { media = 68, quimica = 0, sitios, semilla, escudo = null }) {
+export function fichaInvitado(id, nombre, { media = 68, quimica = 0, sitios, semilla, escudo = null, tope = 90 }) {
   const r = azar(`inv|${semilla}|${id}`);
   const usados = new Set();
   const nombreJugador = () => {
@@ -145,7 +145,7 @@ export function fichaInvitado(id, nombre, { media = 68, quimica = 0, sitios, sem
     return `Jugador ${usados.size + 1}`;
   };
   const jugadorDe = (pos, i, extra = {}) => {
-    const m = Math.max(50, Math.min(90, Math.round(media + (r() * 6 - 3))));
+    const m = Math.max(50, Math.min(tope, Math.round(media + (r() * 6 - 3))));
     const atributos = {
       ataque: pos === 'DEL' ? m + 4 : pos === 'MC' ? m - 2 : pos === 'DEF' ? m - 18 : 20,
       creacion: pos === 'MC' ? m + 3 : pos === 'DEL' ? m - 6 : pos === 'DEF' ? m - 10 : 30,

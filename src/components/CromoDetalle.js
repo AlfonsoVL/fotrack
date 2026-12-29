@@ -9,11 +9,12 @@ import { Cromo, Atributos } from './Cromo.js';
 import { Escudo } from './Escudo.js';
 import { abrirHoja } from './Hoja.js';
 import { fechaLarga, NOMBRE_NIVEL } from '../lib/format.js';
-import { NIVEL_EXTRA } from '../logica/atributos.js';
+import { NIVEL_EXTRA, mediaConForma } from '../logica/atributos.js';
 import { Marca } from './Sello.js';
 import { LeyendaPlegada } from './LeyendaIconos.js';
 
-export async function abrirCromo(futbolista) {
+/** `semana` ({ base, forma }): si se abre desde Mi equipo, explica por qué ahí sale con otra media (el cromo no lleva la forma). */
+export async function abrirCromo(futbolista, semana = null) {
   let d;
   try { d = await api.cromo(futbolista); } catch { return; }
   abrirHoja({
@@ -21,6 +22,9 @@ export async function abrirCromo(futbolista) {
     clase: 'hoja--cromo',
     contenido: h('div', { class: 'cromo-detalle' },
       Cromo(d, { tamano: 'grande' }),
+      semana ? h('p', { class: 'texto-suave cromo-detalle__semana' }, `Media del cromo: ${d.atributos.media}. `,
+        semana.base !== d.atributos.media ? `Esta semana cuenta otra copia, de media ${semana.base}. ` : null,
+        semana.forma ? `Esta semana tiene ${semana.forma > 0 ? '+' : '−'}${Math.abs(semana.forma)} de forma: en su sitio juega con ${mediaConForma(semana.base, semana.forma)}.` : 'Esta semana su forma ni suma ni resta.') : null,
       Atributos(d.atributos),
       h('section', { class: 'cromo-detalle__bloque' },
         h('h3', {}, 'Trayectoria (resumen)'),
@@ -49,6 +53,8 @@ export async function abrirCromo(futbolista) {
           d.copias > 1 ? h('br') : null, d.copias > 1 ? `Lo tienes ${d.copias} veces` : null,
           d.nivel ? h('br') : null, d.nivel === 'consuelo' ? `Cromo de consolación por fallar un reto: ${NIVEL_EXTRA.consuelo} de media`
             : d.nivel === 'reciclaje' ? 'Cromo reciclado de tus repetidos: sin extra de media'
+            : d.nivel === 'sobre' ? 'Salió de un sobre: sin extra de media'
+            : d.sinExtra ? `Reto ${NOMBRE_NIVEL[d.nivel]}, sin su +${NIVEL_EXTRA[d.nivel]}: se salió de la app durante el reto`
             : d.nivel ? `Sello del reto ${NOMBRE_NIVEL[d.nivel]}: ${NIVEL_EXTRA[d.nivel] ? `+${NIVEL_EXTRA[d.nivel]} de media` : 'sin extra'}` : null)),
       LeyendaPlegada()),
   });

@@ -38,7 +38,7 @@ export function Cromo(c, { tamano = 'medio', onClick = null, etiqueta = null } =
       h('span', { class: 'cromo__rareza' }, Marca(`rareza-${RAREZA[c.rareza] ? c.rareza : 'bronce'}`, { clase: 'cromo__rareza-img' }), mini ? null : r.nombre),
       h('span', { class: 'cromo__media' }, mini ? null : h('small', {}, 'Media'), String(c.atributos?.media ?? '')),
       Estrellas(c.calidad || (c.aLaPrimera ? 3 : 2), mini),
-      Sello(c.nivel, { mini }),
+      Sello(c.nivel, { mini, sinExtra: c.sinExtra }),
       // Galón: veces que ha sido jugador de la semana (recuerdo, no suma media)
       c.galones ? h('span', { class: 'galon cromo__galon', title: `Jugador de la semana${c.galones > 1 ? ` ×${c.galones}` : ''}` },
         Marca('galon', { clase: 'galon__img' }), c.galones > 1 && !mini ? h('b', {}, String(c.galones)) : null) : null,
@@ -51,7 +51,7 @@ export function Cromo(c, { tamano = 'medio', onClick = null, etiqueta = null } =
         h('span', { class: 'cromo__linea' }, c.posicion, c.nacionalidad ? h('span', { class: 'cromo__bandera', 'aria-hidden': 'true' }, c.nacionalidad.bandera) : null)));
   const props = {
     class: ['cromo', `cromo--${tamano}`, `rareza-${c.rareza}`],
-    'aria-label': etiqueta || `${c.nombre}, ${c.posicion}, cromo ${r.nombre} de ${c.calidad || 2} ${c.calidad === 1 ? 'estrella' : 'estrellas'}${c.nivel ? `, del reto ${NOMBRE_NIVEL[c.nivel]}` : ''}, media ${c.atributos?.media}`,
+    'aria-label': etiqueta || `${c.nombre}, ${c.posicion}, cromo ${r.nombre} de ${c.calidad || 2} ${c.calidad === 1 ? 'estrella' : 'estrellas'}${NOMBRE_NIVEL[c.nivel] ? `, del reto ${NOMBRE_NIVEL[c.nivel]}` : ''}, media ${c.atributos?.media}`,
   };
   return onClick ? h('button', { ...props, type: 'button', onclick: onClick }, contenido) : h('div', { ...props, role: 'img' }, contenido);
 }

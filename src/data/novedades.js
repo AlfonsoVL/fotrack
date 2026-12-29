@@ -6,10 +6,42 @@
 
 export const NOVEDADES = [
   {
+    fecha: '2026-12-28',
+    cambios: [
+      { id: '2026-12-28-alineacion-por-liga', icono: 'shirt', titulo: 'Una alineación para cada liga',
+        texto: 'Si juegas en varias ligas, ya no necesitas un equipo que valga para todas. En Mi equipo eliges la liga y le pones su alineación, su banquillo y su táctica, o los copias de otra. Los partidos de tus veteranos se cuentan en cada liga por separado, y una roja o una lesión solo te afecta en la liga donde pasó.' },
+      { id: '2026-12-28-amistosos', icono: 'shirt', titulo: 'Amistosos para ensayar los viernes',
+        texto: 'Desde el viernes 8 de enero puedes retar a otro míster, también de otra liga, o jugar contra una copia de tu rival del domingo. Si aciertas con su táctica, llegas con ventaja, y tu segundo entrenador te hace un informe. Cuidado: quien se lesione se pierde el domingo. Lo tienes en Mi equipo › Liga.' },
+      { id: '2026-12-28-todas-las-ligas', icono: 'radio', titulo: 'Todas tus ligas en directo, a la vez',
+        texto: 'Si juegas en varias ligas, el domingo puedes seguir los partidos de todas en una sola página: los que se juegan a la misma hora, juntos, con sus goles y lo que va pasando. Entra desde el inicio o desde Mis ligas y toca un partido para verlo entero.' },
+    ],
+  },
+  {
+    fecha: '2026-12-26',
+    cambios: [
+      { id: '2026-12-26-punto-jornadas', icono: 'calendar-days', titulo: 'Puntos de entrenador para todos',
+        texto: 'Ganar ya no da el punto de entrenador del domingo: ahora sumas 1 cada 3 jornadas de liga, ganes, pierdas o descanses. Cuenta desde la jornada del 27 de diciembre y los puntos que ya tenías se quedan. Y la semana que descansas también puedes hacer la quiniela, con el partido de tu liga que elijas.' },
+    ],
+  },
+  {
+    fecha: '2026-12-25',
+    cambios: [
+      { id: '2026-12-25-situaciones-carrera', icono: 'target', titulo: 'Modo carrera: muchas más jugadas por posición',
+        texto: 'Tus momentos clave ya no son siempre el mismo. El lateral puede doblar al extremo o defender al suyo; el central, subir a los córners, sacar el balón jugado o buscar en largo al delantero; el delantero, rematar de cabeza o jugar de espaldas… Se van alternando de una parte a otra y de un partido a otro. Y ojo: si el central sube al córner, le cubre el mediocentro defensivo. En Tu partido puedes elegir tu estilo para cada situación.' },
+    ],
+  },
+  {
+    fecha: '2026-12-24',
+    cambios: [
+      { id: '2026-12-24-maestria', icono: 'crown', titulo: 'Conviértete en maestro',
+        texto: 'La primera habilidad de tu entrenador que llegue al nivel 5 será tu maestría y te dará un premio extra en los partidos. Solo puedes tener una, así que elige bien tu camino. Hay medalla para quien la consiga, Coordinación y Gestión de vestuario dan más que antes y puedes recuperar gratis tus puntos, una vez, hasta el 31 de enero. En Mi equipo › Entrenador.' },
+    ],
+  },
+  {
     fecha: '2026-12-22',
     cambios: [
       { id: '2026-12-22-habilidades-mister', icono: 'book-open', titulo: 'Tres habilidades nuevas para tu entrenador',
-        texto: 'Libreta táctica (más ocasiones con la táctica que dominas), Preparación física (tus jugadores se cansan menos en la segunda parte) y Balón parado (más peligro en faltas y córners). Y hasta el 10 de enero puedes recuperar gratis, una vez, los puntos que ya gastaste y repartirlos de nuevo. En Mi equipo › Entrenador.' },
+        texto: 'Libreta táctica (más ocasiones con la táctica que dominas), Preparación física (tus jugadores se cansan menos en la segunda parte) y Balón parado (más peligro en faltas y córners). Y hasta el 31 de enero puedes recuperar gratis, una vez, los puntos que ya gastaste y repartirlos de nuevo. En Mi equipo › Entrenador.' },
     ],
   },
   {

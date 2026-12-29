@@ -1,0 +1,33 @@
+Te adjunto dos imágenes: 1) la pantalla actual «Mi equipo» de mi app de fútbol «Futrack», que quiero rediseñar; 2) una lámina con retratos de jugadores en el estilo exacto del juego. Usa la primera para respetar los colores, el campo y la tipografía, y la segunda para copiar el estilo de dibujo de las caras (ilustración con sombras planas y contorno fino, nunca fotos). No copies las cartas rectangulares: justo eso es lo que cambia.
+
+Crea un diseño de interfaz móvil (UI mockup) en un tablero horizontal de 1536×1024 px con 3 pantallas de móvil en vertical, una al lado de la otra, cada una con proporción 390×844, esquinas redondeadas y sombra suave, sobre un fondo neutro oscuro liso.
+
+OBJETIVO: sustituir los cromos rectangulares del campo por fichas circulares con la cara del jugador, para que la alineación se lea de un vistazo y las líneas de química se vean limpias. Prioridad: 1.º la cara, 2.º la media, 3.º la forma, 4.º la química. Mucho aire entre fichas y nada encima de las caras.
+
+ESTILO: «estadio de noche». Fondo azul marino muy oscuro (#07111E a #0A1A2C) con dos focos difuminados arriba; tarjetas azules (#0E2236) con borde fino (#1C3D5A) y esquinas de 16 px; texto blanco (#F3F7FB) y secundario azul grisáceo (#A9BDD0); acento verde neón (#2EE66B); dorado (#F2B632). Títulos y números en Barlow Condensed negrita; títulos de pantalla en cursiva, mayúsculas, con subrayado verde neón. Campo vertical visto desde arriba, césped verde oscuro a franjas con líneas blancas, algo más apagado que en la captura para que destaquen las fichas. Textos en español de España, cortos y sin faltas. Jugadores inventados, sin parecido con personas reales, sin escudos ni marcas reales.
+
+LA FICHA DEL JUGADOR (idéntica en todas):
+- Círculo de unos 68 px con la cara y el cuello de la camiseta, fondo azul oscuro. El peinado puede asomar un poco por arriba.
+- Aro grueso del color de su cromo: bronce (#C77B3B), plata (#C9D3DE), oro (#F2B632) o leyenda (degradado morado y turquesa).
+- La media en una insignia arriba a la derecha, montada sobre el aro: número grande y muy legible, con el color según su nivel: verde (90 o más), amarillo (80-89), naranja (70-79), rojo (menos de 70). Es el único número de media que se enseña.
+- La forma en un circulito abajo en el centro, montado sobre el aro, con icono y número: flecha verde hacia arriba «+3», flecha roja hacia abajo «−4» o raya gris si es neutra.
+- Debajo del círculo, el apellido en blanco y, en una pastilla pequeña, la posición: «POR», «DEF», «MC», «DEL».
+- Marcas pequeñas, solo cuando toca: «C» dorada de capitán arriba a la izquierda; hexágono dorado con símbolo a la izquierda si tiene habilidad especial; icono plateado de repetir a la derecha si es veterano; pastilla de posición en rojo con un aviso si juega fuera de su sitio.
+- Sin estrellas, trofeos ni sellos en el campo: eso se ve al tocar al jugador.
+
+QUÍMICA: líneas de neón que van de aro a aro, siempre por detrás de las fichas, sin pasar por encima de caras, nombres ni números. Cada línea lleva en el centro una pastilla oscura con sus puntos. Verde gruesa «+4» = compañeros; dorada «+2» = selección; naranja «+1» = otra época; verde fina «+1» = se conocen de sobra. No dibujes las relaciones que no suman.
+
+DATOS (los mismos en las tres pantallas; formación 2-3-1, exactamente 7 titulares):
+- Arriba, delantero: FERRI, DEL, 93, forma +3, oro, habilidad especial.
+- Medios, de izquierda a derecha: BRAVO, MC, 95, forma +2, oro, capitán; VIDAL, MC, 95, forma +3, leyenda; OKORO, MC, 89, forma −4, plata, veterano.
+- Defensas, izquierda y derecha: DUARTE, DEF, 88, forma −3, leyenda; KRANZ, DEF, 76, forma −4, bronce, fuera de su sitio.
+- Abajo, portero: SOLER, POR, 92, forma +2, oro, habilidad especial.
+- Exactamente 7 líneas: Ferri-Bravo +4, Bravo-Duarte +4, Duarte-Soler +4, Vidal-Okoro +4 (verdes gruesas); Kranz-Soler +2 (dorada); Okoro-Kranz +1 (naranja); Ferri-Vidal +1 (verde fina).
+
+PANTALLA 1 «MI EQUIPO»: pestañas «Equipo» (activa, verde), «Entrenador», «Estadio», «Liga»; una sola fila compacta con «Media 90», «Química +21» y «Puntuación 97»; botón pequeño «2-3-1 · Pizarra». El campo ocupa casi todo el resto, con las 7 fichas y sus líneas. Debajo asoma una leyenda de una línea con los cuatro colores de la química. Barra inferior: Inicio, Reto, Álbum, Mi equipo (activa), Ligas.
+
+PANTALLA 2 «Jugador tocado»: el mismo campo con BRAVO seleccionado: su ficha un poco más grande y con brillo, sus dos líneas (Ferri y Duarte) a todo color, y el resto de fichas y líneas atenuadas. Desde abajo sube una hoja que no tapa a Bravo: cara grande, «BRAVO», «Media 95 = 93 +2 de forma», tres estrellas, «Capitán», «Su química: Ferri +4 · Duarte +4», y dos botones: «Cambiar jugador» (verde) y «Quitar capitán».
+
+PANTALLA 3 «Banquillo y estados»: arriba, «BANQUILLO» con 3 suplentes en fichas circulares iguales pero más pequeñas: LEÓN DEF 87 (+1), MARSH MC 85 (neutra), COSTA DEL 87 (−1). Debajo, «ASÍ SE LEE UNA FICHA»: una ficha enorme con líneas finas que señalan «Media», «Forma», «Color del cromo», «Capitán» y «Habilidad». Debajo, una fila de fichas con sus rótulos: «Bronce», «Plata», «Oro», «Leyenda», y otra con «Veterano», «Fuera de sitio», «Canterano» (aro verde pizarra con un brote, media 60 en rojo) y «Hueco vacío» (círculo discontinuo con «+»).
+
+COMPROBACIONES: todo debe leerse en un móvil real; los números, colores y nombres tienen que coincidir entre pantallas; 7 titulares y 3 suplentes, ni uno más; ninguna ficha se sale del campo ni pisa a otra; nada de texto de relleno.

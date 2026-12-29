@@ -2,13 +2,14 @@
 // Mismo contrato que el servidor (ver CLAUDE.md, «API del juego»): cada función devuelve el estado
 // listo para pintar. Aquí los datos van en el bundle; en producción solo los sirve el servidor.
 
+import { retar, responder as responderReto, retirar, ponerTactica } from '../logica/amistosos.js';
 import { JUGADORES, NOMBRES_BUSCADOR } from '../data/jugadores-demo.js';
 import { club } from '../data/clubes.js';
 import { LOGROS } from './logros-catalogo.js';
 import { CLUBES } from '../data/clubes.js';
 import { crearServicio, listaFavoritas } from '../logica/servicio.js';
 import { lunesDe, cromosDeSemana, elegirSobre, sobresDe, pistasDesdeDe, pistasAbiertas, leyendaDura, SOBRES_LEYENDA_POR_INTENTO, cierreDe } from '../logica/equipo.js';
-import { rarezaJugador, mediaFijada, mediaBase, SELLO_CONSUELO } from '../logica/atributos.js';
+import { rarezaJugador, mediaFijada, mediaBase, SELLO_CONSUELO, esSobreSinSello } from '../logica/atributos.js';
 import { copias } from '../logica/fichajes.js';
 import { avatarAlAzar } from '../logica/avatarEntrenador.js';
 import { avatarDe, clubPrincipal } from '../logica/avatar.js';
@@ -165,7 +166,7 @@ export async function empezarReto(nivel, fecha) {
   return pintar(f, nivel, partida(f, nivel));
 }
 
-export async function responder(retoId, { id, texto } = {}) {
+export async function responder(retoId, { id, texto, salio = false } = {}) {
   await espera();
   const [fecha, nivel] = String(retoId).split(':');
   const todas = partidas();
@@ -180,6 +181,7 @@ export async function responder(retoId, { id, texto } = {}) {
   }
   const j = jugadorDelDia(nivel, fecha);
   const acierto = n === normalizar(j.nombre) || (j.alias || []).some((a) => normalizar(a) === n);
+  if (salio) p.salio = true;
   p.intentos.push({ nombre: nombreDicho, acierto, hora: horaMadrid() });
   if (acierto) p.estado = 'ganado';
   else if (p.intentos.length >= MAX_INTENTOS) p.estado = 'perdido';
@@ -188,17 +190,17 @@ export async function responder(retoId, { id, texto } = {}) {
 
   let logrosPartida = [];
   if (p.estado !== 'jugando') {
-    if (acierto) guardarCromo(j, nivel, fecha, p.intentos.length);
+    if (acierto) guardarCromo(j, nivel, fecha, p.intentos.length, p.salio);
     else guardarConsuelo(j, nivel, fecha);
     logrosPartida = evaluarLogros();
   }
   return pintar(fecha, nivel, p, { ultimo: { acierto }, logrosPartida });
 }
 
-function guardarCromo(j, nivel, fecha, intentos) {
+function guardarCromo(j, nivel, fecha, intentos, salio) {
   const cromos = leer('demo.cromos', []);
   const reto = clave(fecha, nivel);
-  cromos.push({ id: `c${Date.now()}${cromos.length}`, jugador: j.id, rareza: rarezaJugador(CATALOGO_DEMO.futbolistas[j.id]), nivel, aLaPrimera: intentos === 1, intentos, fecha, origen: 'reto', reto, creado: reloj().toISOString() });
+  cromos.push({ id: `c${Date.now()}${cromos.length}`, jugador: j.id, rareza: rarezaJugador(CATALOGO_DEMO.futbolistas[j.id]), nivel, aLaPrimera: intentos === 1, intentos, fecha, origen: 'reto', reto, creado: reloj().toISOString(), ...(salio ? { sinExtra: true } : {}) });
   // Sobre de regalo: un cromo al azar de un reto ya pasado o ya terminado (nunca de uno por jugar),
   // con más probabilidad de portero o defensa si esa semana faltan (sobreRellenaHuecos).
   const hoy = hoyMadrid();
@@ -443,7 +445,7 @@ export async function buscarFuente(q) {
 }
 
 export function reiniciarDemo() {
-  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas', 'demo.favorita', 'demo.jugadoresSemana', 'demo.quinielas', 'demo.premios', 'demo.reciclajes', 'demo.carrera', 'demo.carreraJornadas', 'demo.carreraDecisiones'].forEach(borrar);
+  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas', 'demo.favorita', 'demo.jugadoresSemana', 'demo.quinielas', 'demo.premios', 'demo.reciclajes', 'demo.inocentes', 'demo.carrera', 'demo.carreraJornadas', 'demo.carreraDecisiones'].forEach(borrar);
 }
 
 // ── Álbum, equipo de la semana y ligas (lógica común en src/logica/servicio.js) ──
@@ -555,6 +557,20 @@ function carreraDemo() {
   return ejemplo;
 }
 
+/** Retos de amistosos de la demo; al leer una semana se crea el reto que te manda un rival y contestan los tuyos. */
+function amistososDemo(semana = null) {
+  const l = leer('demo.amistosos', []);
+  const antes = JSON.stringify(l);
+  if (semana && ligasDemo().some((x) => x.estado === 'jugando') && !l.some((a) => a.semana === semana && a.para === YO)) {
+    const de = RIVALES[Math.floor(azarFijo(`reto|${semana}`) * RIVALES.length)][0];
+    if (!l.some((a) => a.semana === semana && a.estado === 'aceptado' && a.para)) l.push({ id: String(l.length + 1), semana, de, para: YO, estado: 'pendiente', datos: null });
+  }
+  for (const a of l) if (a.estado === 'pendiente' && a.de === YO && a.contesta && a.contesta <= Date.now()) responderReto(l, a.id, a.para, azarFijo(`acepta|${a.para}|${a.semana}`) < 0.75);
+  if (JSON.stringify(l) !== antes) guardar('demo.amistosos', l);
+  return l;
+}
+const conAmistosos = (semana, fn) => { const l = amistososDemo(semana); const r = fn(l); guardar('demo.amistosos', l); return r; };
+
 const almacen = {
   catalogo: async () => CATALOGO_DEMO,
   cromos: async (jugador) => (jugador === YO ? leer('demo.cromos', []) : cromosRivalConCambios(jugador)),
@@ -660,7 +676,7 @@ const almacen = {
       const c = origen.find((x) => String(x.id) === String(cromoId));
       if (!c) throw new ErrorJuego('Ese cromo ya no está disponible', { tipo: 'terminada' });
       quitarCromo(de, c.id);
-      darCromo(para, { id: `f${Date.now()}${f.seq++}`, jugador: c.jugador, rareza: c.rareza, aLaPrimera: false, fecha: hoy, origen: 'fichaje', calidadFija: calidad, reto: c.reto });
+      darCromo(para, { id: `f${Date.now()}${f.seq++}`, jugador: c.jugador, rareza: c.rareza, aLaPrimera: false, fecha: hoy, origen: 'fichaje', calidadFija: calidad, reto: esSobreSinSello(c) ? clave(hoy, 'facil') : c.reto, ...(c.sinExtra ? { sinExtra: true } : {}) });
     };
     mover(p.para, p.de, cromoPide, calidadPide);
     mover(p.de, p.para, cromoDa, calidadDa);
@@ -727,9 +743,9 @@ const almacen = {
   carreraClub: async (id) => { const c = carreraDemo().find((x) => String(x.id) === String(id)); return c ? { club: c, futbolistas: c.futbolistas } : null; },
   carreraDe: async (jugador) => { const c = carreraDemo().find((x) => x.futbolistas.some((f) => f.jugador === jugador)); return c ? { club: c, futbolistas: c.futbolistas } : null; },
   // Demo: tú y, por semilla de cada minuto, algunos compañeros inventados «conectados» al directo
-  carreraVisto: async (clubId, jugador) => {
+  carreraVisto: async (clubId, jugador, marcar = true) => {
     const c = carreraDemo().find((x) => String(x.id) === String(clubId)); const min = Math.floor(Date.now() / 60000);
-    return (c?.futbolistas || []).map((f) => ({ jugador: f.jugador, hace: f.jugador === jugador || azarFijo(`visto|${f.jugador}|${min}`) < 0.5 ? 0 : 999 }));
+    return (c?.futbolistas || []).map((f) => ({ jugador: f.jugador, hace: (marcar && f.jugador === jugador) || azarFijo(`visto|${f.jugador}|${min}`) < 0.5 ? 0 : 999 }));
   },
   carreraPorCodigo: async (codigo) => carreraDemo().find((x) => x.codigo === codigo) || null,
   crearCarrera: async (jugador, c, f) => {
@@ -838,6 +854,8 @@ const almacen = {
     guardar('demo.premios', lista);
     return elegido;
   },
+  inocente: async () => leer('demo.inocentes', null),
+  guardarInocente: async (jugador, personaje) => { guardar('demo.inocentes', personaje); },
   charlas: async (ligaId) => leer('demo.charlas', []).filter((c) => c.liga === ligaId),
   guardarCharla: async (ligaId, jugador, semana, datos) => {
     const lista = leer('demo.charlas', []);
@@ -845,6 +863,21 @@ const almacen = {
     lista.push({ liga: ligaId, jugador, semana, ...datos }); guardar('demo.charlas', lista);
     return true;
   },
+  // Amistosos: cada semana un rival te reta y, si retas tú, aceptan 3 de cada 4 (a los pocos segundos)
+  amistososDe: async (jugador, semana) => amistososDemo(semana).filter((a) => a.semana === semana && (a.de === jugador || a.para === jugador) && ['pendiente', 'aceptado'].includes(a.estado)),
+  amistososOcupados: async (semana) => amistososDemo(semana).filter((a) => a.semana === semana && a.estado === 'aceptado' && a.para).flatMap((a) => [a.de, a.para]),
+  retarAmistoso: async (de, para, semana, tactica, rival) => conAmistosos(semana, (l) => {
+    const r = retar(l, de, para, semana, tactica, rival);
+    if (r === 'ok' && para) l[l.length - 1].contesta = Date.now() + 4000;
+    return r;
+  }),
+  responderAmistoso: async (id, jugador, acepta) => conAmistosos(null, (l) => responderReto(l, id, jugador, acepta)),
+  retirarAmistoso: async (jugador, semana) => conAmistosos(semana, (l) => retirar(l, jugador, semana)),
+  tacticaAmistoso: async (jugador, semana, tactica) => conAmistosos(semana, (l) => ponerTactica(l, jugador, semana, tactica)),
+  ensayosAmistoso: async (jugador) => leer('demo.amistosos', []).filter((a) => a.datos && (a.de === jugador || a.para === jugador))
+    .map((a) => ({ semana: a.semana, tactica: a.datos.equipos[a.datos.local === jugador ? 'local' : 'visitante'].tactica })),
+  amistosoContraIA: async (id) => conAmistosos(null, (l) => { const a = l.find((x) => x.id === id); if (a?.estado === 'pendiente') { a.para = null; a.estado = 'aceptado'; } }),
+  guardarAmistoso: async (id, datos) => conAmistosos(null, (l) => { const a = l.find((x) => x.id === id); if (a && !a.datos) a.datos = datos; }),
   copa: async (ligaId, temporada) => (ligasDemo().find((x) => x.id === ligaId)?.copas || {})[temporada] || null,
   guardarCopa: async (ligaId, temporada, datos) => {
     const ligas = ligasDemo(); const l = ligas.find((x) => x.id === ligaId); l.copas = { ...(l.copas || {}), [temporada]: datos }; guardar('demo.ligas', ligas);
@@ -876,6 +909,8 @@ export const coleccion = conEspera(servicio.coleccion);
 export const paginaClub = conEspera(servicio.paginaClub);
 export const cromo = conEspera(servicio.cromo);
 export const repetidos = conEspera(servicio.repetidos);
+export const inocentes = conEspera(servicio.inocentes);
+export const abrirInocentes = conEspera(servicio.abrirInocentes);
 export const equipo = conEspera(servicio.equipo);
 export const candidatos = conEspera(servicio.candidatos);
 export const guardarEquipo = conEspera(servicio.guardarEquipo);
@@ -890,6 +925,7 @@ export const redistribuirHabilidades = conEspera(servicio.redistribuirHabilidade
 export const empezarTemporada = conEspera(servicio.empezarTemporada);
 export const quitarEquipo = conEspera(servicio.quitarEquipo);
 export const carrera = conEspera(servicio.carrera);
+export const carreraResumen = conEspera(servicio.carreraResumen);
 export const crearCarrera = conEspera(servicio.crearCarrera);
 export const unirseCarrera = conEspera(servicio.unirseCarrera);
 export const carreraInvitacion = conEspera(servicio.carreraInvitacion);
@@ -919,10 +955,19 @@ export const avisos = conEspera(servicio.avisos);
 export const apoyo = conEspera(async () => {
   const mes = new Date().toISOString().slice(0, 7);
   return { activo: true, pagina: 'ejemplo', actualizado: new Date().toISOString(),
-    ...cuentasApoyo([{ mes, base: 4.1, cronicas: 0.12 }], [{ mes, euros: 3, cuantas: 1 }], mes) };
+    ...cuentasApoyo([{ mes, base: 4.1, cronicas: 0.12 }], [{ mes, importes: [3] }], mes) };
 });
 export const directo = conEspera(servicio.directo);
+export const amistoso = conEspera(servicio.amistoso);
+export const amistosoRetar = conEspera(servicio.amistosoRetar);
+export const amistosoResponder = conEspera(servicio.amistosoResponder);
+export const amistosoRetirar = conEspera(servicio.amistosoRetirar);
+export const amistosoTactica = conEspera(servicio.amistosoTactica);
+export const amistosoAlineacion = conEspera(servicio.amistosoAlineacion);
+export const copiarAlineacion = conEspera(servicio.copiarAlineacion);
+export const directos = conEspera(servicio.directos);
 export const cronica = conEspera(servicio.cronica);
+export const caras = conEspera(servicio.caras);
 export const charla = conEspera(servicio.charla);
 export const guardarFavorita = conEspera(servicio.guardarFavorita);
 export const recuperarFavorita = conEspera(servicio.recuperarFavorita);

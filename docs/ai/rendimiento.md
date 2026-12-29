@@ -7,7 +7,7 @@ Motivo: el plan gratuito de Neon (5 GB de salida al mes) iba por el 80 % en 20 d
 ## Cómo pensar el coste
 
 1. **Cada `db().query` es una petición HTTP a Neon.** Cuesta latencia siempre y bytes de salida según lo que devuelva.
-2. **Lo que cuelga de una acción sondeada se multiplica**: `directo` cada 4 s, `carrera_directo` cada 3 s, `liga` cada 20 s en directo, `carrera` cada 15 s, y `avisos` en cada cambio de pantalla.
+2. **Lo que cuelga de una acción sondeada se multiplica**: `directo` cada 5 s, `carrera_directo` cada 3,3 s, `liga` (solo los marcadores) cada 5 s en directo, `carrera` cada 5 s, y `avisos` en cada cambio de pantalla.
 3. **Los JSON grandes** (`jornadas.datos`, `copas.datos`, `carrera_jornadas.datos`, jsonb de `carrera_clubes`) crecen cada semana.
 4. **Las funciones arrancan en frío a menudo** con pocos usuarios: lo guardado en memoria se pierde y se vuelve a bajar una vez.
 
@@ -39,7 +39,7 @@ Motivo: el plan gratuito de Neon (5 GB de salida al mes) iba por el 80 % en 20 d
 | El sondeo del directo de carrera ya no se solapa con red lenta. | `CarreraScreen.js`, `pidiendoDirecto` |
 | Corregido: abrir un enlace compartido `/p/…` guardaba esa página como portada sin conexión. | `public/sw.js` |
 
-Efecto secundario a tener en cuenta: con la pestaña oculta el directo no avanza ni suena el narrador; al volver, se pone al minuto que toca. Y quien tiene el directo de carrera en segundo plano deja de contar como «conectado» (antes podía recibir un momento extra sin estar mirando).
+(Hasta el 24 dic, ver «Directo más fluido».) Efecto secundario a tener en cuenta: con la pestaña oculta el directo no avanza ni suena el narrador; al volver, se pone al minuto que toca. Y quien tiene el directo de carrera en segundo plano deja de contar como «conectado» (antes podía recibir un momento extra sin estar mirando).
 
 ### Segunda tanda (20 dic)
 
@@ -47,6 +47,16 @@ Efecto secundario a tener en cuenta: con la pestaña oculta el directo no avanza
 - `firmadas` en `api/_futrack.js`: listas que se piden en casi cada petición (cromos, entrenadores, miembros, charlas, retos del duelo y la plantilla de carrera) solo viajan si su huella ha cambiado. La huella es filas + suma de `xmin`, o el md5 de la lista cuando la tabla tiene columnas que cambian a menudo y no se leen (`visto_at` de la carrera).
 - Sondeo del directo: 8 s en la liga (antes 4); en carrera 6 s del 20 al 21 dic y de nuevo 3 s desde que Neon pasó a pago por uso.
 - Resultado en caliente, mismas 90 llamadas de 7 jugadores reales: de 1,94 MB a 0,14 MB.
+
+### Directo más fluido (24 dic)
+
+Con 500 GB de transferencia incluidos, los partidos en vivo dejan de estar limitados por ella. Lo que hay que vigilar ahora es la **CPU de las funciones de Vercel**; en Neon, preguntar más durante un partido no añade horas encendidas, porque la base ya está despierta. `src/lib/sondeo.js` (`conLimite`, `esperaSondeo`, `alVolver`):
+- **Directo de liga y copa**: 5 s (antes 8) y una pregunta justo tras cada inicio y cada final. Antes, un partido escalonado podía empezar hasta 8 s (2 minutos de juego) sin datos, porque lo que aún no ha empezado no se manda.
+- **Marcadores en vivo de Jornadas**: 5 s (antes 20, unos 6 minutos de partido de retraso) con `liga {id, soloDirecto: true}`, que devuelve solo `{ soloDirecto, directo }`; al acabar la jornada, la misma llamada devuelve la liga entera.
+- **Directo de carrera**: la pregunta sale al cambiar cada minuto de partido (3,3 s): mismas peticiones, pero la jugada llega 0,1-0,2 s después del cambio en vez de entre 0 y 3 s. Los relojes corren en el móvil.
+- **Jornada de carrera**: 5 s (antes 15).
+- **Segundo plano**: los dos directos siguen preguntando para que el narrador no se calle (si el móvil deja vivir la página); en carrera, con `oculta: true`, que no cuenta como conectado. Las pestañas de marcadores no preguntan ocultas. Al volver o al recuperar la red, la liga y los directos preguntan al momento.
+- **Red mala**: límite de 7 s por petición y reintento a los 2 s (antes, 8 s o colgado sin límite).
 
 ## Pendiente, por prioridad
 
@@ -61,7 +71,7 @@ Nada de esto se ha tocado. Están ordenados por lo que ahorran frente al riesgo.
 5. **Cromos**: `almacen.cromos(jugador)` baja todos los cromos en `avisos`, `equipo`, álbum y, al simular, los de cada miembro. Se pueden pasar por `grandes()` (clave `id`, versión `xmin`).
 6. **`puntosDeLiga` y `metricasDeLiga`** recorren todo el histórico en cada `avisos` y `equipo`; memorizar por `jugador|liga|n.º de jornadas terminadas`.
 7. **`carrera_directo`**: `carreraDecisiones` se lee dos veces y `jugarClub` vuelve a simular el partido en cada sondeo de cada conectado; caché de 2-3 s por `club|jornada|minuto|decisiones`.
-8. **`liga` durante el directo** recalcula sobres, duelos, calendario y copa cada 20 s aunque solo cambian los marcadores; a medio plazo, una acción ligera solo con `directo.partidos`.
+8. Hecho el 24 dic: `liga` con `soloDirecto` durante el directo.
 9. **Índices** (hoy las tablas son pequeñas; es cómputo de Neon, no salida): `cromos(jugador_id)` (el único índice que empieza por jugador es parcial, `where origen = 'reto'`), `quinielas(jugador_id)`, y `pg_trgm` sobre `nombres_buscador.clave` para el `like '% …%'` del buscador.
 10. **`visto_at` de `jugadores`** se actualiza en cada llamada a `sesion`; con la memoria de sesión ya es cada 30 min por instancia. Si se toca la función, actualizar solo si tiene más de una hora.
 11. **Posibles carreras** (confianza media-baja, sin comprobar): `decidirExtras` (dos sondeos a la vez en el 45' pueden decidir conjuntos distintos de momentos extra y reescribir la jornada entera) y `guardarCopa` (sobrescribe la copa entera). Si se confirman: escribir solo si sigue sin `extras` / sin partidos en la ronda.
@@ -87,6 +97,6 @@ Nada de esto se ha tocado. Están ordenados por lo que ahorran frente al riesgo.
 
 - Lectura nueva de un JSON grande que se consulte a menudo → por `grandes()`.
 - Nada de `select *` ni de traer columnas jsonb que no se usan en acciones sondeadas.
-- Sondeo nuevo → `setTimeout` encadenado (no `setInterval` sobre una función `async`), que se pare con `contenedor.isConnected` y no pregunte con `document.hidden`.
+- Sondeo nuevo → `setTimeout` encadenado (no `setInterval` sobre una función `async`), que se pare con `contenedor.isConnected` y no pregunte con `document.hidden` (salvo los directos, por el narrador).
 - Dato que haga falta en la barra o en el inicio → dentro de `avisos`, no en una petición más.
 - Antes de añadir una lectura dentro de un bucle por liga o por miembro, mirar si ya está leída más arriba en la misma acción.

@@ -22,13 +22,14 @@ const numero = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '+0');
 const TITULO = {
   consuelo: `Cromo de consolación por fallar un reto: ${numero(SELLO_CONSUELO.extra)} de media`,
   reciclaje: 'Cromo reciclado de tus repetidos: sin extra de media',
+  sobre: 'Salió de un sobre: sin extra de media',
 };
 
 /** Sello del nivel del reto donde se consiguió (la dificultad suma a la media; el color es la calidad del jugador). */
-export function Sello(nivel, { mini = false } = {}) {
+export function Sello(nivel, { mini = false, sinExtra = false } = {}) {
   if (!NOMBRE_NIVEL[nivel] && !TITULO[nivel]) return null;
-  const extra = NIVEL_EXTRA[nivel] || 0;
-  const titulo = TITULO[nivel] || `Conseguido en un reto ${NOMBRE_NIVEL[nivel]}: ${extra ? `+${extra} de media` : 'sin extra de media'}`;
+  const extra = sinExtra ? 0 : NIVEL_EXTRA[nivel] || 0;
+  const titulo = TITULO[nivel] || `Conseguido en un reto ${NOMBRE_NIVEL[nivel]}: ${extra ? `+${extra} de media` : 'sin extra de media'}${sinExtra ? ', por salir de la app durante el reto' : ''}`;
   return h('span', { class: ['cromo__sello', `nivel-${nivel}`], title: titulo, 'aria-label': titulo },
     Marca(`nivel-${nivel}`, { clase: 'cromo__sello-img' }),
     mini ? null : h('b', { class: 'cromo__sello-num' }, numero(extra)));

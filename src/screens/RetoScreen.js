@@ -9,13 +9,17 @@ import { AttemptCounter } from '../components/AttemptCounter.js';
 import { Trayectoria } from '../components/Trayectoria.js';
 import { Pistas, PremioLeyenda } from '../components/Pistas.js';
 import { TarjetaPuntos } from '../components/PuntosEntrenador.js';
-import { vigilarReto } from '../lib/juegoLimpio.js';
+import { vigilarReto, dejarDeVigilar, perdioExtra } from '../lib/juegoLimpio.js';
 import { BuscadorJugador } from '../components/BuscadorJugador.js';
 import { Historial } from '../components/Historial.js';
 import { Resultado } from '../components/Resultado.js';
 import { Fallo } from '../components/FalloScreen.js';
 import { NuevoCromo } from '../components/NuevoCromo.js';
 import { precargarSobre } from '../components/AbrirSobre.js';
+import { AperturaInocentes, precargarInocente } from '../components/AperturaInocentes.js';
+import { Chasquido, precargarChasquido } from '../components/Chasquido.js';
+import { NIVEL_EXTRA } from '../logica/atributos.js';
+import { NOMBRE_NIVEL } from '../lib/format.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast, ToastMedalla } from '../components/Toast.js';
 
@@ -47,15 +51,25 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
 
   const barra = () => TopBar({ chip: NivelChip(nivel), derecha: AttemptCounter(estado), onVolver: onInicio });
 
-  // Juego limpio (4 dic): mientras el reto está en juego se apuntan las salidas de la app de más de 15 s
-  let pararVigilancia = null;
-  const dejarDeVigilar = () => { pararVigilancia?.(); pararVigilancia = null; };
-  window.addEventListener('hashchange', dejarDeVigilar, { once: true });
+  // Juego limpio: mientras el reto está en juego, salir de la app más de 15 s quita el extra del nivel al cromo (28 dic)
+  // y el candado del resultado. Se avisa siempre bajo el buscador, y al volver el aviso cambia sin repintar lo demás.
+  function AvisoSalida() {
+    const extra = NIVEL_EXTRA[estado.reto?.nivel] || 0;
+    const nombre = NOMBRE_NIVEL[estado.reto?.nivel];
+    const perdido = extra > 0 && perdioExtra(estado.reto?.id);
+    return h('p', { class: ['juego-limpio', 'juego-limpio--aviso', perdido && 'is-perdido'], role: perdido ? 'status' : null },
+      perdido ? `Has salido de Futrack más de 15 segundos: si aciertas, tu cromo no llevará el +${extra} de ${nombre}`
+        : extra ? `🔒 Si sales de Futrack más de 15 segundos, tu cromo pierde el +${extra} de ${nombre}`
+          : '🔒 Si no sales de Futrack hasta acabar, tu resultado lleva el candado');
+  }
+  const alSalir = () => { if (estado?.estado === 'jugando') contenedor.querySelector('.juego-limpio--aviso')?.replaceWith(AvisoSalida()); };
+  window.addEventListener('futrack:salida', alSalir);
+  window.addEventListener('hashchange', () => window.removeEventListener('futrack:salida', alSalir), { once: true });
 
   function pintar({ pistaNueva = null } = {}) {
-    if (estado.estado === 'jugando' && !pararVigilancia) pararVigilancia = vigilarReto(estado.reto?.id);
+    if (estado.estado === 'jugando') vigilarReto(estado.reto?.id);
     if (estado.estado !== 'jugando') {
-      dejarDeVigilar();
+      dejarDeVigilar(estado.reto?.id);
       render(contenedor, h('div', { class: 'pantalla pantalla--reto' }, barra(), Resultado(estado, { onInicio, onRuta })));
       // Al acertar: cuánto falta para el próximo punto de habilidad (o los que tienes por gastar) y, si has ganado
       // uno, el aviso de celebración (lo saca main.js al refrescar los avisos)
@@ -76,8 +90,7 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
       PremioLeyenda(estado),
       Pistas(estado, { nueva: pistaNueva }),
       h('div', { class: 'reto__buscador' }, buscador),
-      estado.intentos.length === 0 ? h('p', { class: 'juego-limpio juego-limpio--aviso' },
-        '🔒 Si no sales de Futrack hasta acabar, tu resultado lleva el candado') : null,
+      AvisoSalida(),
       Historial(estado)));
   }
 
@@ -100,6 +113,29 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
   // Sobres de regalo de la partida (0 en Fácil, 2 en Leyenda); los servidores viejos solo mandan `sobre`
   const sobresDe = (f) => (f?.sobres?.length ? f.sobres : f?.sobre ? [f.sobre] : []);
 
+  const esInocentes = () => estado.reto?.fecha === '2026-12-28';
+
+  // Inocentada (28 dic): tras el cromo del reto (o el de consolación) y antes de los sobres de verdad sale uno de broma que parece de los de siempre. Si no se
+  // puede pedir, se sigue como cualquier día (queda por abrir en el álbum)
+  async function mostrarInocentada(sobres, seguir) {
+    let carta;
+    try { ({ carta } = await api.abrirInocentes()); await precargarInocente(carta); } catch { await seguir(); return; }
+    const el = AperturaInocentes(carta, {
+      textoSeguir: sobres === 0 ? 'Ver el resultado' : sobres === 1 ? 'Ahora sí: abrir tu sobre de verdad' : `Ahora sí: abrir tus ${sobres} sobres de verdad`,
+      onSeguir: seguir,
+    });
+    render(contenedor, h('div', { class: 'pantalla pantalla--reto pantalla--cromo pantalla--inocentes' }, el));
+    window.scrollTo({ top: 0 });
+    el.enfocar();
+  }
+
+  // Inocentada (28 dic): al primer fallo, el chasquido de Maldini. Con menos de 2 cromos no hay mitad que quitar
+  async function mostrarChasquido() {
+    let cromos;
+    try { [cromos] = await Promise.all([api.coleccion(), precargarChasquido()]); } catch { return; }
+    if (cromos?.length > 1 && contenedor.querySelector('.pantalla--reto')) await Chasquido(cromos);
+  }
+
   async function mostrarCromo(futbolista, { sobre = false, numero = 0, consuelo = false } = {}) {
     let d = null;
     try { d = await api.cromo(futbolista); } catch { /* sin detalle: directo al resultado */ }
@@ -108,16 +144,20 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
     if (sobre) await precargarSobre(d.rareza, 4000);
     const sobres = consuelo ? [] : sobresDe(estado.final);
     const siguiente = sobres[sobre ? numero : 0]?.jugador;
+    const broma = !sobre && esInocentes();
     const el = NuevoCromo(d, {
       sobre,
-      haySobre: !!siguiente,
+      haySobre: !!siguiente || broma,
       numeroSobre: sobre ? numero : 0,
       totalSobres: sobres.length,
       nivelReto: estado.reto?.nivel,
       consuelo,
       onSeguir: async () => {
-        if (siguiente) { await mostrarCromo(siguiente, { sobre: true, numero: (sobre ? numero : 0) + 1 }); return; }
-        pintar(); window.scrollTo({ top: 0 });
+        const seguir = async () => {
+          if (siguiente) { await mostrarCromo(siguiente, { sobre: true, numero: (sobre ? numero : 0) + 1 }); return; }
+          pintar(); window.scrollTo({ top: 0 });
+        };
+        await (broma ? mostrarInocentada(sobres.length, seguir) : seguir());
       },
     });
     render(contenedor, h('div', { class: 'pantalla pantalla--reto pantalla--cromo' }, el));
@@ -131,10 +171,14 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
     const pistasAntes = estado.pistas.filter((p) => !p.bloqueada).length;
     const clubesAntes = estado.trayectoria.length;
     try {
-      estado = await api.responder(estado.reto.id, { id: sugerencia.id, texto: sugerencia.nombre });
+      estado = await api.responder(estado.reto.id, { id: sugerencia.id, texto: sugerencia.nombre, salio: perdioExtra(estado.reto.id) });
+      if (estado.estado !== 'jugando') dejarDeVigilar(estado.reto.id);
       const abiertas = estado.pistas.filter((p) => !p.bloqueada);
       const nueva = abiertas.length > pistasAntes ? abiertas[abiertas.length - 1].tipo : null;
-      if (estado.estado === 'jugando') mostrarFallo(nueva, estado.trayectoria.length > clubesAntes);
+      if (estado.estado === 'jugando') {
+        if (esInocentes() && estado.intentos.length === 1) await mostrarChasquido();
+        mostrarFallo(nueva, estado.trayectoria.length > clubesAntes);
+      }
       else if (estado.estado === 'ganado' && estado.final?.cromo?.jugador) await mostrarCromo(estado.final.cromo.jugador);
       // Fallo (4 dic): cromo de consolación (bronce con −6), si el servidor lo ha dado
       else if (estado.estado === 'perdido' && estado.final?.consuelo?.jugador) await mostrarCromo(estado.final.consuelo.jugador, { consuelo: true });

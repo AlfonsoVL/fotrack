@@ -25,10 +25,18 @@ const GRANDES = new Set(['barcelona', 'real-madrid', 'atletico', 'milan', 'inter
 // `consuelo` (4 dic): sello del cromo de consolación por fallar un reto (bronce de 76-80 → 70-74, nunca mejor que el peor
 // cromo de un acierto en Fácil, 74). No es un nivel de reto: no está en NOMBRE_NIVEL.
 // Leyenda +8 desde el 19 dic (antes +6; a petición del usuario: Fácil y Normal daban a menudo mejor cromo, y más fácil)
-export const NIVEL_EXTRA = { facil: 0, normal: 2, dificil: 4, leyenda: 8, consuelo: -6, reciclaje: 0 };
+export const NIVEL_EXTRA = { facil: 0, normal: 2, dificil: 4, leyenda: 8, consuelo: -6, reciclaje: 0, sobre: 0 };
 export const SELLO_CONSUELO = { nombre: 'Consolación', icono: 'heart', extra: NIVEL_EXTRA.consuelo, mediaMin: 76, mediaMax: 80 };
 // `reciclaje` (5 dic): sello del cromo que sale al reciclar repetidos (logica/reciclaje.js). Sin extra: nunca vale más que uno acertado.
 export const SELLO_RECICLAJE = { nombre: 'Reciclado', icono: 'recycle', extra: NIVEL_EXTRA.reciclaje };
+// `sobre` (24 dic, a petición del usuario, para no inflar las medias): lo que sale en un sobre es azar, así que los sobres
+// abiertos desde el lunes 28 dic (hora de Madrid) no llevan el sello del reto. Los de antes lo conservan. Misma fecha en
+// futrack._reto_fichaje (migración 117), que hace que uno de estos cromos tampoco gane sello al cambiarse en fichajes.
+export const SOBRES_SIN_SELLO_DESDE = '2026-12-27T23:00:00Z';
+export const SELLO_SOBRE = { nombre: 'Sobre', icono: 'package', extra: NIVEL_EXTRA.sobre };
+/** ¿Salió de un sobre (del reto o de premio) abierto desde el 28 dic? Sin `creado` (cromos viejos de la demo), no. */
+export const esSobreSinSello = (c) => ['sobre', 'premio'].includes(c?.origen) && !!c.creado
+  && Date.parse(c.creado) >= Date.parse(SOBRES_SIN_SELLO_DESDE);
 /** @deprecated: antes la rareza sumaba; se deja por compatibilidad con cromos sin nivel (bronce = fácil…). */
 export const RAREZA_EXTRA = { bronce: 0, plata: 2, oro: 4, leyenda: 6 };
 const NIVEL_DE_RAREZA = { bronce: 'facil', plata: 'normal', oro: 'dificil', leyenda: 'leyenda' };
@@ -37,7 +45,11 @@ const NIVEL_DE_RAREZA = { bronce: 'facil', plata: 'normal', oro: 'dificil', leye
 export const UMBRAL_RAREZA = { oro: 86, plata: 81 };
 export const POS_CORTA = { Portero: 'POR', Defensa: 'DEF', Centrocampista: 'MC', Delantero: 'DEL' };
 
-const limitar = (v) => Math.max(1, Math.min(99, Math.round(v)));
+/** Lo máximo que puede tener un jugador, en cualquier atributo o media y en cualquier pantalla. */
+export const MEDIA_MAX = 99;
+const limitar = (v) => Math.max(1, Math.min(MEDIA_MAX, Math.round(v)));
+/** Media con la que juega un partido: la suya (o la que tiene en ese sitio) más la forma de la semana, nunca más de 99. */
+export const mediaConForma = (base, forma = 0) => limitar(base + (forma || 0));
 
 /** Media fijada a mano (3 dic): la de la base de datos (`futbolistas.media`) o, si no llega, la de MEDIAS. */
 export const mediaFijada = (f) => (f?.media != null ? Number(f.media) : MEDIAS[f?.id] ?? null);
@@ -117,6 +129,7 @@ export function rarezaJugador(f) {
 export function nivelCromo(c) {
   if (c?.origen === 'consuelo') return 'consuelo'; // su reto es el que se falló: el sello no es el de ese nivel
   if (c?.origen === 'reciclaje') return 'reciclaje'; // su reto es un Fácil cualquiera (sin extra): el sello es «Reciclado»
+  if (esSobreSinSello(c)) return 'sobre'; // el azar no suma: sin el extra del reto
   if (c?.nivel) return c.nivel;
   const delReto = String(c?.reto || '').split(':')[1];
   if (NIVEL_EXTRA[delReto] != null) return delReto;
@@ -129,10 +142,13 @@ export function normalizarCromo(c, f) {
   return { ...c, nivel: nivelCromo(c), rareza: rarezaJugador(f), _normal: true };
 }
 
+/** ¿Se acertó saliendo de la app más de 15 s (28 dic)? Conserva la medalla de su nivel, pero no suma. En «Consolación» no cambia nada. */
+export const perdioSello = (c) => !!c?.sinExtra && NIVEL_EXTRA[nivelCromo(c)] > 0;
 /** Lo que el cromo suma a la media del futbolista: sello del nivel + estrellas. */
-export const extraCromo = (cromo) => (NIVEL_EXTRA[nivelCromo(cromo)] || 0) + CALIDAD_EXTRA[calidadCromo(cromo)];
+export const extraNivel = (cromo) => (perdioSello(cromo) ? 0 : NIVEL_EXTRA[nivelCromo(cromo)] || 0);
+export const extraCromo = (cromo) => extraNivel(cromo) + CALIDAD_EXTRA[calidadCromo(cromo)];
 /** Nombre del sello: el del nivel del reto o «Consolación». */
-export const nombreSello = (nivel, NOMBRES) => (nivel === 'consuelo' ? SELLO_CONSUELO.nombre : nivel === 'reciclaje' ? SELLO_RECICLAJE.nombre : NOMBRES[nivel]);
+export const nombreSello = (nivel, NOMBRES) => (nivel === 'consuelo' ? SELLO_CONSUELO.nombre : nivel === 'reciclaje' ? SELLO_RECICLAJE.nombre : nivel === 'sobre' ? SELLO_SOBRE.nombre : NOMBRES[nivel]);
 
 /** Atributos y media de un cromo concreto (el sello del nivel y las estrellas suben la media). */
 export function atributosCromo(f, cromo) {

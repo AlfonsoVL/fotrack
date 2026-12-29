@@ -83,8 +83,11 @@ function Confeti(rareza) {
 
 const vibrar = (patron) => { try { navigator.vibrate?.(patron); } catch { /* sin vibración */ } };
 
-/** d = detalle del cromo (como en NuevoCromo). onAbierto se llama una vez, al quedar el cromo de frente. papel: clave de PAPELES. */
-export function AbrirSobre(d, { onAbierto, papel = null } = {}) {
+/**
+ * d = detalle del cromo (como en NuevoCromo). onAbierto se llama una vez, al quedar el cromo de frente. papel: clave de
+ * PAPELES. Para cromos que no son de futbolista (Santos Inocentes): `frente` (la carta ya pintada) y `mensaje`.
+ */
+export function AbrirSobre(d, { onAbierto, papel = null, frente = null, mensaje = null } = {}) {
   const luz = LUZ[d.rareza] || LUZ.bronce;
   const nombre = (RAREZA[d.rareza] || RAREZA.bronce).nombre;
   const tiempos = [];
@@ -100,7 +103,7 @@ export function AbrirSobre(d, { onAbierto, papel = null } = {}) {
     // La subida (posición, tamaño y transparencia) va por fuera del giro: la transparencia en el elemento que
     // gira aplana el 3D y se veía el cromo del revés en vez del reverso
     h('div', { class: 'abrir-sobre__salida' }, h('div', { class: 'abrir-sobre__giro' },
-      h('span', { class: ['abrir-sobre__cara', 'abrir-sobre__frente'] }, Cromo(d, { tamano: 'grande' })),
+      h('span', { class: ['abrir-sobre__cara', 'abrir-sobre__frente'] }, frente || Cromo(d, { tamano: 'grande' })),
       Reverso(d.rareza))));
   const paquete = h('button', { class: 'abrir-sobre__paquete', type: 'button', 'aria-label': 'Abrir el sobre de regalo', onclick: abrir },
     h('span', { class: 'abrir-sobre__tira', style: { 'clip-path': dientes(true) } }, Papel(papel)),
@@ -136,7 +139,7 @@ export function AbrirSobre(d, { onAbierto, papel = null } = {}) {
     poner('is-abierto');
     paquete.remove(); ayuda.remove(); saltar.remove();
     if (luz.chispas && !prefiereMenosMovimiento()) escenario.append(Confeti(d.rareza));
-    aviso.textContent = `Te ha tocado ${d.nombre}, cromo ${nombre}`;
+    aviso.textContent = mensaje || `Te ha tocado ${d.nombre}, cromo ${nombre}`;
     onAbierto?.();
   }
 

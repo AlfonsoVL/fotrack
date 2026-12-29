@@ -6,7 +6,7 @@
 // del entrenador (ataque, defensa, contraataque).
 
 import { mediaFuera } from './posiciones.js';
-import { tactica, ventajaTactica, cumplePlanB, LIBRETA, FISICO, BALON_MISTER, dominio } from './manager.js';
+import { tactica, ventajaTactica, cumplePlanB, LIBRETA, FISICO, BALON_MISTER, dominio, nivelHabilidad, ocasionesMaestria } from './manager.js';
 import { factorMoral } from './moral.js';
 import { cronicaPartido } from './cronica.js';
 import { elegirMvp } from './notas.js';
@@ -100,19 +100,29 @@ export function topeMister(fL, fV) {
   return [g * Math.exp(xc / 2), g * Math.exp(-xc / 2)];
 }
 
+/**
+ * Partido preparado (26 dic, amistosos.js): quien el viernes ensayó contra la táctica que su rival saca el domingo genera
+ * un poco más; si el rival cambia (también con su plan B), nada. Medido con los 34 equipos reales del 20 dic
+ * (12.000 partidos por equipo): acertar da +0,04 puntos ese domingo, menos que un nivel del míster (+0,05), y como 3 de
+ * cada 4 repiten táctica, ensayar la última del rival deja +0,03 de media.
+ */
+export const PARTIDO_PREPARADO = 0.05;
+
 /** Multiplicador de ocasiones de un equipo frente a otro por táctica (con su encaje), moral, habilidades y, si se dan, estadio, césped y clima. */
 export function factorOcasiones(e, rival, condiciones = null) {
-  const h = e.habilidades || {}; const hr = rival.habilidades || {};
+  const nivel = (id) => nivelHabilidad(e.habilidades, id); // con la maestría del míster (24 dic)
   const v = ventajaTactica(e.tactica, rival.tactica);
   let f = tactica(e.tactica).id === 'directo' ? factorDirecto(e.encaje, rival.tactica) : factorPizarra(v, (e.encaje ?? 50) / 100);
   if (tactica(rival.tactica).id === 'directo') f *= JUEGO_DIRECTO.rival;
   f *= Math.sqrt(tactica(e.tactica).ritmo * tactica(rival.tactica).ritmo);
   f *= factorMoral(e.moral);
-  f *= 1 + 0.05 * (h.ataque || 0);
-  f *= 1 - 0.05 * (hr.defensa || 0);
-  f *= 1 + LIBRETA * (h.libreta || 0) * dominio(e.familiaridad); // Libreta táctica (22 dic): según lo que domina la táctica
-  if (['presion', 'posesion'].includes(tactica(rival.tactica).id)) f *= 1 + 0.06 * (h.contra || 0);
+  f *= 1 + 0.05 * nivel('ataque');
+  f *= 1 - 0.05 * nivelHabilidad(rival.habilidades, 'defensa');
+  f *= 1 + LIBRETA * nivel('libreta') * dominio(e.familiaridad); // Libreta táctica (22 dic): según lo que domina la táctica
+  if (['presion', 'posesion'].includes(tactica(rival.tactica).id)) f *= 1 + 0.06 * nivel('contra');
+  f *= ocasionesMaestria(e.habilidades);
   f *= factorCondiciones(tactica(e.tactica).id, condiciones);
+  if (e.ensayada && e.ensayada === tactica(rival.tactica).id) f *= 1 + PARTIDO_PREPARADO; // mientras el rival juegue con ella
   f *= 1 + HUECO_LATERAL * (rival.jugadores || []).filter((j) => j.rol === 'lateral').length;
   return f;
 }
@@ -308,6 +318,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   for (const t of [L, V]) {
     if (t.marcaje) hechos.push({ minuto: 0, equipo: t.lado, tipo: 'marcaje', autor: t.marcaje.marcador.nombre, id: t.marcaje.marcador.id || null, objetivo: t.marcaje.objetivo.nombre });
     else if (t.libre) hechos.push({ minuto: 0, equipo: t.lado, tipo: 'marcaje', autor: t.libre.nombre, id: t.libre.id || null, libre: true });
+    if (t.e.ensayada && t.e.ensayada === tactica(rivalDe(t).e.tactica).id) hechos.push({ minuto: 0, equipo: t.lado, tipo: 'ensayo', tactica: t.e.ensayada });
   }
   let [fL, fV] = topeMister(factorOcasiones(local, visitante, condiciones), factorOcasiones(visitante, local, condiciones));
   const calor = cansancioClima(condiciones); // con calor, un punto más de desgaste por tramo
@@ -354,23 +365,33 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       if (!j || fueraYa || (entro != null && entro >= m.minuto)) continue;
       // El rival que aparece en la jugada (sin tirar del azar del partido)
       const rivalJugada = (enJuego(rival).filter((x) => x.sitio === 'DEL' || x.sitio === 'MC')[hash(`${semilla}|${m.minuto}|r`) % Math.max(1, enJuego(rival).filter((x) => x.sitio === 'DEL' || x.sitio === 'MC').length)] || enJuego(rival)[0])?.nombre || 'el rival';
-      const base = { minuto: m.minuto, frase: m.frase.replace('{rival}', rivalJugada), momento: { tipo: m.tipo, opcion: m.opcion, ref: m.ref, resultado: m.resultado } };
+      // El compañero que nombra la jugada, si ya no está en el campo (cambio, roja o lesión), es otro de su línea
+      let frase = m.frase; let autorGol = m.autorGol;
+      for (const c of m.citados || []) {
+        const estan = enJuego(t).filter((x) => (entrada.get(clave(t.lado, x.nombre)) ?? 0) < m.minuto);
+        if (estan.some((x) => x.nombre === c.nombre)) continue;
+        const otros = estan.filter((x) => x !== j && x.sitio !== 'POR'); const linea = otros.filter((x) => x.sitio === c.linea);
+        const otro = (linea.length ? linea : otros)[hash(`${semilla}|${m.minuto}|c`) % Math.max(1, (linea.length ? linea : otros).length)]?.nombre;
+        if (!otro) continue;
+        frase = frase.replace(c.nombre, otro); if (autorGol === c.nombre) autorGol = otro;
+      }
+      const base = { minuto: m.minuto, frase: frase.replace('{rival}', rivalJugada), momento: { tipo: m.tipo, opcion: m.opcion, ref: m.ref, resultado: m.resultado } };
       const elegirSin = (lista, sem) => (lista.length ? lista[hash(`${sem}`) % lista.length] : null);
       if (m.resultado === 'gol') {
-        const autor = m.autorGol ? (enJuego(t).find((x) => x.nombre === m.autorGol) || j) : j;
+        const autor = autorGol ? (enJuego(t).find((x) => x.nombre === autorGol) || j) : j;
         t.goles += 1;
         goles.push({ ...base, equipo: t.lado, autor: autor.nombre, id: autor.id || null, jugada: 'momento', ...(autor !== j ? { asistencia: j.nombre } : {}) });
       } else if (m.resultado === 'gol_rival') {
         const ata = elegirSin(enJuego(rival).filter((x) => x.sitio === 'DEL' || x.sitio === 'MC'), `${semilla}|${m.minuto}|r`) || enJuego(rival)[0];
         rival.goles += 1;
-        goles.push({ ...base, frase: m.frase.replace('{rival}', ata?.nombre || rivalJugada), equipo: rival.lado, autor: ata?.nombre || 'un rival', id: ata?.id || null, jugada: 'momento' });
+        goles.push({ ...base, frase: frase.replace('{rival}', ata?.nombre || rivalJugada), equipo: rival.lado, autor: ata?.nombre || 'un rival', id: ata?.id || null, jugada: 'momento' });
       } else if (m.resultado === 'parada' || m.resultado === 'fuera') {
         t.fallos += 1; if (m.resultado === 'parada') t.paradas += 1;
         hechos.push({ ...base, equipo: t.lado, tipo: m.resultado, autor: j.nombre, ...(m.resultado === 'parada' ? { portero: porteroDe(rival) } : {}) });
       } else if (m.resultado === 'atajada') { // el portero humano para el mano a mano del rival
         const ata = elegirSin(enJuego(rival).filter((x) => x.sitio === 'DEL'), `${semilla}|${m.minuto}|a`) || enJuego(rival)[0];
         rival.fallos += 1; rival.paradas += 1;
-        hechos.push({ ...base, frase: m.frase.replace('{rival}', ata?.nombre || 'el delantero'), equipo: rival.lado, tipo: 'parada', autor: ata?.nombre || 'un rival', portero: j.nombre });
+        hechos.push({ ...base, frase: frase.replace('{rival}', ata?.nombre || 'el delantero'), equipo: rival.lado, tipo: 'parada', autor: ata?.nombre || 'un rival', portero: j.nombre });
       } else if (m.resultado === 'amarilla') {
         if (j.amarillas) { hechos.push({ ...base, frase: `${j.nombre} no se atreve a frenarle: ya tiene amarilla`, equipo: t.lado, tipo: 'momento', autor: j.nombre }); continue; }
         j.amarillas += 1; t.tarjetas += 1; t.faltas += 1;
@@ -386,7 +407,10 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     for (const tit of enJuego(t)) {
       for (const s of t.banquillo) {
         if ((tit.sitio === 'POR') !== (s.pos === 'POR')) continue;
-        const n = nota(tit, s, valorEnSitio(s, tit.sitio, tit.rol, t.e.tactica) - tit.valor);
+        const gana = valorEnSitio(s, tit.sitio, tit.rol, t.e.tactica) - tit.valor;
+        // Un canterano no quita del campo a nadie mejor (28 dic): sin esto, un cambio de dibujo metía a uno de 60 por uno de 90
+        if (s.cantera && gana < 0) continue;
+        const n = nota(tit, s, gana);
         if (n != null && (!mejor || n > mejor.n)) mejor = { tit, s, n };
       }
     }
@@ -496,7 +520,8 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     for (const c of casos.sort((a, b) => a.minuto - b.minuto)) {
       const { j, minuto } = c;
       // Quién entra: el de su línea que más rinda en su sitio (bajo palos, el portero del banquillo si lo hay)
-      const linea = (s) => (LINEA[s.pos] === LINEA[j.sitio] ? 1 : 0);
+      // (el canterano no tiene esa preferencia: solo entra antes que un cromo de otra línea si ahí rinde más)
+      const linea = (s) => (LINEA[s.pos] === LINEA[j.sitio] && !s.cantera ? 1 : 0);
       // (un portero suplente solo sale al campo si no queda nadie más: antes que jugar con uno menos)
       const util = (x) => (x.pos === 'POR' && j.sitio !== 'POR' ? 0 : 1);
       const s = quedanCambios(t) ? [...t.banquillo]
@@ -596,7 +621,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     const baseFalta = 0.05 + 0.1 * calidadLanzador(deFalta);
     const pFalta = Math.min(0.3, (nFal ? Math.max(baseFalta, 0.1) : baseFalta) * mult(0.7, nFal));
     // Balón parado del míster (22 dic): faltas y córners, no penaltis
-    const pizarraBalon = (1 + BALON_MISTER.propio * (t.e.habilidades?.balon || 0)) * (1 - BALON_MISTER.rival * (rival.e.habilidades?.balon || 0));
+    const pizarraBalon = (1 + BALON_MISTER.propio * nivelHabilidad(t.e.habilidades, 'balon')) * (1 - BALON_MISTER.rival * nivelHabilidad(rival.e.habilidades, 'balon'));
     const tiro = (tipoJugada, pGol, fallos) => {
       const lanzador = tipoJugada === 'penalti' ? dePenalti : deFalta;
       const autor = lanzador?.nombre || 'un canterano';
@@ -655,7 +680,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       for (const j of enJuego(t)) {
         const d = 1 + Math.floor(r() * 3) + ((j.forma || 0) < 0 ? 1 : 0) + (j.amarillas ? 1 : 0) + calor + (ROL_CANSA.has(j.rol) && tramo >= 4 ? 1 : 0)
           + (t.e.cansancio || 0) // entrenamiento intenso esa semana
-          - FISICO * (t.e.habilidades?.fisico || 0) // Preparación física del míster (22 dic)
+          - FISICO * nivelHabilidad(t.e.habilidades, 'fisico') // Preparación física del míster (22 dic)
           + (j.energia === 'tope' ? 1 : j.energia === 'dosificar' && tramo % 2 ? -1 : 0) // modo carrera: energía del partido
           + (j.tocado ? 2 : 0) // modo carrera: tocado del entrenamiento, se funde
           + (marcando(j, t) && tramo % 2 === 1 ? MARCAJE.desgaste : 0); // el que marca al hombre corre más (46-60 y 76-90)

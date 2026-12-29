@@ -12,6 +12,7 @@ import { abrirHoja } from '../components/Hoja.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
 import { compartir } from '../lib/share.js';
+import { conLimite, esperaSondeo, alVolver } from '../lib/sondeo.js';
 import { SubirEscudo } from '../components/SubirEscudo.js';
 import { RetratoMister } from '../components/AvatarEntrenador.js';
 import { BotonReglasLiga, TarjetaReglasLiga } from '../components/ReglasLiga.js';
@@ -19,12 +20,13 @@ import { FilaPartido, FilaPrevia, abrirPartido, escudoDe } from '../components/P
 import { ConTitular, rellenarTitulares } from '../components/Cronica.js';
 import { abrirEquipoLiga } from '../components/FichaEquipoLiga.js';
 import { jornadaVista as yaVista, marcarVista } from './DirectoScreen.js';
-import { directoDe, horaDe, semanaActual } from '../logica/equipo.js';
+import { directoDe, domingoDe, horaDe, semanaActual } from '../logica/equipo.js';
 import { leer, guardar } from '../lib/storage.js';
 import { abrirSorteo } from '../components/SorteoCopa.js';
 
 // Antispoiler: una jornada jugada hace 3 días o menos que aún no se ha visto (ni en directo ni en la repetición)
 const DIAS_SIN_DESTRIPAR = 3;
+const SONDEO_MARCADORES = 5000; // marcadores en vivo de Jornadas
 const recienJugada = (semana) => !!semana && Date.now() - directoDe(semana).fin < DIAS_SIN_DESTRIPAR * 86400000;
 const porVer = (l) => recienJugada(l.ultimaSemana) && !yaVista(l.id, l.ultimaSemana);
 const irA = (ruta) => { document.querySelectorAll('dialog.hoja').forEach((x) => { x.close(); x.remove(); }); window.location.hash = `#/${ruta}`; };
@@ -131,13 +133,84 @@ export async function abrirUnirse(codigo = '', onHecho) {
   } else abrirFormulario();
 }
 
+// ── Tarjetas de Mis ligas (28 dic, a petición del usuario): la misma para una liga de cromos y para el club de la carrera ──
+/** «Dom 3 ene · 20:00» en hora de Madrid. */
+function fechaCorta(ms) {
+  const f = new Date(ms).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'short', day: 'numeric', month: 'short' }).replace(/[.,]/g, '');
+  return `${f[0].toUpperCase()}${f.slice(1)} · ${horaDe(ms)}`;
+}
+const Punto = () => h('span', { class: 'directo__punto', 'aria-hidden': 'true' });
+const textoTemporada = (x) => (x.estado === 'terminada' ? `Temporada ${x.temporada} terminada` : `Jornada ${x.jornada} de ${x.total}`);
+const equipos = (n) => `${n} ${n === 1 ? 'equipo' : 'equipos'}`;
+
+/** Escudo, nombre, una línea con lo básico y, debajo, el puesto y lo próximo (o lo que está pasando ahora). */
+function TarjetaLiga({ href, escudo, nombre, linea, puesto = null, puntos = 0, estado = null, proxima = null }) {
+  return h('a', { class: ['liga-card', estado?.clase], href },
+    escudo,
+    h('span', { class: 'liga-card__datos' },
+      h('strong', {}, nombre),
+      h('span', {}, linea),
+      h('span', { class: 'liga-card__pie' },
+        puesto ? h('span', { class: 'liga-card__puesto' }, icon('trophy', { size: 16, className: 'icono-oro' }), `${puesto}.º`, h('span', {}, `${puntos} pts`)) : null,
+        estado ? h('span', { class: ['liga-card__puesto', estado.pildora] }, estado.icono, estado.texto)
+          : proxima ? h('span', { class: 'liga-card__proxima' }, icon('calendar-days', { size: 15 }), fechaCorta(proxima)) : null)),
+    icon('chevron-right', { size: 22 }));
+}
+
+function datosLiga(l) {
+  const directo = (texto) => ({ clase: 'is-directo', pildora: 'liga-card__directo', icono: Punto(), texto });
+  const previa = (icono, texto) => ({ clase: 'is-previa', pildora: 'liga-card__previa', icono: icon(icono, { size: 14 }), texto });
+  const porEstrenar = porVer(l);
+  const estado = l.copa?.estado === 'directo' ? directo(`Copa en directo · ${l.copa.ronda}`)
+    : l.copa?.estado === 'previa' ? previa('trophy', `Copa · ${l.copa.ronda} · 20:00`)
+    : l.enDirecto ? directo('Jornada en directo')
+    : l.copa?.estado === 'sorteo' ? previa('trophy', 'Copa: ya hay sorteo')
+    : l.enPrevia ? previa('newspaper', 'Previa · 20:00')
+    : porEstrenar ? { pildora: 'liga-card__directo is-repe', icono: icon('play', { size: 14 }), texto: 'Jornada jugada: ¡mírala!' } : null;
+  return {
+    href: l.copa && l.copa.estado !== 'sorteo' ? `#/directo/${l.id}/copa-vivo` : l.copa ? `#/liga/${l.id}/copa` : `#/liga/${l.id}`,
+    escudo: l.escudo ? h('img', { class: 'liga-card__icono liga-card__escudo', src: l.escudo, alt: '', loading: 'lazy' }) : h('span', { class: 'liga-card__icono' }, Ilustrado('users', 26)),
+    nombre: l.nombre, linea: `${equipos(l.equipos)} · ${l.estado === 'inscripcion' ? 'En inscripción' : textoTemporada(l)}`,
+    // Sin destripar: con la jornada en juego o por ver, el puesto no sale
+    puesto: l.enDirecto || porEstrenar || !l.jornada ? null : l.posicion, puntos: l.puntos, estado, proxima: l.proxima,
+  };
+}
+
+function datosCarrera(c) {
+  if (!c) {
+    return { href: '#/carrera', escudo: h('span', { class: 'liga-card__icono is-ilustrado' }, Ilustrado(null, 48, { dibujo: 'camiseta' })), nombre: 'Crea o únete a un club',
+      linea: 'Sé un futbolista del club de tus amigos y mejóralo con los retos' };
+  }
+  return {
+    href: c.enDirecto ? '#/carrera/directo' : '#/carrera', escudo: h('span', { class: 'liga-card__icono is-ilustrado' }, escudoDe({ nombre: c.nombre, escudo: c.escudo }, 'md')), nombre: c.nombre,
+    linea: `${c.division} · ${c.estado === 'jugando' || c.estado === 'terminada' ? textoTemporada(c) : 'Pretemporada'}`,
+    puesto: c.enDirecto || !c.jornada ? null : c.posicion, puntos: c.puntos, proxima: c.proxima,
+    estado: c.enDirecto ? { clase: 'is-directo', pildora: 'liga-card__directo', icono: Punto(), texto: 'Partido en directo' } : null,
+  };
+}
+
+/** Con la jornada de hoy en dos ligas o más: una página para seguirlas a la vez (#/directo). */
+function SeguirTodas(hoy) {
+  const vivo = hoy.some((l) => l.enDirecto);
+  return h('a', { class: ['en-directo', !vivo && 'en-directo--previa'], href: '#/directo' },
+    h('span', { class: 'en-directo__cabecera' }, vivo ? Punto() : icon('newspaper', { size: 14 }), vivo ? 'En directo' : 'Hoy a las 20:00'),
+    h('strong', {}, `Sigue tus ${hoy.length} ligas a la vez`),
+    h('span', { class: 'en-directo__nota' }, `Los partidos de ${hoy.map((l) => l.nombre).join(' y ')}, en una sola página.`),
+    h('span', { class: 'btn btn--primario btn--compacto' }, icon(vivo ? 'play' : 'newspaper', { size: 16 }), vivo ? 'Ver el directo' : 'Ver los partidos'));
+}
+
+/** Botón grande de Mis ligas con su icono ilustrado (28 dic, dibujos del usuario). */
+const BotonLiga = (dibujo, texto, clase, onclick) => h('button', { class: ['btn', 'boton-liga', clase], type: 'button', onclick },
+  Ilustrado(null, 56, { dibujo }), h('span', {}, texto));
+
 export function LigasScreen({ contenedor, onInicio, onRuta }) {
   async function cargar() {
     render(contenedor, LoadingState());
     let ligas;
     let club = '';
     let avisos = null;
-    try { [ligas, club, avisos] = await Promise.all([api.ligas(), api.entrenador().then((e) => (e?.creado ? e.club : '')).catch(() => ''), api.avisos().catch(() => null)]); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio })); return; }
+    let carrera = null;
+    try { [ligas, club, avisos, carrera] = await Promise.all([api.ligas(), api.entrenador().then((e) => (e?.creado ? e.club : '')).catch(() => ''), api.avisos().catch(() => null), api.carreraResumen().catch(() => null)]); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio })); return; }
     const crear = () => formulario({
       titulo: 'Crear liga',
       campos: [
@@ -150,36 +223,26 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
         cerrar(); onRuta(`liga/${liga.id}`);
       },
     });
+    const hoy = ligas.filter((l) => l.enDirecto || l.enPrevia);
     render(contenedor, h('div', { class: 'pantalla pantalla--ligas' },
       TopBar({ titulo: 'Mis ligas', onVolver: onInicio, derecha: BotonReglasLiga() }),
-      ligas.length ? h('ul', { class: 'ligas' }, ligas.map((l) => h('li', {},
-        h('a', { class: 'liga-card', href: l.copa && l.copa.estado !== 'sorteo' ? `#/directo/${l.id}/copa-vivo` : l.copa ? `#/liga/${l.id}/copa` : `#/liga/${l.id}` },
-          l.escudo ? h('img', { class: 'liga-card__icono liga-card__escudo', src: l.escudo, alt: '', loading: 'lazy' }) : h('span', { class: 'liga-card__icono' }, Ilustrado('users', 26)),
-          h('span', { class: 'liga-card__datos' },
-            h('strong', {}, l.nombre),
-            h('span', {}, `${l.equipos} ${l.equipos === 1 ? 'equipo' : 'equipos'} · ${l.estado === 'inscripcion' ? 'En inscripción' : l.estado === 'terminada' ? `Temporada ${l.temporada} terminada` : `Temporada ${l.temporada} · jornada ${l.jornada}/${l.total}`}`),
-            l.copa?.estado === 'directo' ? h('span', { class: 'liga-card__puesto liga-card__directo' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), `Copa en directo · ${l.copa.ronda}`)
-              : l.copa?.estado === 'previa' ? h('span', { class: 'liga-card__puesto liga-card__previa' }, icon('trophy', { size: 14 }), `Copa · ${l.copa.ronda} · 20:00`)
-              : l.enDirecto ? h('span', { class: 'liga-card__puesto liga-card__directo' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'Jornada en directo')
-              : l.copa?.estado === 'sorteo' ? h('span', { class: 'liga-card__puesto liga-card__previa' }, icon('trophy', { size: 14 }), 'Copa: ya hay sorteo')
-              : l.enPrevia ? h('span', { class: 'liga-card__puesto liga-card__previa' }, icon('newspaper', { size: 14 }), 'Previa · 20:00')
-              : porVer(l) ? h('span', { class: 'liga-card__puesto liga-card__directo is-repe' }, icon('play', { size: 14 }), 'Jornada jugada: ¡mírala!')
-                : h('span', { class: 'liga-card__puesto' }, icon('trophy', { size: 16, className: 'icono-oro' }), l.posicion ? `${l.posicion}.º` : '—', h('span', {}, `${l.puntos} pts`))),
-          icon('chevron-right', { size: 22 }))))) : h('section', { class: 'ligas-vacio' },
-        Ilustrado('users', 88, { clase: 'vacio__img' }), h('p', {}, 'Todavía no estás en ninguna liga. Crea una y comparte el código con tus amigos, o únete a la suya.')),
+      hoy.length > 1 ? SeguirTodas(hoy) : null,
+      h('section', { class: 'ligas-grupo' },
+        h('h2', {}, 'Liga de cromos', h('span', {}, '7 contra 7')),
+        ligas.length ? h('ul', { class: 'ligas' }, ligas.map((l) => h('li', {}, TarjetaLiga(datosLiga(l))))) : h('div', { class: 'ligas-vacio' },
+          Ilustrado('users', 88, { clase: 'vacio__img' }), h('p', {}, 'Todavía no estás en ninguna liga. Crea una y comparte el código con tus amigos, o únete a la suya.')),
+        h('div', { class: 'ligas-botones' },
+          BotonLiga('crear-liga', 'Crear liga', 'btn--primario', crear),
+          BotonLiga('unirse-liga', 'Unirse con\u00a0código', 'btn--secundario boton-liga--unirse', () => abrirUnirse('', (liga) => onRuta(`liga/${liga.id}`))))),
+      h('section', { class: 'ligas-grupo' },
+        h('h2', {}, 'Modo carrera', h('span', {}, '11 contra 11')),
+        TarjetaLiga(datosCarrera(carrera))),
       AvisosPush({ abrir: () => abrirAjustes({ seccion: 'avisos' }) }),
-      // Modo carrera (7 dic, rama `carrera`): cada uno es un futbolista de un club de amigos
-      h('a', { class: 'tarjeta-fichajes tarjeta-carrera', href: '#/carrera' },
-        h('span', { class: 'tarjeta-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado(null, 40, { dibujo: 'trayectoria' })),
-        h('span', {}, h('strong', {}, 'Modo carrera'), h('small', {}, 'Sé un futbolista del club de tus amigos y mejóralo con los retos')),
-        icon('chevron-right', { size: 22 })),
       ligas.length ? h('a', { class: 'tarjeta-fichajes', href: '#/fichajes' },
         h('span', { class: 'tarjeta-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado('handshake', 26)),
         h('span', {}, h('strong', {}, 'Mercado de fichajes'), h('small', {}, avisos?.fichajes ? `${avisos.fichajes} ${avisos.fichajes === 1 ? 'propuesta' : 'propuestas'} esperando respuesta` : 'Cambia tus repetidos con los equipos de tus ligas')),
         avisos?.fichajes ? h('span', { class: 'nav__aviso nav__aviso--suelto' }, String(avisos.fichajes)) : null,
         icon('chevron-right', { size: 20 })) : null,
-      h('button', { class: 'btn btn--primario', type: 'button', onclick: crear }, 'Crear liga'),
-      h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => abrirUnirse('', (liga) => onRuta(`liga/${liga.id}`)) }, 'Unirse con código'),
       TarjetaReglasLiga()));
   }
   cargar();
@@ -192,6 +255,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
   // Marcadores en vivo (6 dic): tapados por defecto, para quien quiere ver la repetición sin saber nada; la elección se recuerda
   let verMarcadores = leer('marcadoresEnVivo', false) === true;
   let sondeo = null;
+  let recibida = Date.now(); // cuándo llegó la última respuesta (para el reloj del servidor)
 
   /** Últimos 5 resultados de mi equipo (V/E/D), del más antiguo al más reciente. */
   function misUltimos() {
@@ -244,20 +308,23 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
     if (!du) return null;
     const dias = Math.max(0, Math.round((Date.parse(`${du.fin}T00:00:00`) - Date.now()) / 86400000));
     const ant = du.anterior;
+    const jugado = du.tabla.some((x) => x.puntos > 0);
     return h('section', { class: 'duelo' },
-      h('p', { class: 'duelo__intro' }, icon('swords', { size: 18 }),
-        h('span', {}, 'Cada reto que aciertas esta semana suma: 6 puntos a la primera, 5 a la segunda… 1 a la sexta, y además +1 en Normal, +2 en Difícil y +3 en Leyenda. ',
-          h('strong', {}, 'El que más sume el domingo se lleva un sobre.'))),
-      h('div', { class: 'tabla-scroll' }, h('table', { class: 'tabla tabla--duelo' },
-        h('thead', {}, h('tr', {}, ['#', 'Equipo', 'Pts', 'Retos'].map((t) => h('th', { scope: 'col' }, t)))),
+      h('div', { class: 'duelo__premio' }, Ilustrado('gift', 64, { dibujo: 'regalo' }),
+        h('div', {}, h('h3', {}, 'El mejor de la semana se lleva un ', h('strong', {}, 'sobre')),
+          h('p', {}, dias <= 1 ? 'Se cierra esta noche, cuando acaba el reto del domingo.' : `Quedan ${dias} días: se cierra el domingo a medianoche.`))),
+      h('ul', { class: 'duelo__puntos', 'aria-label': 'Puntos por cada reto acertado' },
+        [['6 a 1', 'según los intentos'], ['+1', 'reto Normal'], ['+2', 'reto Difícil'], ['+3', 'reto Leyenda']].map(([n, t]) => h('li', {}, h('strong', {}, n), h('small', {}, t)))),
+      h('div', { class: 'tabla-scroll tabla-liga' }, h('table', { class: 'tabla tabla--duelo' },
+        h('thead', {}, h('tr', {}, ['#', 'Equipo', 'Retos', 'PTS'].map((t) => h('th', { scope: 'col' }, t)))),
         h('tbody', {}, du.tabla.map((x) => h('tr', { class: x.soyYo ? 'is-yo' : null },
-          h('td', {}, String(x.puesto)),
+          h('td', { class: 'tabla__puesto' }, jugado && x.puntos > 0 && x.puesto <= 3 ? h('span', { class: ['tabla__medalla', `is-${x.puesto}`] }, String(x.puesto)) : String(x.puesto)),
           h('td', { class: 'tabla__equipo' }, x.escudo ? Escudo(x.escudo, { tamano: 'sm', etiqueta: `Escudo de ${x.equipo}` }) : EscudoEquipo(x.equipo, { tamano: 'sm' }),
-            h('span', {}, x.soyYo ? `${x.equipo} (tú)` : x.equipo)),
-          h('td', { class: 'tabla__pts' }, String(x.puntos)),
-          h('td', {}, `${x.aciertos}/${x.jugados}`)))))),
-      h('p', { class: 'texto-suave duelo__nota' }, dias <= 1 ? 'Se cierra esta noche, cuando acaba el reto del domingo.' : `Quedan ${dias} días: se cierra el domingo a medianoche.`, ' «Retos» = aciertos / jugados.'),
-      ant && ant.ganadores.length ? h('p', { class: 'duelo__anterior' }, icon('trophy', { size: 16 }),
+            h('span', { class: 'tabla__club' }, x.soyYo ? `${x.equipo} (tú)` : x.equipo)),
+          h('td', {}, `${x.aciertos}/${x.jugados}`),
+          h('td', { class: 'tabla__pts' }, String(x.puntos)))))),
+        h('p', { class: 'texto-suave tabla__nota' }, '«Retos» = aciertos / jugados.')),
+      ant && ant.ganadores.length ? h('p', { class: 'duelo__anterior' }, Ilustrado('trophy', 28),
         h('span', {}, 'La semana pasada ganó ', h('strong', {}, ant.ganadores.map((g) => (g.soyYo ? `${g.equipo} (tú)` : g.equipo)).join(' y ')), ` con ${ant.ganadores[0].puntos} puntos.`,
           ant.ganadores.some((g) => g.soyYo) ? ' ¡Tu sobre te espera en el inicio!' : '')) : null);
   }
@@ -414,18 +481,31 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
   const BotonMarcadores = () => h('button', { class: 'btn btn--secundario btn--compacto jornada__marcadores', type: 'button', 'aria-pressed': verMarcadores ? 'true' : 'false', onclick: cambiarMarcadores },
     icon(verMarcadores ? 'eye-off' : 'eye', { size: 16 }), verMarcadores ? 'Ocultar los marcadores' : 'Ver los marcadores en vivo');
 
-  /** Mientras hay directo, recarga la liga cada 20 s sin pantalla de carga (marcadores y, al acabar, los resultados). */
-  function sondear() {
+  /**
+   * Mientras hay directo, pide los marcadores cada 5 s y justo al empezar o acabar un partido (24 dic; antes, la liga
+   * entera cada 20 s). Al acabar la jornada, el servidor manda la liga entera, con los resultados.
+   */
+  const estadoMarcadores = () => JSON.stringify((d?.directo?.partidos || []).map((p) => [p.estado, p.golesLocal, p.golesVisitante]));
+  const enLiga = () => contenedor.isConnected && window.location.hash.startsWith(`#/liga/${encodeURIComponent(id)}`);
+  function sondear(ya = false) {
     clearTimeout(sondeo);
-    // En la previa, una sola recarga al pitido (20:00) para que salga LIVE; en directo, cada 20 s
-    const espera = d?.directo ? 20000 : d?.previa ? Math.max(2000, d.previa.inicio - d.previa.ahora + 2000) : null;
+    // En la previa, una sola recarga al pitido (20:00) para que salga LIVE
+    const espera = d?.directo ? esperaSondeo(d.directo.ahora + (Date.now() - recibida), SONDEO_MARCADORES, [d.directo.fin, ...d.directo.partidos.flatMap((p) => [p.inicio, p.fin])].filter(Boolean)) : d?.previa ? Math.max(2000, d.previa.inicio - d.previa.ahora + 2000) : null;
     if (espera == null) return;
     sondeo = setTimeout(async () => {
-      if (!contenedor.isConnected || !window.location.hash.startsWith(`#/liga/${encodeURIComponent(id)}`)) return;
-      // Con la pestaña oculta no se pregunta (19 dic); se vuelve a mirar en 5 s por si ya se ve
-      if (document.hidden) { sondeo = setTimeout(() => { if (d?.directo || d?.previa) sondear(); }, 5000); return; }
+      if (!enLiga()) return;
+      if (document.hidden) return; // con la pestaña oculta no se pregunta; al volver, `alVolver` pregunta al momento
       try {
-        const n = await api.liga(id);
+        const n = await conLimite(api.liga(id, { soloDirecto: !!d.directo }));
+        if (!enLiga()) return;
+        recibida = Date.now();
+        if (n.soloDirecto) {
+          const antes = estadoMarcadores();
+          d = { ...d, directo: n.directo };
+          if (estadoMarcadores() !== antes) pintar();
+          sondear();
+          return;
+        }
         const terminado = d.directo && !n.directo;
         d = n;
         // Quien seguía los marcadores ya ha visto la jornada; quien no, recibe la pregunta de siempre (repetición o resultado)
@@ -437,7 +517,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
         pintar();
       } catch { /* se reintenta en el siguiente */ }
       sondear();
-    }, espera);
+    }, ya ? 0 : espera);
   }
 
   /** Quién se llevó sobre en esa jornada y por qué (6 dic, a petición del usuario). */
@@ -501,7 +581,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
         h('span', { class: 'en-directo__cabecera' }, h('span', { class: 'directo__punto', 'aria-hidden': 'true' }), 'Se está jugando ahora'),
         h('span', { class: 'btn btn--primario btn--compacto' }, icon('play', { size: 16 }), 'Ver el directo')) : null,
       h('div', { class: 'jornada__partidos' }, partidos.map(conPuestos).map((p) => (j.jugada
-        ? ConTitular(FilaPartido(p, { jornada: j.numero, hora: hora(p), onRepeticion: () => irA(`directo/${encodeURIComponent(d.id)}/${j.numero}`) }), p, { jornada: j.numero }) : FilaPrevia(p, { ...enVivo(j, p), hora: hora(p) })))),
+        ? ConTitular(FilaPartido(p, { jornada: j.numero, fecha: domingoDe(j.semana), hora: hora(p), onRepeticion: () => irA(`directo/${encodeURIComponent(d.id)}/${j.numero}/${encodeURIComponent(p.equipos.local.nombre)}`) }), p, { jornada: j.numero }) : FilaPrevia(p, { ...enVivo(j, p), hora: hora(p) })))),
       j.jugada ? SobresJornada(j) : null,
       j.descansa ? h('p', { class: 'texto-suave texto-centro' }, j.descansa === d.miEquipo ? (j.jugada ? 'Esta jornada tu equipo descansó.' : 'Esta jornada tu equipo descansa.') : `${j.jugada ? 'Descansó' : 'Descansa'}: ${j.descansa}`) : null,
       !j.jugada && jornadaVista === lista.findIndex((x) => !x.jugada)
@@ -624,7 +704,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
 
   function FilaCruce(r, i, c, rondas) {
     const enlace = r.estado === 'previa' || r.estado === 'directo';
-    if (c.jugado && c.partido) return FilaPartido(c.partido, { titulo: `Copa · ${r.nombre}` });
+    if (c.jugado && c.partido) return FilaPartido(c.partido, { titulo: `Copa · ${r.nombre}`, fecha: r.fecha });
     const eq = (e, lado) => e || { nombre: ganadorDeCruce(rondas, i, c.de?.[lado === 'local' ? 0 : 1]), escudo: null, porDecidir: true };
     const p = { mio: c.mio, equipos: { local: eq(c.local, 'local'), visitante: eq(c.visitante, 'visitante') } };
     if (c.jugado && c.sinJugar) {
@@ -681,7 +761,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
           ev.enlace ? h('a', { class: 'btn btn--primario', href: ev.enlace, onclick: cerrar }, icon('radio', { size: 18 }), ev.enlaceTexto) : null,
           ev.cruces.length > 1 || (!mio && ev.cruces.length) ? h('section', { class: 'cal-hoja__resto' },
             h('h4', {}, ev.tipo === 'copa' ? 'Toda la ronda' : 'Toda la jornada'),
-            h('div', { class: 'jornada__partidos' }, ev.cruces.filter((x) => x !== mio).map((x) => (x.jugado ? FilaPartido(x, { jornada: ev.numero, titulo: ev.tipo === 'copa' ? ev.titulo : null }) : FilaPrevia(x))))) : null);
+            h('div', { class: 'jornada__partidos' }, ev.cruces.filter((x) => x !== mio).map((x) => (x.jugado ? FilaPartido(x, { fecha: ev.fecha, jornada: ev.numero, titulo: ev.tipo === 'copa' ? ev.titulo : null }) : FilaPrevia(x))))) : null);
       },
     });
   }
@@ -705,7 +785,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
       const ev = { fecha: sumaDias(j.semana, 6), tipo: 'liga', numero: j.numero, etiqueta: `J${j.numero}`, titulo: `Jornada ${j.numero}`, rival, res,
         cruces: (j.partidos || []).map((x) => ({ ...x, jugado: !!j.jugada })), nota: j.descansa ? `Descansa ${j.descansa}.` : null,
         enlace: vivo ? `#/directo/${encodeURIComponent(d.id)}` : null, enlaceTexto: vivo === 'directo' ? 'Ver el directo' : 'Ver la previa' };
-      ev.abrir = () => (j.jugada && p ? abrirPartido(p, { jornada: j.numero }) : abrirFecha(ev));
+      ev.abrir = () => (j.jugada && p ? abrirPartido(p, { jornada: j.numero, fecha: ev.fecha }) : abrirFecha(ev));
       out.push(ev);
     }
     // Mi cruce en cada ronda: el conocido o, si sigo vivo, el que me toca si paso (por el cuadro)
@@ -741,7 +821,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
         nota: !c.sorteada ? `Los cruces salen en el sorteo del ${fechaLarga(c.sorteo)}.` : c.eliminado ? 'Ya estás eliminado.' : 'No juegas esta ronda.',
         enlace: enVivo ? `#/directo/${encodeURIComponent(d.id)}/copa-vivo` : null, enlaceTexto: r.estado === 'directo' ? 'Ver el directo' : 'Ver la previa' };
       const mioJugado = cr?.jugado && cr.partido;
-      ev.abrir = () => (mioJugado ? abrirPartido(cr.partido, { titulo: ev.titulo }) : abrirFecha(ev));
+      ev.abrir = () => (mioJugado ? abrirPartido(cr.partido, { titulo: ev.titulo, fecha: ev.fecha }) : abrirFecha(ev));
       out.push(ev);
     }
     return out.sort((a, b) => a.fecha.localeCompare(b.fecha));
@@ -881,6 +961,7 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
     render(contenedor, LoadingState());
     try {
       d = await api.liga(id);
+      recibida = Date.now();
       jornadaVista = jornadaInicial();
       const ultima = d.jornadas[d.jornadas.length - 1];
       if (!d.directo && ultima && recienJugada(ultima.semana) && !yaVista(d.id, ultima.semana)) { pintarPregunta(ultima); return; }
@@ -888,5 +969,6 @@ export function LigaScreen({ contenedor, id, pestanaInicial = null, onVolver }) 
       sondear();
     } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); }
   }
+  alVolver(() => sondear(true), enLiga);
   cargar();
 }

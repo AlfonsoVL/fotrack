@@ -4,26 +4,31 @@
 // moral.js y equipo.js: si cambia un número allí, cambiarlo también aquí y en `efectoNivel`.
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { LIBRETA, FISICO, BALON_MISTER, costeNivel } from '../logica/manager.js';
+import { LIBRETA, FISICO, BALON_MISTER, QUIMICA_MISTER, FORMA_VESTUARIO, costeNivel, efectoMaestria } from '../logica/manager.js';
 
 const pct = (x) => `${Math.round(100 * x)} %`;
+/** Cuándo cuenta una mejora (24 dic): el servidor lee las habilidades al jugar el partido, no en el cierre de las alineaciones. */
+export const CUANDO_CUENTA = 'Las mejoras son inmediatas: cuentan desde tu próximo partido, sin volver a guardar el equipo. Llegas a tiempo si mejoras antes de las 20:00 del domingo en la liga y antes de las 19:00 del miércoles en la copa. Los partidos ya jugados no cambian.';
+/** El mismo aviso, en una línea con icono. */
+export const NotaInmediata = () => h('p', { class: 'nota-inmediata' }, icon('zap', { size: 18 }), h('span', {}, CUANDO_CUENTA));
+
 const num = (x) => String(Math.round(10 * x) / 10).replace('.', ',');
 
 /** `filas`: [qué se mide, valor en el nivel n]. */
 export const GUIA_HABILIDADES = {
   vestuario: {
     resumen: 'Tus jugadores llevan mejor las malas semanas y las charlas te salen mejor.',
-    beneficios: ['Cada nivel suaviza un punto la mala forma, aunque un bajón se queda como poco en −1.',
-      'Las charlas arriesgadas salen bien más veces, suben más la moral y, si salen mal, la bajan menos.',
+    beneficios: ['Desde el nivel 2 sube la forma de todos tus jugadores.', 'Cada nivel suaviza un punto la mala forma, aunque un bajón se queda como poco en −1 (a eso se le suma la forma que ganan todos).',
+      'Las charlas arriesgadas salen bien más veces, suben más la moral y, si salen mal, la bajan menos. Cuenta para las charlas que des después de mejorar.',
       'Desde el nivel 3, el entrenamiento intenso ya no te quita forma.'],
     ideal: 'Te interesa si das charlas arriesgadas, entrenas fuerte o rotas poco.',
-    filas: [['Peor forma de la semana', (n) => `−${Math.max(1, 4 - n)}`], ['Charla arriesgada que sale bien', (n) => `+${6 * n} %`]],
+    filas: [['Forma de más para todos', (n) => `+${FORMA_VESTUARIO[n]}`], ['Peor forma de la semana', (n) => { const f = FORMA_VESTUARIO[n] - Math.max(1, 4 - n); return f > 0 ? `+${f}` : f < 0 ? `−${-f}` : '0'; }], ['Charla arriesgada que sale bien', (n) => `+${6 * n} %`]],
   },
   quimica: {
     resumen: 'La química entre tus jugadores vale más.',
     beneficios: ['Sube la puntuación del equipo en todos los partidos, aunque más despacio que la química.', 'También sube el encaje de la posesión, que depende de la química.'],
     ideal: 'Te interesa si alineas compañeros de verdad o de la misma selección. Con poca química apenas se nota.',
-    filas: [['Química de más', (n) => `+${15 * n} %`]],
+    filas: [['Química de más', (n) => `+${pct(QUIMICA_MISTER * n)}`]],
   },
   ataque: {
     resumen: 'Tu equipo crea más ocasiones de gol.',
@@ -45,8 +50,8 @@ export const GUIA_HABILIDADES = {
   },
   cantera: {
     resumen: 'Los canteranos que tapan huecos juegan mejor.',
-    beneficios: ['Sube la media de cada canterano de tu once, que de serie es 60.'],
-    ideal: 'Te interesa si sueles tener huecos sin cromo. Con el once completo no hace nada.',
+    beneficios: ['Sube la media de cada canterano, en el once y en el banquillo, que de serie es 60.'],
+    ideal: 'Te interesa si sueles tener huecos sin cromo. Con el once y el banquillo completos no hace nada.',
     filas: [['Media de cada canterano', (n) => String(60 + 2 * n)]],
   },
   libreta: {
@@ -71,8 +76,18 @@ export const GUIA_HABILIDADES = {
   },
 };
 
-/** Explicación completa de una habilidad, con lo que da cada nivel (el tuyo, resaltado). */
-export function ExplicacionHabilidad(id, nivel, max) {
+/** Premio de maestría de una habilidad (24 dic). `actual` = la maestría que ya tiene el míster (o null). */
+export function CajaMaestria(id, actual, nombreActual) {
+  const efecto = efectoMaestria(id);
+  if (!efecto) return null;
+  const mia = actual === id;
+  return h('div', { class: ['maestria', mia && 'is-mia', actual && !mia && 'is-otra'] }, icon('crown', { size: 20 }),
+    h('span', {}, h('strong', {}, mia ? '¡Eres maestro!' : 'Maestría al llegar al nivel 5'), h('small', {}, `${efecto[0].toUpperCase()}${efecto.slice(1)}.`),
+      h('small', {}, mia ? 'Es tu única maestría.' : actual ? `Tu maestría ya es ${nombreActual}: solo puedes tener una, así que aquí el nivel 5 no da este premio.` : 'Solo puedes tener una: la primera habilidad que lleves al 5.')));
+}
+
+/** Explicación completa de una habilidad, con lo que da cada nivel (el tuyo, resaltado). `maestria` = CajaMaestria. */
+export function ExplicacionHabilidad(id, nivel, max, maestria = null) {
   const g = GUIA_HABILIDADES[id];
   const niveles = Array.from({ length: max }, (_, i) => i + 1);
   return h('div', { class: 'guia-hab' },
@@ -80,10 +95,12 @@ export function ExplicacionHabilidad(id, nivel, max) {
     h('h4', {}, 'Beneficios'),
     h('ul', { class: 'guia-hab__beneficios' }, g.beneficios.map((b) => h('li', {}, icon('check', { size: 16 }), h('span', {}, b)))),
     h('p', { class: 'guia-hab__ideal' }, g.ideal),
+    maestria,
     h('h4', {}, 'Lo que da cada nivel'),
     h('table', { class: 'guia-hab__niveles' },
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Nivel'), niveles.map((n) => h('th', { scope: 'col', class: n === nivel && 'is-actual', 'aria-label': n === nivel ? `${n}, tu nivel` : String(n) }, String(n))))),
       h('tbody', {},
         g.filas.map(([que, valor]) => h('tr', {}, h('th', { scope: 'row' }, que), niveles.map((n) => h('td', { class: n === nivel && 'is-actual' }, valor(n))))),
-        h('tr', { class: 'guia-hab__coste' }, h('th', { scope: 'row' }, 'Puntos que cuesta'), niveles.map((n) => h('td', { class: n === nivel && 'is-actual' }, String(costeNivel(n))))))));
+        h('tr', { class: 'guia-hab__coste' }, h('th', { scope: 'row' }, 'Puntos que cuesta'), niveles.map((n) => h('td', { class: n === nivel && 'is-actual' }, String(costeNivel(n))))))),
+    NotaInmediata());
 }

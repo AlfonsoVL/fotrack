@@ -22,7 +22,7 @@ Postgres en **Neon** (proyecto `lucky-feather-82892543`, rama `production`, base
 | `futbolistas` [001] | id (texto), nombre, alias[], posicion, pais, bandera, nacimiento, seleccion_pais, seleccion_partidos, dato, nivel, verificado + ataque, creacion, defensa, porteria, avatar (jsonb), wikidata, media | Solo los `verificado` salen en álbum y calendario. `media` puesta a mano → rareza. |
 | `trayectorias` [001] | futbolista_id→futbolistas, orden, club_id→clubes, desde, hasta, cedido · PK (futbolista_id, orden) | La solución del reto. |
 | `nombres_buscador` [001] | nombre, clave + fama | Nombres para el autocompletado (índice único `text_pattern_ops` sobre `clave`). `fama` = artículos en Wikipedia, nunca a mano. Altas de un lote con `alta_nombres(ids)` [111]. |
-| `retos` [001] | id, fecha, nivel, futbolista_id→futbolistas · único (fecha, nivel) | Calendario: un futbolista por nivel y día (`programar_retos`). |
+| `retos` [001] | id, fecha, nivel, futbolista_id→futbolistas + libre [121] · únicos (fecha, nivel) con y sin `libre` | Calendario: un futbolista por nivel y día (`programar_retos`). `libre` = el de quien no tiene club; se crea el mismo día, nunca antes. Vista `retos_calendario` = solo los del calendario. |
 | `logros` [001] | id, nombre, descripcion, metrica, umbral, icono, secreta, orden + categoria, grado | Catálogo de medallas; espejo de `src/api/logros-catalogo.js`. |
 
 ### Jugador y reto diario
@@ -32,9 +32,9 @@ Postgres en **Neon** (proyecto `lucky-feather-82892543`, rama `production`, base
 | `jugadores` [001] | id (uuid), token_hash, creado_at, visto_at | Sesión anónima. |
 | `jugador_tokens` [045] | token_hash, jugador_id→jugadores | Más dispositivos para el mismo jugador (traspaso). |
 | `traspasos`, `traspasos_fallos` [045] | codigo_hash, jugador_id, expira_at · at | Códigos de traspaso de 10 min y freno de intentos. |
-| `partidas` [001] | id, jugador_id→jugadores, reto_id→retos, estado, creada_at, terminada_at · único (jugador_id, reto_id) | Una por jugador y reto. |
+| `partidas` [001] | id, jugador_id→jugadores, reto_id→retos, estado, creada_at, terminada_at + salio [122] · único (jugador_id, reto_id) | Una por jugador y reto. |
 | `intentos` [001] | id, partida_id→partidas, nombre, acierto | Índice (partida_id, id). |
-| `cromos` [001] | id, jugador_id→jugadores, futbolista_id→futbolistas, reto_id→retos, rareza, a_la_primera, creado_at + origen, calidad, fichado_at | `origen`: reto · sobre · fichaje · premio · consuelo · reciclaje. Índice único (jugador, reto, origen) solo para `reto`. |
+| `cromos` [001] | id, jugador_id→jugadores, futbolista_id→futbolistas, reto_id→retos, rareza, a_la_primera, creado_at + origen, calidad, fichado_at, sin_extra [122] | `origen`: reto · sobre · fichaje · premio · consuelo · reciclaje. Índice único (jugador, reto, origen) solo para `reto`. |
 | `jugador_logros` [001] | jugador_id, logro_id→logros, conseguido_at | |
 
 ### Equipo, club y ligas de cromos
@@ -42,15 +42,17 @@ Postgres en **Neon** (proyecto `lucky-feather-82892543`, rama `production`, base
 | Tabla | Columnas | Notas |
 |---|---|---|
 | `entrenadores` [004] | jugador_id→jugadores (PK), nombre, club, colores, patron, habilidades + estadio, estadio_nombre, escudo_img, avatar | Un entrenador (club) por jugador, para todas sus ligas. |
-| `equipos_semana` [003] | jugador_id, semana (lunes) · PK; formacion, alineacion + tactica, capitan, suplentes, cesped, roles, entrenamiento, lanzador, plan_b, marcaje, por_liga | Decisiones de la semana. Sin fila = alineación automática. |
+| `equipos_semana` [003] | jugador_id, semana (lunes) · PK; formacion, alineacion + tactica, capitan, suplentes, cesped, roles, entrenamiento, lanzador, plan_b, marcaje, por_liga | Decisiones de la semana. `por_liga` = {de, ligas: {id: once y táctica}, usadas, amistoso}: el equipo de cada liga; las columnas son las de la liga `de`. Sin fila = alineación automática. |
 | `alineaciones_favoritas` [022] | jugador_id (PK), datos | desde el 20 dic `datos` = {lista: [hasta 5 favoritas con id y nombre]}; las filas viejas (una favorita suelta) se leen como la primera |
 | `ligas` [003] | id, codigo, nombre, creador→jugadores + estado, temporada, inicio, total, palmares, escudo_img | `estado`: inscripcion · jugando · terminada. |
 | `liga_miembros` [003] | liga_id→ligas, jugador_id→jugadores · PK; equipo, unido_at + ventaja | Índice por jugador. |
 | `jornadas` [003] | liga_id→ligas, semana · PK; **datos (jsonb grande)**, jugada_at | Jornada simulada completa: partidos con alineaciones, hechos, estadísticas, crónica. |
 | `copas` [046] | liga_id, temporada · PK; **datos (jsonb grande)** | Cuadro y partidos de la copa. |
+| `amistosos` [119] | id · PK; semana, de, para (null = IA), estado (pendiente · aceptado · rechazado · retirado), tactica_de, tactica_para (solo para ese partido), rival (el de la IA), **datos (jsonb grande)** | Amistoso del viernes de cada míster. Se escribe con `amistoso_retar`, `amistoso_responder`, `amistoso_retirar` y `amistoso_tactica` (bloqueo por semana). |
 | `cronicas` [085] | clave (ref del partido) · PK; titular, texto, modelo, tokens, intentos, pedida_at | Crónica escrita de cada partido; `texto` null = escribiéndose o fallida. |
 | `charlas` [021] | liga_id, jugador_id, semana · PK; opcion, efecto, reaccion | Charla tras cada partido. |
-| `quinielas` [031] | liga_id, jugador_id, semana · PK; signo, mios, suyos | |
+| `quinielas` [031] | liga_id, jugador_id, semana · PK; signo, mios, suyos, local_id [120: partido elegido por quien descansa] | |
+| `inocentes` [100] | jugador_id · PK; personaje, abierto_at | Sobre de broma del 28 dic; no cuentan en el juego. |
 | `premios` [031] | jugador_id, tipo, clave · PK; datos, sobre_abierto, sobre_cromo_id | `tipo`: duelo · quiniela · rescate · regalo · copa. |
 | `jugadores_semana` [027] | jugador_id, semana · PK; futbolista_id, datos, sobre_abierto… | |
 | `fichajes_ofertas` [016] | id, jugador_id, futbolista_id · único | Escaparate de repetidos. |
@@ -74,7 +76,7 @@ Postgres en **Neon** (proyecto `lucky-feather-82892543`, rama `production`, base
 | `push_suscripciones` [056] | endpoint, jugador_id, p256dh, auth, ultimo_ok, fallos + tipos |
 | `push_enviados` [056] | clave, enviado_at (cada aviso sale una vez; fila `reloj` = última pasada) |
 | `gastos_neon` [101] | mes · PK, usd, usd_por_euro, consultado_at (turno de una hora), actualizado_at |
-| `donaciones` [101] | id (message_id de Ko-fi) · PK, importe, moneda, euros, donada_at. Sin datos de quien dona. |
+| `donaciones` [101] | id (message_id de Ko-fi) · PK, importe, moneda, euros, donada_at. Importe entero: la comisión se descuenta al leer. Sin datos de quien dona. |
 | `push_claves` [056] | id, privada (clave VAPID generada dentro de Neon) |
 
 ### Diagrama de relaciones (resumen)
@@ -107,7 +109,7 @@ Devuelven `jsonb` listo para pintar, con el mismo contrato que `src/api/mock.js`
 | Función | Qué hace |
 |---|---|
 | `sesion(token)` | Devuelve el id del jugador (lo crea si no existe); reconoce `jugador_tokens`. Se llama en **cada** petición. |
-| `empezar_reto(jugador, nivel)` · `responder(jugador, reto, texto)` | El reto diario. Bloqueo por jugador para «un nivel al día». Al acertar o fallar crean cromos, sobres y consolación y evalúan logros. |
+| `empezar_reto(jugador, nivel)` · `responder(jugador, reto, texto, salio)` | El reto diario. Bloqueo por jugador para «un nivel al día». Al acertar o fallar crean cromos, sobres y consolación y evalúan logros. |
 | `_estado(partida)` | **Decide qué se ve**: tramos según nivel y fallos, pistas, y la ficha completa solo con la partida terminada. |
 | `estados_hoy` · `mis_estadisticas` · `mis_cromos` · `mis_logros` · `logros_vitrina(jugador, extra)` | Lecturas del jugador. |
 | `_metricas` · `_evaluar_logros` | Métricas para medallas (con lista blanca de métricas `extra` que calcula el servidor en JS). |
@@ -115,6 +117,7 @@ Devuelven `jsonb` listo para pintar, con el mismo contrato que `src/api/mock.js`
 | `_elegir_sobre` · `_elegir_consuelo` · `_bolsa_sobres` · `abrir_premio` · `abrir_sobre_semana` | Sobres y premios. |
 | `fichaje_ejecutar` · `reciclar` | Cambios atómicos de cromos. |
 | `traspaso_crear` · `traspaso_canjear` | Llevar la cuenta a otro dispositivo. |
+| `reto_libre(jugador)` [121] | null si juega el calendario de siempre; si le toca el reto libre, {motivo: `sin_club` o `espera` (menos de 7 días desde su primer cromo o desde que creó el club; migración 123), desde}. |
 | `programar_retos(desde, dias, rehacer)` | Calendario de retos. **Ojo**: relanzarlo con `rehacer = true` deshace el equilibrado manual (ver `CLAUDE.md`). |
 | `_rareza_jugador` · `_rareza_formula` · `_reto_de` · `_comparten_club` · `_escudo` · `_reordenar` · `normalizar` · `hoy_madrid` | Auxiliares. |
 

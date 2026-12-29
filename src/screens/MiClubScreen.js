@@ -1,6 +1,6 @@
 // Club del entrenador (modo mánager): escudo y nombre del club, el míster, sus habilidades y el estadio. Desde el 4 dic
 // no es una pantalla: son piezas de las pestañas «Entrenador» y «Estadio» de Mi equipo (EquipoScreen). Los puntos de
-// habilidad se ganan con aciertos, rachas, victorias en liga y quinielas y se quedan fijos al gastarlos; cada nivel cuesta
+// habilidad se ganan con aciertos, rachas, jornadas de liga y quinielas y se quedan fijos al gastarlos; cada nivel cuesta
 // su número. La lógica está en src/logica/manager.js y servicio.js; aquí solo se pinta.
 import { Ilustrado, IconoTactica } from '../components/IconoPartido.js';
 import { h, render } from '../lib/dom.js';
@@ -10,9 +10,9 @@ import { Escudo } from '../components/Escudo.js';
 import { abrirHoja } from '../components/Hoja.js';
 import { Toast } from '../components/Toast.js';
 import { SubirEscudo } from '../components/SubirEscudo.js';
-import { ExplicacionHabilidad, GUIA_HABILIDADES } from '../components/GuiaHabilidades.js';
+import { NotaInmediata, ExplicacionHabilidad, CajaMaestria, GUIA_HABILIDADES } from '../components/GuiaHabilidades.js';
 import { RetratoMister, abrirEditorAvatar, escudoDeEntrenador } from '../components/AvatarEntrenador.js';
-import { COLORES_CLUB, PATRONES_CLUB, siglasDe, efectoNivel } from '../logica/manager.js';
+import { COLORES_CLUB, PATRONES_CLUB, siglasDe, efectoNivel, JORNADAS_POR_PUNTO } from '../logica/manager.js';
 
 const NOMBRE_COLOR = {
   '#d6202a': 'rojo', '#1d4fa3': 'azul', '#0f8a3c': 'verde', '#f2c200': 'amarillo', '#111111': 'negro',
@@ -108,22 +108,27 @@ export function confirmarMejora(dc, hab, actualizar) {
     contenido: ({ cerrar }) => h('div', { class: 'confirmar' },
       h('p', {}, hab.descripcion),
       h('p', {}, `Pasa del nivel ${actual} al ${actual + 1}. Cuesta ${coste} ${coste === 1 ? 'punto' : 'puntos'} (cada nivel cuesta su número).`),
+      coste === dc.max ? maestriaDeHab(dc, hab) : null,
+      NotaInmediata(),
       h('p', { class: 'texto-suave' }, icon('lock', { size: 14 }), ' Los puntos gastados no se pueden recolocar: así cada míster tiene su estilo.'),
       h('button', { class: 'btn btn--primario', type: 'button', onclick: async () => {
-        try { const r = await api.mejorarHabilidad(hab.id); cerrar(); Toast(`${hab.nombre}: nivel ${r.habilidades[hab.id]}`); actualizar(r); window.dispatchEvent(new Event('futrack:avisos')); } catch (e) { Toast(e?.message || 'No se ha podido mejorar.', { tipo: 'error' }); }
+        try { const r = await api.mejorarHabilidad(hab.id); cerrar(); Toast(r.habilidades.maestria === hab.id && dc.habilidades.maestria !== hab.id ? `¡Maestría en ${hab.nombre}!` : `${hab.nombre}: nivel ${r.habilidades[hab.id]}`); actualizar(r); window.dispatchEvent(new Event('futrack:avisos')); } catch (e) { Toast(e?.message || 'No se ha podido mejorar.', { tipo: 'error' }); }
       } }, icon('plus', { size: 18 }), `Gastar ${coste} ${coste === 1 ? 'punto' : 'puntos'}`),
       h('button', { class: 'btn btn--secundario', type: 'button', onclick: cerrar }, 'Mejor no')),
   });
 }
 
 /** Sin club todavía: invitación a crearlo (`que` = lo que se desbloquea en esa pestaña). */
-export function SinClub(dc, actualizar, que = 'Ponle nombre a tu club, diseña su escudo y elige cómo juegas cada semana. Ganas puntos de habilidad acertando retos, con las rachas y ganando partidos de liga.') {
+export function SinClub(dc, actualizar, que = 'Ponle nombre a tu club, diseña su escudo y elige cómo juegas cada semana. Ganas puntos de habilidad acertando retos, con las rachas y jugando jornadas de liga.') {
   return h('section', { class: 'club-vacio' },
     Ilustrado(null, 88, { dibujo: 'libreta', clase: 'vacio__img' }),
     h('h2', {}, 'Tú eres el entrenador'),
     h('p', {}, que),
     h('button', { class: 'btn btn--primario', type: 'button', onclick: () => abrirFormClub(dc, (r) => actualizar(r)) }, 'Crear mi club'));
 }
+
+/** Caja de la maestría de una habilidad con lo que ya tiene este míster. */
+const maestriaDeHab = (dc, hab) => CajaMaestria(hab.id, dc.habilidades.maestria || null, dc.catalogo.find((x) => x.id === dc.habilidades.maestria)?.nombre);
 
 /** Cabecera del club con editar (pestaña Entrenador). */
 export function CabeceraEditable(dc, actualizar) {
@@ -156,7 +161,7 @@ function abrirHabilidad(dc, hab, actualizar) {
     titulo: hab.nombre,
     contenido: ({ cerrar }) => h('div', { class: 'confirmar habilidad-hoja' },
       h('div', { class: 'habilidad-hoja__cab' }, IconoHabilidad(hab, 56), h('span', {}, Nivel(n, dc.max), h('small', {}, `Nivel ${n} de ${dc.max}`))),
-      ExplicacionHabilidad(hab.id, n, dc.max),
+      ExplicacionHabilidad(hab.id, n, dc.max, maestriaDeHab(dc, hab)),
       puede ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => { cerrar(); confirmarMejora(dc, hab, actualizar); } }, icon('plus', { size: 18 }), `Mejorar · ${coste} ${coste === 1 ? 'punto' : 'puntos'}`)
         : n < dc.max ? h('p', { class: 'texto-suave' }, icon('lock', { size: 14 }), ` Te ${coste - p.disponibles === 1 ? 'falta 1 punto' : `faltan ${coste - p.disponibles} puntos`}.`) : null),
   });
@@ -166,7 +171,8 @@ function abrirGuia(dc, actualizar) {
   abrirHoja({
     titulo: '¿Qué hace cada habilidad?',
     contenido: ({ cerrar }) => h('div', { class: 'guia-lista' },
-      h('p', { class: 'texto-suave' }, 'Cuentan en todos tus partidos de liga y de copa. Toca una para ver sus beneficios y lo que da cada nivel.'),
+      h('p', { class: 'texto-suave' }, 'Cuentan en todos tus partidos de liga y de copa. Toca una para ver sus beneficios y lo que da cada nivel. La primera que lleves al nivel 5 será tu maestría y te dará un premio extra: solo puedes tener una.'),
+      NotaInmediata(),
       h('ul', {}, dc.catalogo.map((hab) => h('li', {}, h('button', { type: 'button', onclick: () => { cerrar(); abrirHabilidad(dc, hab, actualizar); } },
         IconoHabilidad(hab, 34), h('span', {}, h('strong', {}, hab.nombre), h('small', {}, GUIA_HABILIDADES[hab.id].resumen)), icon('chevron-right', { size: 18 })))))),
   });
@@ -177,6 +183,7 @@ function abrirMejorar(dc, actualizar) {
     titulo: 'Mejorar habilidades',
     contenido: ({ cerrar }) => h('div', { class: 'habilidades-mejorar' },
       h('p', { class: 'texto-suave' }, `Tienes ${p.disponibles} ${p.disponibles === 1 ? 'punto' : 'puntos'}. Cada nivel cuesta su número: el 1 cuesta 1 punto y el 5 cuesta 5.`),
+      NotaInmediata(),
       h('ul', { class: 'habilidades' }, dc.catalogo.map((hab) => {
         const n = dc.habilidades[hab.id]; const coste = n + 1; const puede = n < dc.max && p.disponibles >= coste;
         return h('li', { class: ['habilidad', puede && 'is-puede'] },
@@ -210,6 +217,7 @@ export function PuntosYHabilidades(dc, actualizar, contenedor) {
   const p = dc.puntos;
   const hecho = (7 - p.faltan) % 7;
   const aciertosHechos = (7 - p.faltanAciertos) % 7;
+  const jornadasHechas = (p.jornadas || 0) % JORNADAS_POR_PUNTO;
   const de = p.desglose || {};
   const fila = (icono, texto, n) => h('li', {}, icon(icono, { size: 16 }), h('span', {}, texto), h('strong', {}, `+${n || 0}`));
   const mejorables = dc.catalogo.filter((hab) => dc.habilidades[hab.id] < dc.max && p.disponibles >= dc.habilidades[hab.id] + 1);
@@ -217,33 +225,38 @@ export function PuntosYHabilidades(dc, actualizar, contenedor) {
     h('h3', { class: 'seccion-titulo seccion-titulo--icono', id: 'habilidades' }, icon('star', { size: 22, fill: true, className: 'seccion-titulo__estrella' }), 'Habilidades del míster'),
     h('ul', { class: 'habilidades-rejilla' }, dc.catalogo.map((hab) => {
       const n = dc.habilidades[hab.id];
-      return h('li', {}, h('button', { type: 'button', class: ['habilidad-ficha', mejorables.includes(hab) && 'is-puede'], onclick: () => abrirHabilidad(dc, hab, actualizar), 'aria-label': `${hab.nombre}, nivel ${n} de ${dc.max}` },
+      return h('li', {}, h('button', { type: 'button', class: ['habilidad-ficha', mejorables.includes(hab) && 'is-puede', dc.habilidades.maestria === hab.id && 'is-maestria'], onclick: () => abrirHabilidad(dc, hab, actualizar), 'aria-label': `${hab.nombre}, nivel ${n} de ${dc.max}${dc.habilidades.maestria === hab.id ? ', tu maestría' : ''}` },
+        dc.habilidades.maestria === hab.id ? h('span', { class: 'habilidad-ficha__corona', 'aria-hidden': 'true' }, icon('crown', { size: 14 }), 'Maestría') : null,
         IconoHabilidad(hab, 48), h('span', { class: 'habilidad-ficha__texto' }, h('strong', {}, NOMBRE_CORTO_HAB[hab.id] || hab.nombre), Estrellas(n, dc.max))));
     })),
     mejorables.length ? h('button', { class: 'btn btn--primario habilidades__mejorar', type: 'button', onclick: () => abrirMejorar(dc, actualizar) }, `Mejorar · ${p.disponibles} ${p.disponibles === 1 ? 'punto' : 'puntos'}`)
       : h('p', { class: 'texto-suave habilidades__nota' }, p.disponibles ? `Tienes ${p.disponibles} ${p.disponibles === 1 ? 'punto' : 'puntos'}, pero no llegan para el siguiente nivel de ninguna.` : 'Toca una habilidad para ver qué hace y cuánto cuesta subirla.'),
     h('button', { class: 'enlace habilidades__guia', type: 'button', onclick: () => abrirGuia(dc, actualizar) }, icon('circle-help', { size: 16 }), '¿Qué hace cada una?'),
     dc.redistribuir ? h('div', { class: 'redistribuir' },
-      h('span', {}, h('strong', {}, 'Tres habilidades nuevas'), h('small', {}, `Puedes recuperar gratis tus puntos y repartirlos otra vez. Una sola vez, hasta el ${fechaLarga(dc.redistribuir.hasta)}.`)),
+      h('span', {}, h('strong', {}, '¿Quieres cambiar de camino?'), h('small', {}, `Puedes recuperar gratis tus puntos y repartirlos otra vez, por ejemplo para ir a por una maestría. Una sola vez, hasta el ${fechaLarga(dc.redistribuir.hasta)}.`)),
       h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => abrirRedistribuir(dc, actualizar) }, 'Redistribuir')) : null,
     h('h3', { class: 'seccion-titulo seccion-titulo--icono' }, Ilustrado('sparkle', 26, { clase: 'seccion-titulo__img' }), 'Puntos de habilidad'),
     h('section', { class: 'puntos-hab' },
       h('div', { class: ['puntos-hab__total', p.disponibles > 0 && 'is-disponibles'] }, Ilustrado('sparkle', 28),
         h('div', {}, h('strong', {}, String(p.disponibles)), h('span', {}, p.disponibles === 1 ? 'punto por gastar' : 'puntos por gastar'))),
-      p.proximo ? h('p', { class: 'puntos-hab__proximo' }, icon(p.proximo.via === 'racha' ? 'flame' : 'target', { size: 16 }), p.proximo.texto, ' (o ganando un domingo en liga).') : null,
+      p.proximo ? h('p', { class: 'puntos-hab__proximo' }, icon(p.proximo.via === 'racha' ? 'flame' : 'target', { size: 16 }), p.proximo.texto, '.') : null,
       h('div', { class: 'puntos-hab__racha' },
         h('span', {}, icon('target', { size: 16 }), ` Aciertos: ${aciertosHechos} de 7 para el próximo punto`),
         h('span', { class: 'barra-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '7', 'aria-valuenow': String(aciertosHechos) }, h('span', { style: { width: `${(aciertosHechos / 7) * 100}%` } }))),
       h('div', { class: 'puntos-hab__racha' },
         h('span', {}, Ilustrado('flame', 16), ` Racha: ${p.racha} ${p.racha === 1 ? 'día' : 'días'} · +1 cada 7`),
         h('span', { class: 'barra-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '7', 'aria-valuenow': String(hecho) }, h('span', { style: { width: `${(hecho / 7) * 100}%` } }))),
+      h('div', { class: 'puntos-hab__racha' },
+        h('span', {}, icon('calendar-days', { size: 16 }), ` Jornadas de liga: ${jornadasHechas} de ${JORNADAS_POR_PUNTO} para otro punto`),
+        h('span', { class: 'barra-progreso', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(JORNADAS_POR_PUNTO), 'aria-valuenow': String(jornadasHechas) }, h('span', { style: { width: `${(jornadasHechas / JORNADAS_POR_PUNTO) * 100}%` } }))),
       h('ul', { class: 'puntos-hab__desglose' },
         fila('target', 'Cada 7 aciertos (Leyenda cuenta doble)', de.aciertos),
         fila('flame', 'Rachas de 7 días', de.racha),
-        fila('trophy', 'Domingos con victoria en liga', de.victorias),
+        fila('calendar-days', `Cada ${JORNADAS_POR_PUNTO} jornadas de liga, ganes o pierdas`, de.jornadas),
+        de.victorias ? fila('trophy', 'Victorias en liga hasta el 20 de diciembre', de.victorias) : null,
         fila('crown', 'Ligas ganadas (3 cada una)', de.titulos),
         fila('ticket', 'Quinielas acertadas (signo)', de.quinielas || 0)),
-      h('p', { class: 'texto-suave puntos-hab__nota' }, `${p.ganados} ${p.ganados === 1 ? 'ganado' : 'ganados'} · ${p.gastados} ${p.gastados === 1 ? 'gastado' : 'gastados'}. Las victorias y las quinielas cuentan una vez por domingo aunque aciertes en varias ligas. Los puntos gastados no se recolocan.`)),
+      h('p', { class: 'texto-suave puntos-hab__nota' }, `${p.ganados} ${p.ganados === 1 ? 'ganado' : 'ganados'} · ${p.gastados} ${p.gastados === 1 ? 'gastado' : 'gastados'}. Las jornadas y las quinielas cuentan una vez por domingo aunque estés en varias ligas; la jornada en la que descansas también cuenta. Los puntos gastados no se recolocan.`)),
   ];
 }
 

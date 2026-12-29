@@ -9,6 +9,7 @@ import { aplicarTemaGuardado } from './components/Ajustes.js';
 import { BottomNav } from './components/BottomNav.js';
 import { cargarSprite } from './components/Avatar.js';
 import { AlbumScreen, ClubScreen, RepetidosScreen } from './screens/AlbumScreen.js';
+import { InocentesScreen } from './screens/InocentesScreen.js';
 import { EquipoScreen } from './screens/EquipoScreen.js';
 import { GacetaScreen } from './screens/GacetaScreen.js';
 import { LigasScreen, LigaScreen, abrirUnirse } from './screens/LigasScreen.js';
@@ -24,9 +25,13 @@ import { CarreraScreen } from './screens/CarreraScreen.js';
 import { FichajesScreen } from './screens/FichajesScreen.js';
 import { ReciclajeScreen } from './screens/ReciclajeScreen.js';
 import { DirectoScreen } from './screens/DirectoScreen.js';
+import { JornadaDirectoScreen } from './screens/JornadaDirectoScreen.js';
 import { NOMBRE_NIVEL } from './lib/format.js';
 import { leer, guardar } from './lib/storage.js';
 import { Toast } from './components/Toast.js';
+import { vigilarSalidas } from './lib/juegoLimpio.js';
+
+vigilarSalidas(); // un reto a medias: salir de la app cuenta en cualquier pantalla
 
 aplicarTemaGuardado();
 cargarSprite();
@@ -43,8 +48,12 @@ const ir = (ruta) => {
 
 let nivelConfirmado = null; // nivel elegido en el inicio (con su confirmación) que aún no se ha abierto
 
+// Un partido abierto desde la jornada de todas las ligas (#/directo) vuelve a ella, no a su liga
+let deTodas = false;
+
 async function enrutar() {
   const ruta = (window.location.hash || '#/').replace(/^#\/?/, '');
+  deTodas = ruta === 'directo' || (deTodas && ruta.startsWith('directo/'));
   document.querySelectorAll('.toasts').forEach((t) => t.replaceChildren());
   const contenedor = h('div', { class: 'app-main__inner anim-fade' });
   render(main, contenedor);
@@ -96,6 +105,9 @@ async function enrutar() {
   } else if (ruta === 'album/repetidos') {
     document.title = 'Cromos repetidos · Futrack';
     RepetidosScreen({ contenedor, onVolver: () => ir('album') });
+  } else if (ruta === 'album/inocentes') {
+    document.title = 'Santos Inocentes · Futrack';
+    InocentesScreen({ contenedor, onVolver: () => ir('album') });
   } else if (ruta.startsWith('album/')) {
     document.title = 'Álbum de cromos · Futrack';
     ClubScreen({ contenedor, club: decodeURIComponent(ruta.slice(6)).replace(/[^a-z0-9-]/g, ''), onVolver: () => ir('album') });
@@ -113,14 +125,23 @@ async function enrutar() {
     document.title = 'Reciclaje · Futrack';
     ReciclajeScreen({ contenedor, onVolver: () => (window.history.length > 1 ? window.history.back() : ir('album/repetidos')) });
   } else if (ruta === 'carrera' || ruta.startsWith('carrera/')) {
-    // Modo carrera (7 dic, rama `carrera`): #/carrera, #/carrera/futbolista, #/carrera/unirse/<CODIGO>
+    // Modo carrera: #/carrera/<partido|entrenar|trayectoria|equipo|liga|plantilla>, #/carrera/directo y
+    // #/carrera/unirse/<CODIGO>; #/carrera abre la pestaña que toca. Del directo se vuelve a la liga y no a Partido, que
+    // en los dos minutos de antes salta sola al directo.
     document.title = 'Modo carrera · Futrack';
     const [, sub, codigo] = ruta.split('/');
-    CarreraScreen({ contenedor, vista: ['futbolista', 'directo', 'partido'].includes(sub) ? sub : 'club', codigo: sub === 'unirse' ? decodeURIComponent(codigo || '') : null,
-      onVolver: () => (['futbolista', 'directo', 'partido'].includes(sub) ? ir('carrera') : ir('ligas')), onRuta: ir });
+    CarreraScreen({ contenedor, vista: sub === 'unirse' ? null : sub || null, codigo: sub === 'unirse' ? decodeURIComponent(codigo || '') : null,
+      onVolver: () => ir(sub === 'directo' ? 'carrera/liga' : 'ligas'), onRuta: ir });
   } else if (ruta === 'ligas') {
     document.title = 'Mis ligas · Futrack';
     LigasScreen({ contenedor, onInicio: inicio, onRuta: ir });
+  } else if (ruta === 'directo/amistoso' || ruta.startsWith('directo/amistoso/')) {
+    // Amistoso del viernes (24 dic): previa, directo y repetición del tuyo de esta semana
+    document.title = 'Amistoso · Futrack';
+    DirectoScreen({ contenedor, ligaId: 'amistoso', amistoso: true, onVolver: () => ir('equipo/liga') });
+  } else if (ruta === 'directo') { // la jornada de todas tus ligas a la vez (28 dic)
+    document.title = 'En directo · Futrack';
+    JornadaDirectoScreen({ contenedor, onVolver: () => ir('ligas') });
   } else if (ruta.startsWith('directo/')) {
     const [, ligaId, numero, local] = ruta.split('/');
     document.title = 'En directo · Futrack';
@@ -132,7 +153,7 @@ async function enrutar() {
     const vivo = n === 'vivo';
     if (copa) document.title = 'Copa · Futrack';
     DirectoScreen({ contenedor, ligaId: decodeURIComponent(ligaId || ''), numero: n && !vivo ? Number(n) : null, copa,
-      partido: local ? decodeURIComponent(local) : null, onVolver: () => ir(`liga/${ligaId}${copa ? '/copa' : ''}`) });
+      partido: local ? decodeURIComponent(local) : null, onVolver: () => ir(deTodas ? 'directo' : `liga/${ligaId}${copa ? '/copa' : ''}`) });
   } else if (ruta.startsWith('liga/')) {
     document.title = 'Liga · Futrack';
     const [idLiga, pestanaLiga, lunes] = ruta.slice(5).split('/');

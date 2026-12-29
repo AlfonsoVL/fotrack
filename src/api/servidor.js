@@ -14,8 +14,8 @@ export const configurado = (() => {
 // Acciones que solo leen. Cualquier otra puede cambiar lo que devuelve `avisos` (puntos, sobres, propuestas…), así que
 // antes y después de ella se avisa a quien guarde respuestas (`alEscribir`; lo usa index.js con los avisos).
 const LECTURAS = new Set(['sesion', 'hoy', 'estadisticas', 'cromos', 'logros', 'album', 'coleccion', 'pagina', 'cromo', 'repetidos',
-  'equipo', 'candidatos', 'ligas', 'liga', 'entrenador', 'fichajes', 'avisos', 'directo', 'cronica', 'premios', 'jugador_semana', 'reciclaje',
-  'carrera', 'carrera_directo', 'carrera_partido', 'carrera_invitacion', 'push_clave', 'push_estado', 'apoyo']);
+  'equipo', 'candidatos', 'ligas', 'liga', 'entrenador', 'fichajes', 'avisos', 'directo', 'directos', 'amistoso', 'cronica', 'caras', 'premios', 'jugador_semana', 'reciclaje', 'inocentes',
+  'carrera', 'carrera_resumen', 'carrera_directo', 'carrera_partido', 'carrera_invitacion', 'push_clave', 'push_estado', 'apoyo']);
 let trasEscribir = () => {};
 export const alEscribir = (f) => { trasEscribir = f; };
 
@@ -68,6 +68,8 @@ export const coleccion = () => llamar('coleccion');
 export const paginaClub = (d) => llamar('pagina', d);
 export const cromo = (d) => llamar('cromo', d);
 export const repetidos = () => llamar('repetidos');
+export const inocentes = () => llamar('inocentes');
+export const abrirInocentes = () => llamar('abrir_inocentes');
 export const equipo = () => llamar('equipo');
 export const candidatos = (d) => llamar('candidatos', d);
 export const guardarEquipo = (d) => llamar('guardar_equipo', d);
@@ -78,6 +80,7 @@ export const liga = (d) => llamar('liga', d);
 export const empezarTemporada = (d) => llamar('empezar_temporada', d);
 export const quitarEquipo = (d) => llamar('quitar_equipo', d);
 export const carrera = () => llamar('carrera');
+export const carreraResumen = () => llamar('carrera_resumen');
 export const crearCarrera = (d) => llamar('carrera_crear', d);
 export const unirseCarrera = (d) => llamar('carrera_unirse', d);
 export const carreraInvitacion = (d) => llamar('carrera_invitacion', d);
@@ -89,7 +92,7 @@ export const carreraPartido = (d) => llamar('carrera_partido', d);
 export const decidirCarrera = (d) => llamar('carrera_decidir', d);
 export const preferenciasCarrera = (d) => llamar('carrera_preferencias', d);
 export const ordenCarrera = (d) => llamar('carrera_orden', d);
-export const carreraDirecto = () => llamar('carrera_directo', {});
+export const carreraDirecto = (d) => llamar('carrera_directo', d);
 export const amistosoCarrera = (d) => llamar('carrera_amistoso', d);
 export const salirCarrera = () => llamar('carrera_salir', {});
 export const habilidadesCarrera = (d) => llamar('carrera_habilidades', d);
@@ -104,7 +107,16 @@ export const pushTipos = (d) => llamar('push_tipos', d);
 export const fichajes = () => llamar('fichajes');
 export const avisos = () => llamar('avisos');
 export const directo = (d) => llamar('directo', d);
+export const amistoso = () => llamar('amistoso');
+export const amistosoRetar = (d) => llamar('amistoso_retar', d);
+export const amistosoResponder = (d) => llamar('amistoso_responder', d);
+export const amistosoRetirar = () => llamar('amistoso_retirar');
+export const amistosoTactica = (d) => llamar('amistoso_tactica', d);
+export const amistosoAlineacion = (d) => llamar('amistoso_alineacion', d);
+export const copiarAlineacion = (d) => llamar('copiar_alineacion', d);
+export const directos = () => llamar('directos');
 export const cronica = (d) => llamar('cronica', d);
+export const caras = (d) => llamar('caras', d);
 export const charla = (d) => llamar('charla', d);
 export const guardarFavorita = (d) => llamar('guardar_favorita', d);
 export const recuperarFavorita = (d) => llamar('recuperar_favorita', d);

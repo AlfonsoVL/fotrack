@@ -43,7 +43,7 @@ Módulos compartidos: `_comun.js` (conexión, sesión, respuestas, errores), `_f
 | Líneas (aprox.) | Contenido |
 |---|---|
 | 1-90 | Importaciones, `refMiembro`, `ErrorServicio`, arranque y envoltorio del catálogo (cuelga las habilidades especiales). |
-| 90-500 | Ayudantes del entrenador y del equipo: `entrenadorDe`, `puntosDeLiga`, `premiosAlDia`, `crecidoDe`, `miembrosDe`, `descansoAnterior`, `turnosSemana`, `plantillaDe`, `jugadasDe`, `equipoDe`, `decisionesLiga`. |
+| 90-500 | Ayudantes del entrenador y del equipo: `entrenadorDe`, `puntosDeLiga`, `premiosAlDia`, `crecidoDe`, `miembrosDe`, `descansoAnterior`, `turnosSemana`, `plantillaDe`, `jugadasDe`, `equipoDe`, `decisionesLiga`, `ajustarOnce`. |
 | 500-1000 | Modo carrera por dentro: `jugarClub`, `ponerAlDiaCarrera`, `decisionesCarrera`, `vistaLigaCarrera`, `vistaCarrera`, amistosos. |
 | 1000-1300 | Liga: `rivalesDe`, `calendarioTemporada`, `moralEnLiga`, `fichaPartido`, sanciones y **`ponerAlDia`**. |
 | 1300-1790 | Copa (`sortearCopa`, `rondasCopa`, `directoCopa`, `vistaCopa`), previa (`previaDe`, `previaJornada`), jugador de la semana, `partidoHasta`. |
@@ -54,6 +54,7 @@ Módulos compartidos: `_comun.js` (conexión, sesión, respuestas, errores), `_f
 - **`ponerAlDia(liga)`** — lee las jornadas guardadas; por cada semana de la temporada ya cerrada y sin jornada, monta las fichas (`equipoDe` → `fichaPartido`), las simula (`simularPartido`), las guarda (`guardarJornada`, `on conflict do nothing`) y, si era la última, cierra la temporada (palmarés). También sortea y juega la copa. Devuelve `{ liga, jornadas, directo, copa }`: la jornada cuyo directo no ha terminado va **aparte** en `directo` y no cuenta para nada todavía.
 - **`equipoDe(jugador, lunes, corte, ligaId)`** — el once real de un jugador esa semana: plantilla de la semana (cromos + veteranos permitidos), alineación guardada o automática, decisiones de esa liga, forma, habilidades.
 - **`miembrosDe(ligaId)`** — miembros con el nombre y escudo de su club, avatar del míster y estadio.
+- **`caras(jugador, {nombres})`** — retrato (piezas y colores) de los futbolistas de un partido, por nombre, máx. 60; los que no están en el catálogo reciben uno por defecto. Lo pide `components/Caras.js`.
 - **`cronica(jugador, {ref, soloLeer?})`** — crónica escrita de un partido terminado (`api/_cronica.js`): la guardada o, la primera vez, la escribe el modelo y la guarda. `partidoDeCronica` comprueba permiso y que haya acabado, y añade el contexto (`contextoCronica`). La ref `j|liga|lunes` da la portada de la jornada («La Gaceta», aún sin pantalla). Con `soloLeer` devuelve `{vista, porEscribir}` o lo guardado sin llamar al modelo; `t|liga|lunes` da los titulares ya escritos de la jornada.
 - **`partidoHasta(partido, minuto)`** — recorta un partido al minuto en curso (directo). Junto con `copaVisible` y `tiempoPartido`, es la barrera anti-spoiler de los partidos.
 - **`refMiembro(liga, jugador)`** — referencia opaca; el navegador nunca ve ids de otros jugadores.
@@ -65,10 +66,11 @@ Módulos compartidos: `_comun.js` (conexión, sesión, respuestas, errores), `_f
 | Acción | Quién | Cada |
 |---|---|---|
 | `avisos` | `main.js` tras cada ruta | cada navegación |
-| `directo` | `DirectoScreen` | 4 s mientras hay partido |
-| `carrera_directo` | `CarreraScreen` (directo) | 3 s |
-| `liga` | `LigasScreen` en directo | 20 s |
-| `carrera` | `CarreraScreen` (pestaña Jornada en juego) | 15 s |
+| `directo` | `DirectoScreen` | 5 s mientras hay partido, y tras cada inicio y final |
+| `directos` | `JornadaDirectoScreen` | 5 s mientras hay partido |
+| `carrera_directo` | `CarreraScreen` (directo) | 3,3 s, al cambiar de minuto (`oculta: true` en segundo plano) |
+| `liga` | `LigasScreen` en directo | 5 s, con `soloDirecto: true` (solo marcadores) |
+| `carrera` | `CarreraScreen` (pestaña Jornada en juego) | 5 s |
 
 Cualquier lectura que cuelgue de estas acciones se multiplica. Ver [rendimiento.md](rendimiento.md).
 

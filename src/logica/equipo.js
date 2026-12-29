@@ -3,8 +3,9 @@
 // (alineación, táctica, césped, quiniela, charla) se cierran CORTE_MINUTOS antes, a las 19:00 (5 dic; del 4 al 5 dic, a las 19:50). De 19:00 a 20:00, la previa del partido.
 
 import { mediaFuera } from './posiciones.js';
-import { atributosCromo, POS_CORTA } from './atributos.js';
-import { mejoresCromos, cromoVista } from './album.js';
+import { atributosCromo, mediaConForma, POS_CORTA } from './atributos.js';
+import { mejoresCromos, cromoVista, escudoDe } from './album.js';
+import { QUIMICA_MISTER, puntuacionMaestria } from './manager.js';
 
 export const CIERRE_HORA = 20;
 /** Minutos antes de la jornada en los que se cierran alineación, táctica, césped, quiniela y charla. */
@@ -14,6 +15,8 @@ export const HORA_LIMITE = `${CORTE_MINUTOS ? CIERRE_HORA - 1 : CIERRE_HORA}:${S
 /** Chavales inventados de la cantera, uno por sitio de la alineación (para la crónica y las alineaciones de la liga). */
 export const CANTERANOS = ['Dani Robles', 'Hugo Navas', 'Unai Ortega', 'Adri Lozano', 'Iván Crespo', 'Marcos Peral', 'Rubén Sastre'];
 export const MEDIA_CANTERANO = 60;
+/** Y los del banquillo (28 dic), con otros nombres: el partido distingue a los jugadores de un equipo por el nombre. */
+const CANTERANOS_BANCA = ['Leo Bastida', 'Pau Rovira', 'Nico Salcedo'];
 
 // Posiciones de cada formación con su sitio en el campo (x, y en %; el portero abajo).
 export const FORMACIONES = {
@@ -96,6 +99,8 @@ export function minutoTranscurrido(ms, descanso = 0, duracion = 90) {
   const t = ms <= mitad ? ms : ms <= mitad + descanso ? mitad : ms - descanso;
   return Math.max(0, Math.min(duracion, Math.floor((t / (DURACION_DIRECTO * 1000)) * 90)));
 }
+/** Domingo de la semana que empieza en `lunes`. */
+export const domingoDe = (lunes) => sumar(lunes, 6);
 /** Instante (Date) del cierre de la semana que empieza en `lunes`: su domingo a las CIERRE_HORA de Madrid. */
 export function cierreDe(lunes, dia = 6) {
   const [y, m, d] = sumar(lunes, dia).split('-').map(Number);
@@ -115,6 +120,16 @@ export function directoCopaDe(lunes, ahora = new Date(), duracion = 90) {
   const t = ahora.getTime();
   return { inicio, fin, enCurso: t >= inicio && t < fin, terminado: t >= fin, previa: t >= inicio - CORTE_MINUTOS * 60000 && t < inicio,
     minuto: minutoTranscurrido(t - inicio, descansoDe(lunes), duracion) };
+}
+// ── Amistosos (24 dic, amistosos.js): el viernes a la misma hora, con el mismo directo de 90' ──
+export const cierreAmistosoDe = (lunes) => cierreDe(lunes, 4);
+export const limiteAmistosoDe = (lunes) => new Date(cierreAmistosoDe(lunes).getTime() - CORTE_MINUTOS * 60000);
+export function directoAmistosoDe(lunes, ahora = new Date()) {
+  const inicio = cierreAmistosoDe(lunes).getTime();
+  const fin = inicio + duracionRealDe(lunes);
+  const t = ahora.getTime();
+  return { inicio, fin, enCurso: t >= inicio && t < fin, terminado: t >= fin, previa: t >= inicio - CORTE_MINUTOS * 60000 && t < inicio,
+    minuto: minutoTranscurrido(t - inicio, descansoDe(lunes)) };
 }
 /** Instante (Date) en que se cierran las decisiones de la semana `lunes`: CORTE_MINUTOS antes de la jornada. */
 export function limiteDe(lunes) { return new Date(cierreDe(lunes).getTime() - CORTE_MINUTOS * 60000); }
@@ -441,7 +456,7 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
       // Fuera de su sitio (5 dic): la media del puesto con sus atributos, menos lo que le cuesta y con la ayuda de la táctica
       const adaptado = fuera ? mediaFuera({ atributos: vista.atributos, media: vista.atributos.media, pos: vista.pos, sitio: s.pos, rol: rolBase(roles[i]), tactica: opciones.tactica }) : null;
       const base = fuera ? adaptado.media : vista.atributos.media;
-      return { ...s, indice: i, cromo: vista, fueraDePosicion: fuera, ...(fuera ? { fuera: adaptado } : {}), forma, media: Math.max(1, Math.min(99, base + forma)), ...(veterano ? { veterano: true, quedan: veteranos.usos?.[id]?.quedan ?? null } : {}) };
+      return { ...s, indice: i, cromo: vista, fueraDePosicion: fuera, ...(fuera ? { fuera: adaptado } : {}), forma, media: mediaConForma(base, forma), ...(veterano ? { veterano: true, quedan: veteranos.usos?.[id]?.quedan ?? null } : {}) };
     }
     return { ...s, indice: i, cromo: null, canterano: true, forma: 0, media: MEDIA_CANTERANO + 2 * (hab.cantera || 0) };
   });
@@ -482,15 +497,19 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
   // Liderazgo: el capitán une al vestuario. Suma química por cada compañero con el que tiene relación
   // (cuenten o no en los vínculos): +1 por cada una (misma época en un club, misma selección o mismo club en otra época).
   const liderazgo = capitan ? liderazgoDe(posibles, capitan.indice) : 0;
-  const quimica = Math.round((quimicaBase + liderazgo) * (1 + 0.15 * (hab.quimica || 0))) - penalizacion;
+  const quimica = Math.round((quimicaBase + liderazgo) * (1 + QUIMICA_MISTER * (hab.quimica || 0))) - penalizacion;
+  const aporte = aporteQuimica(quimica) + puntuacionMaestria(hab); // la maestría en Coordinación suma aparte
   const media = Math.round(casillas.reduce((s, c) => s + c.media, 0) / casillas.length);
   // Banquillo: el elegido o, si no se ha elegido (suplentes sin guardar), el automático
   const titulares = casillas.map((c) => c.cromo?.jugador || null);
   const auto = !Array.isArray(opciones.suplentes);
-  const banquillo = calcularBanquillo(catalogo, cromosSemana, titulares,
+  const banca = calcularBanquillo(catalogo, cromosSemana, titulares,
     auto ? banquilloAutomatico(catalogo, cromosSemana, titulares, opciones) : completarBanquillo(catalogo, cromosSemana, titulares, opciones.suplentes, opciones), opciones);
+  // Los sitios sin cromo los ocupan canteranos (28 dic): nadie va al partido sin reservas
+  const chavales = canteranosBanca(banca, hab.cantera);
+  const banquillo = banca.map((b, i) => b || { indice: i, cromo: null, forma: 0, ...chavales.shift() });
   return {
-    formacion, roles, casillas, vinculos, relaciones, refuerzo, quimica, liderazgo, media, aporte: aporteQuimica(quimica), puntuacion: media + aporteQuimica(quimica), banquillo, banquilloAuto: auto,
+    formacion, roles, casillas, vinculos, relaciones, refuerzo, quimica, liderazgo, media, aporte, puntuacion: media + aporte, banquillo, banquilloAuto: auto,
     canteranos: casillas.filter((c) => !c.cromo).length, capitan: capitan ? capitan.cromo.jugador : null,
     veteranos: nVeteranos, maxVeteranos: maxVeteranosDe(veteranos),
   };
@@ -521,7 +540,7 @@ export function calcularBanquillo(catalogo, cromosSemana, alineacion = [], suple
       if (veterano) nVeteranos += 1;
       const vista = cromoVista(catalogo, mejor[id]);
       const forma = formaDe(id);
-      out.push({ indice: i, cromo: vista, pos: vista.pos, forma, media: Math.max(1, Math.min(99, vista.atributos.media + forma)), ...(veterano ? { veterano: true, quedan: veteranos.usos?.[id]?.quedan ?? null } : {}) });
+      out.push({ indice: i, cromo: vista, pos: vista.pos, forma, media: mediaConForma(vista.atributos.media, forma), ...(veterano ? { veterano: true, quedan: veteranos.usos?.[id]?.quedan ?? null } : {}) });
     } else out.push(null);
   }
   return out;
@@ -563,6 +582,18 @@ export function completarBanquillo(catalogo, cromosSemana, alineacion = [], supl
   return [...pedidos, ...extra];
 }
 
+/**
+ * Canteranos para los sitios libres del banquillo (28 dic, a petición del usuario). `banca` = los suplentes que hay
+ * ({ pos } | null). Uno por línea: primero las que no cubre nadie (defensa —o portero—, medio y delantero).
+ */
+export function canteranosBanca(banca = [], cantera = 0) {
+  const hay = banca.filter(Boolean);
+  const lineas = ['DEF', 'MC', 'DEL'];
+  const faltan = lineas.filter((l) => !hay.some((s) => (s.pos === 'POR' ? 'DEF' : s.pos) === l));
+  return Array.from({ length: Math.max(0, MAX_SUPLENTES - hay.length) }, (_, i) => (
+    { nombre: CANTERANOS_BANCA[i], canterano: true, pos: faltan[i] || lineas[i], media: MEDIA_CANTERANO + 2 * (cantera || 0) }));
+}
+
 /** Cromos que se pueden sentar en el sitio `indice` del banquillo: los que no son titulares, de cualquier posición. */
 export function candidatosBanquillo(catalogo, cromosSemana, alineacion, suplentes, indice, opciones = {}) {
   const mejor = mejoresCromos(cromosSemana);
@@ -575,7 +606,7 @@ export function candidatosBanquillo(catalogo, cromosSemana, alineacion, suplente
     const veterano = veteranos.has(c.jugador);
     const otroSitio = suplentes.findIndex((id, i) => i !== indice && id === c.jugador);
     return {
-      cromo: vista, forma: formaDe(c.jugador), media: vista.atributos.media + formaDe(c.jugador), veterano, quedan: veterano ? veteranos.usos?.[c.jugador]?.quedan ?? null : null,
+      cromo: vista, forma: formaDe(c.jugador), media: mediaConForma(vista.atributos.media, formaDe(c.jugador)), ...pasadoDe(catalogo, c.jugador), veterano, quedan: veterano ? veteranos.usos?.[c.jugador]?.quedan ?? null : null,
       esteSitio: suplentes[indice] === c.jugador, enBanquillo: otroSitio >= 0,
       bloqueado: veterano && suplentes[indice] !== c.jugador && otroSitio < 0 && otrosVeteranos >= maxVeteranosDe(veteranos),
     };
@@ -622,6 +653,33 @@ export function alinearAutomatico(catalogo, cromosSemana, formacion, opciones = 
   return alineacion;
 }
 
+/**
+ * Lo que necesitan los filtros de «Elegir jugador» (24 dic): su selección y todos sus clubes (también los de cesión,
+ * que cuentan para la química). Solo de cromos que el jugador ya tiene, así que no adelanta ningún reto.
+ */
+function pasadoDe(catalogo, id) {
+  const f = catalogo.futbolistas[id];
+  const pais = f.seleccion?.pais || null;
+  return {
+    pais: pais ? { nombre: pais, bandera: f.nacionalidad?.pais === pais ? f.nacionalidad.bandera || null : null } : null,
+    clubes: [...new Set((f.trayectoria || []).map((t) => t.club))].map((club) => ({ id: club, escudo: escudoDe(catalogo, club) })),
+  };
+}
+
+/**
+ * Con quién del equipo coincide el de la casilla `indice`: primero lo que suma química y, dentro, lo más fuerte.
+ * suma = puntos que esa pareja aporta de verdad (0 si ya están unidos por otros y no son compañeros).
+ */
+function coincidenciasDe(equipo, indice) {
+  return [...equipo.vinculos.map((v) => ({ ...v, suma: v.puntos })), ...equipo.relaciones.map((v) => ({ ...v, suma: v.refuerzo || 0 }))]
+    .filter((v) => v.a === indice || v.b === indice)
+    .map((v) => ({
+      jugador: equipo.casillas[v.a === indice ? v.b : v.a].cromo.jugador, nombre: v.a === indice ? v.nombreB : v.nombreA,
+      tipo: v.tipo, puntos: v.puntos, suma: v.suma, club: v.clubNombre, pais: v.pais || null, desde: v.desde || null, hasta: v.hasta || null,
+    }))
+    .sort((x, y) => y.suma - x.suma || y.puntos - x.puntos);
+}
+
 /** Jugadores de la semana para elegir en un sitio, con la química que aportarían. */
 export function candidatos(catalogo, cromosSemana, formacion, alineacion, indice, opciones = {}) {
   const sitios = FORMACIONES[formacion] || FORMACIONES[FORMACION_INICIAL];
@@ -642,7 +700,7 @@ export function candidatos(catalogo, cromosSemana, formacion, alineacion, indice
       cromo: vista, forma: (opciones.forma || (() => 0))(c.jugador), enSuPosicion: vista.pos === sitios[indice].pos, quimica: r.quimica - base.quimica,
       mediaAqui: r.casillas[indice].media, fuera: r.casillas[indice].fuera || null, mejoraCanterano: r.casillas[indice].media > MEDIA_CANTERANO + 2 * (opciones.habilidades?.cantera || 0),
       alineado: antes >= 0, enSitio: antes >= 0 ? sitios[antes].pos : null, esteSitio: antes === indice,
-      puntuacion: r.puntuacion, veterano, quedan: veterano ? veteranos.usos?.[c.jugador]?.quedan ?? null : null, bloqueado: veterano && antes < 0 && otrosVeteranos >= maxVeteranosDe(veteranos),
+      media: r.media, quimicaTotal: r.quimica, puntuacion: r.puntuacion, coincide: coincidenciasDe(r, indice), ...pasadoDe(catalogo, c.jugador), veterano, quedan: veterano ? veteranos.usos?.[c.jugador]?.quedan ?? null : null, bloqueado: veterano && antes < 0 && otrosVeteranos >= maxVeteranosDe(veteranos),
     };
   // Primero el que ya ocupa este sitio, luego los libres y al final los que ya juegan en otro sitio (se intercambiarían).
   }).sort((a, b) => Number(b.esteSitio) - Number(a.esteSitio) || Number(a.alineado) - Number(b.alineado) || Number(a.bloqueado) - Number(b.bloqueado)

@@ -125,7 +125,7 @@ export const almacen = {
   async cromos(jugador) {
     return firmadas(`cromos|${jugador}`, huella('futrack.cromos c', 'c.jugador_id = $1', 'c'), `select c.id::text, c.futbolista_id as jugador, c.rareza, c.a_la_primera as "aLaPrimera",
         case when c.origen in ('fichaje', 'reciclaje') then to_char((c.fichado_at at time zone 'Europe/Madrid')::date, 'YYYY-MM-DD') else to_char(r.fecha, 'YYYY-MM-DD') end as fecha,
-        c.origen, c.calidad as "calidadFija", r.nivel, ${instante('c.creado_at')} as creado,
+        c.origen, c.calidad as "calidadFija", c.sin_extra as "sinExtra", r.nivel, ${instante('c.creado_at')} as creado,
         case when c.origen <> 'reto' then null else
         (select count(*)::int from futrack.partidas pa join futrack.intentos i on i.partida_id = pa.id where pa.reto_id = c.reto_id and pa.jugador_id = c.jugador_id) end as intentos
       from futrack.cromos c join futrack.retos r on r.id = c.reto_id where c.jugador_id = $1 order by c.id`, [jugador]);
@@ -272,10 +272,10 @@ export const almacen = {
     return x ? this.carreraClub(x.club_id) : null;
   },
   /** Apunta que `jugador` está mirando el directo (como mucho una escritura cada 5 s) y devuelve hace cuántos segundos se vio a cada uno del club. */
-  async carreraVisto(clubId, jugador) {
+  async carreraVisto(clubId, jugador, marcar = true) {
     return db().query(`with u as (update futrack.carrera_futbolistas set visto_at = now()
-        where jugador_id = $2 and (visto_at is null or visto_at < now() - interval '5 seconds') returning jugador_id)
-      select jugador_id::text as jugador, extract(epoch from now() - visto_at)::int as hace from futrack.carrera_futbolistas where club_id = $1`, [clubId, jugador]);
+        where $3::boolean and jugador_id = $2 and (visto_at is null or visto_at < now() - interval '5 seconds') returning jugador_id)
+      select jugador_id::text as jugador, extract(epoch from now() - visto_at)::int as hace from futrack.carrera_futbolistas where club_id = $1`, [clubId, jugador, marcar]);
   },
   async carreraPorCodigo(codigo) {
     const [c] = await db().query(`select id, codigo, nombre, colores, patron, escudo_img as "escudoImg", capitan::text as capitan, estado, temporada, to_char(inicio, 'YYYY-MM-DD') as inicio, plan, rivales, palmares, amistosos
@@ -456,6 +456,11 @@ export const almacen = {
       on conflict do nothing returning 1`, [ligaId, jugador, semana, opcion, efecto, reaccion || null]);
     return r.length > 0;
   },
+  /** Si hoy le toca el reto libre (migración 121): {motivo: 'sin_club' | 'espera', desde} o null (el reto de siempre). */
+  async retoLibre(jugador) {
+    const [x] = await db().query('select futrack.reto_libre($1) as libre', [jugador]);
+    return x?.libre || null;
+  },
   // Duelo de retos y quiniela (migración 031)
   /** Retos terminados de varios jugadores entre dos fechas: [{ jugador, fecha, nivel, estado, intentos }]. */
   async retosDeJugadores(jugadores, desde, hasta) {
@@ -469,16 +474,16 @@ export const almacen = {
   },
   /** Quinielas con marcador de una liga (todas las semanas): para los sobres de cada jornada (6 dic). */
   async quinielasLiga(ligaId) {
-    return db().query(`select jugador_id::text as jugador, to_char(semana, 'YYYY-MM-DD') as semana, signo, mios, suyos from futrack.quinielas
+    return db().query(`select jugador_id::text as jugador, to_char(semana, 'YYYY-MM-DD') as semana, signo, mios, suyos, local_id::text as local from futrack.quinielas
       where liga_id = $1 and mios is not null`, [ligaId]);
   },
   async quinielasDe(jugador) {
-    return db().query(`select liga_id as liga, to_char(semana, 'YYYY-MM-DD') as semana, signo, mios, suyos from futrack.quinielas where jugador_id = $1`, [jugador]);
+    return db().query(`select liga_id as liga, to_char(semana, 'YYYY-MM-DD') as semana, signo, mios, suyos, local_id::text as local from futrack.quinielas where jugador_id = $1`, [jugador]);
   },
   async guardarQuiniela(ligaId, jugador, semana, q) {
-    await db().query(`insert into futrack.quinielas (liga_id, jugador_id, semana, signo, mios, suyos) values ($1, $2, $3, $4, $5, $6)
-      on conflict (liga_id, jugador_id, semana) do update set signo = excluded.signo, mios = excluded.mios, suyos = excluded.suyos, actualizado_at = now()`,
-    [ligaId, jugador, semana, q.signo, q.mios, q.suyos]);
+    await db().query(`insert into futrack.quinielas (liga_id, jugador_id, semana, signo, mios, suyos, local_id) values ($1, $2, $3, $4, $5, $6, $7)
+      on conflict (liga_id, jugador_id, semana) do update set signo = excluded.signo, mios = excluded.mios, suyos = excluded.suyos, local_id = excluded.local_id, actualizado_at = now()`,
+    [ligaId, jugador, semana, q.signo, q.mios, q.suyos, q.local || null]);
   },
   async premios(jugador) {
     return db().query(`select tipo, clave, datos, sobre_abierto as "sobreAbierto", creado_at as creado, sobre_cromo_id::text as "sobreCromo", sobre_abierto_at as "abiertoAt" from futrack.premios where jugador_id = $1 order by creado_at`, [jugador]);
@@ -489,6 +494,14 @@ export const almacen = {
   async abrirPremio(jugador, tipo, clave) {
     const [x] = await db().query('select futrack.abrir_premio($1, $2, $3) as f', [jugador, tipo, clave]);
     return x?.f || null;
+  },
+  // Santos Inocentes (migración 100): el personaje del sobre abierto, o null
+  async inocente(jugador) {
+    const [x] = await db().query('select personaje from futrack.inocentes where jugador_id = $1', [jugador]);
+    return x?.personaje || null;
+  },
+  async guardarInocente(jugador, personaje) {
+    await db().query('insert into futrack.inocentes (jugador_id, personaje) values ($1, $2) on conflict do nothing', [jugador, personaje]);
   },
   // Jugador de la semana (migración 027): una fila por entrenador y semana; futbolista null = no jugó con cromos
   async jugadoresSemana(jugador) {
@@ -514,6 +527,45 @@ export const almacen = {
   async guardarCopa(ligaId, temporada, datos) {
     await db().query(`insert into futrack.copas (liga_id, temporada, datos) values ($1, $2, $3::jsonb)
       on conflict (liga_id, temporada) do update set datos = excluded.datos, actualizada_at = now()`, [ligaId, temporada, JSON.stringify(datos)]);
+  },
+  // Amistosos del viernes (migración 119)
+  async amistososDe(jugador, semana) {
+    return grandes(`amistosos|${jugador}|${semana}`, (ya) => db().query(`select a.id::text as k, a.xmin::text as v,
+        case when (a.id || ':' || a.xmin::text) = any($3::text[]) then null
+          else json_build_object('id', a.id::text, 'de', a.de, 'para', a.para, 'estado', a.estado, 'tacticaDe', a.tactica_de, 'tacticaPara', a.tactica_para,
+            'rival', a.rival, 'datos', a.datos)::text end as t
+      from futrack.amistosos a where a.semana = $2 and (a.de = $1 or a.para = $1) and a.estado in ('pendiente', 'aceptado') order by a.id`, [jugador, semana, ya]));
+  },
+  async amistososOcupados(semana) {
+    const filas = await db().query("select de::text as de, para::text as para from futrack.amistosos where semana = $1 and estado = 'aceptado' and para is not null", [semana]);
+    return filas.flatMap((x) => [x.de, x.para]);
+  },
+  /** Tácticas jugadas en los amistosos: [{ semana, tactica }] (familiaridad). */
+  async ensayosAmistoso(jugador) {
+    return db().query(`select to_char(semana, 'YYYY-MM-DD') as semana, datos->'equipos'->(case when datos->>'local' = $1 then 'local' else 'visitante' end)->>'tactica' as tactica
+      from futrack.amistosos where datos is not null and (de = $1::uuid or para = $1::uuid)`, [jugador]);
+  },
+  async tacticaAmistoso(jugador, semana, tactica) {
+    const [x] = await db().query('select futrack.amistoso_tactica($1, $2, $3) as r', [jugador, semana, tactica]);
+    return x.r;
+  },
+  async retarAmistoso(de, para, semana, tactica, rival) {
+    const [x] = await db().query('select futrack.amistoso_retar($1, $2, $3, $4, $5::jsonb) as r', [de, para, semana, tactica, rival ? JSON.stringify(rival) : null]);
+    return x.r;
+  },
+  async responderAmistoso(id, jugador, acepta) {
+    const [x] = await db().query('select futrack.amistoso_responder($1, $2, $3) as r', [id, jugador, acepta]);
+    return x.r;
+  },
+  async retirarAmistoso(jugador, semana) {
+    const [x] = await db().query('select futrack.amistoso_retirar($1, $2) as r', [jugador, semana]);
+    return x.r;
+  },
+  async amistosoContraIA(id) {
+    await db().query("update futrack.amistosos set para = null, estado = 'aceptado' where id = $1 and estado = 'pendiente'", [id]);
+  },
+  async guardarAmistoso(id, datos) {
+    await db().query('update futrack.amistosos set datos = $2::jsonb where id = $1 and datos is null', [id, JSON.stringify(datos)]);
   },
   // Crónicas escritas (migración 085): se escriben una vez y no cambian, así que se recuerdan en memoria
   async leerCronica(clave) {

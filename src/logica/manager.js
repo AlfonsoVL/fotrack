@@ -5,21 +5,25 @@
 // Puntos de habilidad (4 dic): un solo entrenador para todas las ligas.
 //  · 1 punto cada ACIERTOS_POR_PUNTO aciertos de reto (no hace falta que sean seguidos);
 //  · 1 punto extra por cada racha de PUNTOS_POR_RACHA días seguidos con algún acierto;
-//  · 1 punto por cada domingo en que ganas tu partido de liga (como mucho 1 aunque ganes en varias ligas);
+//  · 1 punto cada JORNADAS_POR_PUNTO jornadas de liga, ganes, pierdas o descanses (cada domingo cuenta una vez aunque estés
+//    en varias ligas). Hasta el 20 dic era 1 por domingo con victoria: hacía bola de nieve; los ganados así se conservan;
+//  · 1 punto por cada domingo con el signo de la quiniela acertado;
 //  · PUNTOS_TITULO por cada liga ganada (en cada liga).
 // Cada nivel cuesta su número (el 1 cuesta 1, el 5 cuesta 5): una habilidad al máximo, 15; todas (nueve desde el 22 dic), 135.
 export const PUNTOS_POR_RACHA = 7; // días seguidos con algún acierto = 1 punto extra
 export const ACIERTOS_POR_PUNTO = 7;
+export const JORNADAS_POR_PUNTO = 3;
+export const PUNTO_JORNADA_DESDE = '2026-12-21'; // lunes de la primera semana que cuenta por jornadas (domingo 27 dic); antes, por victorias
 export const DOBLE_LEYENDA_DESDE = '2026-12-13';
 export const PUNTOS_TITULO = 3;
 export const NIVEL_MAX = 5;
 export const costeNivel = (n) => n;
 /** Puntos gastados en unas habilidades: cada nivel cuesta su número. */
-export const costeHabilidades = (h = {}) => Object.values(h).reduce((t, n) => t + (n * (n + 1)) / 2, 0);
+export const costeHabilidades = (h = {}) => IDS_HABILIDAD.reduce((t, id) => t + ((h?.[id] || 0) * ((h?.[id] || 0) + 1)) / 2, 0);
 
 export const HABILIDADES = [
-  { id: 'vestuario', nombre: 'Gestión de vestuario', icono: 'users', descripcion: 'Cada nivel suaviza un punto la mala forma de la semana (sin bajar de −1), saca más de las charlas tras el partido y amortigua las que salen mal.' },
-  { id: 'quimica', nombre: 'Coordinación', icono: 'flask', descripcion: 'Cada nivel hace que la química entre jugadores valga un 15 % más.' },
+  { id: 'vestuario', nombre: 'Gestión de vestuario', icono: 'users', descripcion: 'Cada nivel suaviza un punto la mala forma de la semana (sin bajar de −1), sube la forma de todos desde el nivel 2, saca más de las charlas tras el partido y amortigua las que salen mal.' },
+  { id: 'quimica', nombre: 'Coordinación', icono: 'flask', descripcion: 'Cada nivel hace que la química entre jugadores valga un 25 % más.' },
   { id: 'ataque', nombre: 'Ataque', icono: 'goal', descripcion: 'Cada nivel, un 5 % más de ocasiones de gol.' },
   { id: 'defensa', nombre: 'Defensa', icono: 'shield', descripcion: 'Cada nivel, un 5 % menos de ocasiones para el rival.' },
   { id: 'contra', nombre: 'Contraataque', con: 'el contraataque', icono: 'zap', descripcion: 'Cada nivel, un 6 % más de goles contra rivales que juegan con presión alta o posesión.' },
@@ -33,15 +37,42 @@ export const HABILIDADES = [
 // de ataque o defensa vale +0,05 puntos por partido; libreta con la táctica dominada, +0,05; balón parado, +0,04;
 // físico, +0,03-0,04. Subir el encaje o la familiaridad a secas no servía: casi todos llegan ya al 100 % de encaje.
 export const LIBRETA = 0.05;
+export const QUIMICA_MISTER = 0.25; // Coordinación: lo que suma cada nivel a la química (0,15 hasta el 24 dic)
+export const FORMA_VESTUARIO = [0, 0, 1, 2, 3, 3]; // Gestión de vestuario (24 dic): forma de más para todos en cada nivel
 export const FISICO = 0.3; // puntos de desgaste que quita cada nivel, por jugador y tramo
 export const BALON_MISTER = { propio: 0.2, rival: 0.08 };
 /** Parte de la Libreta que se aprovecha con una familiaridad (40 → 0, 100 → 1). */
 export const dominio = (familiaridad) => Math.max(0, Math.min(1, ((familiaridad ?? 40) - 40) / 60));
 /** % de ocasiones de más que da la Libreta con esa familiaridad (para pintarlo). */
 export const extraLibreta = (nivel, familiaridad) => Math.round(100 * LIBRETA * (nivel || 0) * dominio(familiaridad));
+
+// ── Maestría (24 dic, a petición del usuario: «si los jugadores eligen caminos distintos») ──
+// La primera habilidad que llega al nivel 5 es la maestría del míster y da un premio extra; solo hay una por míster (las
+// demás pueden llegar al 5, sin premio). Antes, repartir los puntos ganaba siempre a especializarse, porque los niveles
+// altos cuestan más y dan lo mismo. `nivel` = lo que rinde ese 5 en el partido (ataque: como un nivel 8, +40 %). Cantera
+// no tiene. La elegida se guarda en `entrenadores.habilidades.maestria` (sin migración); medido en CLAUDE.md.
+export const MAESTRIA = {
+  ataque: { nivel: 8 }, defensa: { nivel: 6.5 }, contra: { nivel: 11 }, libreta: { nivel: 10 }, balon: { nivel: 7.5 },
+  fisico: { nivel: 9, ocasiones: 0.075 }, quimica: { puntuacion: 3 }, vestuario: { forma: 3 },
+};
+/** Id de la habilidad en la que el míster es maestro (la guardada o, si no hay, la primera al máximo) o null. */
+export function maestriaDe(h) {
+  const vale = (id) => !!MAESTRIA[id] && h?.[id] >= NIVEL_MAX;
+  return vale(h?.maestria) ? h.maestria : IDS_HABILIDAD.find(vale) || null;
+}
+const premioMaestria = (h, id, que) => (maestriaDe(h) === id ? MAESTRIA[id][que] || 0 : 0);
+/** Nivel con el que rinde una habilidad en el partido: el suyo o, con la maestría, el del premio. */
+export const nivelHabilidad = (h, id) => premioMaestria(h, id, 'nivel') || h?.[id] || 0;
+/** Multiplicador de ocasiones de la maestría en Preparación física. */
+export const ocasionesMaestria = (h) => 1 + premioMaestria(h, 'fisico', 'ocasiones');
+/** Puntuación que suma la maestría en Coordinación, aparte de la química. */
+export const puntuacionMaestria = (h) => premioMaestria(h, 'quimica', 'puntuacion');
+/** Forma de más para todos por Gestión de vestuario (nivel y maestría). */
+export const formaVestuario = (h) => (FORMA_VESTUARIO[h?.vestuario || 0] || 0) + premioMaestria(h, 'vestuario', 'forma');
 // Redistribución gratis (22 dic): al salir las tres nuevas, cada míster puede recuperar una vez los puntos gastados.
+// Hasta el 31 de enero desde el 24 dic (antes, el 10): llegar a una maestría cuesta 15 puntos y nadie los tenía aún.
 // La marca `redistribuido` va dentro de `entrenadores.habilidades` (sin migración).
-export const REDISTRIBUIR_HASTA = '2027-01-10';
+export const REDISTRIBUIR_HASTA = '2027-01-31';
 export const IDS_HABILIDAD = HABILIDADES.map((x) => x.id);
 
 // Cada táctica gana a la siguiente del círculo y pierde con la anterior:
@@ -153,7 +184,7 @@ export function encajeTactico(jugadores = [], { quimica = 0, moral = 50, cantera
 // cada domingo que no (desde la primera semana con equipo guardado; las semanas sin guardar cuentan como la táctica de
 // serie, que es la que se juega). Suma al encaje hasta +12 con 100 (+5 con 40). El precio: en «Rival del domingo» los
 // demás ven la táctica de tu última jornada, así que especializarte te hace previsible.
-export const FAMILIARIDAD = { base: 40, sube: 25, baja: 10, maxEncaje: 12 };
+export const FAMILIARIDAD = { base: 40, sube: 25, ensayo: 15, baja: 10, maxEncaje: 12 };
 export const extraFamiliaridad = (f) => Math.round((FAMILIARIDAD.maxEncaje * Math.max(0, Math.min(100, f || 0))) / 100);
 const sumaSemana = (lunes, n) => new Date(Date.parse(`${lunes}T12:00:00Z`) + n * 7 * 86400000).toISOString().slice(0, 10);
 // ── Entrenamiento de la semana (4 dic, decidido con el usuario) ──
@@ -195,7 +226,7 @@ export const cansancioEntrenamiento = (e) => intensidadDe(e?.intensidad).cansanc
 
 /**
  * Familiaridad de cada táctica para el domingo de la semana `lunes`. historial = [{ semana (lunes), tactica,
- * entrenamiento }] de las semanas con equipo guardado. Las semanas anteriores cuentan entero (entrenamiento + domingo
+ * entrenamiento, ensayo (táctica del amistoso del viernes, +15; amistosos.js) }] de las semanas con equipo guardado. Las semanas anteriores cuentan entero (entrenamiento + domingo
  * jugado; −10 a las que ni se entrenan ni se juegan) desde la primera guardada; la semana `lunes`, solo su
  * entrenamiento (el domingo aún no se ha jugado), salvo con `conActual: false`. Devuelve { presion: 40-100, … }.
  */
@@ -212,7 +243,7 @@ export function familiaridades(historial = [], lunes, { conActual = true } = {})
       // Táctica por liga (16 dic): sube cada táctica que se jugó ese domingo en alguna de sus ligas
       const usadas = Array.isArray(fila?.porLiga?.usadas) && fila.porLiga.usadas.length ? fila.porLiga.usadas : [t];
       for (const id of Object.keys(f)) {
-        const suma = (usadas.includes(id) ? FAMILIARIDAD.sube : 0) + (id === e.tactica ? intensidadDe(e.intensidad).familiaridad : 0);
+        const suma = (usadas.includes(id) ? FAMILIARIDAD.sube : 0) + (id === fila?.ensayo ? FAMILIARIDAD.ensayo : 0) + (id === e.tactica ? intensidadDe(e.intensidad).familiaridad : 0);
         f[id] = tope(suma ? f[id] + suma : f[id] - FAMILIARIDAD.baja);
       }
     }
@@ -221,6 +252,7 @@ export function familiaridades(historial = [], lunes, { conActual = true } = {})
     const fila = filas.get(lunes);
     const e = entrenamientoLimpio(fila?.entrenamiento, fila?.tactica || TACTICA_INICIAL);
     f[e.tactica] = tope(f[e.tactica] + intensidadDe(e.intensidad).familiaridad);
+    if (fila?.ensayo) f[fila.ensayo] = tope(f[fila.ensayo] + FAMILIARIDAD.ensayo);
   }
   return f;
 }
@@ -232,35 +264,37 @@ export const COLORES_CLUB = ['#d6202a', '#1d4fa3', '#0f8a3c', '#f2c200', '#11111
 export const PATRONES_CLUB = ['liso', 'rayas', 'mitad', 'banda', 'franja'];
 
 export function habilidadesLimpias(h = {}) {
-  return Object.fromEntries(IDS_HABILIDAD.map((id) => [id, Math.max(0, Math.min(NIVEL_MAX, Math.floor(Number(h?.[id]) || 0)))]));
+  const niveles = Object.fromEntries(IDS_HABILIDAD.map((id) => [id, Math.max(0, Math.min(NIVEL_MAX, Math.floor(Number(h?.[id]) || 0)))]));
+  const maestria = maestriaDe({ ...niveles, maestria: h?.maestria });
+  return maestria ? { ...niveles, maestria } : niveles;
 }
 
-/** Lo que se guarda en la base: las habilidades y, si ya la usó, la marca de la redistribución gratis. */
+/** Lo que se guarda en la base: las habilidades (con la maestría, si la hay) y, si ya la usó, la marca de la redistribución gratis. */
 export const habilidadesGuardables = (h = {}, cambios = {}) => ({ ...habilidadesLimpias({ ...h, ...cambios }), ...(h?.redistribuido || cambios.redistribuido ? { redistribuido: true } : {}) });
 
 /**
- * Puntos de habilidad ganados por todas las vías. cromos = los del jugador; victorias = domingos con victoria en
- * liga; titulos = ligas ganadas. Devuelve { ganados, desglose, racha, faltan (días para el extra de racha),
+ * Puntos de habilidad ganados por todas las vías. cromos = los del jugador; jornadas = jornadas de liga desde
+ * PUNTO_JORNADA_DESDE; victorias = domingos ganados antes de esa fecha; titulos = ligas ganadas. Devuelve { ganados, desglose, racha, faltan (días para el extra de racha),
  * aciertos, faltanAciertos }.
  */
-export function puntosEntrenador(cromos, hoy, { victorias = 0, titulos = 0, quinielas = 0 } = {}) {
+export function puntosEntrenador(cromos, hoy, { victorias = 0, jornadas = 0, titulos = 0, quinielas = 0 } = {}) {
   const r = puntosDeRacha(cromos, hoy);
   // 12 dic (a petición del usuario: premiar a quien elige Leyenda): desde DOBLE_LEYENDA_DESDE, un acierto en Leyenda
   // cuenta doble para el próximo punto (los de antes, sencillos, para no regalar puntos de golpe)
   const aciertos = cromos.filter((c) => !c.origen || c.origen === 'reto')
     .reduce((t, c) => t + (c.nivel === 'leyenda' && String(c.fecha).slice(0, 10) >= DOBLE_LEYENDA_DESDE ? 2 : 1), 0);
   // quinielas (4 dic): 1 por cada domingo con el signo de la quiniela acertado en alguna liga
-  const desglose = { aciertos: Math.floor(aciertos / ACIERTOS_POR_PUNTO), racha: r.ganados, victorias, titulos: titulos * PUNTOS_TITULO, quinielas };
+  const desglose = { aciertos: Math.floor(aciertos / ACIERTOS_POR_PUNTO), racha: r.ganados, jornadas: Math.floor(jornadas / JORNADAS_POR_PUNTO), victorias, titulos: titulos * PUNTOS_TITULO, quinielas };
   return {
-    ganados: desglose.aciertos + desglose.racha + desglose.victorias + desglose.titulos + desglose.quinielas, desglose,
-    racha: r.racha, faltan: r.faltan, aciertos, faltanAciertos: ACIERTOS_POR_PUNTO - (aciertos % ACIERTOS_POR_PUNTO),
+    ganados: desglose.aciertos + desglose.racha + desglose.jornadas + desglose.victorias + desglose.titulos + desglose.quinielas, desglose,
+    racha: r.racha, faltan: r.faltan, aciertos, faltanAciertos: ACIERTOS_POR_PUNTO - (aciertos % ACIERTOS_POR_PUNTO), jornadas,
   };
 }
 
 /**
  * Lo que falta para el próximo punto de habilidad (4 dic, para que se vea): la vía más cercana entre aciertos
  * (cada 7) y racha (7 días seguidos); a igualdad, aciertos. Devuelve { via, faltan, hechos, total, texto }.
- * La victoria del domingo en liga se menciona aparte (no se puede contar hacia atrás).
+ * Las jornadas de liga (1 cada 3) se enseñan aparte.
  */
 export function proximoPunto(p) {
   const aciertos = { via: 'aciertos', faltan: p.faltanAciertos, hechos: ACIERTOS_POR_PUNTO - p.faltanAciertos, total: ACIERTOS_POR_PUNTO };
@@ -273,8 +307,8 @@ export function proximoPunto(p) {
 /** Qué da una habilidad en el nivel `n` (para «Mejorar» en Mi club). Mismos números que la simulación. */
 export function efectoNivel(id, n) {
   switch (id) {
-    case 'vestuario': return `forma más estable y charlas mejores (+${6 * n} % de que salga bien una arriesgada)`;
-    case 'quimica': return `la química vale un ${15 * n} % más`;
+    case 'vestuario': return `${FORMA_VESTUARIO[n] ? `+${FORMA_VESTUARIO[n]} de forma a todos, ` : ''}forma más estable y charlas mejores (+${6 * n} % de que salga bien una arriesgada)`;
+    case 'quimica': return `la química vale un ${Math.round(100 * QUIMICA_MISTER * n)} % más`;
     case 'ataque': return `+${5 * n} % de ocasiones de gol`;
     case 'defensa': return `−${5 * n} % de ocasiones para el rival`;
     case 'contra': return `+${6 * n} % de goles contra presión alta o posesión`;
@@ -283,6 +317,22 @@ export function efectoNivel(id, n) {
     case 'fisico': return `cada jugador se cansa ${String(Math.round(3 * n) / 10).replace('.', ',')} puntos menos cada cuarto de hora desde el descanso`;
     case 'balon': return `+${20 * n} % de peligro en tus faltas y córners y −${8 * n} % en los del rival`;
     default: return '';
+  }
+}
+
+/** Qué da la maestría de una habilidad, en total con su nivel 5 (null = no tiene). Mismos números que la simulación. */
+export function efectoMaestria(id) {
+  const m = MAESTRIA[id]; const x = (n) => String(Math.round(10 * n) / 10).replace('.', ',');
+  switch (id) {
+    case 'vestuario': return `+${FORMA_VESTUARIO[NIVEL_MAX] + m.forma} de forma a todos, en vez de +${FORMA_VESTUARIO[NIVEL_MAX]}`;
+    case 'quimica': return `además de la química, +${m.puntuacion} de puntuación al equipo`;
+    case 'ataque': return `+${x(5 * m.nivel)} % de ocasiones de gol, en vez de +25 %`;
+    case 'defensa': return `−${x(5 * m.nivel)} % de ocasiones para el rival, en vez de −25 %`;
+    case 'contra': return `+${x(6 * m.nivel)} % de ocasiones contra presión alta o posesión, en vez de +30 %`;
+    case 'libreta': return `hasta +${x(100 * LIBRETA * m.nivel)} % de ocasiones con una táctica dominada, en vez de +25 %`;
+    case 'fisico': return `cada jugador se cansa ${x(FISICO * m.nivel)} puntos menos cada cuarto de hora, en vez de 1,5, y +${x(100 * m.ocasiones)} % de ocasiones`;
+    case 'balon': return `+${x(100 * BALON_MISTER.propio * m.nivel)} % de peligro en tus faltas y córners y −${x(100 * BALON_MISTER.rival * m.nivel)} % en los del rival, en vez de +100 % y −40 %`;
+    default: return null;
   }
 }
 

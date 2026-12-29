@@ -54,7 +54,7 @@ function AvisoCarrera(c, onRuta) {
   if (!c || c.estado !== 'jugando' || !c.numero) return null;
   const pend = [c.momentosPendientes ? (c.momentosPendientes === 1 ? '1 momento clave' : `${c.momentosPendientes} momentos clave`) : null, c.sinEntreno ? 'tu entrenamiento' : null].filter(Boolean);
   if (!c.enJuego && !c.hoy && !pend.length && !c.baja) return null;
-  const titulo = c.enJuego ? `¡${c.club} juega en directo!` : c.hoy ? `${c.club}: hoy hay partido a las 21:00` : `${c.club}: te falta decidir`;
+  const titulo = c.enJuego ? `¡${c.club} juega en directo!` : c.hoy ? `${c.club}: hoy hay partido a las ${new Date(c.inicio).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })}` : `${c.club}: te falta decidir`;
   const texto = c.baja === 'seleccion' ? 'Estás convocado con tu selección: esta jornada no juegas con el club' : c.baja ? 'Esta jornada estás de baja: no juegas'
     : pend.length ? `Por decidir: ${pend.join(' y ')}${c.enJuego ? '. ¡Corre, que se acaba el tiempo!' : ''}`
       : c.enJuego ? 'Entra a verlo y decide tus momentos' : 'Ya lo tienes todo decidido';
@@ -84,6 +84,30 @@ function TarjetaInstalar() {
   return caja;
 }
 
+const soloUna = (lista) => (lista?.length === 1 ? lista : []);
+function AvisoVariasLigas(avisos, onRuta) {
+  const directo = avisos?.directo?.length > 1;
+  const lista = directo ? avisos.directo : avisos?.previa || [];
+  if (lista.length < 2) return null;
+  return h('button', { class: ['aviso-fichajes', directo ? 'aviso-directo' : 'aviso-previa'], type: 'button', onclick: () => onRuta('directo') },
+    h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, directo ? h('span', { class: 'directo__punto' }) : Ilustrado('newspaper', 22)),
+    h('span', {}, h('strong', {}, directo ? `¡Tus ${lista.length} ligas juegan en directo!` : `Hoy juegan tus ${lista.length} ligas`),
+      h('small', {}, `${lista.map((l) => l.nombre).join(' y ')}${directo ? ': síguelas a la vez' : ': la jornada empieza a las 20:00'}`)),
+    icon('chevron-right', { size: 20 }));
+}
+
+/** Reto libre (28 dic): hasta los 7 días del primer cromo o de crear el club, los futbolistas del día no son los de los demás. */
+function AvisoRetoLibre(libre, onRuta) {
+  if (libre?.motivo === 'espera') {
+    const dia = new Date(`${libre.desde}T12:00:00Z`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    return h('p', { class: 'reto-diario__pie' }, `Eres nuevo en Futrack: juegas retos libres hasta el ${dia}. Ese día empiezas con los mismos que los demás.`);
+  }
+  if (libre?.motivo !== 'sin_club') return null;
+  return h('p', { class: 'reto-diario__pie' }, 'Eres nuevo en Futrack: juegas un reto libre, distinto al de los demás. A los 7 días de ganar tu primer cromo o de ',
+    h('button', { class: 'reto-diario__enlace', type: 'button', onclick: () => onRuta('equipo/entrenador') }, 'crear tu club'),
+    ' tendrás el mismo.');
+}
+
 export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onReiniciarDemo }) {
   const elegido = NIVELES.find((n) => estados?.[n]) || null;
   const pulsar = (n) => (elegido ? onNivel(n) : confirmarNivel(n, () => onNivel(n)));
@@ -100,11 +124,13 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
       icon('chevron-right', { size: 20 })) : null,
     TarjetaInstalar(),
     avisos?.entrenador ? TarjetaPuntos(avisos.entrenador, { onClick: () => onRuta(avisos.entrenador.creado ? 'equipo/entrenador/habilidades' : 'equipo/entrenador') }) : null,
-    ...(avisos?.directo || []).slice(0, 2).map((l) => h('button', { class: 'aviso-fichajes aviso-directo', type: 'button', onclick: () => onRuta(`directo/${encodeURIComponent(l.id)}`) },
+    // Con la jornada en varias ligas, un solo aviso que lleva a la página que las junta (28 dic)
+    AvisoVariasLigas(avisos, onRuta),
+    ...soloUna(avisos?.directo).map((l) => h('button', { class: 'aviso-fichajes aviso-directo', type: 'button', onclick: () => onRuta(`directo/${encodeURIComponent(l.id)}`) },
       h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, h('span', { class: 'directo__punto' })),
       h('span', {}, h('strong', {}, `¡${l.nombre} juega en directo!`), h('small', {}, 'La jornada se está jugando ahora: 5 minutos de partido')),
       icon('chevron-right', { size: 20 }))),
-    ...(avisos?.previa || []).slice(0, 2).map((l) => h('button', { class: 'aviso-fichajes aviso-previa', type: 'button', onclick: () => onRuta(`directo/${encodeURIComponent(l.id)}`) },
+    ...soloUna(avisos?.previa).map((l) => h('button', { class: 'aviso-fichajes aviso-previa', type: 'button', onclick: () => onRuta(`directo/${encodeURIComponent(l.id)}`) },
       h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado('newspaper', 22)),
       h('span', {}, h('strong', {}, `${l.nombre}: hoy hay partido`), h('small', {}, 'Alineaciones cerradas. Mira la previa: empieza a las 20:00')),
       icon('chevron-right', { size: 20 }))),
@@ -118,6 +144,15 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
           ? (c.mio ? `${c.ronda}: ${c.local === c.rival ? `en casa de ${c.rival}` : `recibes a ${c.rival}`}, el miércoles a las 20:00` : 'Ya está hecho el cuadro: mira los cruces')
           : c.mio ? `${c.ronda} contra ${c.rival}${c.estado === 'previa' ? '. Mira la previa: empieza a las 20:00' : ''}` : `${c.ronda}${c.estado === 'previa' ? ': empieza a las 20:00' : ': se está jugando ahora'}`)),
       icon('chevron-right', { size: 20 }))),
+    // Amistoso del viernes (24 dic): te han retado, previa o directo
+    avisos?.amistoso ? h('button', { class: ['aviso-fichajes', avisos.amistoso.estado === 'directo' ? 'aviso-directo' : 'aviso-previa'], type: 'button',
+      onclick: () => onRuta(avisos.amistoso.estado === 'reto' ? 'equipo/liga' : 'directo/amistoso/vivo') },
+      h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, avisos.amistoso.estado === 'directo' ? h('span', { class: 'directo__punto' }) : Ilustrado('shirt', 22)),
+      h('span', {},
+        h('strong', {}, avisos.amistoso.estado === 'reto' ? (avisos.amistoso.retos > 1 ? `Tienes ${avisos.amistoso.retos} retos para el viernes` : `${avisos.amistoso.rival} te reta a un amistoso`)
+          : avisos.amistoso.estado === 'directo' ? '¡Tu amistoso está en juego!' : 'Hoy tienes amistoso'),
+        h('small', {}, avisos.amistoso.estado === 'reto' ? 'El viernes a las 20:00. Acepta o rechaza' : `Contra ${avisos.amistoso.rival}${avisos.amistoso.estado === 'previa' ? '. Mira la previa: empieza a las 20:00' : ''}`)),
+      icon('chevron-right', { size: 20 })) : null,
     AvisoCarrera(avisos?.carrera, onRuta),
     sinVer.length ? h('button', { class: 'aviso-fichajes aviso-novedades', type: 'button', onclick: () => onRuta('novedades') },
       h('span', { class: 'aviso-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado('newspaper', 22)),
@@ -139,6 +174,7 @@ export function HomeScreen({ stats, estados, album, avisos, onNivel, onRuta, onR
       h('p', { class: 'reto-diario__titulo' }, icon('calendar-check', { size: 18 }), 'Reto diario'),
       h('p', { class: 'reto-diario__texto' }, 'El fútbol está en tu memoria.', h('br'), 'Demuéstralo.'),
       h('p', { class: 'reto-diario__pie' }, elegido ? `Hoy has elegido ${NOMBRE_NIVEL[elegido]} · mañana, otro reto` : 'Elige un nivel al día · 6 intentos'),
+      AvisoRetoLibre(avisos?.retoLibre, onRuta),
       h('button', { class: 'reto-diario__como', type: 'button', onclick: abrirComoFuncionaRetos }, IconoPartido('ayuda', { clase: 'reto-diario__como-img', perezoso: false }), '¿Cómo funciona cada reto?')),
     h('div', { class: 'niveles' }, NIVELES.map((n) => NivelCard(n, estados?.[n], pulsar, { cerrado: !!elegido && n !== elegido }))),
     Countdown(),
