@@ -4,6 +4,8 @@ Uso: python3 -I tools/preparar_logros.py <carpeta> --hojas <h1> <h2> <h3> <h4> -
   - 4 marcos cuadrados (bronce, plata, oro, leyenda): se reconocen por el color del borde.
   - 4 hojas de 3×2 símbolos (1536×1024): se reconocen por el orden de HOJAS (se identifican por el icono
     de la primera celda, ver `firma`), o se pasan en orden con --hojas a b c d.
+     python3 -I tools/preparar_logros.py --hojas8 <h1> <h2>   (30 dic: dos hojas de 4×2, prompts en tools/prompts_logros_2.txt;
+     `asistencia` va montada en una medalla redonda de carrera, public/logros/carrera/carrera_asistencias_10.webp, y no se guarda suelta)
 Quita el verde croma, recorta y escribe public/logros/marco-<grado>.webp, public/logros/<simbolo>.webp
 y src/data/medallas-piezas.js (centro y radio del medallón de cada marco, en % del marco).
 """
@@ -23,6 +25,10 @@ HOJAS = {
     '3': ['cromos', 'sobre', 'cambio', 'manos', 'destello', 'medalla'],
     '4': ['escudo', 'pizarra', 'jugadores', 'banderin', 'luna', 'interrogacion'],
 }
+HOJAS8 = [
+    ['tres-balones', 'bocina', 'muro', 'pases', 'copa-corona', 'birrete', 'pulpo', 'megafono'],
+    ['cono', 'televisor', 'movil', 'contenedor', 'libros', 'asistencia', 'tarjeta', 'tirita'],
+]
 ANCHO_MARCO = 300   # px del marco (se pinta a ~90 px css: 3x)
 LADO_SIMBOLO = 200
 
@@ -76,7 +82,22 @@ def medallon(im):
             'r': round(float(radio / im.width * 100), 2)}
 
 
+def simbolos(hoja, columnas, nombres):
+    ancho, alto = hoja.width // columnas, hoja.height // 2
+    for i, nombre in enumerate(nombres):
+        x, y = (i % columnas) * ancho, (i // columnas) * alto
+        im = recortar(hoja.crop((x, y, x + ancho, y + alto)), margen=2)
+        lado = max(im.size)
+        cuadro = Image.new('RGBA', (lado, lado), (0, 0, 0, 0))
+        cuadro.paste(im, ((lado - im.width) // 2, (lado - im.height) // 2))
+        cuadro.resize((LADO_SIMBOLO, LADO_SIMBOLO), Image.LANCZOS).save(DESTINO / f'{nombre}.webp', quality=88, method=6)
+
+
 def main():
+    if sys.argv[1] == '--hojas8':
+        for p, nombres in zip(sys.argv[2:], HOJAS8):
+            simbolos(quitar_verde(Image.open(p)), 4, nombres)
+        return
     carpeta = Path(sys.argv[1])
     orden = None
     if '--hojas' in sys.argv:
@@ -110,14 +131,7 @@ def main():
         hojas = [carpeta / n for n in orden]
     for clave, p in zip(sorted(HOJAS), hojas):
         hoja = quitar_verde(Image.open(p))
-        celda = hoja.width // 3
-        for i, nombre in enumerate(HOJAS[clave]):
-            x, y = (i % 3) * celda, (i // 3) * (hoja.height // 2)
-            im = recortar(hoja.crop((x, y, x + celda, y + hoja.height // 2)), margen=2)
-            lado = max(im.size)
-            cuadro = Image.new('RGBA', (lado, lado), (0, 0, 0, 0))
-            cuadro.paste(im, ((lado - im.width) // 2, (lado - im.height) // 2))
-            cuadro.resize((LADO_SIMBOLO, LADO_SIMBOLO), Image.LANCZOS).save(DESTINO / f'{nombre}.webp', quality=88, method=6)
+        simbolos(hoja, 3, HOJAS[clave])
         print('hoja', clave, p.name)
     js = RAIZ / 'src' / 'data' / 'medallas-piezas.js'
     js.write_text('// Generado con tools/preparar_logros.py: medallón de cada marco de medalla (centro y radio en % del marco).\n'

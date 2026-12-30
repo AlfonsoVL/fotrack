@@ -199,7 +199,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   async function metricasDeLiga(jugador) {
     const ahora = reloj();
     const jornadas = [];
-    for (const l of await almacen.ligasDe(jugador)) jornadas.push(...(await almacen.jornadas(l.id)).filter((j) => directoJornadaDe(j, ahora).terminado));
+    for (const l of await almacen.ligasDe(jugador)) jornadas.push(...(await almacen.jornadas(l.id)).filter((j) => directoJornadaDe(j, ahora).terminado).map((j) => ({ ...j, liga: l.id })));
     return metricasLiga(jugador, jornadas);
   }
 
@@ -661,11 +661,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const club = al.club; const yo = cd.futbolistas.find((x) => x.jugador === jugador);
     const ref = refMiembro(`c${club.id}`, jugador);
     const hum = humanosCarrera(club, cd.futbolistas);
-    const m = { carrera_partidos: 0, carrera_goles: 0, carrera_momentos: 0 };
+    const m = { carrera_partidos: 0, carrera_goles: 0, carrera_asistencias: 0, carrera_momentos: 0 };
     for (let t = 1; t <= (club.temporada || 0); t += 1) {
       const js = t === club.temporada ? al.jornadas : await almacen.carreraJornadas(club.id, t);
       const e = estadisticasCarrera(partidosClubDe(js), hum).jugadores[ref];
-      if (e) { m.carrera_partidos += e.pj; m.carrera_goles += e.goles; m.carrera_momentos += e.ganados; }
+      if (e) { m.carrera_partidos += e.pj; m.carrera_goles += e.goles; m.carrera_asistencias += e.asistencias; m.carrera_momentos += e.ganados; }
     }
     const tro = trofeosDe(club.palmares, ref);
     const cuenta = (tipo) => tro.filter((x) => x.tipo === tipo).length;

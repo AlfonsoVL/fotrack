@@ -332,6 +332,9 @@ function calcularStats() {
       a_la_primera: intentosGanados.filter((i) => i.length === 1).length,
       en_el_descuento: intentosGanados.filter((i) => i.length === MAX_INTENTOS).length,
       max_aciertos_dia: Math.max(0, ...Object.values(aciertosPorDia)),
+      leyenda_a_la_primera: claves.filter((k) => k.endsWith(':leyenda') && k.slice(0, 10) >= '2026-12-29' && todas[k].estado === 'ganado' && todas[k].intentos.length === 1).length,
+      aciertos_sin_salir: claves.filter((k) => todas[k].estado === 'ganado' && !todas[k].salio && k.slice(0, 10) >= '2026-12-29').length,
+      consuelos: claves.filter((k) => todas[k].estado === 'perdido').length,
       aciertos_dificil: porNivel.dificil.ganadas,
       aciertos_leyenda: porNivel.leyenda.ganadas,
       niveles_acertados: NIVELES.filter((n) => porNivel[n].ganadas > 0).length,
@@ -372,6 +375,7 @@ function metricasColeccion() {
   const distintos = (lista) => new Set(lista.map((c) => c.jugador)).size;
   const ent = leer('demo.entrenador', null);
   const ligas = ligasDemo().filter((l) => (l.miembros || []).some((m) => m.jugador === YO));
+  const premiosDe = (tipo) => leer('demo.premios', []).filter((p) => p.tipo === tipo).length;
   const mio = (l) => l.miembros.find((m) => m.jugador === YO)?.equipo;
   return {
     cromos_distintos: distintos(cromos),
@@ -385,6 +389,12 @@ function metricasColeccion() {
     ligas_creadas: ligas.filter((l) => l.creador === YO).length,
     titulos: ligas.reduce((n, l) => n + (l.palmares || []).filter((x) => x.campeon === mio(l)).length, 0),
     fichajes: (leer('demo.fichajes', {}).propuestas || []).filter((p) => p.estado === 'aceptada').length,
+    reciclajes: leer('demo.reciclajes', []).length,
+    charlas: leer('demo.charlas', []).filter((c) => c.jugador === YO).length,
+    amistosos_jugados: leer('demo.amistosos', []).filter((a) => a.datos && (a.de === YO || a.para === YO)).length,
+    duelos_ganados: premiosDe('duelo'),
+    quinielas_exactas: premiosDe('quiniela'),
+    copas: premiosDe('copa'),
     jugadores_semana: leer('demo.jugadoresSemana', []).filter((x) => x.futbolista).length,
   };
 }
