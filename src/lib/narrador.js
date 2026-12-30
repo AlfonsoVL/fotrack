@@ -36,6 +36,10 @@ export const FRASES = {
   empata: [1, 2, 3].map((n) => `/narrador/empata-${n}.mp3`),
   remonta: [1, 2, 3, 4].map((n) => `/narrador/remonta-${n}.mp3`),
   decisivo: ['/narrador/decisivo-1.mp3', '/narrador/decisivo-2.mp3'],
+  // Asistencias (30 dic, ver `vozGol`): sin nombres; mientras no estén subidas, suena la frase de marcador de siempre
+  asist_pase: [1, 2, 3, 4].map((n) => `/narrador/asist-pase-${n}.mp3`),
+  asist_centro: [1, 2, 3].map((n) => `/narrador/asist-centro-${n}.mp3`),
+  asist_contra: [1, 2, 3].map((n) => `/narrador/asist-contra-${n}.mp3`),
   // Ocasiones (ver `ocasionDe`); sin audios subidos aún, callan solas
   parada: [1, 2, 3, 4, 5, 6].map((n) => `/narrador/parada-${n}.mp3`),
   palo: [1, 2, 3, 4, 5].map((n) => `/narrador/palo-${n}.mp3`),
@@ -79,6 +83,25 @@ export function jugadaMarcador(goles, i) {
   if (perdio) return 'remonta';
   if ((g.minuto ?? 0) >= MINUTO_DECISIVO) return 'decisivo';
   return 'adelanta';
+}
+
+/** Frase de la asistencia de un gol según cómo fue: 'asist_centro' (por alto), 'asist_contra' (al espacio), 'asist_pase' o null. */
+export function asistenciaDe(g) {
+  if (!g?.asistencia) return null;
+  if (['centro', 'cabeza', 'corner', 'corner_especialista'].includes(g.como)) return 'asist_centro';
+  return ['contra', 'largo'].includes(g.como) ? 'asist_contra' : 'asist_pase';
+}
+/** De los goles que solo rompen el empate, cuántos cuentan el pase en vez del marcador. */
+const PARTE_ASISTENCIA = 0.5;
+/**
+ * Qué se dice tras la frase del gol `i` (30 dic, a petición del usuario: audios para las asistencias): una sola cosa,
+ * porque gol y marcador ya son unos 10 s. La asistencia, si el gol no cambia nada en el marcador o, a medias, si solo
+ * rompe el empate; empatar, remontar o decidir mandan siempre. Devuelve las frases por orden de preferencia.
+ */
+export function vozGol(goles, i) {
+  const marcador = jugadaMarcador(goles, i); const pase = asistenciaDe(goles?.[i]);
+  const antes = pase && (!marcador || (marcador === 'adelanta' && Math.random() < PARTE_ASISTENCIA));
+  return (antes ? [pase, marcador] : [marcador]).filter(Boolean);
 }
 
 /** Frase de una ocasión del partido (un hecho de la cronología): 'parada', 'palo', 'penalti_parado', 'lesion', 'roja' o null. */
@@ -228,8 +251,8 @@ export async function narrar(evento, { seguida = false, esperaMax = ESPERA_MAX, 
   } catch { return false; /* sin voz */ }
 }
 
-/** Gol: su frase y, si el gol cambia el marcador (`jugadaMarcador`), la de ese cambio justo después. */
-export async function narrarGol(jugada = null) {
-  const sono = await narrar('gol');
-  if (sono && jugada && FRASES[jugada]) await narrar(jugada, { seguida: true });
+/** Gol: su frase y, justo después, la primera de `voces` (`vozGol`: la asistencia o lo que cambia en el marcador) que tenga audio. */
+export async function narrarGol(voces = []) {
+  if (!await narrar('gol')) return;
+  for (const v of [].concat(voces || [])) if (await narrar(v, { seguida: true })) return;
 }

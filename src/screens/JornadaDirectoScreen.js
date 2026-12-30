@@ -14,7 +14,7 @@ import { textoCuenta } from '../components/Previa.js';
 import { rotulo } from '../components/Rotulo.js';
 import { Ilustrado, precargarIconosRotulo } from '../components/IconoPartido.js';
 import { prepararAudio } from '../lib/sonidos.js';
-import { prepararNarrador, jugadaMarcador } from '../lib/narrador.js';
+import { prepararNarrador, vozGol } from '../lib/narrador.js';
 import { apellidoDe } from '../lib/format.js';
 import { conLimite, esperaSondeo, alVolver } from '../lib/sondeo.js';
 import { horaDe, minutoTranscurrido } from '../logica/equipo.js';
@@ -74,7 +74,7 @@ export function JornadaDirectoScreen({ contenedor, onVolver }) {
         const k = `${clave(l, p)}|${g.equipo}|${g.minuto}|${g.autor}`;
         if (vistos.has(k)) return;
         vistos.add(k);
-        if (!enSilencio) anunciar('gol', { detalle: `${g.autor} · ${p.equipos[g.equipo].nombre} · ${g.marcador}`, mio: !!p.mio && g.equipo === p.mio, voz: jugadaMarcador(p.goles, i) });
+        if (!enSilencio) anunciar('gol', { detalle: `${g.autor} · ${p.equipos[g.equipo].nombre} · ${g.marcador}`, mio: !!p.mio && g.equipo === p.mio, voz: vozGol(p.goles, i) });
       });
     }
   }
