@@ -223,12 +223,12 @@ export const MAX_VETERANOS = 3; // 2 hasta el 14 dic (a petición del usuario, c
  * mucho MAX_VETERANOS veteranos. → { cromos, veteranos: Set(futbolistaId) }
  */
 export function plantillaSemana(cromos, lunes) {
-  // Los cromos fichados (origen 'fichaje', con la fecha del cambio) nunca son «de la semana»: cuentan como
-  // veteranos desde el día del cambio, para que dos amigos no se pasen cromos para tener el mejor equipo.
+  // Fichados (origen 'fichaje', con la fecha del cambio): desde el 30 dic, `fresco` = cromos de la semana en que llegan
+  // (sin sello ni estrellas). Los de antes y los que ya se tuvieron (`fresco` false), veteranos desde el día del cambio.
   const domingo = sumar(lunes, 6);
   // Los reciclados (origen 'reciclaje', con la fecha del reciclaje) contaban igual hasta el 15 dic; desde entonces, a
   // petición del usuario, son cromos de la semana en que se reciclan (como un sobre).
-  const traspaso = (c) => c.origen === 'fichaje';
+  const traspaso = (c) => c.origen === 'fichaje' && c.fresco !== true;
   const semana = cromosDeSemana(cromos.filter((c) => !traspaso(c)), lunes);
   const deSemana = new Set(semana.map((c) => c.jugador));
   const dia = (c) => String(c.fecha).slice(0, 10);
@@ -258,13 +258,15 @@ export function limiteVeterano(propios, posicion) {
 /**
  * Veces que cada futbolista ha jugado como veterano: `jugadas` = [{ semana, ids }] (los que jugaron en una jornada de
  * liga de la temporada, una entrada por semana aunque juegues en varias ligas). Cuenta solo las semanas en que ese
- * futbolista era veterano (con `plantillaSemana` de entonces). → Map(id → veces).
+ * futbolista era veterano (con `plantillaSemana` de entonces). Un fichado que ya se tuvo antes (`fresco` false) cuenta todos los
+ * partidos que jugó: volver a ficharlo no lo pone a cero. → Map(id → veces).
  */
 export function usosVeteranos(cromos, jugadas) {
   const usos = new Map();
+  const vueltos = new Set(cromos.filter((c) => c.origen === 'fichaje' && c.fresco === false).map((c) => c.jugador));
   for (const { semana, ids } of jugadas) {
     const vet = plantillaSemana(cromos, semana).veteranos;
-    for (const id of ids) if (vet.has(id)) usos.set(id, (usos.get(id) || 0) + 1);
+    for (const id of ids) if (vet.has(id) || vueltos.has(id)) usos.set(id, (usos.get(id) || 0) + 1);
   }
   return usos;
 }

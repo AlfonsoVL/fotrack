@@ -9,8 +9,8 @@ import { LOGROS } from './logros-catalogo.js';
 import { CLUBES } from '../data/clubes.js';
 import { crearServicio, listaFavoritas } from '../logica/servicio.js';
 import { lunesDe, cromosDeSemana, elegirSobre, sobresDe, pistasDesdeDe, pistasAbiertas, leyendaDura, SOBRES_LEYENDA_POR_INTENTO, cierreDe } from '../logica/equipo.js';
-import { rarezaJugador, mediaFijada, mediaBase, SELLO_CONSUELO, esSobreSinSello } from '../logica/atributos.js';
-import { copias } from '../logica/fichajes.js';
+import { rarezaJugador, mediaFijada, mediaBase, SELLO_CONSUELO } from '../logica/atributos.js';
+import { copias, cambioValido } from '../logica/fichajes.js';
 import { avatarAlAzar } from '../logica/avatarEntrenador.js';
 import { avatarDe, clubPrincipal } from '../logica/avatar.js';
 import { repartoAuto } from '../logica/carrera.js';
@@ -378,7 +378,7 @@ function metricasColeccion() {
   const premiosDe = (tipo) => leer('demo.premios', []).filter((p) => p.tipo === tipo).length;
   const mio = (l) => l.miembros.find((m) => m.jugador === YO)?.equipo;
   return {
-    cromos_distintos: distintos(cromos),
+    cromos_distintos: new Set([...cromos.map((c) => c.jugador), ...leer('demo.cedidos', []).map((x) => x.futbolista)]).size, // los cambiados en el mercado siguen contando
     cromos_leyenda: distintos(cromos.filter((c) => c.rareza === 'leyenda')),
     rarezas_distintas: new Set(cromos.map((c) => c.rareza)).size,
     sobres: cromos.filter((c) => c.origen === 'sobre').length,
@@ -455,7 +455,7 @@ export async function buscarFuente(q) {
 }
 
 export function reiniciarDemo() {
-  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.charlas', 'demo.favorita', 'demo.jugadoresSemana', 'demo.quinielas', 'demo.premios', 'demo.reciclajes', 'demo.inocentes', 'demo.carrera', 'demo.carreraJornadas', 'demo.carreraDecisiones'].forEach(borrar);
+  ['demo.partidas', 'demo.cromos', 'demo.logros', 'demo.equipos', 'demo.ligas', 'demo.entrenador', 'demo.fichajes', 'demo.fichajes.rivales', 'demo.cedidos', 'demo.charlas', 'demo.favorita', 'demo.jugadoresSemana', 'demo.quinielas', 'demo.premios', 'demo.reciclajes', 'demo.inocentes', 'demo.carrera', 'demo.carreraJornadas', 'demo.carreraDecisiones'].forEach(borrar);
 }
 
 // ── Álbum, equipo de la semana y ligas (lógica común en src/logica/servicio.js) ──
@@ -494,7 +494,7 @@ function cromosRival(id) {
     let semilla = [...`${id}${lunes}`].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
     const r = () => { semilla = (semilla * 1103515245 + 12345) >>> 0; return semilla / 4294967296; };
     const n = 5 + Math.floor(r() * 3);
-    const elegidos = [...JUGADORES].sort(() => r() - 0.5).slice(0, n);
+    const elegidos = JUGADORES.filter((j) => azarFijo(`${id}|falta|${j.id}`) > 0.4).sort(() => r() - 0.5).slice(0, n);
     elegidos.forEach((j, i) => out.push({ id: `${id}-${lunes}-${i}`, jugador: j.id, rareza: ['bronce', 'plata', 'oro', 'leyenda'][Math.floor(r() * 4)], aLaPrimera: r() > 0.8, fecha: sumarDias(lunes, i % 6) }));
   }
   return out;
@@ -522,7 +522,41 @@ function entrenadorRival(id) {
   return { nombre, club: nombreEquipo, colores, patron, habilidades, estadio, estadioNombre, avatar: avatarAlAzar(azar, colores) };
 }
 
-const fichajesDemo = () => ({ ofertas: [], propuestas: [], seq: 1, ...leer('demo.fichajes', {}) });
+const fichajesDemo = () => {
+  const f = { ofertas: [], propuestas: [], protegidos: [], interes: [], buscos: [], seq: 1, ...leer('demo.fichajes', {}) };
+  f.propuestas = f.propuestas.map((p) => ({ ...p, pide: [p.pide].flat(), da: [p.da].flat() })); // antes, uno por uno
+  return f;
+};
+/** Cierra un cambio en la demo (en producción, futrack.fichaje_cerrar): `pide` y `da`, ids de los cromos de cada lado. */
+function cerrarFichajeDemo(id, { pide, da }) {
+  const f = fichajesDemo(); const p = f.propuestas.find((x) => x.id === id);
+  if (!p || p.estado !== 'pendiente') throw new ErrorJuego('Esa propuesta ya no está pendiente', { tipo: 'terminada' });
+  const hoy = hoyMadrid(); const de = (j) => (j === YO ? leer('demo.cromos', []) : cromosRivalConCambios(j));
+  const salen = [...pide.map((x) => [p.para, p.de, x]), ...da.map((x) => [p.de, p.para, x])].map(([quien, a, x]) => ({ quien, a, c: de(quien).find((y) => String(y.id) === String(x)) }));
+  if (salen.some((x) => !x.c)) throw new ErrorJuego('Ese cromo ya no está disponible', { tipo: 'terminada' });
+  const cedidos = leer('demo.cedidos', []);
+  salen.forEach(({ quien, a, c }) => {
+    quitarCromo(quien, c.id);
+    darCromo(a, { id: `f${Date.now()}${f.seq++}`, jugador: c.jugador, rareza: c.rareza, aLaPrimera: false, fecha: hoy, origen: 'fichaje', calidadFija: 1, reto: clave(hoy, 'facil'), creado: reloj().toISOString(),
+      fresco: a !== YO || !cedidos.some((x) => x.futbolista === c.jugador) });
+  });
+  guardar('demo.cedidos', [...cedidos.filter((x) => !salen.some((y) => y.quien === YO && y.c.jugador === x.futbolista)), ...salen.filter((x) => x.quien === YO).map((x) => ({ futbolista: x.c.jugador, fecha: hoy }))]);
+  p.estado = 'aceptada'; p.resuelta = new Date().toISOString();
+  const quedan = new Set(leer('demo.cromos', []).map((c) => c.jugador));
+  f.ofertas = f.ofertas.filter((o) => quedan.has(o.futbolista));
+  f.interes = f.interes.filter((x) => !(x.de === p.de && p.pide.includes(x.futbolista)) && !(x.de === p.para && p.da.includes(x.futbolista)));
+  guardar('demo.fichajes', f);
+}
+/** Los rivales contestan a las propuestas enviadas cuando pasa su espera. */
+function contestarDemo() {
+  for (const p of fichajesDemo().propuestas) {
+    if (p.de !== YO || p.estado !== 'pendiente' || !p.contesta || p.contesta > Date.now()) continue;
+    const copia = (lista, id) => lista.filter((c) => c.jugador === id).at(-1)?.id;
+    const pide = p.pide.map((x) => copia(cromosRivalConCambios(p.para), x)); const da = p.da.map((x) => copia(leer('demo.cromos', []), x));
+    if (azarFijo(`acepta|${p.id}|${p.creada}`) < 0.8 && ![...pide, ...da].includes(undefined)) { cerrarFichajeDemo(p.id, { pide, da }); continue; }
+    const f = fichajesDemo(); const x = f.propuestas.find((y) => y.id === p.id); x.estado = 'rechazada'; x.resuelta = new Date().toISOString(); guardar('demo.fichajes', f);
+  }
+}
 /** Cromos de un rival con los fichajes aplicados (los rivales no se guardan: se apuntan los cambios). */
 function cromosRivalConCambios(id) {
   const c = leer('demo.fichajes.rivales', {})[id] || { quitar: [], dar: [] };
@@ -635,66 +669,61 @@ const almacen = {
     const ligas = ligasDemo(); const l = ligas.find((x) => x.id === ligaId);
     l.miembros.push({ jugador, equipo, unido: hoyMadrid(), ...(ventaja ? { ventaja } : {}) }); guardar('demo.ligas', ligas);
   },
-  // Fichajes en la demo: los rivales ofrecen todos sus repetidos; al poner un cromo en el escaparate, un rival
-  // te propone un cambio (para ver las recibidas); tus propuestas a los rivales se quedan esperando.
+  // Mercado en la demo: los rivales ofrecen sus repetidos, marcan «me interesa» en lo que ofreces (y uno te propone un
+  // cambio) y contestan a tus propuestas a los 6 segundos (8 de cada 10, que sí).
   ofertas: async (jugadores) => {
     const f = fichajesDemo();
     return jugadores.flatMap((j) => (j === YO ? f.ofertas.map((o) => ({ ...o, jugador: YO }))
       : Object.entries(copias(cromosRivalConCambios(j))).filter(([, n]) => n > 1).map(([fut]) => ({ id: `r:${j}:${fut}`, jugador: j, futbolista: fut, creada: hoyMadrid() }))));
   },
-  oferta: async (id) => {
-    const t = String(id);
-    if (t.startsWith('r:')) { const [, j, fut] = t.split(':'); return { id: t, jugador: j, futbolista: fut }; }
-    const o = fichajesDemo().ofertas.find((x) => x.id === t);
-    return o ? { ...o, jugador: YO } : null;
-  },
   ponerOferta: async (jugador, futbolista) => {
     const f = fichajesDemo();
     if (!f.ofertas.some((o) => o.futbolista === futbolista)) f.ofertas.push({ id: `o${f.seq++}`, futbolista, creada: hoyMadrid() });
-    // Un rival que tenga un repetido que te falte te propone un cambio
-    const mios = copias(leer('demo.cromos', []));
+    const tengo = new Set(leer('demo.cromos', []).map((c) => c.jugador));
     const liga = ligasDemo().find((l) => l.miembros.some((m) => m.jugador === YO));
+    const color = (id) => rarezaJugador(CATALOGO_DEMO.futbolistas[id]);
     for (const [rival] of liga ? RIVALES : []) {
-      const suyos = Object.entries(copias(cromosRivalConCambios(rival))).filter(([fut, n]) => n > 1 && !mios[fut] && fut !== futbolista);
-      if (suyos.length && !f.propuestas.some((p) => p.de === rival && p.pide === futbolista)) {
-        f.propuestas.push({ id: `p${f.seq++}`, de: rival, para: YO, liga: liga.id, pide: futbolista, da: suyos[0][0], estado: 'pendiente', creada: new Date().toISOString(), resuelta: null });
-        break;
-      }
+      const suyos = [...new Set(cromosRivalConCambios(rival).map((c) => c.jugador))];
+      if (suyos.includes(futbolista) || f.propuestas.some((p) => p.de === rival && p.pide.includes(futbolista))) continue;
+      const da = suyos.find((id) => !tengo.has(id) && !cambioValido([color(id)], [color(futbolista)]));
+      if (!f.interes.some((x) => x.de === rival && x.futbolista === futbolista)) f.interes.push({ de: rival, para: YO, futbolista });
+      if (da) f.propuestas.push({ id: `p${f.seq++}`, de: rival, para: YO, liga: liga.id, pide: [futbolista], da: [da], estado: 'pendiente', creada: new Date().toISOString(), resuelta: null });
+      break;
     }
     guardar('demo.fichajes', f);
   },
   quitarOferta: async (jugador, futbolista) => {
     const f = fichajesDemo(); f.ofertas = f.ofertas.filter((o) => o.futbolista !== futbolista); guardar('demo.fichajes', f);
   },
-  propuestas: async (jugador) => fichajesDemo().propuestas.filter((p) => p.de === jugador || p.para === jugador),
+  propuestas: async (jugador) => {
+    contestarDemo();
+    return fichajesDemo().propuestas.filter((p) => p.de === jugador || p.para === jugador);
+  },
   propuesta: async (id) => fichajesDemo().propuestas.find((p) => p.id === String(id)) || null,
   crearPropuesta: async ({ de, para, liga, pide, da }) => {
     const f = fichajesDemo(); const id = `p${f.seq++}`;
-    f.propuestas.push({ id, de, para, liga, pide, da, estado: 'pendiente', creada: new Date().toISOString(), resuelta: null });
+    f.propuestas.push({ id, de, para, liga, pide, da, estado: 'pendiente', creada: new Date().toISOString(), resuelta: null, contesta: Date.now() + 6000 });
     guardar('demo.fichajes', f); return id;
   },
   marcarPropuesta: async (id, estado) => {
     const f = fichajesDemo(); const p = f.propuestas.find((x) => x.id === id);
     if (p && p.estado === 'pendiente') { p.estado = estado; p.resuelta = new Date().toISOString(); guardar('demo.fichajes', f); }
   },
-  ejecutarFichaje: async (id, { cromoPide, cromoDa, calidadPide, calidadDa }) => {
-    const f = fichajesDemo(); const p = f.propuestas.find((x) => x.id === id);
-    if (!p || p.estado !== 'pendiente') throw new ErrorJuego('Esa propuesta ya no está pendiente', { tipo: 'terminada' });
-    const hoy = hoyMadrid();
-    const mover = (de, para, cromoId, calidad) => {
-      const origen = de === YO ? leer('demo.cromos', []) : cromosRivalConCambios(de);
-      const c = origen.find((x) => String(x.id) === String(cromoId));
-      if (!c) throw new ErrorJuego('Ese cromo ya no está disponible', { tipo: 'terminada' });
-      quitarCromo(de, c.id);
-      darCromo(para, { id: `f${Date.now()}${f.seq++}`, jugador: c.jugador, rareza: c.rareza, aLaPrimera: false, fecha: hoy, origen: 'fichaje', calidadFija: calidad, reto: esSobreSinSello(c) ? clave(hoy, 'facil') : c.reto, ...(c.sinExtra ? { sinExtra: true } : {}) });
-    };
-    mover(p.para, p.de, cromoPide, calidadPide);
-    mover(p.de, p.para, cromoDa, calidadDa);
-    p.estado = 'aceptada'; p.resuelta = new Date().toISOString();
-    const mias = copias(leer('demo.cromos', []));
-    f.ofertas = f.ofertas.filter((o) => (mias[o.futbolista] || 0) > 1);
-    guardar('demo.fichajes', f);
+  cerrarFichaje: async (id, ids) => cerrarFichajeDemo(id, ids),
+  cedidos: async (jugador) => (jugador === YO ? leer('demo.cedidos', []) : []),
+  protegidos: async (jugadores) => (jugadores.includes(YO) ? fichajesDemo().protegidos.map((futbolista) => ({ jugador: YO, futbolista })) : []),
+  proteger: async (jugador, futbolista, si) => {
+    const f = fichajesDemo(); f.protegidos = [...f.protegidos.filter((x) => x !== futbolista), ...(si ? [futbolista] : [])]; guardar('demo.fichajes', f);
   },
+  interes: async () => fichajesDemo().interes,
+  ponerInteres: async (de, para, futbolista, si) => {
+    const f = fichajesDemo(); f.interes = [...f.interes.filter((x) => !(x.de === de && x.para === para && x.futbolista === futbolista)), ...(si ? [{ de, para, futbolista }] : [])]; guardar('demo.fichajes', f);
+  },
+  buscos: async (jugadores) => [...fichajesDemo().buscos.map((b) => ({ ...b, jugador: YO })), { id: 'r1', jugador: RIVALES[0][0], pos: 'DEL', rareza: null, pais: null }, { id: 'r2', jugador: RIVALES[1][0], pos: null, rareza: 'oro', pais: null }].filter((b) => jugadores.includes(b.jugador)),
+  ponerBusco: async (jugador, x) => { const f = fichajesDemo(); f.buscos.unshift({ id: `b${f.seq++}`, ...x }); guardar('demo.fichajes', f); },
+  quitarBusco: async (jugador, id) => { const f = fichajesDemo(); f.buscos = f.buscos.filter((b) => b.id !== id); guardar('demo.fichajes', f); },
+  // Con 16 futbolistas en la demo, solo se ocultan los de hoy sin terminar
+  ocultos: async (jugadores) => new Map(jugadores.map((j) => [j, new Set(j === YO ? NIVELES.filter((n) => (partidas()[clave(hoyMadrid(), n)]?.estado || 'jugando') === 'jugando').map((n) => jugadorDelDia(n, hoyMadrid()).id) : [])])),
   // Reciclaje (5 dic): la demo elige entre los futbolistas de retos ya pasados (como sus sobres)
   reciclajes: async (jugador) => (jugador === YO ? leer('demo.reciclajes', []) : []),
   reciclar: async (jugador, cromoIds, rareza) => {
@@ -718,7 +747,7 @@ const almacen = {
     guardar('demo.cromos', quedan);
     guardar('demo.reciclajes', [...leer('demo.reciclajes', []), { creado: new Date().toISOString(), rareza, futbolista: elegido }]);
     const mias = copias(quedan); const f = fichajesDemo();
-    f.ofertas = f.ofertas.filter((o) => o.jugador !== YO || (mias[o.futbolista] || 0) > 1); guardar('demo.fichajes', f);
+    f.ofertas = f.ofertas.filter((o) => o.jugador !== YO || quedan.some((c) => c.jugador === o.futbolista)); guardar('demo.fichajes', f);
     return elegido;
   },
   renombrarEquipo: async (jugador, nombre) => {
@@ -993,6 +1022,10 @@ export const ofrecerCromo = conEspera(servicio.ofrecerCromo);
 export const proponerFichaje = conEspera(servicio.proponerFichaje);
 export const responderFichaje = conEspera(servicio.responderFichaje);
 export const cancelarFichaje = conEspera(servicio.cancelarFichaje);
+export const fichajesIdeas = conEspera(servicio.fichajesIdeas);
+export const opcionesFichaje = conEspera(servicio.opcionesFichaje);
+export const interesCromo = conEspera(servicio.interesCromo);
+export const buscoCromo = conEspera(servicio.buscoCromo);
 export const reciclaje = conEspera(servicio.reciclaje);
 export const reciclar = conEspera(servicio.reciclar);
 export const escudoClub = conEspera(servicio.escudoClub);

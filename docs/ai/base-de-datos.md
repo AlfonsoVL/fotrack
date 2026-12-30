@@ -34,7 +34,7 @@ Postgres en **Neon** (proyecto `lucky-feather-82892543`, rama `production`, base
 | `traspasos`, `traspasos_fallos` [045] | codigo_hash, jugador_id, expira_at · at | Códigos de traspaso de 10 min y freno de intentos. |
 | `partidas` [001] | id, jugador_id→jugadores, reto_id→retos, estado, creada_at, terminada_at + salio [122] · único (jugador_id, reto_id) | Una por jugador y reto. |
 | `intentos` [001] | id, partida_id→partidas, nombre, acierto | Índice (partida_id, id). |
-| `cromos` [001] | id, jugador_id→jugadores, futbolista_id→futbolistas, reto_id→retos, rareza, a_la_primera, creado_at + origen, calidad, fichado_at, sin_extra [122] | `origen`: reto · sobre · fichaje · premio · consuelo · reciclaje. Índice único (jugador, reto, origen) solo para `reto`. |
+| `cromos` [001] | id, jugador_id→jugadores, futbolista_id→futbolistas, reto_id→retos, rareza, a_la_primera, creado_at + origen, calidad, fichado_at, sin_extra [122], fresco [142: fichado que cuenta como de la semana en que llega; sin sello ni estrellas] | `origen`: reto · sobre · fichaje · premio · consuelo · reciclaje. Índice único (jugador, reto, origen) solo para `reto`. |
 | `jugador_logros` [001] | jugador_id, logro_id→logros, conseguido_at | |
 
 ### Equipo, club y ligas de cromos
@@ -55,8 +55,10 @@ Postgres en **Neon** (proyecto `lucky-feather-82892543`, rama `production`, base
 | `inocentes` [100] | jugador_id · PK; personaje, abierto_at | Sobre de broma del 28 dic; no cuentan en el juego. |
 | `premios` [031] | jugador_id, tipo, clave · PK; datos, sobre_abierto, sobre_cromo_id | `tipo`: duelo · quiniela · rescate · regalo · copa. |
 | `jugadores_semana` [027] | jugador_id, semana · PK; futbolista_id, datos, sobre_abierto… | |
-| `fichajes_ofertas` [016] | id, jugador_id, futbolista_id · único | Escaparate de repetidos. |
-| `fichajes_propuestas` [016] | id, de, para (→jugadores), liga_id, pide, da (→futbolistas), estado | Índices por `de` y por `para`. |
+| `fichajes_ofertas` [016] | id, jugador_id, futbolista_id · único | Cromos marcados como «Lo ofrezco». |
+| `fichajes_propuestas` [016] | id, de, para (→jugadores), liga_id, pide, da (→futbolistas), pide_mas, da_mas [142: el resto en un varios por uno], estado | Índices por `de` y por `para`. |
+| `cromos_cedidos` [142] | jugador_id, futbolista_id, cedido_at | Lo que cambió: sigue pegado en el álbum y, si lo recupera, no llega como nuevo. |
+| `fichajes_protegidos` · `fichajes_interes` · `fichajes_busco` [142] | «No se cambia» · «Me interesa» · «Busco» por tipo, sin nombres | Caducan al leerlos (7 días el interés). |
 | `reciclajes` [039] | id, jugador_id, entregados, futbolista_id, rareza, cromo_id | Registro. |
 | `imagenes` [040] | clave (hash), jugador_id, tipo, datos (base64) | Escudos subidos; inmutables por clave. |
 
@@ -115,7 +117,7 @@ Devuelven `jsonb` listo para pintar, con el mismo contrato que `src/api/mock.js`
 | `_metricas` · `_evaluar_logros` | Métricas para medallas (con lista blanca de métricas `extra` que calcula el servidor en JS). |
 | `buscar_jugadores(q)` | Autocompletado (mín. 3 letras; orden por prefijo y fama). |
 | `_elegir_sobre` · `_elegir_consuelo` · `_bolsa_sobres` · `abrir_premio` · `abrir_sobre_semana` | Sobres y premios. |
-| `fichaje_ejecutar` · `reciclar` | Cambios atómicos de cromos. |
+| `fichaje_cerrar` [142] · `reciclar` | Cambios atómicos de cromos (`fichaje_ejecutar` ya no se usa). |
 | `traspaso_crear` · `traspaso_canjear` | Llevar la cuenta a otro dispositivo. |
 | `reto_libre(jugador)` [121] | null si juega el calendario de siempre; si le toca el reto libre, {motivo: `sin_club` o `espera` (menos de 7 días desde su primer cromo o desde que creó el club; migración 123), desde}. |
 | `programar_retos(desde, dias, rehacer)` | Calendario de retos. **Ojo**: relanzarlo con `rehacer = true` deshace el equilibrado manual (ver `CLAUDE.md`). |

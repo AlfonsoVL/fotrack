@@ -12,10 +12,12 @@
 //   jornadas(ligaId), guardarJornada(ligaId, semana, datos),
 //   favoritas(jugador) → [{ id, nombre, formacion, alineacion, suplentes, capitan, tactica, roles, guardada }], guardarFavoritas(jugador, lista),
 //   charlas(ligaId) → [{ jugador, semana, opcion, efecto, reaccion }], guardarCharla(ligaId, jugador, semana, { opcion, efecto, reaccion }) → true si se guardó (una por partido),
-//   fichajes: ofertas(jugadores) → [{ id, jugador, futbolista, creada }], oferta(id), ponerOferta(jugador, futbolista),
-//   quitarOferta(jugador, futbolista), propuestas(jugador) → [{ id, de, para, liga, pide, da, estado, creada, resuelta }],
-//   propuesta(id), crearPropuesta({ de, para, liga, pide, da }), marcarPropuesta(id, estado),
-//   ejecutarFichaje(id, { cromoPide, cromoDa, calidadPide, calidadDa }) (cambio atómico; lanza si ya no se puede)
+//   fichajes: ofertas(jugadores) → [{ id, jugador, futbolista, creada }], ponerOferta(jugador, futbolista), quitarOferta(jugador, futbolista),
+//   propuestas(jugador) → [{ id, de, para, liga, pide: [ids], da: [ids], estado, creada, resuelta }], propuesta(id), crearPropuesta({ de, para, liga, pide, da }), marcarPropuesta(id, estado),
+//   cerrarFichaje(id, { pide, da, max }) con los ids de los cromos que entrega cada uno (atómico; lanza si ya no se puede),
+//   cedidos(jugador) → [{ futbolista, fecha }], protegidos(jugadores) → [{ jugador, futbolista }], proteger(jugador, futbolista, si),
+//   interes(jugador) → [{ de, para, futbolista }], ponerInteres(de, para, futbolista, si), buscos(jugadores) → [{ id, jugador, pos, rareza, pais }], ponerBusco(jugador, x), quitarBusco(jugador, id),
+//   ocultos(jugadores) → Map(jugador → Set de futbolistas con un reto suyo por jugar en 21 días: nunca se le enseñan ni se le dan)
 //   reciclaje: reciclajes(jugador) → [{ creado }], reciclar(jugador, cromoIds, rareza) → futbolista (atómico; lanza si ya no se puede)
 //   escudos subidos: guardarImagen(jugador, base64, tipo) → clave, guardarEscudoClub(jugador, clave|null), guardarEscudoLiga(ligaId, clave|null);
 //   amistosos (24 dic): amistososDe(jugador, semana) → [{ id, de, para|null, estado, tacticaDe, tacticaPara, rival, datos }] (pendientes y aceptados), amistososOcupados(semana) → [jugador],
@@ -35,9 +37,9 @@ import { descansoDe,
 import { formacionesUsadas } from './colocacion.js';
 import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada, lanzadorAuto, valorBalonParado } from './liga.js';
 import { tiposAvisoLimpios, IDS_AVISO } from './avisosTipos.js';
-import { MAX_FICHAJES_SEMANA, MAX_PENDIENTES, CADUCA_HORAS, copias, copiaParaCambiar, caducada, usadosSemana, diaMadrid } from './fichajes.js';
+import { MAX_RECIBIDOS_SEMANA, MAX_POR_LADO, MAX_PENDIENTES, MAX_INTERES, MAX_BUSCO, CADUCA_HORAS, copias, copiaParaCambiar, comoFichado, cambioValido, cambiosBuenos, caducada, recibidosSemana, diaMadrid } from './fichajes.js';
 import { MAX_RECICLAJES_SEMANA, MAX_ENTREGA, PREMIO_RECICLAJE, reciclables, rarezaReciclaje } from './reciclaje.js';
-import { calidadCromo as calidadDe, rarezaJugador, atributos as atributosFutbolista, media as mediaAtributos, mediaConForma } from './atributos.js';
+import { rarezaJugador, atributos as atributosFutbolista, media as mediaAtributos, mediaConForma } from './atributos.js';
 import { mediaFuera } from './posiciones.js';
 import { validarImagen, urlImagen } from './imagen.js';
 import { avatarEntrenadorLimpio, avatarPorDefecto } from './avatarEntrenador.js';
@@ -345,6 +347,60 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const props = await almacen.propuestas(jugador);
     for (const p of props) if (caducada(p)) { await almacen.marcarPropuesta(p.id, 'caducada'); p.estado = 'caducada'; p.resuelta = new Date().toISOString(); }
     return props;
+  }
+  /** Cromos para el álbum: los suyos y, delante, los que cambió en el mercado y ya no tiene (`cedido`: pegados, sin poder alinearse). */
+  async function cromosAlbum(jugador) {
+    const [suyos, cedidos] = await Promise.all([almacen.cromos(jugador), almacen.cedidos(jugador)]);
+    if (!cedidos.length) return suyos;
+    const tiene = new Set(suyos.map((c) => c.jugador));
+    return [...cedidos.filter((x) => !tiene.has(x.futbolista)).map((x) => ({ ...comoFichado(x.futbolista, x.fecha), cedido: true })), ...suyos];
+  }
+  /** Referencia de un equipo en el mercado (al navegador no llegan los ids de los demás). */
+  const claveInteres = (lista) => refMiembro('interes', lista.map((x) => `${x.de}${x.futbolista}`).sort().join());
+  const refFichaje = (jugador) => refMiembro('fichajes', jugador);
+  /** El compañero de liga de esa referencia: { id, equipo, escudo, liga, ligaId }. */
+  async function companero(jugador, ref) {
+    for (const [id, c] of await companerosDe(jugador)) if (refFichaje(id) === String(ref || '')) return { id, ...c };
+    throw new ErrorServicio('Solo puedes fichar de equipos de tus ligas', 'limite', 403);
+  }
+  /** Futbolistas que tiene puestos esta semana, en cualquiera de sus ligas. */
+  async function alineados(jugador, lunes) {
+    const g = await almacen.equipoGuardado(jugador, lunes);
+    return new Set([g, ...Object.values(g?.porLiga?.ligas || {})].flatMap((x) => [...(x?.alineacion || []), ...(x?.suplentes || [])]).filter(Boolean));
+  }
+  const NO_DISPONIBLE = 'Ese cromo no está en el mercado estos días'; // la misma frase para todo: no debe delatar un reto futuro
+  /**
+   * ¿Puede `de` recibir `pide` de `para` a cambio de `da`? Lanza el motivo o devuelve las copias que se cambiarían.
+   * `aceptando`: contesta `para`, así que sus propios «no se cambia» ya no cuentan.
+   */
+  async function comprobarCambio(de, para, pide, da, { aceptando = false } = {}) {
+    const catalogo = await almacen.catalogo();
+    if (new Set(pide).size !== pide.length || new Set(da).size !== da.length || [...pide, ...da].some((id) => !Object.hasOwn(catalogo.futbolistas, id))) throw new ErrorServicio(NO_DISPONIBLE, 'sin_reto', 404);
+    const color = (ids) => ids.map((id) => rarezaJugador(catalogo.futbolistas[id]));
+    const mal = cambioValido(color(da), color(pide));
+    if (mal) throw new ErrorServicio(mal, 'limite', 409);
+    const { hoy, lunes } = semanaAhora();
+    const [cDe, cPara, ocultos, protegidos, prDe, prPara] = await Promise.all([almacen.cromos(de), almacen.cromos(para), almacen.ocultos([de, para]),
+      aceptando ? [] : almacen.protegidos([para]), almacen.propuestas(de), almacen.propuestas(para)]);
+    const tieneDe = copias(cDe); const tienePara = copias(cPara);
+    const noSeCambia = new Set(protegidos.map((x) => x.futbolista));
+    const cromosPide = pide.map((id) => copiaParaCambiar(cPara, id, hoy)); const cromosDa = da.map((id) => copiaParaCambiar(cDe, id, hoy));
+    if (cromosDa.some((c) => !c)) throw new ErrorServicio(aceptando ? 'El otro equipo ya no tiene ese cromo' : 'Los cromos conseguidos hoy se pueden cambiar desde mañana', 'terminada', 409);
+    if (cromosPide.some((c) => !c)) throw new ErrorServicio(aceptando ? 'Ya no tienes ese cromo, o es de hoy y se puede cambiar desde mañana' : NO_DISPONIBLE, 'terminada', 409);
+    if (pide.some((id) => tieneDe[id] || cDe.some((c) => c.jugador === id)) || da.some((id) => tienePara[id] || cPara.some((c) => c.jugador === id))) throw new ErrorServicio('Solo se cambian cromos que al otro le falten', 'limite', 409);
+    if (pide.some((id) => noSeCambia.has(id) || ocultos.get(de)?.has(id)) || da.some((id) => ocultos.get(para)?.has(id))) throw new ErrorServicio(NO_DISPONIBLE, 'limite', 409);
+    const cabe = (props, j, n) => recibidosSemana(props, j, lunes) + n <= MAX_RECIBIDOS_SEMANA;
+    const yo = aceptando ? para : de;
+    for (const [props, j, n] of [[prDe, de, pide.length], [prPara, para, da.length]]) {
+      if (!cabe(props, j, n)) throw new ErrorServicio(j === yo ? `Pasarías de ${MAX_RECIBIDOS_SEMANA} cromos recibidos esta semana` : `El otro equipo pasaría de ${MAX_RECIBIDOS_SEMANA} cromos recibidos esta semana`, 'limite', 409);
+    }
+    return { pide: cromosPide.map((c) => c.id), da: cromosDa.map((c) => c.id) };
+  }
+  /** Juega lo que ya estaba cerrado antes de que cambien los cromos de un jugador (jornada, copa y amistoso sin consultar). */
+  async function alDiaAntesDeCambiar(jugador, s) {
+    for (const l of await almacen.ligasDe(jugador)) if (l.estado === 'jugando') await ponerAlDia(l);
+    await congelarCopa(jugador, s);
+    await amistosoAlDia(jugador, s.lunes);
   }
   const memo = (fn) => { const c = new Map(); return (k) => { if (!c.has(k)) c.set(k, fn(k)); return c.get(k); }; };
 
@@ -2432,7 +2488,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     /** Métricas extra de la vitrina que salen de las jornadas de liga (no es una acción del navegador). */
     async metricasLogros(jugador) { return { maestrias: maestriaDe((await almacen.entrenador(jugador))?.habilidades) ? 1 : 0, ...(await metricasDeLiga(jugador)), ...(await metricasDeCarrera(jugador).catch(() => ({}))) }; },
     async album(jugador) {
-      const portada = portadaAlbum(await almacen.catalogo(), await almacen.cromos(jugador));
+      const portada = portadaAlbum(await almacen.catalogo(), await cromosAlbum(jugador));
       // Apartado especial: solo para quien acertó el reto del 28 (antes no se anuncia). Si falla, el álbum sale igual
       const e = await inocentesDe(jugador).catch(() => null);
       if (!e) return portada;
@@ -2454,15 +2510,15 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     /** «Mis cromos»: el mejor cromo de cada futbolista conseguido, con fechas y copias. */
     async coleccion(jugador) {
       const g = galonesDe(await almacen.jugadoresSemana(jugador));
-      return conGalones(coleccion(await almacen.catalogo(), await almacen.cromos(jugador)), g);
+      return conGalones(coleccion(await almacen.catalogo(), await cromosAlbum(jugador)), g);
     },
     async paginaClub(jugador, { club }) {
-      const p = paginaClub(await almacen.catalogo(), await almacen.cromos(jugador), String(club || ''));
+      const p = paginaClub(await almacen.catalogo(), await cromosAlbum(jugador), String(club || ''));
       if (!p) throw new ErrorServicio('Ese club no está en el álbum', 'sin_reto', 404);
       return p;
     },
     async cromo(jugador, { futbolista }) {
-      const d = detalleCromo(await almacen.catalogo(), await almacen.cromos(jugador), String(futbolista || ''));
+      const d = detalleCromo(await almacen.catalogo(), await cromosAlbum(jugador), String(futbolista || ''));
       if (!d) throw new ErrorServicio('Todavía no tienes ese cromo', 'sin_reto', 404);
       const g = galonesDe(await almacen.jugadoresSemana(jugador))[d.jugador];
       return g ? { ...d, galones: g } : d;
@@ -2738,50 +2794,124 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       return vistaEntrenador(jugador);
     },
 
-    // ── Fichajes: intercambio de repetidos entre compañeros de liga ──
+    // ── Mercado de fichajes (30 dic, reglas en fichajes.js) ──
+    /** El mercado: lo que tienen los compañeros de liga y a él le falta, sus cromos, lo que buscan y las propuestas. */
     async fichajes(jugador) {
       const catalogo = await almacen.catalogo();
       const comp = await companerosDe(jugador);
-      const mios = await almacen.cromos(jugador);
-      const misCopias = copias(mios);
-      const props = await propuestasAlDia(jugador);
+      const ids = [...comp.keys()];
       const s = semanaAhora();
-      const vista = (c) => (c && catalogo.futbolistas[c.jugador] ? cromoVista(catalogo, c) : null);
-      const cromosDe = memo((j) => almacen.cromos(j));
-      // Mercado: lo que ofrecen los compañeros (solo si aún tienen la copia repetida)
-      const ofertas = comp.size ? await almacen.ofertas([...comp.keys()]) : [];
-      const mercado = [];
-      for (const o of ofertas) {
-        const copia = copiaParaCambiar(await cromosDe(o.jugador), o.futbolista);
-        const v = vista(copia);
-        if (!v) continue;
-        const c = comp.get(o.jugador);
-        mercado.push({ oferta: o.id, cromo: v, equipo: c.equipo, escudo: c.escudo, liga: c.liga, teFalta: !misCopias[o.futbolista],
-          propuesta: props.some((p) => p.de === jugador && p.para === o.jugador && p.pide === o.futbolista && p.estado === 'pendiente') });
-      }
-      mercado.sort((a, b) => Number(b.teFalta) - Number(a.teFalta) || a.cromo.nombre.localeCompare(b.cromo.nombre));
-      // Mis repetidos, con si están en el escaparate
-      const misOfertas = new Set((await almacen.ofertas([jugador])).map((o) => o.futbolista));
-      const misRepetidos = Object.entries(misCopias).filter(([, n]) => n > 1).map(([id, n]) => ({ futbolista: id, copias: n, ofrecido: misOfertas.has(id), cromo: vista(copiaParaCambiar(mios, id)) }))
-        .filter((x) => x.cromo).sort((a, b) => a.cromo.nombre.localeCompare(b.cromo.nombre));
-      const fila = async (p) => {
-        const otro = p.de === jugador ? p.para : p.de;
-        const c = comp.get(otro) || { equipo: 'Un equipo que ya no está en tus ligas', escudo: null };
-        const cromosDa = await cromosDe(p.de); const cromosPide = await cromosDe(p.para);
-        const da = vista(copiaParaCambiar(cromosDa, p.da)) || vista(cromosDa.find((x) => x.jugador === p.da)) || vista({ jugador: p.da, rareza: 'bronce' });
-        const pide = vista(copiaParaCambiar(cromosPide, p.pide)) || vista(cromosPide.find((x) => x.jugador === p.pide)) || vista({ jugador: p.pide, rareza: 'bronce' });
-        return { id: p.id, estado: p.estado, creada: p.creada, resuelta: p.resuelta || null, equipo: c.equipo, escudo: c.escudo,
-          da, pide, teFalta: p.para === jugador ? !misCopias[p.da] : null,
+      const [mios, props, ent, puestos, ofertas, protegidos, interes, buscos, ocultos, ...suyos] = await Promise.all([almacen.cromos(jugador), propuestasAlDia(jugador), entrenadorDe(jugador),
+        alineados(jugador, s.lunes), almacen.ofertas([jugador, ...ids]), almacen.protegidos([jugador, ...ids]), almacen.interes(jugador), almacen.buscos([jugador, ...ids]), almacen.ocultos([jugador, ...ids]),
+        ...ids.map((id) => almacen.cromos(id))]);
+      const existe = (id) => Object.hasOwn(catalogo.futbolistas, id);
+      const tengo = new Set(mios.map((c) => c.jugador));
+      const tienen = new Map(ids.map((id, i) => [id, new Set(suyos[i].map((c) => c.jugador))]));
+      const clave = (j, f) => `${j}|${f}`;
+      const ofrecidos = new Set(ofertas.map((o) => clave(o.jugador, o.futbolista)));
+      const noSeCambian = new Set(protegidos.map((o) => clave(o.jugador, o.futbolista)));
+      const quiero = new Set(interes.filter((x) => x.de === jugador).map((x) => clave(x.para, x.futbolista)));
+      const pedidos = new Set(props.filter((p) => p.de === jugador && p.estado === 'pendiente').flatMap((p) => p.pide.map((f) => clave(p.para, f))));
+      const equipoDe = (id) => { const c = comp.get(id); return { ref: refFichaje(id), equipo: c.equipo, escudo: c.escudo, liga: c.liga }; };
+      const forma = opcionesDe(jugador, s.lunes, ent.habilidades).forma;
+      const nuevo = (id) => cromoVista(catalogo, comoFichado(id));
+      // Mercado: un futbolista, una ficha con sus dueños
+      const fichas = new Map(); const clubes = {};
+      ids.forEach((id, i) => {
+        for (const f of tienen.get(id)) {
+          if (tengo.has(f) || !existe(f) || ocultos.get(jugador)?.has(f) || noSeCambian.has(clave(id, f)) || !copiaParaCambiar(suyos[i], f, s.hoy)) continue;
+          if (!fichas.has(f)) {
+            const suClubes = [...new Set((catalogo.futbolistas[f].trayectoria || []).map((t) => t.club))];
+            for (const c of suClubes) clubes[c] ||= catalogo.clubes[c]?.nombre || c;
+            fichas.set(f, { futbolista: f, cromo: nuevo(f), forma: forma(f), clubes: suClubes, duenos: [] });
+          }
+          fichas.get(f).duenos.push({ ref: refFichaje(id), ofrecido: ofrecidos.has(clave(id, f)), interesa: quiero.has(clave(id, f)), propuesta: pedidos.has(clave(id, f)) });
+        }
+      });
+      // Mis cromos: el que daría de cada futbolista
+      const cuantas = copias(mios);
+      const misCromos = [...tengo].filter(existe).map((f) => {
+        const copia = copiaParaCambiar(mios, f, s.hoy);
+        return { futbolista: f, copias: cuantas[f] || 1, hoy: !copia, enEquipo: puestos.has(f), ofrecido: ofrecidos.has(clave(jugador, f)), protegido: noSeCambian.has(clave(jugador, f)), forma: forma(f), cromo: cromoVista(catalogo, copia || mios.find((c) => c.jugador === f)) };
+      }).sort((a, b) => a.cromo.nombre.localeCompare(b.cromo.nombre));
+      const libres = misCromos.filter((x) => !x.hoy && !x.protegido);
+      // «Busco» de los demás, con los míos que encajan y les faltan
+      const encaja = (b, c) => (!b.pos || b.pos === c.pos) && (!b.rareza || b.rareza === c.rareza) && (!b.pais || b.pais === c.nacionalidad?.pais);
+      const buscan = buscos.filter((b) => b.jugador !== jugador).map((b) => ({ ...equipoDe(b.jugador), pos: b.pos, rareza: b.rareza, pais: b.pais,
+        tengo: libres.filter((x) => encaja(b, x.cromo) && !tienen.get(b.jugador).has(x.futbolista) && !ocultos.get(b.jugador)?.has(x.futbolista)).map((x) => x.futbolista) }))
+        .sort((a, b) => Number(!!b.tengo.length) - Number(!!a.tengo.length));
+      const lesInteresa = interes.filter((x) => x.para === jugador && comp.has(x.de) && libres.some((y) => y.futbolista === x.futbolista) && !tienen.get(x.de).has(x.futbolista))
+        .map((x) => ({ ...equipoDe(x.de), futbolista: x.futbolista }));
+      const fila = (p) => {
+        const c = comp.get(p.de === jugador ? p.para : p.de) || { equipo: 'Un equipo que ya no está en tus ligas', escudo: null };
+        const vistas = (lista) => lista.filter(existe).map((f) => ({ ...nuevo(f), forma: forma(f) }));
+        return { id: p.id, estado: p.estado, creada: p.creada, resuelta: p.resuelta || null, equipo: c.equipo, escudo: c.escudo, da: vistas(p.da), pide: vistas(p.pide),
+          enEquipo: p.estado === 'pendiente' ? (p.de === jugador ? p.da : p.pide).filter((f) => puestos.has(f)) : [],
           caduca: p.estado === 'pendiente' ? new Date(new Date(p.creada).getTime() + CADUCA_HORAS * 3600 * 1000).toISOString() : null };
       };
       const recientes = (lista) => lista.filter((p) => p.estado === 'pendiente' || (p.resuelta && Date.now() - new Date(p.resuelta) < 14 * 86400000))
         .sort((a, b) => Number(b.estado === 'pendiente') - Number(a.estado === 'pendiente') || String(b.creada).localeCompare(String(a.creada)));
-      const recibidas = await Promise.all(recientes(props.filter((p) => p.para === jugador)).map(fila));
-      const enviadas = await Promise.all(recientes(props.filter((p) => p.de === jugador)).map(fila));
+      const recibidas = recientes(props.filter((p) => p.para === jugador)).map(fila);
       return {
-        sinLiga: !comp.size, limite: { usados: usadosSemana(props, jugador, s.lunes), max: MAX_FICHAJES_SEMANA },
-        mercado, misRepetidos, recibidas, enviadas, pendientes: recibidas.filter((p) => p.estado === 'pendiente').length,
+        sinLiga: !comp.size, cerrado: !!s.cerrada, hora: HORA_LIMITE, limite: { usados: recibidosSemana(props, jugador, s.lunes), max: MAX_RECIBIDOS_SEMANA, porLado: MAX_POR_LADO, busco: MAX_BUSCO },
+        equipos: ids.map(equipoDe), clubes, mercado: [...fichas.values()].sort((a, b) => b.cromo.atributos.media - a.cromo.atributos.media || a.cromo.nombre.localeCompare(b.cromo.nombre)),
+        misCromos, buscan, misBuscos: buscos.filter((b) => b.jugador === jugador).map(({ id, pos, rareza, pais }) => ({ id: String(id), pos, rareza, pais })), lesInteresa, claveInteres: claveInteres(interes.filter((x) => x.para === jugador)),
+        recibidas, enviadas: recientes(props.filter((p) => p.de === jugador)).map(fila), pendientes: recibidas.filter((p) => p.estado === 'pendiente').length,
       };
+    },
+    /**
+     * Cambios uno por uno que mejoran a los dos esta semana, primero los que ya interesan a ambos. Va aparte porque mira la
+     * plantilla de cada compañero. Nunca con titulares ni con lo que cada uno no quiere cambiar.
+     */
+    async fichajesIdeas(jugador) {
+      const catalogo = await almacen.catalogo();
+      const comp = await companerosDe(jugador);
+      const s = semanaAhora();
+      const todos = [jugador, ...comp.keys()];
+      const [protegidos, ocultos, interes, props] = await Promise.all([almacen.protegidos(todos), almacen.ocultos(todos), almacen.interes(jugador), almacen.propuestas(jugador)]);
+      if (!comp.size || recibidosSemana(props, jugador, s.lunes) >= MAX_RECIBIDOS_SEMANA) return { ideas: [], agotados: {} };
+      const fijos = new Set(protegidos.map((x) => `${x.jugador}|${x.futbolista}`));
+      const VETERANO = 4; const AGOTADO = 55; // lo que cuesta gastar sitio de veterano y lo que vale quien ya no puede jugar
+      const ver = async (j) => {
+        const ligaId = j === jugador ? null : comp.get(j).ligaId;
+        const [cromos, cedidos, ent, puestos] = await Promise.all([almacen.cromos(j), almacen.cedidos(j), entrenadorDe(j), alineados(j, s.lunes)]);
+        const { veteranos } = await plantillaDe(j, cromos, s.lunes, ligaId);
+        const agotados = new Set((veteranos.agotados || []).map((x) => x.id)); const tuvo = new Set(cedidos.map((x) => x.futbolista));
+        const forma = opcionesDe(j, s.lunes, ent.habilidades).forma;
+        const mejores = mejoresCromos(cromos.filter((c) => catalogo.futbolistas[c.jugador]));
+        const valor = (f) => {
+          const c = mejores[f];
+          if (agotados.has(f)) return AGOTADO;
+          const base = mediaConForma(cromoVista(catalogo, c || comoFichado(f)).atributos.media, forma(f));
+          return base - ((c ? veteranos.has(f) : tuvo.has(f)) ? VETERANO : 0);
+        };
+        return { j, mejores, agotados, valor, libres: Object.keys(mejores).filter((f) => !puestos.has(f) && !fijos.has(`${j}|${f}`) && copiaParaCambiar(cromos, f, s.hoy)) };
+      };
+      const yo = await ver(jugador);
+      const otros = await Promise.all([...comp.keys()].map(ver));
+      const agotados = {}; const lista = [];
+      const color = (f) => rarezaJugador(catalogo.futbolistas[f]);
+      for (const o of otros) {
+        const ref = refFichaje(o.j);
+        const pasan = (de, a) => de.libres.filter((f) => !a.mejores[f] && !ocultos.get(a.j)?.has(f)).map((f) => ({ id: f, color: color(f), mio: yo.valor(f), suyo: o.valor(f) }));
+        const suyos = pasan(o, yo); const mios = pasan(yo, o);
+        for (const x of suyos) if (o.agotados.has(x.id)) (agotados[x.id] ||= []).push(ref);
+        const quiere = (de, para, f) => interes.some((x) => x.de === de && x.para === para && x.futbolista === f);
+        const vistos = new Set(); let n = 0;
+        const mutuos = mios.filter((m) => quiere(o.j, jugador, m.id)).flatMap((m) => suyos.filter((x) => quiere(jugador, o.j, x.id) && !cambioValido([m.color], [x.color])).map((x) => ({ da: m.id, pide: x.id, mutuo: true, gano: 99, gana: 99 })));
+        for (const x of [...mutuos, ...cambiosBuenos(mios, suyos)]) {
+          if (vistos.has(x.da) || vistos.has(x.pide)) continue;
+          vistos.add(x.da).add(x.pide); lista.push({ ...x, ref }); n += 1;
+          if (n >= 2) break;
+        }
+      }
+      const usados = new Set(); const ideas = [];
+      for (const x of lista.sort((a, b) => Math.min(b.gano, b.gana) - Math.min(a.gano, a.gana))) {
+        if (usados.has(x.da) || usados.has(x.pide)) continue;
+        usados.add(x.da).add(x.pide); ideas.push({ ref: x.ref, da: x.da, pide: x.pide, mutuo: !!x.mutuo });
+        if (ideas.length >= 5) break;
+      }
+      return { ideas, agotados };
     },
     /** Inicio (29 dic): próximos partidos, si está en alguna competición y el cromo del reto de hoy (solo existe con el reto terminado). */
     async inicio(jugador) {
@@ -2793,6 +2923,9 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     /** Lo que avisa en la barra y en el inicio: propuestas recibidas sin contestar. */
     async avisos(jugador) {
       const props = await propuestasAlDia(jugador);
+      // «Me interesa» de otros en cromos suyos: cuántos y una huella (el aviso se va al verlos)
+      const pedidos = (await almacen.interes(jugador)).filter((x) => x.para === jugador);
+      const interes = pedidos.length ? { n: pedidos.length, clave: claveInteres(pedidos) } : null;
       // Ligas con la jornada en directo ahora (domingo de 20:00 a 20:05), para el aviso del inicio
       const s = semanaAhora();
       // (13 dic: con los partidos escalonados, la jornada de cada liga dura según su número de partidos)
@@ -2837,7 +2970,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         : am?.recibidos.length ? { estado: 'reto', rival: am.recibidos[0].equipo, retos: am.recibidos.length } : null;
       // Sin club (o con el club creado hoy) el reto es otro (28 dic): el inicio lo explica
       const retoLibre = almacen.retoLibre ? await almacen.retoLibre(jugador).catch(() => null) : null;
-      return { retoLibre, carrera, amistoso, fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, directo, previa, inicioJornada: enPrevia ? directoDe(s.lunes, reloj()).inicio : null, copa, jugadorSemana, entrenador, premios, navidad };
+      return { retoLibre, carrera, amistoso, fichajes: props.filter((p) => p.para === jugador && p.estado === 'pendiente').length, interes, directo, previa, inicioJornada: enPrevia ? directoDe(s.lunes, reloj()).inicio : null, copa, jugadorSemana, entrenador, premios, navidad };
     },
 
     /** Amistoso del viernes: la vista de Mi equipo y los místers a los que se puede retar. */
@@ -3065,36 +3198,59 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const h2 = moralEnLiga(liga, jornadas, jugador, await charlasDe(liga.id));
       return { charla: charlaDe(liga, h2), moral: vistaMoral(h2) };
     },
-    async ofrecerCromo(jugador, { futbolista, ofrecer }) {
+    /** Estado de un cromo suyo en el mercado: 'ofrecido', 'protegido' («no se cambia») o 'normal'. */
+    async ofrecerCromo(jugador, { futbolista, estado }) {
       const id = String(futbolista || '');
-      if (ofrecer === false) { await almacen.quitarOferta(jugador, id); return { ok: true, ofrecido: false }; }
-      if (!copiaParaCambiar(await almacen.cromos(jugador), id)) throw new ErrorServicio('Solo puedes ofrecer cromos repetidos', 'limite', 409);
-      await almacen.ponerOferta(jugador, id);
-      return { ok: true, ofrecido: true };
+      if (!['ofrecido', 'protegido', 'normal'].includes(estado)) throw new ErrorServicio('Actualiza la página para usar el mercado nuevo');
+      if (estado !== 'normal' && !(await almacen.cromos(jugador)).some((c) => c.jugador === id)) throw new ErrorServicio('Ya no tienes ese cromo', 'limite', 409);
+      await almacen.proteger(jugador, id, estado === 'protegido');
+      if (estado === 'ofrecido') await almacen.ponerOferta(jugador, id); else await almacen.quitarOferta(jugador, id);
+      return { ok: true, estado };
     },
-    async proponerFichaje(jugador, { oferta, da }) {
-      const o = await almacen.oferta(oferta);
-      if (!o) throw new ErrorServicio('Ese cromo ya no está en el mercado', 'sin_reto', 404);
-      if (o.jugador === jugador) throw new ErrorServicio('Ese cromo es tuyo', 'limite', 409);
-      const comp = await companerosDe(jugador);
-      const c = comp.get(o.jugador);
-      if (!c) throw new ErrorServicio('Solo puedes fichar de equipos de tus ligas', 'limite', 403);
-      const daId = String(da || '');
-      if (daId === o.futbolista) throw new ErrorServicio('No tiene sentido cambiar un jugador por el mismo', 'limite', 409);
-      if (!copiaParaCambiar(await almacen.cromos(jugador), daId)) throw new ErrorServicio('Solo puedes dar cromos repetidos', 'limite', 409);
-      if (!copiaParaCambiar(await almacen.cromos(o.jugador), o.futbolista)) {
-        await almacen.quitarOferta(o.jugador, o.futbolista);
-        throw new ErrorServicio('Ese cromo ya no está repetido: lo han retirado del mercado', 'sin_reto', 409);
-      }
-      const props = await propuestasAlDia(jugador);
-      const pendientes = props.filter((p) => p.de === jugador && p.estado === 'pendiente');
-      if (pendientes.some((p) => p.para === o.jugador && p.pide === o.futbolista && p.da === daId)) throw new ErrorServicio('Ya le has propuesto ese cambio', 'limite', 409);
-      if (pendientes.length >= MAX_PENDIENTES) throw new ErrorServicio(`Tienes ${MAX_PENDIENTES} propuestas esperando respuesta: espera a que te contesten`, 'limite', 409);
-      const s = semanaAhora();
-      if (usadosSemana(props, jugador, s.lunes) >= MAX_FICHAJES_SEMANA) throw new ErrorServicio(`Ya has hecho ${MAX_FICHAJES_SEMANA} fichajes esta semana`, 'limite', 409);
-      const id = await almacen.crearPropuesta({ de: jugador, para: o.jugador, liga: c.ligaId, pide: o.futbolista, da: daId });
+    /** «Me interesa» en un cromo concreto de un compañero. */
+    async interesCromo(jugador, { a, futbolista, si }) {
+      const c = await companero(jugador, a); const id = String(futbolista || '');
+      if (si === false) { await almacen.ponerInteres(jugador, c.id, id, false); return { ok: true, interesa: false }; }
+      const [suyos, mios, ocultos, protegidos, interes] = await Promise.all([almacen.cromos(c.id), almacen.cromos(jugador), almacen.ocultos([jugador]), almacen.protegidos([c.id]), almacen.interes(jugador)]);
+      if (!copiaParaCambiar(suyos, id, semanaAhora().hoy) || mios.some((x) => x.jugador === id) || ocultos.get(jugador)?.has(id) || protegidos.some((x) => x.futbolista === id)) throw new ErrorServicio(NO_DISPONIBLE, 'limite', 409);
+      if (interes.filter((x) => x.de === jugador).length >= MAX_INTERES) throw new ErrorServicio(`Ya tienes ${MAX_INTERES} cromos marcados: quita alguno`, 'limite', 409);
+      await almacen.ponerInteres(jugador, c.id, id, true);
+      return { ok: true, interesa: true };
+    },
+    /** «Busco», por tipo y nunca por nombre: { pos?, rareza?, pais? } lo añade y { quitar: id } lo quita. */
+    async buscoCromo(jugador, { pos, rareza, pais, quitar }) {
+      if (quitar) { await almacen.quitarBusco(jugador, quitar); return { ok: true }; }
       const catalogo = await almacen.catalogo();
-      return { ok: true, id, equipo: c.equipo, pide: catalogo.futbolistas[o.futbolista]?.nombre, da: catalogo.futbolistas[daId]?.nombre };
+      const x = { pos: ['POR', 'DEF', 'MC', 'DEL'].includes(pos) ? pos : null, rareza: ['bronce', 'plata', 'oro', 'leyenda'].includes(rareza) ? rareza : null,
+        pais: pais && Object.values(catalogo.futbolistas).some((f) => f.nacionalidad?.pais === pais) ? String(pais) : null };
+      if (!x.pos && !x.rareza && !x.pais) throw new ErrorServicio('Elige al menos una posición, un color o una selección');
+      const mios = await almacen.buscos([jugador]);
+      if (mios.some((b) => b.pos === x.pos && b.rareza === x.rareza && b.pais === x.pais)) throw new ErrorServicio('Ya lo estás buscando', 'limite', 409);
+      if (mios.length >= MAX_BUSCO) throw new ErrorServicio(`Como mucho, ${MAX_BUSCO} búsquedas a la vez: quita una`, 'limite', 409);
+      await almacen.ponerBusco(jugador, x);
+      return { ok: true };
+    },
+    /** Los míos que podría recibir ese equipo (le faltan y no son de un reto suyo por jugar). */
+    async opcionesFichaje(jugador, { a }) {
+      const c = await companero(jugador, a);
+      const [mios, suyos, ocultos, props] = await Promise.all([almacen.cromos(jugador), almacen.cromos(c.id), almacen.ocultos([c.id]), almacen.propuestas(c.id)]);
+      const s = semanaAhora();
+      const tiene = new Set(suyos.map((x) => x.jugador));
+      return { mios: [...new Set(mios.map((x) => x.jugador))].filter((f) => !tiene.has(f) && !ocultos.get(c.id)?.has(f) && copiaParaCambiar(mios, f, s.hoy)),
+        leCaben: Math.max(0, MAX_RECIBIDOS_SEMANA - recibidosSemana(props, c.id, s.lunes)) };
+    },
+    async proponerFichaje(jugador, { a, pide, da }) {
+      if (!a || !Array.isArray(pide) || !Array.isArray(da)) throw new ErrorServicio('Actualiza la página para usar el mercado nuevo');
+      const c = await companero(jugador, a);
+      const pideIds = pide.slice(0, 9).map(String); const daIds = da.slice(0, 9).map(String);
+      await comprobarCambio(jugador, c.id, pideIds, daIds);
+      const pendientes = (await propuestasAlDia(jugador)).filter((p) => p.de === jugador && p.estado === 'pendiente');
+      const igual = (x, y) => x.length === y.length && x.every((id) => y.includes(id));
+      if (pendientes.some((p) => p.para === c.id && igual(p.pide, pideIds) && igual(p.da, daIds))) throw new ErrorServicio('Ya le has propuesto ese cambio', 'limite', 409);
+      if (pendientes.length >= MAX_PENDIENTES) throw new ErrorServicio(`Tienes ${MAX_PENDIENTES} propuestas esperando respuesta: espera a que te contesten`, 'limite', 409);
+      const id = await almacen.crearPropuesta({ de: jugador, para: c.id, liga: c.ligaId, pide: pideIds, da: daIds });
+      const nombres = (l) => l.map(async (f) => (await almacen.catalogo()).futbolistas[f]?.nombre);
+      return { ok: true, id, equipo: c.equipo, pide: await Promise.all(nombres(pideIds)), da: await Promise.all(nombres(daIds)) };
     },
     async responderFichaje(jugador, { propuesta, acepta }) {
       const p0 = await almacen.propuesta(propuesta);
@@ -3102,19 +3258,16 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       if (p0.estado !== 'pendiente') throw new ErrorServicio('Esa propuesta ya no está pendiente', 'terminada', 409);
       if (caducada(p0)) { await almacen.marcarPropuesta(p0.id, 'caducada'); throw new ErrorServicio('Esa propuesta ha caducado', 'terminada', 409); }
       if (!acepta) { await almacen.marcarPropuesta(p0.id, 'rechazada'); return { ok: true, estado: 'rechazada' }; }
-      const comp = await companerosDe(jugador);
-      if (!comp.has(p0.de)) { await almacen.marcarPropuesta(p0.id, 'cancelada'); throw new ErrorServicio('Ese equipo ya no está en tus ligas', 'limite', 409); }
       const s = semanaAhora();
-      const props = [...await almacen.propuestas(jugador), ...await almacen.propuestas(p0.de)];
-      if (usadosSemana(props, jugador, s.lunes) >= MAX_FICHAJES_SEMANA) throw new ErrorServicio(`Ya has hecho ${MAX_FICHAJES_SEMANA} fichajes esta semana: acéptala la semana que viene`, 'limite', 409);
-      if (usadosSemana(props, p0.de, s.lunes) >= MAX_FICHAJES_SEMANA) throw new ErrorServicio('El otro equipo ya ha hecho todos sus fichajes de esta semana', 'limite', 409);
-      const cPide = copiaParaCambiar(await almacen.cromos(jugador), p0.pide);
-      const cDa = copiaParaCambiar(await almacen.cromos(p0.de), p0.da);
-      if (!cPide || !cDa) {
-        await almacen.marcarPropuesta(p0.id, 'cancelada');
-        throw new ErrorServicio(cPide ? 'El otro equipo ya no tiene ese cromo repetido' : 'Ya no tienes ese cromo repetido', 'terminada', 409);
+      if (s.cerrada) throw new ErrorServicio(`Desde las ${HORA_LIMITE} del domingo hasta el lunes no se cierran fichajes: se está jugando la jornada`, 'limite', 409);
+      if (!(await companerosDe(jugador)).has(p0.de)) { await almacen.marcarPropuesta(p0.id, 'cancelada'); throw new ErrorServicio('Ese equipo ya no está en tus ligas', 'limite', 409); }
+      let copiasCambio;
+      try { copiasCambio = await comprobarCambio(p0.de, jugador, p0.pide, p0.da, { aceptando: true }); } catch (e) {
+        if (e?.tipo === 'terminada' && /ya no tiene/.test(e.message)) await almacen.marcarPropuesta(p0.id, 'cancelada');
+        throw e;
       }
-      await almacen.ejecutarFichaje(p0.id, { cromoPide: cPide.id, cromoDa: cDa.id, calidadPide: calidadDe(cPide), calidadDa: calidadDe(cDa) });
+      await alDiaAntesDeCambiar(p0.de, s); await alDiaAntesDeCambiar(jugador, s);
+      await almacen.cerrarFichaje(p0.id, { ...copiasCambio, max: MAX_RECIBIDOS_SEMANA });
       return { ok: true, estado: 'aceptada' };
     },
     async cancelarFichaje(jugador, { propuesta }) {

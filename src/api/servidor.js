@@ -14,7 +14,7 @@ export const configurado = (() => {
 // Acciones que solo leen. Cualquier otra puede cambiar lo que devuelve `avisos` (puntos, sobres, propuestas…), así que
 // antes y después de ella se avisa a quien guarde respuestas (`alEscribir`; lo usa index.js con los avisos).
 const LECTURAS = new Set(['sesion', 'hoy', 'estadisticas', 'cromos', 'logros', 'album', 'coleccion', 'pagina', 'cromo', 'repetidos',
-  'equipo', 'candidatos', 'ligas', 'liga', 'entrenador', 'fichajes', 'avisos', 'inicio', 'directo', 'directos', 'amistoso', 'cronica', 'caras', 'premios', 'jugador_semana', 'reciclaje', 'inocentes',
+  'equipo', 'candidatos', 'ligas', 'liga', 'entrenador', 'fichajes', 'fichajes_ideas', 'opciones_fichaje', 'avisos', 'inicio', 'directo', 'directos', 'amistoso', 'cronica', 'caras', 'premios', 'jugador_semana', 'reciclaje', 'inocentes',
   'carrera', 'carrera_resumen', 'carrera_directo', 'carrera_partido', 'carrera_invitacion', 'push_clave', 'push_estado', 'apoyo']);
 let trasEscribir = () => {};
 export const alEscribir = (f) => { trasEscribir = f; };
@@ -133,6 +133,10 @@ export const ofrecerCromo = (d) => llamar('ofrecer_cromo', d);
 export const proponerFichaje = (d) => llamar('proponer_fichaje', d);
 export const responderFichaje = (d) => llamar('responder_fichaje', d);
 export const cancelarFichaje = (d) => llamar('cancelar_fichaje', d);
+export const fichajesIdeas = () => llamar('fichajes_ideas');
+export const opcionesFichaje = (d) => llamar('opciones_fichaje', d);
+export const interesCromo = (d) => llamar('interes_cromo', d);
+export const buscoCromo = (d) => llamar('busco_cromo', d);
 export const reciclaje = () => llamar('reciclaje');
 export const reciclar = (d) => llamar('reciclar', d);
 export const escudoClub = (d) => llamar('escudo_club', d);

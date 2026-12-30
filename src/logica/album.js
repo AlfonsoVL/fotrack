@@ -65,6 +65,7 @@ export function cromoVista(catalogo, cromo, clubId = null) {
     calidad: calidadCromo(cromo),
     origen: cromo.origen || 'reto',
     fecha: cromo.fecha,
+    ...(cromo.cedido ? { cedido: true } : {}), // cambiado en el mercado: sigue pegado, pero ya no se puede alinear
     intentos: cromo.intentos || null,
     atributos: atributosCromo(f, cromo),
     camiseta: escudoDe(catalogo, clubId || ultimo?.club).colores,

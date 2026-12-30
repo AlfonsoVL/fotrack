@@ -42,6 +42,7 @@ export function LeyendaIconos() {
       sello('consuelo', 'Consolación', 'Te lo llevaste al fallar un reto: resta, pero es mejor que un canterano.'),
       sello('sobre', 'Sobre', 'Salió de un sobre abierto desde el 28 de diciembre: sin extra. Los de antes conservan el sello de su reto.'),
       sello('reciclaje', 'Reciclado', 'Salió al reciclar repetidos: sin extra.'),
+      sello('fichaje', 'Fichado', 'Llegó del mercado: sin el extra del reto ni estrellas.'),
     ]),
     grupo('Otras marcas', [
       fila([PlacaEspecial({ efecto: 'regate', nombre: 'Habilidad especial', efectoNombre: 'Regate', principal: true }, { tamano: 'md' })],

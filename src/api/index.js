@@ -188,8 +188,15 @@ export function apoyo() {
   return promesa;
 }
 export const abrirPremio = (tipo, clave) => a().abrirPremio({ tipo, clave });
-export const ofrecerCromo = (futbolista, ofrecer = true) => a().ofrecerCromo({ futbolista, ofrecer });
-export const proponerFichaje = (oferta, da) => a().proponerFichaje({ oferta, da });
+/** `estado`: 'ofrecido' | 'protegido' (no se cambia) | 'normal'. */
+export const ofrecerCromo = (futbolista, estado) => a().ofrecerCromo({ futbolista, estado });
+/** Cambio con el equipo `equipo` (su `ref`): `pide` y `da`, listas de futbolistas. */
+export const proponerFichaje = (equipo, pide, da) => a().proponerFichaje({ a: equipo, pide, da });
+export const fichajesIdeas = () => a().fichajesIdeas();
+export const opcionesFichaje = (equipo) => a().opcionesFichaje({ a: equipo });
+export const interesCromo = (equipo, futbolista, si = true) => a().interesCromo({ a: equipo, futbolista, si });
+/** `d`: { pos?, rareza?, pais? } para buscar o { quitar: id }. */
+export const buscoCromo = (d) => a().buscoCromo(d);
 export const responderFichaje = (propuesta, acepta) => a().responderFichaje({ propuesta, acepta });
 export const cancelarFichaje = (propuesta) => a().cancelarFichaje({ propuesta });
 /** Reciclaje de repetidos: { limite, cerrado, premios, reciclables: [{ id, tipo, ultimo, cromo }] }. */
