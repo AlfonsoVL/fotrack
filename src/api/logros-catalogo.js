@@ -29,7 +29,7 @@ export const LOGROS = [
   L('retos', 'oro', 'leyenda', 'Memoria de Teletexto', 'Acierta un reto Leyenda.', 'aciertos_leyenda', 1, 'crown'),
   L('retos', 'oro', 'poker', 'Póker de ases', 'Acierta al menos un reto de cada nivel.', 'niveles_acertados', 4, 'star'),
   L('retos', 'oro', 'primera_5', 'Ojo de halcón', 'Acierta 5 retos al primer intento.', 'a_la_primera', 5, 'target'),
-  L('retos', 'oro', 'leyenda_primera', 'Esto lo sabía mi padre', 'Acierta un reto Leyenda al primer intento.', 'leyenda_a_la_primera', 1, 'crown'),
+  L('retos', 'oro', 'leyenda_primera', 'Esto lo sabía mi padre', 'Acierta 5 retos Leyenda al primer intento (cuentan desde el 29 de diciembre).', 'leyenda_a_la_primera', 5, 'crown'),
   L('retos', 'oro', 'aciertos_50', 'Bota de oro', 'Acierta 50 retos.', 'aciertos', 50, 'boot'),
   L('retos', 'leyenda', 'hat_trick', 'Hat-trick de leyendas', 'Acierta tres retos Leyenda.', 'aciertos_leyenda', 3, 'crown'),
   L('retos', 'leyenda', 'aciertos_100', 'Centenario', 'Acierta 100 retos.', 'aciertos', 100, 'trophy'),

@@ -2,7 +2,7 @@
 -- amistosos, asistencias, reciclaje y retos. Aplicarla DESPUÉS de desplegar (la app antigua no tiene sus dibujos ni métricas).
 
 insert into futrack.logros (id, nombre, descripcion, metrica, umbral, icono, secreta, orden, categoria, grado) values
-  ('leyenda_primera', 'Esto lo sabía mi padre', 'Acierta un reto Leyenda al primer intento.', 'leyenda_a_la_primera', 1, 'crown', false, 11, 'retos', 'oro'),
+  ('leyenda_primera', 'Esto lo sabía mi padre', 'Acierta 5 retos Leyenda al primer intento (cuentan desde el 29 de diciembre).', 'leyenda_a_la_primera', 5, 'crown', false, 11, 'retos', 'oro'),
   ('sin_salir_20', 'Sin chuletas', 'Acierta 20 retos sin salir de la app (cuentan desde el 29 de diciembre).', 'aciertos_sin_salir', 20, 'shield', false, 7, 'retos', 'plata'),
   ('reciclaje_5', 'Contenedor amarillo', 'Recicla cromos 5 veces.', 'reciclajes', 5, 'repeat', false, 27, 'album', 'plata'),
   ('cromos_250', 'Enciclopedia andante', 'Consigue cromos de 250 futbolistas distintos.', 'cromos_distintos', 250, 'book-open', false, 31, 'album', 'leyenda'),
@@ -108,7 +108,7 @@ begin
   n := replace(d, 'select pa.id, r.fecha, r.nivel, pa.terminada_at,', 'select pa.id, r.fecha, r.nivel, pa.terminada_at, pa.salio,');
   if n = d then raise exception '_metricas: no se encontró el primer punto de cambio'; end if;
   d := n;
-  n := replace(d, '''aciertos_dificil'',', $m$'leyenda_a_la_primera', (select count(*) from g where nivel = 'leyenda' and n = 1),
+  n := replace(d, '''aciertos_dificil'',', $m$'leyenda_a_la_primera', (select count(*) from g where nivel = 'leyenda' and n = 1 and fecha >= '2026-12-29'),
     'aciertos_sin_salir', (select count(*) from g where not salio and fecha >= '2026-12-29'),
     'consuelos', (select count(*) from futrack.partidas pa join futrack.retos r on r.id = pa.reto_id where pa.jugador_id = p_jugador and pa.estado = 'perdido' and r.fecha >= '2026-12-05'),
     'reciclajes', (select count(*) from futrack.reciclajes re where re.jugador_id = p_jugador),

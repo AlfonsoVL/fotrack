@@ -332,7 +332,7 @@ function calcularStats() {
       a_la_primera: intentosGanados.filter((i) => i.length === 1).length,
       en_el_descuento: intentosGanados.filter((i) => i.length === MAX_INTENTOS).length,
       max_aciertos_dia: Math.max(0, ...Object.values(aciertosPorDia)),
-      leyenda_a_la_primera: claves.filter((k) => k.endsWith(':leyenda') && todas[k].estado === 'ganado' && todas[k].intentos.length === 1).length,
+      leyenda_a_la_primera: claves.filter((k) => k.endsWith(':leyenda') && k.slice(0, 10) >= '2026-12-29' && todas[k].estado === 'ganado' && todas[k].intentos.length === 1).length,
       aciertos_sin_salir: claves.filter((k) => todas[k].estado === 'ganado' && !todas[k].salio && k.slice(0, 10) >= '2026-12-29').length,
       consuelos: claves.filter((k) => todas[k].estado === 'perdido').length,
       aciertos_dificil: porNivel.dificil.ganadas,
