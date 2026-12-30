@@ -17,7 +17,7 @@ import { RetratoMister, abrirEditorAvatar } from '../components/AvatarEntrenador
 import { SubirEscudo } from '../components/SubirEscudo.js';
 import { compartir } from '../lib/share.js';
 import { prepararAudio } from '../lib/sonidos.js';
-import { prepararNarrador, narrar, narrarGol, jugadaMarcador, ocasionDe, ocasionPrincipal, narrarOcasion, narrarIntro, finalApretado, narrarUltimo } from '../lib/narrador.js';
+import { prepararNarrador, narrar, narrarGol, vozGol, ocasionDe, ocasionPrincipal, narrarOcasion, narrarIntro, finalApretado, narrarUltimo } from '../lib/narrador.js';
 import { COLORES_CLUB, PATRONES_CLUB, siglasDe } from '../logica/manager.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
 import { AvisosPush } from '../components/AvisosPush.js';
@@ -1002,7 +1002,7 @@ export function CarreraScreen({ contenedor, vista = null, codigo = null, onVolve
     golesVistos.set(dv.inicio, goles);
     if (antes != null && goles > antes) { // uno por sondeo aunque entren dos goles a la vez (cuenta el último)
       const lista = (dv.partido?.goles || []).slice().sort((a, b) => a.minuto - b.minuto);
-      narrarGol(jugadaMarcador(lista, lista.length - 1));
+      narrarGol(vozGol(lista, lista.length - 1));
     }
     // Paradas y palos nuevos (si no ha entrado un gol en este sondeo): una frase (`ocasionPrincipal`)
     const ocas = (dv.partido?.hechos || []).filter(ocasionDe).sort((a, b) => a.minuto - b.minuto);

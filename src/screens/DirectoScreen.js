@@ -27,7 +27,7 @@ import { rotulo } from '../components/Rotulo.js';
 import { miles } from '../components/CondicionesPartido.js';
 import { precargarIconosRotulo, IconoPartido, Ilustrado } from '../components/IconoPartido.js';
 import { prepararAudio, sonidoActivo, ponerSonido } from '../lib/sonidos.js';
-import { prepararNarrador, jugadaMarcador, ocasionDe, ocasionPrincipal, narrarOcasion, narrarIntro, narrarCuna, finalApretado, narrarUltimo } from '../lib/narrador.js';
+import { prepararNarrador, vozGol, ocasionDe, ocasionPrincipal, narrarOcasion, narrarIntro, narrarCuna, finalApretado, narrarUltimo } from '../lib/narrador.js';
 import { compartir } from '../lib/share.js';
 import { conLimite, esperaSondeo, alVolver } from '../lib/sondeo.js';
 import { Toast } from '../components/Toast.js';
@@ -171,7 +171,7 @@ export function DirectoScreen({ contenedor, ligaId, numero = null, partido = nul
     const goles = p.goles || [];
     let i = goles.findIndex((g) => g.equipo === x.equipo && g.marcador === x.marcador);
     if (i < 0) i = goles.findIndex((g) => g.equipo === x.equipo && g.minuto === x.minuto && g.autor === x.autor);
-    rotulo('gol', { detalle: `${x.autor} · ${nombreDe(p, x.equipo)} · ${x.marcador}`, mio: !!p.mio && x.equipo === p.mio, voz: jugadaMarcador(goles, i) });
+    rotulo('gol', { detalle: `${x.autor} · ${nombreDe(p, x.equipo)} · ${x.marcador}`, mio: !!p.mio && x.equipo === p.mio, voz: vozGol(goles, i) });
   }
   /** INICIO del partido que se ve (una vez por partido). */
   function rotuloInicio() {
