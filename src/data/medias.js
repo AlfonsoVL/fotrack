@@ -218,4 +218,15 @@ export const MEDIAS = {
   'milos-kerkez': 82, 'konrad-laimer': 83, 'levi-colwill': 82, 'malo-gusto': 82, 'edmond-tapsoba': 84,
   'pierre-kalulu': 82, 'evan-ndicka': 83, 'julian-brandt': 84, 'tijjani-reijnders': 85, 'mason-mount': 83,
   'benjamin-sesko': 84, 'matheus-cunha': 85, 'joao-pedro': 84, 'bryan-mbeumo': 85, 'kenan-yildiz': 85,
+  // ── Lote 17 (30 dic): 9 porteros, 18 defensas, 11 medios y 12 delanteros ──
+  'juan-musso': 81, 'bernd-leno': 84, 'nayef-aguerd': 82, 'noussair-mazraoui': 84, 'fabian-schar': 83,
+  'wesley-fofana': 83, 'emre-can': 83, 'youri-tielemans': 84, 'teun-koopmeiners': 84, 'darwin-nunez': 84,
+  'thiago-almada': 83, 'samu-aghehowa': 83, 'nicolas-jackson': 83, 'dusan-vlahovic': 85, 'rasmus-hojlund': 84,
+  'moise-kean': 84, 'alexander-nubel': 80, 'caoimhin-kelleher': 82, 'mile-svilar': 84, 'alessandro-buongiorno': 84,
+  'illia-zabarnyi': 83, 'rayan-ait-nouri': 83, 'david-raum': 82, 'leny-yoro': 81, 'jorrel-hato': 81,
+  'ezri-konsa': 83, 'edson-alvarez': 82, 'manuel-ugarte': 82, 'orkun-kokcu': 83, 'morgan-rogers': 86,
+  'mohammed-kudus': 85, 'kaoru-mitoma': 84, 'ollie-watkins': 85, 'brice-samba': 82, 'matz-sels': 82,
+  'oliver-baumann': 81, 'james-trafford': 81, 'destiny-udogie': 82, 'ferdi-kadioglu': 83, 'jakub-kiwior': 82,
+  'maximilian-mittelstadt': 81, 'tino-livramento': 82, murillo: 82, 'patrick-dorgu': 80, 'adam-wharton': 83,
+  'wataru-endo': 82, 'curtis-jones': 82, 'noni-madueke': 83, 'santiago-gimenez': 83, 'patrik-schick': 85,
 };
