@@ -159,27 +159,37 @@ export const PESO_TRAMO = [0.86, 0.94, 1, 0.96, 1.06, 1.18];
 // Cansancio en la segunda parte: el equipo con más desgaste medio que el rival le concede más (±2,5 % por punto,
 // como mucho ±12 %). Así cuentan el entrenamiento intenso, el calor, la presión sin piernas, la resistencia y los cambios.
 export const CANSANCIO_RIVAL = { porPunto: 0.025, tope: 0.12 };
-// Cambios del míster (6 dic, a petición del usuario: «no hace falta que haya cambios siempre: según la táctica, el
-// cansancio, el resultado»). Antes entraba el suplente que rindiera 3 más que un titular y el desgaste lo daba casi
-// siempre: 2 cambios por equipo en casi todos los partidos. Ahora, al empezar los tramos 61-75 y 76-90, el míster:
-//  1. Plan según el marcador (`planMister`): perdiendo, «arriesgar» (un atacante por un defensor: 30-55 % en el 61',
-//     80 % en el 76', menos con autobús y más con presión o contra); ganando por 1-2, «cerrar» (un defensor por un
-//     atacante; en el 76' el 85 % con autobús, 50 % con contra, 35-45 % las demás; en el 61' solo el autobús con 1-0);
-//     empatando en el 76', «a por el partido» (20-30 %) o, con autobús o con uno menos, «amarrar» (25 %, 45 % fuera);
-//     ganando de 3 o más, «descanso» (rota a un titular). +4 % por nivel de ataque o defensa del míster; las expulsiones
-//     empujan a arriesgar o a cerrar. Si el banquillo no tiene a quien, no hay cambio.
-//  2. Amonestado: sin ir perdiendo, se le cambia por uno de su línea (50 % en el 76', 30 % en el 61').
+// Cambios del míster (6 dic; hombre por hombre desde el 30 dic, a petición del usuario: «es muy raro que un delantero se
+// cambie por un defensa; debería ser así si se cumple el plan B»). Al empezar los tramos 61-75 y 76-90, siempre por
+// alguien de la misma línea (si no lo hay en el banquillo, no se cambia; solo una lesión mete a otro):
+//  0. Plan B: el único cambio que mueve el dibujo. Al activarse, y solo si la táctica nueva pide gente en una línea
+//     (`LINEA_PLAN_B`), entra uno de esa línea por uno de otra: sin perder más de `pierde` de media, nunca en contra del marcador (perdiendo no
+//     se quita a alguien más adelantado, ganando no se mete), dejando siempre un
+//     dibujo que existe (`MINIMO_LINEA`) y una vez por partido. Con contraataque o equilibrada, ninguno.
+//  1. Plan según el marcador (`planMister`): perdiendo, «arriesgar», y empatando en el 76', «a por el partido» (uno de
+//     la misma línea que ataque más y no sea peor); ganando por 1-2, «cerrar», y empatando con autobús o con uno menos,
+//     «amarrar» (uno que defienda más y no sea peor); ganando de 3 o más, «descanso» (rota a un titular). +4 % por
+//     nivel de ataque o defensa del míster; las expulsiones empujan a arriesgar o a cerrar.
+//  2. Amonestado: sin ir perdiendo, se le cambia (50 % en el 76', 30 % en el 61').
 //  3. Cansancio: el más fundido con un suplente mejor ahora, con probabilidad 12 % por punto de desgaste por encima de 5
 //     (como mucho 90 %); sin chispa (mala forma y +3), al menos 35 %.
-// Un cambio de línea cambia el dibujo (el que entra juega en su puesto) y el riesgo de lo que queda: arriesgar ×1,15
-// ocasiones propias y ×1,12 al rival; cerrar o amarrar ×0,82 y ×0,88.
+// El cambio de dibujo del plan B cambia el riesgo de lo que queda, a medias porque ya cuenta la táctica nueva (`dibujo`):
+// alguien más adelantado, ×1,15 ocasiones propias y ×1,12 al rival; más atrasado, ×0,82 y ×0,88.
 export const CAMBIOS_MISTER = {
   arriesgar: { propio: 1.15, rival: 1.12 },
   cerrar: { propio: 0.82, rival: 0.88 },
+  dibujo: 0.5,
+  pierde: 6, // lo que puede bajar la media en ese sitio al cambiar el dibujo con el plan B
+  perfil: 3, // cuánto más tiene que atacar (o defender) el que entra por el marcador
+  maximo: 3, // cambios por equipo en los partidos de 7 (una lesión puede gastar uno más si queda alguien)
   cansancio: { desde: 5, porPunto: 0.12, tope: 0.9 },
   fundido: 12, // desgaste desde el que sale por cansancio también quien ha marcado o asistido
   amonestado: 0.5,
 };
+/** La línea que refuerza cada táctica al entrar como plan B (lo mismo que pide su encaje en manager.js). */
+export const LINEA_PLAN_B = { presion: 'DEL', directo: 'DEL', posesion: 'MC', autobus: 'DEF' };
+/** Los que tienen que quedar en cada línea tras cambiar el dibujo (los mínimos de las formaciones de 7 y de 11). */
+const MINIMO_LINEA = { 7: { DEF: 2, MC: 1, DEL: 1 }, 11: { DEF: 3, MC: 3, DEL: 1 } };
 // Afición (6 dic, a petición del usuario): los espectadores de la previa empujan al local. Con la ocupación o (0-1),
 // la λ del local ×(1 + 0,10·(o − 0,4)) (grada casi vacía ×0,97, llena ×1,06) y, en el 76-90 si no va ganando,
 // además ×(1 + 0,08·o): el estadio aprieta al final. Sin público en las condiciones (pruebas), nada.
@@ -334,7 +344,8 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   const valorEnSitio = (s, sitio, rol = null, tactica = null) => (s.pos === sitio ? s.media
     : s.atributos ? mediaFuera({ atributos: s.atributos, media: s.media, pos: s.pos, sitio, rol, tactica }).media : s.media - 10);
   // Cambios del míster (6 dic): plan según el marcador, amonestados y cansancio (ver CAMBIOS_MISTER)
-  const quedanCambios = (t) => t.cambios < (t.e.suplentes || []).filter(Boolean).length && t.banquillo.length;
+  const de11 = (t) => (t.e.jugadores || []).length > 7;
+  const quedanCambios = (t, lesion = false) => t.cambios < Math.min((t.e.suplentes || []).filter(Boolean).length, de11(t) || lesion ? Infinity : CAMBIOS_MISTER.maximo) && t.banquillo.length;
   function hacerCambio(t, tit, s, motivo, desde, hasta, dibujo = false) {
     const linea = dibujo && s.pos !== 'POR' && LINEA[s.pos] !== LINEA[tit.sitio]; // cambio de dibujo: el que entra juega en su puesto
     const sitio = linea ? s.pos : tit.sitio;
@@ -347,7 +358,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     t.cambios += 1;
     if (linea) {
       const efecto = LINEA[s.pos] > LINEA[tit.sitio] ? CAMBIOS_MISTER.arriesgar : CAMBIOS_MISTER.cerrar;
-      const peso = t.planB ? 0.5 : 1; // con el plan B ya puesto, el cambio de dibujo suma la mitad (no se disparan juntos)
+      const peso = CAMBIOS_MISTER.dibujo; // la táctica nueva ya cuenta: que no se disparen juntos
       t.propio *= efecto.propio ** peso; t.alRival *= efecto.rival ** peso;
     }
     const minutoCambio = minutoLibre(desde, hasta);
@@ -412,7 +423,9 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
         // Un canterano no quita del campo a nadie mejor (28 dic): sin esto, un cambio de dibujo metía a uno de 60 por uno de 90
         if (s.cantera && gana < 0) continue;
         const n = nota(tit, s, gana);
-        if (n != null && (!mejor || n > mejor.n)) mejor = { tit, s, n };
+        // En los partidos de 11, a igualdad de línea se prefiere la misma demarcación (lateral por lateral)
+        const orden = n == null ? null : n + (tit.etiqueta && tit.etiqueta === s.etiqueta ? 0.5 : 0);
+        if (n != null && (!mejor || orden > mejor.orden)) mejor = { tit, s, n, orden };
       }
     }
     return mejor;
@@ -445,7 +458,30 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   // A quién no toca el míster por su cuenta (19 dic): al que aún tiene un momento clave por jugar (modo carrera: se
   // quedaba sin él sin explicación) y, salvo amonestado, al que ha entrado desde el banquillo («no estaba fino» a los 15').
   const citado = (t, tit, desde) => (t.e.citas || []).some((c) => c.nombre === tit.nombre && c.minuto >= desde);
+  /** El cambio que acompaña al plan B recién puesto: uno de la línea que pide la táctica nueva por uno de otra. */
+  function cambioPlanB(t, rival, tramo, desde) {
+    const pide = LINEA_PLAN_B[t.planB.a];
+    if (!pide || !quedanCambios(t)) return;
+    const dif = Math.sign(t.goles - rival.goles);
+    const minimo = MINIMO_LINEA[de11(t) ? 11 : 7];
+    const cuantos = (linea) => enJuego(t).filter((j) => j.sitio === linea).length;
+    let mejor = null;
+    for (const s of t.banquillo.filter((x) => x.pos === pide && !x.cantera)) {
+      for (const tit of enJuego(t)) {
+        if (tit.sitio === 'POR' || tit.sitio === pide || cuantos(tit.sitio) <= minimo[tit.sitio]) continue;
+        if (dif && Math.sign(LINEA[pide] - LINEA[tit.sitio]) === dif) continue; // perdiendo no se echa atrás; ganando no se va arriba
+        if (tit.entro || citado(t, tit, desde) || marcando(tit, t) || (decisivo(t, tit) && tit.desgaste < CAMBIOS_MISTER.fundido)) continue;
+        const gana = s.media - tit.valor;
+        if (gana < -CAMBIOS_MISTER.pierde) continue;
+        const n = gana + 2 * tit.amarillas;
+        if (!mejor || n > mejor.n) mejor = { tit, s, n };
+      }
+    }
+    // Justo después de cambiar la táctica
+    if (mejor) hacerCambio(t, mejor.tit, mejor.s, 'plan B', t.planB.minuto, t.planB.minuto + 1, true);
+  }
   function cambiar(t, rival, tramo, desde, hasta) {
+    if (t.planBHecho === tramo) cambioPlanB(t, rival, tramo, desde);
     if (!quedanCambios(t)) return;
     const plan = planMister(t, rival, tramo);
     if (plan && r() < plan.p) {
@@ -453,19 +489,16 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       const baja = plan.tipo === 'cerrar' || plan.tipo === 'amarrar';
       const p = pareja(t, (tit, s, gana) => {
         if (tit.sitio === 'POR' || tit.entro || citado(t, tit, desde)) return null;
-        const d = LINEA[s.pos] - LINEA[tit.sitio];
-        // El que marca al hombre no sale por un cambio de dibujo (17 dic): el marcaje se acabaría. Por uno de su línea, sí
-        // (el que entra sigue el marcaje).
-        if (d !== 0 && marcando(tit, t)) return null;
-        if (sube) return d > 0 ? 10 * d + tit.desgaste : d === 0 && (s.ataque || 0) > (tit.ataque || 0) && gana >= 0 ? tit.desgaste : null;
-        if (baja) return d < 0 ? -10 * d + tit.desgaste + 3 * tit.amarillas : null;
-        return d === 0 && gana >= -8 ? tit.desgaste + 4 * tit.amarillas + (tit.media || 60) / 20 : null; // descanso
+        if (s.pos !== tit.sitio) return null; // hombre por hombre (30 dic)
+        if (sube) return gana >= 0 && (s.ataque || 0) >= (tit.ataque || 0) + CAMBIOS_MISTER.perfil && !(decisivo(t, tit) && tit.desgaste < CAMBIOS_MISTER.fundido) ? tit.desgaste : null;
+        if (baja) return gana >= 0 && (s.atributos?.defensa ?? 0) >= (tit.atributos?.defensa ?? 0) + CAMBIOS_MISTER.perfil ? tit.desgaste + 3 * tit.amarillas : null;
+        return gana >= -8 ? tit.desgaste + 4 * tit.amarillas + (tit.media || 60) / 20 : null; // descanso
       });
-      if (p) hacerCambio(t, p.tit, p.s, plan.tipo, desde, desde + 1, sube || baja); // pegado a la decisión: el motivo cuadra con el marcador de ese minuto
+      if (p) hacerCambio(t, p.tit, p.s, plan.tipo, desde, desde + 1); // pegado a la decisión: el motivo cuadra con el marcador de ese minuto
     }
     // Amonestado: si no va perdiendo, se le protege antes de que vea la segunda
     if (quedanCambios(t) && t.goles >= rival.goles) {
-      const p = pareja(t, (tit, s, gana) => (tit.amarillas && !citado(t, tit, desde) && gana >= -6 && LINEA[s.pos] === LINEA[tit.sitio] ? tit.desgaste + gana : null));
+      const p = pareja(t, (tit, s, gana) => (tit.amarillas && !citado(t, tit, desde) && gana >= -6 && s.pos === tit.sitio ? tit.desgaste + gana : null));
       if (p && r() < Math.min(1, CAMBIOS_MISTER.amonestado * (tramo === 5 ? 1 : 0.6) * arb.protege)) hacerCambio(t, p.tit, p.s, p.tit.desgaste >= 6 ? 'amonestado y cansado' : 'amonestado', desde, hasta);
     }
     // Cansancio (o un titular sin chispa): cuanto más desgaste, más probable
@@ -473,7 +506,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     while (quedanCambios(t)) {
       // Quien ha marcado o ha dado un gol no sale por cansancio salvo que esté fundido de verdad (19 dic, aviso del
       // usuario: marcó, fue el mejor del partido y le cambiaron «porque no estaba fino»), y nunca por «sin chispa».
-      const p = pareja(t, (tit, s, gana) => (gana >= 1 && tit.sitio !== 'POR' && !tit.entro && !citado(t, tit, desde) && !(decisivo(t, tit) && tit.desgaste < CAMBIOS_MISTER.fundido) ? tit.desgaste + gana / 10 : null));
+      const p = pareja(t, (tit, s, gana) => (gana >= 1 && s.pos === tit.sitio && tit.sitio !== 'POR' && !tit.entro && !citado(t, tit, desde) && !(decisivo(t, tit) && tit.desgaste < CAMBIOS_MISTER.fundido) ? tit.desgaste + gana / 10 : null));
       if (!p) return;
       const c = CAMBIOS_MISTER.cansancio;
       const sinChispa = (p.tit.forma || 0) < 0 && p.n >= 3 && !decisivo(t, p.tit);
@@ -525,7 +558,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
       const linea = (s) => (LINEA[s.pos] === LINEA[j.sitio] && !s.cantera ? 1 : 0);
       // (un portero suplente solo sale al campo si no queda nadie más: antes que jugar con uno menos)
       const util = (x) => (x.pos === 'POR' && j.sitio !== 'POR' ? 0 : 1);
-      const s = quedanCambios(t) ? [...t.banquillo]
+      const s = quedanCambios(t, true) ? [...t.banquillo]
         .sort((a, b) => linea(b) - linea(a) || util(b) - util(a) || valorEnSitio(b, j.sitio, j.rol, t.e.tactica) - valorEnSitio(a, j.sitio, j.rol, t.e.tactica))[0] : null;
       // Sin cambios: la lesión va después del último cambio del míster (que los gastó al empezar el tramo)
       // (igual si entra el portero de jugador de campo: que no parezca que quedaba otro suplente)
@@ -729,7 +762,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
     for (const [t, rival] of [[L, V], [V, L]]) {
       const plan = t.e.planB;
       if (!plan || (t.planB && t.planB.cuando !== 'capitan') || t.planBHecho || tramo !== (plan.minuto === 76 ? 5 : 4) || !cumplePlanB(plan, t.goles - rival.goles)) continue;
-      t.planBHecho = true;
+      t.planBHecho = tramo;
       const de = t.e.tactica;
       t.e = { ...t.e, tactica: plan.tactica, encaje: plan.encaje ?? t.e.encaje, familiaridad: plan.familiaridad ?? null };
       t.planB = { minuto: minutoLibre(desde, desde + 1), de, a: plan.tactica, cuando: plan.cuando };
