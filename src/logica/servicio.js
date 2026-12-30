@@ -28,7 +28,7 @@ import { avatarDe } from './avatar.js';
 import { contextoCronica, hechosJornada, vistaContexto, vistaJornada, fotoPortada } from './contextoCronica.js';
 import { portadaAlbum, paginaClub, detalleCromo, repetidos, mejoresCromos, cromoVista, coleccion } from './album.js';
 import { descansoDe,
-  FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, canteranosBanca, candidatosBanquillo, semanaActual, limiteDe, HORA_LIMITE, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, MAX_VETERANOS_DESCANSO, calcularEquipo, alinearAutomatico, candidatos, rolesLimpios,
+  FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, canteranosBanca, posCantera, idSuplente, candidatosBanquillo, semanaActual, limiteDe, HORA_LIMITE, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, MAX_VETERANOS_DESCANSO, calcularEquipo, alinearAutomatico, candidatos, rolesLimpios,
   lunesDe, semanasEntre, semanaAnterior, directoDe, directoJornadaDe, partidoEnJornada, turnoPartido, horaDe, MAX_PARTIDOS_JORNADA, ESCALONADO_DESDE, TURNOS_LIGAS_DESDE, turnosSinChoques, cierreDe, DURACION_DIRECTO, limiteCopaDe, directoCopaDe, limiteAmistosoDe, directoAmistosoDe, aporteQuimica,
   usosVeteranos, limitarUsosVeteranos,
 } from './equipo.js';
@@ -473,7 +473,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       // La alineación viene de otra liga: quien aquí ya no puede jugar (veterano agotado) deja su sitio a la automática
       const validos = new Set(Object.keys(mejoresCromos(plantilla.cromos)));
       alineacion = ajustarOnce(catalogo, plantilla, dl.formacion, alineacion, opciones).alineacion;
-      if (opciones.suplentes) opciones.suplentes = opciones.suplentes.filter((x) => !x || validos.has(x));
+      if (opciones.suplentes) opciones.suplentes = opciones.suplentes.filter((x) => !x || validos.has(x) || posCantera(x));
     }
     const equipo = calcularEquipo(catalogo, plantilla.cromos, dl.formacion, alineacion, opciones);
     equipo.tactica = dl.tactica;
@@ -1375,11 +1375,12 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         : { nombre: CANTERANOS[c.indice % CANTERANOS.length], cantera: true, pos: c.pos, ataque: 45, media: c.media, rol: c.rol, zona: c.zona })),
       suplentes: (equipo.banquillo || []).filter((b) => b?.cromo).map((b) => ({ id: b.cromo.jugador, nombre: b.cromo.nombre, pos: b.pos, ataque: b.cromo.atributos.ataque,
         media: b.media, forma: b.forma || 0, rareza: b.cromo.rareza, camiseta: b.cromo.camiseta, atributos: atributosDe(b.cromo), esp: espSimulacion(b.cromo.jugador) })),
+      canteranosElegidos: (equipo.banquillo || []).filter((b) => b?.elegido).map((b) => b.pos), // para completarBanca
     };
   }
   /** Completa el banquillo con canteranos (28 dic). Siempre después de las sanciones: a un titular de baja lo sustituye antes un cromo. */
   function completarBanca(ficha) {
-    ficha.suplentes = [...ficha.suplentes, ...canteranosBanca(ficha.suplentes, ficha.habilidades?.cantera)
+    ficha.suplentes = [...ficha.suplentes, ...canteranosBanca(ficha.suplentes, ficha.habilidades?.cantera, ficha.canteranosElegidos)
       .map(({ nombre, pos, media }) => ({ nombre, cantera: true, pos, ataque: 45, media }))];
     return ficha;
   }
@@ -2518,7 +2519,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const { equipo, alineacion } = await equipoDe(jugador, s.lunes, catalogo, null, ligaPedida(await ligasSemana(jugador, s.lunes), liga));
       const datos = {
         formacion: equipo.formacion, alineacion: alineacion.slice(0, 7).map((x) => x || null),
-        suplentes: (equipo.banquillo || []).map((b) => b?.cromo?.jugador || null), capitan: equipo.capitan || null, tactica: equipo.tactica,
+        suplentes: (equipo.banquillo || []).map(idSuplente), capitan: equipo.capitan || null, tactica: equipo.tactica,
         roles: equipo.roles, guardada: new Date().toISOString(),
       };
       const lista = await almacen.favoritas(jugador);
@@ -2566,7 +2567,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const ligas = await ligasSemana(jugador, semanaAhora().lunes);
       const { equipo, alineacion } = await equipoDe(jugador, semanaAhora().lunes, await almacen.catalogo(), null, ligaPedida(ligas, de));
       return ponerOnce(jugador, liga, { formacion: equipo.formacion, alineacion, capitan: equipo.capitan || null, roles: equipo.roles, lanzador: equipo.lanzador,
-        suplentes: equipo.banquilloAuto ? null : (equipo.banquillo || []).map((b) => b?.cromo?.jugador || null) });
+        suplentes: equipo.banquilloAuto ? null : (equipo.banquillo || []).map(idSuplente) });
     },
     async candidatos(jugador, { formacion, alineacion, indice, banquillo, suplentes, liga }) {
       const catalogo = await almacen.catalogo();
@@ -2624,7 +2625,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         // Banquillo: el pedido (ids de la plantilla, no titulares, sin repetir) o, si no se manda, el que había (null = automático)
         const pedidos = suplentes === undefined ? antes.suplentes : suplentes;
         const banca = Array.isArray(pedidos)
-          ? pedidos.slice(0, MAX_SUPLENTES).map((x, i, l) => (x && validos.has(x) && !once.includes(x) && l.indexOf(x) === i ? x : null))
+          ? pedidos.slice(0, MAX_SUPLENTES).map((x, i, l) => (posCantera(x) || (x && validos.has(x) && !once.includes(x) && l.indexOf(x) === i) ? x : null))
           : null;
         // Sin rellenar con null hasta MAX_SUPLENTES: un banquillo de antes (2 o 3 sitios) completa el resto solo
         // (completarBanquillo); el navegador manda los cuatro sitios, con null en el que se deja vacío a propósito.

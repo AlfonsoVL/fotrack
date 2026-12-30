@@ -52,7 +52,7 @@ if (am) {
 /** Quién salió de titular en mi último partido de esa liga, y los hechos de mi lado. */
 const jugados = async (id, semana) => { const l = await m.liga({ id }); void l; const j = leer('demo.ligas').find((x) => x.id === id).jornadas.find((x) => x.semana === semana);
   const p = j.partidos.find((x) => x.local === 'yo' || x.visitante === 'yo'); if (!p) return null; const lado = p.local === 'yo' ? 'local' : 'visitante';
-  return { ids: p.equipos[lado].jugadores.map((x) => x.id).filter(Boolean), tactica: p.tacticas[lado], hechos: p.hechos.filter((h) => h.equipo === lado) }; };
+  return { ids: p.equipos[lado].jugadores.map((x) => x.id).filter(Boolean), suplentes: p.equipos[lado].suplentes, tactica: p.tacticas[lado], hechos: p.hechos.filter((h) => h.equipo === lado) }; };
 ir('2027-01-09T09:00:00Z');
 am = await m.amistoso();
 ok('amistoso jugado con el once de B', am?.estado === 'jugado' && am.liga?.id === B, am && [am.estado, am.liga]);
@@ -90,6 +90,21 @@ const f = await m.guardarFavorita({ liga: B });
 await m.guardarEquipo({ formacion: '2-2-2', alineacion: [], tactica: 'autobus', liga: B });
 const rec = await m.recuperarFavorita({ id: f.id, liga: B });
 ok('favorita de B puesta en B', rec.equipo.liga === B && ids(rec.equipo)[6] === 'stoichkov' && rec.faltan === 0, rec.faltan);
+// Canteranos del banquillo con la posición elegida (30 dic)
+const conCantera = await m.guardarEquipo({ formacion: '2-3-1', alineacion: once('villa', 'hierro'), suplentes: ['torres', 'cantera:DEF', 'cantera:POR', null], liga: B });
+const posB = (x) => x.banquillo.map((b) => `${b.cromo ? '' : 'c'}${b.elegido ? '!' : ''}${b.pos}`).join(' ');
+ok('banquillo con canteranos elegidos', posB(conCantera) === 'DEL c!DEF c!POR cMC', posB(conCantera));
+ok('sin nombres repetidos', new Set(conCantera.banquillo.map((b) => b.nombre || b.cromo.nombre)).size === 4);
+const favC = await m.guardarFavorita({ liga: B });
+await m.guardarEquipo({ formacion: '2-3-1', alineacion: once('villa', 'hierro'), suplentes: ['cantera:XX', null, null, null], liga: B });
+ok('una posición que no existe se ignora', !(await m.equipo()).equipos[B].banquillo.some((b) => b.elegido));
+ok('la favorita recuerda los canteranos', posB((await m.recuperarFavorita({ id: favC.id, liga: B })).equipo) === 'DEL c!DEF c!POR cMC');
+await m.copiarAlineacion({ de: B, liga: A });
+ok('copiar a otra liga, también', posB((await m.equipo()).equipos[A]) === 'DEL c!DEF c!POR cMC', posB((await m.equipo()).equipos[A]));
 ok('una liga ajena se rechaza', await m.guardarEquipo({ formacion: '2-3-1', alineacion: [], liga: 'no' }).then(() => false, () => true));
 ok('como mucho 3 veteranos en cada una', Object.values(rec.equipo.equipos).every((x) => (x.veteranos || 0) <= x.maxVeteranos));
+await m.guardarEquipo({ formacion: '2-3-1', alineacion: once('villa', 'hierro'), suplentes: ['cantera:DEF', 'cantera:DEF', 'cantera:POR', null], liga: B });
+ir('2027-01-24T23:30:00Z');
+const conChavales = await jugados(B, '2027-01-18');
+ok('al partido van con la posición elegida', conChavales?.suplentes.map((x) => x.pos).join() === 'DEF,DEF,POR,MC' && new Set(conChavales.suplentes.map((x) => x.nombre)).size === 4, conChavales?.suplentes);
 console.log(fallos ? `${fallos} fallos` : 'Todo bien'); process.exit(fallos ? 1 : 0);

@@ -26,7 +26,7 @@ import { Escudo } from '../components/Escudo.js';
 import { EscudoEquipo } from '../components/EscudoEquipo.js';
 import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento, extraFamiliaridad, extraLibreta, nivelHabilidad, formaVestuario, PLAN_B_MINUTOS, PLAN_B_CUANDO } from '../logica/manager.js';
 import { lecturaColocacion, rivalCon } from '../logica/colocacion.js';
-import { liderazgoDe, FORMACIONES, FORMACION_INICIAL, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA, MAX_VETERANOS } from '../logica/equipo.js';
+import { liderazgoDe, FORMACIONES, FORMACION_INICIAL, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA, MAX_VETERANOS, posCantera, idSuplente } from '../logica/equipo.js';
 import { eficaciaMarcaje, LINEA_PLAN_B } from '../logica/liga.js';
 import { IconoPartido } from '../components/IconoPartido.js';
 import { TarjetaAmistoso, lesionadosAmistoso, bajasAmistoso } from '../components/Amistoso.js';
@@ -634,7 +634,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
   }
 
   // ── Banquillo: cuatro suplentes (tres hasta el 30 dic), uno por posición, que entran solos en el partido (simularPartido) o si un titular está sancionado ──
-  const suplentesActuales = () => (d.equipo.banquillo || []).map((b) => b?.cromo?.jugador || null);
+  const suplentesActuales = () => (d.equipo.banquillo || []).map(idSuplente);
   // ── Vestuario (4 dic, antes en cada liga): moral de tu equipo en cada liga y la charla tras el partido ──
   function Vestuario() {
     const lista = primeroLaElegida(d.vestuario || [], (v) => v.liga.id);
@@ -722,7 +722,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
   // Los cambios son hombre por hombre (30 dic): se avisa de la posición que se queda sin recambio (la del portero casi no cuenta)
   function avisoLineas(banca) {
     const NOMBRE = { DEF: 'defensas', MC: 'medios', DEL: 'delanteros' };
-    const sin = Object.keys(NOMBRE).filter((l) => !banca.some((b) => b?.cromo && b.pos === l)).map((l) => NOMBRE[l]);
+    const sin = Object.keys(NOMBRE).filter((l) => !banca.some((b) => (b?.cromo || b?.elegido) && b.pos === l)).map((l) => NOMBRE[l]);
     return sin.length ? h('strong', {}, `Sin recambio para tus ${sin.join(' ni tus ')}. `) : null;
   }
   function Banquillo() {
@@ -735,20 +735,19 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       h('div', { class: 'banquillo__sitios' }, banca.map(sitio)),
       h('p', { class: 'banquillo__nota' }, d.equipo.banquilloAuto
         ? 'Elegidos solos: el mejor defensa, medio, delantero y portero que no juegan. '
-        : '', banca.some((b) => b && !b.cromo) ? 'Donde te falta un cromo se sienta un canterano: entra si alguien se lesiona o si mejora al que está jugando. ' : '', avisoLineas(banca), 'No suman a la puntuación. En el partido entran solos, por alguien de su misma posición, si está cansado o baja de rendimiento; de otra posición, solo si lo pide tu plan B o por una lesión. También juegan desde el principio si un titular está sancionado.'));
+        : '', banca.some((b) => b && !b.cromo) ? 'Donde te falta un cromo se sienta un canterano (tócalo para elegir su posición): entra si alguien se lesiona o si mejora al que está jugando. ' : '', avisoLineas(banca), 'No suman a la puntuación. En el partido entran solos, por alguien de su misma posición, si está cansado o baja de rendimiento; de otra posición, solo si lo pide tu plan B o por una lesión. También juegan desde el principio si un titular está sancionado.'));
   }
   async function elegirSuplente(i) {
     const banca = suplentesActuales();
     let lista;
     try { lista = await api.candidatos(d.equipo.formacion, alineacion(), null, { banquillo: i, suplentes: banca, liga: ligaActual()?.id }); } catch { Toast('No se han podido cargar tus cromos.', { tipo: 'error' }); return; }
     abrirElegirJugador({
-      titulo: `Suplente ${i + 1}`, lista: conBajas(lista, bajasDe(d, ligaActual()?.id)), sale: d.equipo.banquillo?.[i]?.cromo ? d.equipo.banquillo[i] : null, equipo: d.equipo, maxVeteranos: d.equipo.maxVeteranos,
+      titulo: `Suplente ${i + 1}`, lista: conBajas(lista, bajasDe(d, ligaActual()?.id)), sale: d.equipo.banquillo?.[i]?.cromo ? d.equipo.banquillo[i] : null, canterano: d.equipo.banquillo?.[i] || null, mediaCanterano: d.mediaCanterano, equipo: d.equipo, maxVeteranos: d.equipo.maxVeteranos,
       alElegir: (id) => {
-        const nueva = [...banca]; const otro = nueva.indexOf(id);
+        const nueva = [...banca]; const otro = posCantera(id) ? -1 : nueva.indexOf(id); // canteranos de una misma posición puede haber varios
         if (otro >= 0) nueva[otro] = nueva[i];
         nueva[i] = id; guardar(d.equipo.formacion, alineacion(), { suplentes: nueva });
       },
-      alVaciar: () => { const nueva = [...banca]; nueva[i] = null; guardar(d.equipo.formacion, alineacion(), { suplentes: nueva }); },
     });
   }
 
