@@ -506,7 +506,23 @@ savinho|Brasil|Del|plata|atletico-mineiro,manchester-city,tottenham-hotspur
 willian-pacho|Ecuador|Def|oro|eintracht-frankfurt,independiente-del-valle,psg,royal-antwerp
 harry-maguire|Inglaterra|Def|plata|hull-city,leicester-city,man-utd,sheffield-united
 cody-gakpo|Países Bajos|Del|plata|liverpool,psv-eindhoven
-serge-gnabry|Alemania|Del|plata|arsenal,fc-bayern-munich,werder-bremen"""
+serge-gnabry|Alemania|Del|plata|arsenal,fc-bayern-munich,werder-bremen
+juan-musso|Argentina|Por|plata|atalanta-bc,atletico,racing-club,udinese
+bernd-leno|Alemania|Por|plata|arsenal,bayer-04-leverkusen,fulham
+nayef-aguerd|Marruecos|Def|plata|dijon,fus-rabat,olympique-de-marsella,stade-rennais,west-ham-united
+noussair-mazraoui|Marruecos|Def|plata|ajax,fc-bayern-munich,man-utd
+fabian-schar|Suiza|Def|plata|deportivo-de-a-coruna,fc-basel,fc-wil,newcastle-united,tsg-hoffenheim
+wesley-fofana|Francia|Def|plata|as-saint-etienne,chelsea,leicester-city
+emre-can|Alemania|Cen|plata|bayer-04-leverkusen,borussia-dortmund,fc-bayern-munich,juventus,liverpool
+youri-tielemans|Bélgica|Cen|plata|aston-villa,leicester-city,man-utd,monaco,r-s-c-anderlecht
+teun-koopmeiners|Países Bajos|Cen|plata|atalanta-bc,az-alkmaar,juventus
+darwin-nunez|Uruguay|Del|plata|al-hilal,liverpool,penarol,s-l-benfica,union-deportiva-almeria
+thiago-almada|Argentina|Cen|plata|atlanta-united,atletico,atletico-river-plate,atletico-velez-sarsfield,botafogo
+samu-aghehowa|España|Del|plata|granada,porto
+nicolas-jackson|Senegal|Del|plata|aston-villa,casa-sports,chelsea,villarreal
+dusan-vlahovic|Serbia|Del|plata|besiktas-j-k,fiorentina,fk-partizan,juventus
+rasmus-hojlund|Dinamarca|Del|plata|atalanta-bc,fc-copenhague,man-utd,ssc-napoli,sturm-graz
+moise-kean|Italia|Del|plata|everton-f-c,fiorentina,juventus"""
 
 A = {}
 for line in ATTRS.split('\n'):

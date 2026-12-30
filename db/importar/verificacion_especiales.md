@@ -201,3 +201,18 @@ Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu
 - **Alex Meret**: penalti parado a Dybala en la tanda de la Copa de Italia de 2020.
 - **Matvey Safonov**: cuatro penaltis parados en la final de la Intercontinental de 2025.
 - Sin dato a propósito: el resto (44 con habilidad en total; ver `especialistas.js`).
+
+## Lote 17 (30 dic 2026), comprobados en Wikipedia en inglés
+- **Fabian Schär**: gol desde unos 27 metros (30 yardas) al Burnley, gol del mes de febrero de la Premier.
+- **Youri Tielemans**: 126 pases completados en el Aston Villa - Everton (noviembre de 2024).
+- **Caoimhín Kelleher**: seis penaltis parados en tandas con el Liverpool, récord del club.
+- **Mile Svilar**: penalti parado al Manchester United con 18 años y 65 días, el portero más joven en la Champions.
+- **David Raum**: 35,40 km/h en la Eurocopa de 2024, tercera marca del torneo.
+- **Kaoru Mitoma**: trabajo de fin de carrera sobre el regate.
+- **Ollie Watkins**: máximo goleador del Aston Villa en la Premier (mayo de 2025).
+- **Brice Samba**: tres penaltis parados en la semifinal por el ascenso de 2022.
+- **Matz Sels**: Guante de Oro de la Premier 2024-25, compartido con Raya.
+- **Murillo**: 242 despejes en la Premier 2024-25, el que más.
+- **Santiago Giménez**: máximo goleador mexicano de la liga neerlandesa (45 goles).
+- **Patrik Schick**: gol desde 45 metros a Escocia en la Eurocopa de 2020.
+- Sin dato a propósito: el resto (40 con habilidad en total; ver `especialistas.js`).
