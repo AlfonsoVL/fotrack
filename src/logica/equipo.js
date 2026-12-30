@@ -503,11 +503,12 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
   // Banquillo: el elegido o, si no se ha elegido (suplentes sin guardar), el automático
   const titulares = casillas.map((c) => c.cromo?.jugador || null);
   const auto = !Array.isArray(opciones.suplentes);
-  const banca = calcularBanquillo(catalogo, cromosSemana, titulares,
-    auto ? banquilloAutomatico(catalogo, cromosSemana, titulares, opciones) : completarBanquillo(catalogo, cromosSemana, titulares, opciones.suplentes, opciones), opciones);
+  const pedidos = auto ? banquilloAutomatico(catalogo, cromosSemana, titulares, opciones) : completarBanquillo(catalogo, cromosSemana, titulares, opciones.suplentes, opciones);
+  const banca = calcularBanquillo(catalogo, cromosSemana, titulares, pedidos, opciones);
   // Los sitios sin cromo los ocupan canteranos (28 dic): nadie va al partido sin reservas
-  const chavales = canteranosBanca(banca, hab.cantera);
-  const banquillo = banca.map((b, i) => b || { indice: i, cromo: null, forma: 0, ...chavales.shift() });
+  const chavales = canteranosBanca(banca, hab.cantera, pedidos.map(posCantera).filter(Boolean));
+  const chavalDe = (id) => chavales.splice(Math.max(0, chavales.findIndex((c) => (posCantera(id) ? c.elegido && c.pos === posCantera(id) : !c.elegido))), 1)[0];
+  const banquillo = banca.map((b, i) => b || { indice: i, cromo: null, forma: 0, ...chavalDe(pedidos[i]) });
   return {
     formacion, roles, casillas, vinculos, relaciones, refuerzo, quimica, liderazgo, media, aporte, puntuacion: media + aporte, banquillo, banquilloAuto: auto,
     canteranos: casillas.filter((c) => !c.cromo).length, capitan: capitan ? capitan.cromo.jugador : null,
@@ -523,6 +524,12 @@ export const MAX_SUPLENTES = 4;
 // Lo que busca el banquillo automático en cada sitio, por orden: un defensa, un medio, un delantero y un portero (si no
 // hay, el mejor que quede). El portero, el último: casi nunca se cambia.
 const POSICIONES_BANQUILLO = ['DEF', 'MC', 'DEL', 'POR'];
+// Un sitio del banquillo guardado puede ser un cromo (su id), un canterano de una posición elegida («cantera:DEF», 30 dic,
+// a petición del usuario) o null (canterano de la posición que falte). Leer y escribir siempre con estas dos funciones.
+/** Posición del canterano elegido en ese sitio, o null si no es uno. */
+export const posCantera = (id) => (typeof id === 'string' && id.startsWith('cantera:') && POSICIONES_BANQUILLO.includes(id.slice(8)) ? id.slice(8) : null);
+/** Lo que se guarda de un sitio de `equipo.banquillo`. */
+export const idSuplente = (b) => b?.cromo?.jugador || (b?.elegido ? `cantera:${b.pos}` : null);
 const LINEAS_BANQUILLO = POSICIONES_BANQUILLO.map((l) => (pos) => pos === l);
 
 /** Banquillo a partir de los ids pedidos: [{ indice, cromo, pos, media, forma, veterano } | null] × MAX_SUPLENTES. */
@@ -577,7 +584,7 @@ export function banquilloAutomatico(catalogo, cromosSemana, alineacion = [], opc
 export function completarBanquillo(catalogo, cromosSemana, alineacion = [], suplentes = [], opciones = {}) {
   const pedidos = suplentes.slice(0, MAX_SUPLENTES);
   if (pedidos.length >= MAX_SUPLENTES) return pedidos;
-  const pos = (id) => POS_CORTA[catalogo.futbolistas[id]?.posicion];
+  const pos = (id) => posCantera(id) || POS_CORTA[catalogo.futbolistas[id]?.posicion];
   const hay = pedidos.filter(Boolean).map(pos);
   const faltan = LINEAS_BANQUILLO.filter((linea) => !hay.some((p) => p && linea(p)));
   while (faltan.length < MAX_SUPLENTES - pedidos.length) faltan.push(() => true);
@@ -587,14 +594,15 @@ export function completarBanquillo(catalogo, cromosSemana, alineacion = [], supl
 
 /**
  * Canteranos para los sitios libres del banquillo (28 dic, a petición del usuario). `banca` = los suplentes que hay
- * ({ pos } | null). Uno por línea: primero las que no cubre nadie (defensa, medio, delantero y portero).
+ * ({ pos } | null). Primero los de las posiciones que ha elegido el jugador (`elegidas`); el resto, uno por línea,
+ * empezando por las que no cubre nadie (defensa, medio, delantero y portero).
  */
-export function canteranosBanca(banca = [], cantera = 0) {
+export function canteranosBanca(banca = [], cantera = 0, elegidas = []) {
   const hay = banca.filter(Boolean);
   const lineas = POSICIONES_BANQUILLO;
-  const faltan = lineas.filter((l) => !hay.some((s) => s.pos === l));
+  const faltan = [...elegidas, ...lineas.filter((l) => !elegidas.includes(l) && !hay.some((s) => s.pos === l))];
   return Array.from({ length: Math.max(0, MAX_SUPLENTES - hay.length) }, (_, i) => (
-    { nombre: CANTERANOS_BANCA[i], canterano: true, pos: faltan[i] || lineas[i], media: MEDIA_CANTERANO + 2 * (cantera || 0) }));
+    { nombre: CANTERANOS_BANCA[i], canterano: true, pos: faltan[i] || lineas[i], media: MEDIA_CANTERANO + 2 * (cantera || 0), ...(i < elegidas.length ? { elegido: true } : {}) }));
 }
 
 /** Cromos que se pueden sentar en el sitio `indice` del banquillo: los que no son titulares, de cualquier posición. */
