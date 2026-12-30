@@ -4389,7 +4389,6 @@ button.inocente:active { transform: scale(0.97); }
 .elige__sale p small { flex: 0 0 100%; color: var(--c-texto-suave); font-size: var(--fs-sm); }
 .elige__sale p strong { font-size: var(--fs-xl); font-weight: var(--fw-black); font-style: italic; text-transform: uppercase; overflow-wrap: anywhere; }
 .elige__sale p span { color: var(--c-texto-suave); font-weight: var(--fw-bold); }
-.elige__boton .elige__sale-hueco { width: 52px; height: 52px; }
 .elige__sale-hueco { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; border: 2px dashed var(--c-borde-fuerte); color: var(--c-texto-suave); }
 .elige .elige__vaciar { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; max-width: 104px; min-height: var(--tactil); padding: 0; border: 0; background: none; color: var(--c-acento); font-family: var(--font-ui); font-weight: var(--fw-bold); line-height: 1.05; text-align: right; }
 .elige__vaciar .icon { flex: none; }

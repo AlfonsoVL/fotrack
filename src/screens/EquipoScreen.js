@@ -742,7 +742,8 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     let lista;
     try { lista = await api.candidatos(d.equipo.formacion, alineacion(), null, { banquillo: i, suplentes: banca, liga: ligaActual()?.id }); } catch { Toast('No se han podido cargar tus cromos.', { tipo: 'error' }); return; }
     abrirElegirJugador({
-      titulo: `Suplente ${i + 1}`, lista: conBajas(lista, bajasDe(d, ligaActual()?.id)), sale: d.equipo.banquillo?.[i]?.cromo ? d.equipo.banquillo[i] : null, canterano: d.equipo.banquillo?.[i] || null, mediaCanterano: d.mediaCanterano, equipo: d.equipo, maxVeteranos: d.equipo.maxVeteranos,
+      titulo: `Suplente ${i + 1}`, lista: conBajas(lista, bajasDe(d, ligaActual()?.id)), sale: d.equipo.banquillo?.[i]?.cromo ? d.equipo.banquillo[i] : null, canterano: d.equipo.banquillo?.[i] || null,
+      caraCantera: (pos) => retratoCantera({ pos }, i + 2, d.entrenador?.creado ? d.entrenador.colores : null), mediaCanterano: d.mediaCanterano, equipo: d.equipo, maxVeteranos: d.equipo.maxVeteranos,
       alElegir: (id) => {
         const nueva = [...banca]; const otro = posCantera(id) ? -1 : nueva.indexOf(id); // canteranos de una misma posición puede haber varios
         if (otro >= 0) nueva[otro] = nueva[i];

@@ -32,10 +32,11 @@ const claseVinculo = (x) => (x.suma ? `is-${x.tipo === 'fuerte' && x.suma < x.pu
 /**
  * lista = candidatos; sitio = casilla del campo (o null en el banquillo); sale = quien ocupa ahora el sitio
  * ({ cromo, media, forma, … } o null); canterano = la casilla del banquillo que se cambia ({ pos }), por si la ocupa uno.
+ * caraCantera(pos) = el retrato del canterano de ese sitio, el mismo que se ve en el banquillo.
  * alElegir(id) y alVaciar() los guarda quien abre la pantalla; en el banquillo, alElegir('cantera:DEF') sienta a un
  * canterano de esa posición (30 dic, a petición del usuario).
  */
-export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, equipo, maxVeteranos, agotados = [], mediaCanterano = 60, canterano = null, alElegir, alVaciar }) {
+export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, equipo, maxVeteranos, agotados = [], mediaCanterano = 60, canterano = null, caraCantera = null, alElegir, alVaciar }) {
   const enCampo = Boolean(sitio);
   const retratos = new Map(lista.map((c) => [c.cromo.jugador, c.cromo.avatar?.retrato]));
   const otros = lista.filter((c) => !c.esteSitio);
@@ -86,6 +87,9 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
   const ficha = (c) => FichaJugador({ cromo: c.cromo, media: c.mediaAqui ?? c.media, forma: c.forma, veterano: c.veterano, baja: c.baja }, { pie: false });
   const cara = (id) => h('span', { class: 'elige__cara', 'aria-hidden': 'true' }, retratos.get(id) ? Retrato(retratos.get(id)) : icon('user', { size: 14 }));
 
+  const fichaCantera = (pos) => (caraCantera && pos ? FichaJugador({ cromo: null, pos, media: mediaCanterano }, { cantera: caraCantera(pos), pie: false })
+    : h('span', { class: 'elige__sale-hueco', 'aria-hidden': 'true' }, icon('sprout', { size: 22 })));
+
   /** Banquillo: el canterano de la posición de la pestaña abierta, la primera fila (con filtros puestos no sale). */
   const hayCantera = () => !enCampo && pestana !== 'juegan' && !hayFiltro();
   function FilaCantera() {
@@ -94,7 +98,7 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
     const ahora = !sale && canterano?.elegido && canterano.pos === pestana;
     return h('li', { class: ['elige__fila', abierta && 'is-elegida'] },
       h('button', { type: 'button', class: 'elige__boton', disabled: ahora, 'aria-pressed': String(abierta), dataset: { id }, onclick: () => { elegido = abierta ? null : id; pintar(`[data-id="${id}"]`); } },
-        h('span', { class: 'elige__sale-hueco', 'aria-hidden': 'true' }, icon('sprout', { size: 22 })),
+        fichaCantera(pestana),
         h('span', { class: 'elige__datos' },
           h('span', { class: 'elige__nombre' }, h('strong', {}, 'Canterano'), abierta ? icon('circle-check', { size: 20 }) : null),
           h('span', { class: 'elige__notas' }, h('span', {}, ahora ? 'Ya está en este sitio' : `${LINEA[pestana][0]} de la cantera, media ${mediaCanterano}`)))));
@@ -104,7 +108,7 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
     const nombre = sale ? apellidoDe(sale.cromo.nombre) : 'Canterano';
     const pos = enCampo ? sitio.pos : sale?.pos || canterano?.pos;
     return h('div', { class: 'elige__sale' },
-      sale ? FichaJugador({ ...sale, capitan: false }, { pie: false }) : h('span', { class: 'elige__sale-hueco', 'aria-hidden': 'true' }, icon('sprout', { size: 22 })),
+      sale ? FichaJugador({ ...sale, capitan: false }, { pie: false }) : fichaCantera(pos),
       h('p', {}, h('small', {}, sale ? 'Sale' : 'Ahora'), h('strong', {}, nombre), pos ? h('span', {}, pos) : null),
       sale && alVaciar ? h('button', { type: 'button', class: 'elige__vaciar', onclick: () => { cerrar(); alVaciar(); } }, 'Poner canterano', icon('chevron-right', { size: 16 })) : null);
   }
