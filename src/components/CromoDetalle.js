@@ -52,11 +52,12 @@ export async function abrirCromo(futbolista, semana = null) {
           d.galones === 1 ? 'Fue el mejor de tu equipo un domingo.' : `Fue el mejor de tu equipo ${d.galones} domingos.`)) : null,
       h('section', { class: 'cromo-detalle__bloque cromo-detalle__conseguido' },
         Ilustrado('calendar-days', 22),
-        h('p', {}, `Conseguido el ${fechaLarga(d.conseguido.fecha)}`, d.conseguido.intentos ? h('br') : null,
+        h('p', {}, `${d.cedido ? 'Cambiado' : 'Conseguido'} el ${fechaLarga(d.conseguido.fecha)}`, d.conseguido.intentos ? h('br') : null,
           d.conseguido.intentos ? `Acertado en ${d.conseguido.intentos} ${d.conseguido.intentos === 1 ? 'intento' : 'intentos'}` : null,
-          d.copias > 1 ? h('br') : null, d.copias > 1 ? `Lo tienes ${d.copias} veces` : null,
+          !d.cedido && d.copias > 1 ? h('br') : null, d.copias > 1 ? `Lo tienes ${d.copias} veces` : null,
           d.nivel ? h('br') : null, d.nivel === 'consuelo' ? `Cromo de consolación por fallar un reto: ${NIVEL_EXTRA.consuelo} de media`
             : d.nivel === 'reciclaje' ? 'Cromo reciclado de tus repetidos: sin extra de media'
+            : d.nivel === 'fichaje' ? (d.cedido ? 'Lo cambiaste en el mercado: sigue pegado en tu álbum, pero ya no lo puedes alinear' : 'Llegó en el mercado de fichajes: sin extra de media')
             : d.nivel === 'sobre' ? 'Salió de un sobre: sin extra de media'
             : d.sinExtra ? `Reto ${NOMBRE_NIVEL[d.nivel]}, sin su +${NIVEL_EXTRA[d.nivel]}: se salió de la app durante el reto`
             : d.nivel ? `Sello del reto ${NOMBRE_NIVEL[d.nivel]}: ${NIVEL_EXTRA[d.nivel] ? `+${NIVEL_EXTRA[d.nivel]} de media` : 'sin extra'}` : null)),

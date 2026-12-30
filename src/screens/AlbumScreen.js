@@ -115,12 +115,12 @@ export function AlbumScreen({ contenedor, onInicio, onRuta }) {
     const fecha = (c) => (f.ordenC === 'antiguos' ? diaCorto(c.desde) : diaCorto(c.ultima));
     return [h('p', { class: 'album-cuenta' }, `${lista.length} ${lista.length === 1 ? 'cromo' : 'cromos'}`),
       h('ul', { class: 'mis-cromos' }, lista.map((c) => h('li', {},
-        h('button', { class: 'mi-cromo', type: 'button', onclick: () => abrirCromo(c.jugador), 'aria-label': `${c.nombre}, ${c.rareza}, media ${c.atributos.media}, conseguido el ${fecha(c)}` },
+        h('button', { class: ['mi-cromo', c.cedido && 'is-cedido'], type: 'button', onclick: () => abrirCromo(c.jugador), 'aria-label': `${c.nombre}, ${c.rareza}, media ${c.atributos.media}, ${c.cedido ? 'cambiado' : 'conseguido'} el ${fecha(c)}` },
           Cromo(c, { tamano: 'mini' }),
           c.copias > 1 ? h('span', { class: 'mi-cromo__copias', 'aria-hidden': 'true' }, `×${c.copias}`) : null,
           h('span', { class: 'mi-cromo__nombre', 'aria-hidden': 'true' }, c.nombre),
           c.especiales?.length ? h('span', { class: 'mi-cromo__especial', 'aria-hidden': 'true' }, `✦ ${c.especiales[0].efectoNombre}`) : null,
-          h('span', { class: 'mi-cromo__fecha', 'aria-hidden': 'true' }, fecha(c))))))];
+          h('span', { class: 'mi-cromo__fecha', 'aria-hidden': 'true' }, c.cedido ? 'Cambiado' : fecha(c))))))];
   }
 
   // Habilidades especiales (5 dic): selector «Habilidad» como los demás filtros: con habilidad (n) y cada una de
@@ -220,7 +220,7 @@ export function ClubScreen({ contenedor, club, onVolver }) {
           Progreso(p.conseguidos, p.total),
           h('p', { class: 'club-cabecera__cuenta' }, `${p.conseguidos} de ${p.total} futbolistas`),
           h('span', { class: ['club-cabecera__chapa', p.completo && 'is-hecha'] }, p.completo ? '¡Página completada!' : '¡Completa la página!'))),
-      h('ul', { class: 'casillas' }, p.casillas.map((c) => h('li', {},
+      h('ul', { class: 'casillas' }, p.casillas.map((c) => h('li', { class: c.cromo?.cedido ? 'is-cedido' : null },
         c.cromo
           ? Cromo(c.cromo, { tamano: 'mini', onClick: () => abrirCromo(c.cromo.jugador) })
           : h('div', { class: 'hueco', 'aria-label': `Hueco ${c.numero}: ${c.posicion}, ${c.epoca}` },
@@ -251,7 +251,7 @@ export function RepetidosScreen({ contenedor, onVolver }) {
         h('span', { class: 'repetido__media' }, c.atributos.media),
         h('span', { class: 'repetido__cuenta' }, `×${c.repetidos}`)))) : h('p', { class: 'texto-suave' }, 'Cuando aciertes a un jugador que ya tenías, su cromo aparecerá aquí.'),
       h('a', { class: 'btn btn--primario', href: '#/reciclaje' }, Ilustrado('recycle', 26), 'Reciclar repetidos y consolación'),
-      lista.length ? h('a', { class: 'btn btn--secundario', href: '#/fichajes/repetidos' },
+      lista.length ? h('a', { class: 'btn btn--secundario', href: '#/fichajes/mios' },
         Ilustrado('handshake', 26), 'Cambiarlos en el mercado de fichajes') : null));
   }
   cargar();

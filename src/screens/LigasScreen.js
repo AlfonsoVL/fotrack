@@ -240,7 +240,7 @@ export function LigasScreen({ contenedor, onInicio, onRuta }) {
       AvisosPush({ abrir: () => abrirAjustes({ seccion: 'avisos' }) }),
       ligas.length ? h('a', { class: 'tarjeta-fichajes', href: '#/fichajes' },
         h('span', { class: 'tarjeta-fichajes__icono', 'aria-hidden': 'true' }, Ilustrado('handshake', 26)),
-        h('span', {}, h('strong', {}, 'Mercado de fichajes'), h('small', {}, avisos?.fichajes ? `${avisos.fichajes} ${avisos.fichajes === 1 ? 'propuesta' : 'propuestas'} esperando respuesta` : 'Cambia tus repetidos con los equipos de tus ligas')),
+        h('span', {}, h('strong', {}, 'Mercado de fichajes'), h('small', {}, avisos?.fichajes ? `${avisos.fichajes} ${avisos.fichajes === 1 ? 'propuesta' : 'propuestas'} esperando respuesta` : 'Cambia tus cromos con los equipos de tus ligas')),
         avisos?.fichajes ? h('span', { class: 'nav__aviso nav__aviso--suelto' }, String(avisos.fichajes)) : null,
         icon('chevron-right', { size: 20 })) : null,
       TarjetaReglasLiga()));

@@ -1,6 +1,6 @@
 """Cabeceras con imagen de Mi equipo (29 dic): recorta las ilustraciones de 1536x1024 a la franja apaisada (2,6:1).
 
-Uso: python3 -I tools/preparar_cabeceras.py <equipo|entrenador|liga> <imagen.png>
+Uso: python3 -I tools/preparar_cabeceras.py <equipo|entrenador|liga|fichajes> <imagen.png>
 Escribe public/iconos/<nombre>-hero.webp. `ARRIBA` es dónde empieza la franja (en píxeles de 1536 de ancho): la placa
 con el nombre tapa el tercio de abajo, así que lo importante tiene que quedar en los dos de arriba.
 """
@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image
 
-ARRIBA = {'equipo': 150, 'entrenador': 190, 'liga': 158}
+ARRIBA = {'equipo': 150, 'entrenador': 190, 'liga': 158, 'fichajes': 95}
 ANCHO, ALTO, SALIDA = 1536, 590, (1280, 492)
 
 nombre, origen = sys.argv[1:3]

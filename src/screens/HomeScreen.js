@@ -18,6 +18,7 @@ import { jornadaVista } from './DirectoScreen.js';
 import { NIVELES } from '../api/index.js';
 import { abrirHoja } from '../components/Hoja.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
+import { leer } from '../lib/storage.js';
 import { IconoNivel } from '../components/Sello.js';
 import { Ilustrado } from '../components/IconoPartido.js';
 import { textoNota } from '../logica/notas.js';
@@ -114,6 +115,7 @@ function Pendiente(a, onRuta) {
     js ? Linea({ clase: js.pendientes ? 'is-premio' : null, dibujo: Ilustrado('award', 28), titulo: `${js.nombre}, tu jugador de la semana`,
       texto: js.pendientes ? `Tienes ${plural(js.pendientes, 'sobre', 'sobres')} por abrir` : 'Mira por qué', extra: h('b', { class: 'inicio-linea__nota', 'aria-label': `nota ${textoNota(js.nota)}` }, textoNota(js.nota)), ir: () => onRuta('jugador-semana') }) : null,
     a.fichajes ? Linea({ dibujo: Ilustrado('handshake', 28), titulo: a.fichajes === 1 ? 'Tienes una propuesta de fichaje' : `Tienes ${a.fichajes} propuestas de fichaje`, texto: 'Contesta antes de que caduque', ir: () => onRuta('fichajes/propuestas') }) : null,
+    a.interes && a.interes.clave !== leer('interes.visto', '') ? Linea({ dibujo: Ilustrado('handshake', 28), titulo: `${a.interes.n === 1 ? 'Un cromo tuyo interesa' : `${a.interes.n} cromos tuyos interesan`} a otros equipos`, texto: 'Pídeles algo a cambio', ir: () => onRuta('fichajes/propuestas') }) : null,
     a.amistoso?.estado === 'reto' ? Linea({ dibujo: Ilustrado('shirt', 28), titulo: a.amistoso.retos > 1 ? `Tienes ${a.amistoso.retos} retos para el viernes` : `${a.amistoso.rival} te reta a un amistoso`, texto: 'El viernes a las 20:00. Acepta o rechaza', ir: () => onRuta('equipo/liga') }) : null,
     ...(a.copa || []).filter((c) => c.estado === 'sorteo').map((c) => Linea({ dibujo: Ilustrado('trophy', 28), titulo: `Sorteo de la Copa de ${c.nombre}`,
       texto: c.mio ? `${c.ronda}: ${c.local === c.rival ? `en casa de ${c.rival}` : `recibes a ${c.rival}`}` : 'Mira los cruces', ir: () => onRuta(`liga/${encodeURIComponent(c.id)}/copa`) })),
