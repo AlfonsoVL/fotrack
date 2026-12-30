@@ -1,5 +1,5 @@
 // Simulación de comprobación del plan B: invariantes en muchos partidos al azar
-import { simularPartido } from '../src/logica/liga.js';
+import { simularPartido, CAMBIOS_MISTER, LINEA_PLAN_B } from '../src/logica/liga.js';
 import { canteranosBanca, zonasDe, rolBase, FORMACIONES } from '../src/logica/equipo.js';
 import { textoAccion } from '../src/logica/acciones.js';
 import { cumplePlanB, planBLimpio } from '../src/logica/manager.js';
@@ -14,13 +14,13 @@ const j = (l, i, p, m) => ({ id: `${l}${i}`, nombre: `${l} ${p}${i}`, pos: p, at
 function equipo(l) {
   const t = pick(TAC);
   const plan = rnd() < 0.7 ? planBLimpio({ tactica: pick(TAC), cuando: pick(CUANDO), minuto: pick([61, 76]) }, t) : null;
-  const n = Math.floor(rnd() * 4);
+  const n = Math.floor(rnd() * 5);
   const base = 78 + Math.floor(rnd() * 20);
   return { id: l, nombre: l === 'L' ? 'Locales' : 'Visitantes', puntuacion: base + 5 + Math.floor(rnd() * 10), quimica: 8, formacion: '2-3-1', tactica: t,
     habilidades: { ataque: Math.floor(rnd() * 6), defensa: Math.floor(rnd() * 6), contra: Math.floor(rnd() * 4), libreta: Math.floor(rnd() * 6), fisico: Math.floor(rnd() * 6), balon: Math.floor(rnd() * 6) }, familiaridad: 40 + Math.floor(rnd() * 61), encaje: Math.floor(rnd() * 100), moral: Math.floor(rnd() * 100),
     cansancio: rnd() < 0.2 ? 1 : 0, marcaje: rnd() < 0.4 ? `${l}${1 + Math.floor(rnd() * 6)}` : null, planB: plan ? { ...plan, encaje: Math.floor(rnd() * 100) } : null,
     jugadores: pick(FORM).map((p, i) => j(l, i, p, base + Math.floor(rnd() * 8))),
-    suplentes: (n === 0 ? [] : [j(l, 7, pick(['DEF', 'MC', 'DEL', 'POR']), base - 3), ...(n >= 2 ? [j(l, 8, pick(['DEF', 'MC', 'DEL']), base - 4)] : []), ...(n === 3 ? [j(l, 9, pick(['DEF', 'MC', 'DEL']), base - 4)] : [])])
+    suplentes: (n === 0 ? [] : [j(l, 7, pick(['DEF', 'MC', 'DEL', 'POR']), base - 3), ...(n >= 2 ? [j(l, 8, pick(['DEF', 'MC', 'DEL']), base - 4)] : []), ...(n >= 3 ? [j(l, 9, pick(['DEF', 'MC', 'DEL']), base - 4)] : []), ...(n === 4 ? [j(l, 10, pick(['DEF', 'MC', 'DEL', 'POR']), base - 4)] : [])])
       .concat(rnd() < 0.5 ? canteranosBanca(Array(n).fill({ pos: 'MC' })).map(({ nombre, pos, media }) => ({ nombre, cantera: true, pos, ataque: 45, media })) : []) }; // la mitad, completado con canteranos (28 dic)
 }
 /** Dos de cada tres equipos, con las fichas movidas en la pizarra (29 dic, colocacion.js). */
@@ -30,7 +30,7 @@ function colocado(e) {
   return { ...e, formacion: f, jugadores: e.jugadores.map((x, i) => { const zona = pick(zonasDe(FORMACIONES[f][i])).id; return { ...x, zona, rol: rolBase(zona) }; }) };
 }
 const N = 50000; const fallos = {}; const mal = (k, ej) => { fallos[k] = fallos[k] || { n: 0, ej }; fallos[k].n++; };
-let conPlan = 0; let activados = 0; let porCond = {};
+let porPlanB = 0; let conPlan = 0; let activados = 0; let porCond = {};
 for (let i = 0; i < N; i++) {
   const L = colocado(equipo('L')); const V = colocado(equipo('V'));
   let r;
@@ -72,6 +72,23 @@ for (let i = 0; i < N; i++) {
   for (const lado of ['local', 'visitante']) {
     const e = lado === 'local' ? L : V;
     if (r.hechos.filter((h) => h.tipo === 'cambio' && h.equipo === lado).length > e.suplentes.length) mal('más cambios que suplentes', i);
+    const suyos = r.hechos.filter((h) => h.tipo === 'cambio' && h.equipo === lado);
+    if (suyos.filter((h) => h.motivo !== 'lesion').length > CAMBIOS_MISTER.maximo) mal('más de tres cambios', i);
+    // hombre por hombre (30 dic): solo cambian de línea la lesión, el portero expulsado y el plan B (una vez)
+    const sitio = new Map(e.jugadores.map((x) => [x.nombre, x.pos])); const pos = new Map(e.suplentes.map((x) => [x.nombre, x.pos]));
+    const plan = r.hechos.find((h) => h.tipo === 'tactica' && h.equipo === lado);
+    if (suyos.filter((h) => h.dibujo).length > 1) mal('dos cambios de dibujo', i);
+    for (const h of suyos) {
+      const de = sitio.get(h.sale); const a = pos.get(h.entra); const libre = h.motivo === 'lesion' || h.motivo === 'portero';
+      if (h.motivo === 'plan B') {
+        porPlanB++;
+        if (!plan || a !== LINEA_PLAN_B[plan.a] || a === de || h.dibujo !== `${de}>${a}` || h.minuto < plan.minuto || h.minuto > plan.minuto + 2) mal('cambio del plan B', { h, plan });
+        const [gf, gc] = [lado, lado === 'local' ? 'visitante' : 'local'].map((l) => r.goles.filter((g) => g.equipo === l && g.minuto < (plan.minuto < 70 ? 61 : 76)).length); // se decide al empezar el tramo
+        const sube = ['DEF', 'MC', 'DEL'].indexOf(a) > ['DEF', 'MC', 'DEL'].indexOf(de);
+        if ((gf < gc && !sube) || (gf > gc && sube)) mal('plan B contra el marcador', { h, gf, gc });
+      } else if (!libre && (a !== de || h.dibujo)) mal('cambio de otra línea', { h, de, a });
+      sitio.set(h.entra, h.motivo === 'plan B' ? a : de);
+    }
   }
   // marcaje: como mucho uno por equipo, en el minuto 0, del marcador pedido (si es de campo) al mejor de campo del rival
   for (const [lado, e, o] of [['local', L, V], ['visitante', V, L]]) {
@@ -121,6 +138,7 @@ for (let i = 0; i < N; i++) {
   // determinismo
   if (i % 50 === 0 && JSON.stringify(simularPartido(L, V, `inv${i}`, cond)) !== JSON.stringify(r)) mal('no determinista', i);
 }
+console.log(`cambios de dibujo por plan B ${porPlanB}`);
 console.log(`${N} partidos · equipos con plan B ${conPlan} · activados ${activados} (${(activados / conPlan * 100).toFixed(0)} %)`);
 console.log('activación por condición:', Object.entries(porCond).sort().map(([k, [n, a]]) => `${k} ${(a / n * 100).toFixed(0)} %`).join(' · '));
 console.log(Object.keys(fallos).length ? fallos : 'SIN FALLOS');

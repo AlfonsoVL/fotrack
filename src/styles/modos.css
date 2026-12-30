@@ -944,7 +944,7 @@ button.carta:active { transform: scale(0.97); }
 
 /* ── Banquillo en el equipo de la semana ── */
 .banquillo { display: flex; flex-direction: column; gap: var(--sp-2); }
-.banquillo__sitios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+.banquillo__sitios { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
 .banquillo__nota { margin: 0; color: var(--c-texto-suave); font-size: var(--fs-sm); }
 .rival__sancion { display: flex; align-items: center; gap: var(--sp-1); color: var(--c-texto); font-size: var(--fs-sm); }
 
@@ -4379,7 +4379,7 @@ button.inocente:active { transform: scale(0.97); }
 .elige__cabecera { flex: none; display: grid; grid-template-columns: var(--tactil) minmax(0, 1fr) var(--tactil); align-items: center; padding: calc(var(--sp-2) + env(safe-area-inset-top)) var(--sp-2) var(--sp-2); }
 .elige__cabecera .hoja__titulo { justify-self: center; }
 .elige__volver { width: var(--tactil); height: var(--tactil); display: grid; place-items: center; border: 0; background: none; border-radius: 50%; }
-.elige__cuerpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 6px var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom)); }
+.elige__cuerpo { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 6px var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom)); }
 .elige__cuerpo > * { flex: none; }
 .elige__cuerpo:has(+ .elige__pie) { padding-bottom: var(--sp-4); }
 
@@ -4412,7 +4412,7 @@ button.inocente:active { transform: scale(0.97); }
 .elige__puestos { display: flex; flex-wrap: wrap; gap: 6px; }
 .elige__puesto { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 11px; border: 1px solid var(--c-acento); border-radius: 99px; background: var(--c-acento-suave); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); }
 
-.elige__pestanas { display: flex; gap: 6px; }
+.elige__pestanas { display: flex; flex-wrap: wrap; gap: 6px; } /* en el banquillo son cinco: en dos filas, sin desplazamiento lateral */
 .elige__pestanas button { flex: 1 1 auto; min-height: var(--tactil); padding: 0 6px; border: 1px solid var(--c-borde-fuerte); border-radius: 99px; background: var(--c-superficie); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); text-transform: uppercase; white-space: nowrap; }
 .elige__pestanas b { margin-left: 5px; }
 .elige__pestanas .is-activa, .filtrar__tipos .is-activa { border-color: #2ee66b; background: #2ee66b; color: #04210f; }

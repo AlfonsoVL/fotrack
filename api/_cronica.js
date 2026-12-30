@@ -23,7 +23,7 @@ const COMO_GOL = {
 };
 const COMO_TIRO = { lejana: 'desde lejos', cabeza: 'de cabeza', mano: 'mano a mano', regate: 'tras un regate' };
 const POR_QUE = {
-  arriesgar: 'para arriesgar, perdiendo', 'a por el partido': 'para ir a por la victoria', cerrar: 'para guardar la ventaja', amarrar: 'para asegurar el empate',
+  'plan B': 'para acompañar el plan B', arriesgar: 'para arriesgar, perdiendo', 'a por el partido': 'para ir a por la victoria', cerrar: 'para guardar la ventaja', amarrar: 'para asegurar el empate',
   descanso: 'con el partido resuelto', lesion: 'por lesión', cansado: 'por cansancio', 'sin chispa': 'por refrescar', tocado: 'venía tocado',
 };
 const RESULTADO = { parada: 'parado por el portero', palo: 'al palo', fuera: 'fuera' };

@@ -108,6 +108,8 @@ En la jornada del domingo, la copa del miércoles y el partido de carrera del ju
 - [ ] Quien **entra del banquillo** no vuelve a salir por cansado, sin chispa ni por el marcador (sí por amonestado o lesión).
 - [ ] Al **portero** no se le cambia por cansancio.
 - [ ] Los cambios por el marcador («Todo al ataque», «Cerrojo», «El punto vale», «Partido resuelto») salen en el 61-62' o el 76-77' y **cuadran con el marcador de ese minuto**.
+- [ ] **Hombre por hombre** (30 dic): ningún cambio entre líneas distintas salvo lesión, portero expulsado o motivo `plan B` (como mucho uno por equipo, justo tras activarse el plan).
+- [ ] **Banquillo de cuatro**: los equipos que ya tenían tres suplentes salen con el cuarto puesto solo.
 - [ ] **Lesión con solo el portero suplente en el banquillo**: entra él a jugar de campo y la frase lo dice («No quedan más cambios: el portero suplente…»). Es raro: buscarlo en la base (`hechos` con `deCampo`) más que esperarlo.
 
 ## 12. Momentos clave que ya no se pierden (modo carrera)

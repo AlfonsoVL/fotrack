@@ -11,6 +11,7 @@ import { FichaJugador, signo } from '../components/FichaJugador.js';
 import { mediaConForma } from '../logica/atributos.js';
 import { Retrato } from '../components/Retrato.js';
 import { Escudo } from '../components/Escudo.js';
+import { posCantera } from '../logica/equipo.js';
 
 const LINEA = { POR: ['Portero', 'Porteros'], DEF: ['Defensa', 'Defensas'], MC: ['Medio', 'Medios'], DEL: ['Delantero', 'Delanteros'] };
 const ORDENES = [
@@ -30,9 +31,12 @@ const claseVinculo = (x) => (x.suma ? `is-${x.tipo === 'fuerte' && x.suma < x.pu
 
 /**
  * lista = candidatos; sitio = casilla del campo (o null en el banquillo); sale = quien ocupa ahora el sitio
- * ({ cromo, media, forma, … } o null). alElegir(id) y alVaciar() los guarda quien abre la pantalla.
+ * ({ cromo, media, forma, … } o null); canterano = la casilla del banquillo que se cambia ({ pos }), por si la ocupa uno.
+ * caraCantera(pos) = el retrato del canterano de ese sitio, el mismo que se ve en el banquillo.
+ * alElegir(id) y alVaciar() los guarda quien abre la pantalla; en el banquillo, alElegir('cantera:DEF') sienta a un
+ * canterano de esa posición (30 dic, a petición del usuario).
  */
-export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, equipo, maxVeteranos, agotados = [], mediaCanterano = 60, alElegir, alVaciar }) {
+export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, equipo, maxVeteranos, agotados = [], mediaCanterano = 60, canterano = null, caraCantera = null, alElegir, alVaciar }) {
   const enCampo = Boolean(sitio);
   const retratos = new Map(lista.map((c) => [c.cromo.jugador, c.cromo.avatar?.retrato]));
   const otros = lista.filter((c) => !c.esteSitio);
@@ -44,9 +48,10 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
       { id: 'juegan', texto: 'Ya juegan', de: juega }]
     : ['DEF', 'MC', 'DEL', 'POR'].map((p) => ({ id: p, texto: LINEA[p][1], de: (c) => !juega(c) && c.cromo.pos === p }))
       .concat({ id: 'juegan', texto: 'Ya sentados', de: juega }))
-    .filter((p) => enCampo || otros.some(p.de));
+    // En el banquillo, las cuatro posiciones siempre: aunque no haya cromos, se puede sentar a un canterano
+    .filter((p) => enCampo || p.id !== 'juegan' || otros.some(p.de));
 
-  let pestana = pestanas[0]?.id;
+  let pestana = (enCampo ? null : canterano?.pos) || pestanas[0].id;
   let orden = ORDENES[0];
   let elegido = null;
   let coinciden = false;
@@ -63,6 +68,7 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
   const limpiar = () => { coinciden = false; veteranos = 'todos'; filtro.pais.clear(); filtro.club.clear(); };
   // Con un filtro que vacía la pestaña abierta, se pasa a la primera que tenga a alguien
   const recolocar = () => {
+    if (!enCampo && !hayFiltro()) return;
     const hay = (p) => otros.some((c) => p.de(c) && pasa(c));
     const actual = pestanas.find((p) => p.id === pestana);
     if (actual && !hay(actual)) pestana = (pestanas.find(hay) || actual).id;
@@ -81,12 +87,30 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
   const ficha = (c) => FichaJugador({ cromo: c.cromo, media: c.mediaAqui ?? c.media, forma: c.forma, veterano: c.veterano, baja: c.baja }, { pie: false });
   const cara = (id) => h('span', { class: 'elige__cara', 'aria-hidden': 'true' }, retratos.get(id) ? Retrato(retratos.get(id)) : icon('user', { size: 14 }));
 
+  const fichaCantera = (pos) => (caraCantera && pos ? FichaJugador({ cromo: null, pos, media: mediaCanterano }, { cantera: caraCantera(pos), pie: false })
+    : h('span', { class: 'elige__sale-hueco', 'aria-hidden': 'true' }, icon('sprout', { size: 22 })));
+
+  /** Banquillo: el canterano de la posición de la pestaña abierta, la primera fila (con filtros puestos no sale). */
+  const hayCantera = () => !enCampo && pestana !== 'juegan' && !hayFiltro();
+  function FilaCantera() {
+    const id = `cantera:${pestana}`;
+    const abierta = elegido === id;
+    const ahora = !sale && canterano?.elegido && canterano.pos === pestana;
+    return h('li', { class: ['elige__fila', abierta && 'is-elegida'] },
+      h('button', { type: 'button', class: 'elige__boton', disabled: ahora, 'aria-pressed': String(abierta), dataset: { id }, onclick: () => { elegido = abierta ? null : id; pintar(`[data-id="${id}"]`); } },
+        fichaCantera(pestana),
+        h('span', { class: 'elige__datos' },
+          h('span', { class: 'elige__nombre' }, h('strong', {}, 'Canterano'), abierta ? icon('circle-check', { size: 20 }) : null),
+          h('span', { class: 'elige__notas' }, h('span', {}, ahora ? 'Ya está en este sitio' : `${LINEA[pestana][0]} de la cantera, media ${mediaCanterano}`)))));
+  }
+
   function Sale() {
     const nombre = sale ? apellidoDe(sale.cromo.nombre) : 'Canterano';
+    const pos = enCampo ? sitio.pos : sale?.pos || canterano?.pos;
     return h('div', { class: 'elige__sale' },
-      sale ? FichaJugador({ ...sale, capitan: false }, { pie: false }) : h('span', { class: 'elige__sale-hueco', 'aria-hidden': 'true' }, icon('sprout', { size: 22 })),
-      h('p', {}, h('small', {}, sale ? 'Sale' : 'Ahora'), h('strong', {}, nombre), enCampo ? h('span', {}, sitio.pos) : null),
-      sale ? h('button', { type: 'button', class: 'elige__vaciar', onclick: () => { cerrar(); alVaciar(); } }, 'Poner canterano', icon('chevron-right', { size: 16 })) : null);
+      sale ? FichaJugador({ ...sale, capitan: false }, { pie: false }) : fichaCantera(pos),
+      h('p', {}, h('small', {}, sale ? 'Sale' : 'Ahora'), h('strong', {}, nombre), pos ? h('span', {}, pos) : null),
+      sale && alVaciar ? h('button', { type: 'button', class: 'elige__vaciar', onclick: () => { cerrar(); alVaciar(); } }, 'Poner canterano', icon('chevron-right', { size: 16 })) : null);
   }
 
   function Filtros() {
@@ -184,11 +208,16 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
         h('button', { type: 'button', class: 'btn btn--secundario btn--compacto', onclick: () => { limpiar(); recolocar(); pintar(); } }, 'Limpiar filtros'));
     }
     const texto = pestana === 'puesto' ? `No tienes ningún ${LINEA[sitio.pos][0].toLowerCase()} libre. Consigue más en los retos diarios; mientras, puede jugar un canterano (${mediaCanterano}).`
-      : pestana === 'juegan' ? 'Todavía no juega nadie más.' : enCampo ? 'No te queda nadie de otras posiciones.' : 'Todos tus cromos de la semana ya son titulares. Consigue más en los retos diarios; mientras, se sienta un canterano.';
+      : pestana === 'juegan' ? 'Todavía no juega nadie más.' : enCampo ? 'No te queda nadie de otras posiciones.' : `No te quedan ${LINEA[pestana][1].toLowerCase()} libres. Consigue más en los retos diarios o sienta a un canterano.`;
     return h('div', { class: 'elige__vacio' }, h('p', {}, texto));
   }
 
   function Confirmar() {
+    const cantera = posCantera(elegido);
+    if (cantera) {
+      return h('footer', { class: 'elige__pie' }, h('button', { type: 'button', class: 'btn btn--primario', onclick: () => { cerrar(); alElegir(elegido); } },
+        `Sentar a un canterano ${LINEA[cantera][0].toLowerCase()}`));
+    }
     const c = otros.find((x) => x.cromo.jugador === elegido);
     if (!c) return null;
     const nombre = apellidoDe(c.cromo.nombre);
@@ -266,7 +295,8 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
         h('h2', { class: 'hoja__titulo' }, titulo)),
       h('div', { class: 'elige__cuerpo' },
         Sale(), Filtros(), Puestos(), Pestanas(),
-        filas.length ? h('ul', { class: 'elige__lista' }, filas.map(Fila)) : Vacio(),
+        filas.length || hayCantera() ? h('ul', { class: 'elige__lista' }, hayCantera() ? FilaCantera() : null, filas.map(Fila)) : null,
+        filas.length ? null : Vacio(),
         enCampo && pestana === 'otra' && filas.length ? h('p', { class: 'elige__nota' }, 'La media ya es la que tendrían en este sitio. Jugar fuera del suyo resta además 1 de química.') : null,
         enCampo && pestana === 'juegan' && filas.length ? h('p', { class: 'elige__nota' }, 'Si eliges a uno, se cambian el sitio.') : null,
         gastados.length ? h('p', { class: 'elige__nota' }, icon('lock', { size: 13 }), ` Sin partidos de veterano esta temporada: ${gastados.map((x) => apellidoDe(x.nombre)).join(', ')}.`) : null),
