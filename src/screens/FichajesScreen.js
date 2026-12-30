@@ -2,6 +2,7 @@
 // uno por uno o varios por uno, con los equipos de tus ligas. Mercado = lo que tienen los demás y a ti te falta; Mis
 // cromos = cuáles ofreces, cuáles no se cambian y qué buscas; Propuestas = recibidas, enviadas y a quién le interesan
 // los tuyos. Nunca se busca por nombre: diría quién está en el juego. Reglas en logica/fichajes.js.
+import { CabeceraSeccion } from '../components/CabeceraSeccion.js';
 import { Ilustrado } from '../components/IconoPartido.js';
 import { h, render } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -370,8 +371,8 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
     const dato = (titulo, valor) => h('div', { class: 'fichajes-resumen__dato' }, h('small', {}, titulo), h('strong', {}, valor));
     render(contenedor, h('div', { class: 'pantalla pantalla--fichajes' },
       TopBar({ titulo: 'Fichajes', onVolver, derecha: h('button', { class: 'topbar__info', type: 'button', 'aria-label': '¿Cómo funcionan los fichajes?', title: '¿Cómo funcionan los fichajes?', onclick: abrirAyuda }, h('span', { 'aria-hidden': 'true' }, '?')) }),
+      CabeceraSeccion({ imagen: 'fichajes', nombre: 'Mercado de fichajes' }),
       h('section', { class: 'fichajes-resumen' },
-        Ilustrado(null, 72, { dibujo: 'fichajes', clase: 'fichajes-resumen__img' }),
         dato('Recibidos esta semana', `${d.limite.usados}/${d.limite.max}`),
         dato('Propuestas pendientes', String(d.pendientes || 0)),
         dato('Caducan en', [Ilustrado('timer', 22), '48 h'])),
