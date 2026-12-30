@@ -1,0 +1,40 @@
+HOJA 1
+
+Usa la imagen adjunta SOLO como referencia de estilo (acabado, luz, contorno y nivel de detalle); no copies sus dibujos. Crea una hoja de 8 iconos para las medallas de una app de fútbol, en una cuadrícula de 4 columnas × 2 filas, en un lienzo horizontal de 1536×1024 px. Fondo verde croma liso #00B140 en toda la hoja, sin transparencia, degradados, líneas de cuadrícula, marcos ni sombras en el fondo.
+
+Cada icono va centrado en su celda, ocupa como mucho el 70 % de ella y no toca a los demás ni los bordes. Todos del mismo tamaño visual, vistos de frente, sin perspectiva.
+
+Estilo: relieve metálico en GRIS CLARO NEUTRO (#D9D9D9 a #F5F5F5, sombras #8A8A8A), sin ningún otro color, con un contorno oscuro fino (#2A2A2A). Formas simples y gruesas, con pocos detalles, que se reconozcan a 40 px.
+
+Los 8 iconos, de izquierda a derecha y de arriba abajo:
+1) Tres balones de fútbol clásicos apilados en triángulo, dos abajo y uno arriba.
+2) Bocina de aire de estadio, un bote con trompeta, con tres rayas de sonido saliendo de ella.
+3) Muro de ladrillo bajo y macizo con un escudo liso delante.
+4) Tres balones pequeños en triángulo unidos por flechas curvas gruesas, como pases entre compañeros.
+5) Copa de campeón alta con dos asas y una corona encima.
+6) Birrete de graduado con un balón de fútbol clásico debajo.
+7) Pulpo simpático de frente con un balón de fútbol clásico entre los tentáculos.
+8) Megáfono de entrenador en diagonal con tres rayas de sonido.
+
+Muy importante: exactamente 8 iconos, en este orden, uno por celda, y que cada silueta se distinga de las demás a simple vista. Todo en gris, nada de verde ni de otros colores dentro de los iconos. Sin texto, números, letras, logotipos, marcas ni escudos de clubes reales.
+
+
+HOJA 2
+
+Usa la imagen adjunta SOLO como referencia de estilo (acabado, luz, contorno y nivel de detalle); no copies sus dibujos. Crea una hoja de 8 iconos para las medallas de una app de fútbol, en una cuadrícula de 4 columnas × 2 filas, en un lienzo horizontal de 1536×1024 px. Fondo verde croma liso #00B140 en toda la hoja, sin transparencia, degradados, líneas de cuadrícula, marcos ni sombras en el fondo.
+
+Cada icono va centrado en su celda, ocupa como mucho el 70 % de ella y no toca a los demás ni los bordes. Todos del mismo tamaño visual, vistos de frente, sin perspectiva.
+
+Estilo: relieve metálico en GRIS CLARO NEUTRO (#D9D9D9 a #F5F5F5, sombras #8A8A8A), sin ningún otro color, con un contorno oscuro fino (#2A2A2A). Formas simples y gruesas, con pocos detalles, que se reconozcan a 40 px.
+
+Los 8 iconos, de izquierda a derecha y de arriba abajo:
+1) Cono de entrenamiento con un silbato de árbitro colgado delante.
+2) Televisor antiguo de tubo con dos antenas y un balón de fútbol clásico en la pantalla.
+3) Teléfono móvil de frente con un candado cerrado grande en la pantalla.
+4) Contenedor de reciclaje con tapa, con dos cromos asomando y tres flechas en triángulo en el frente.
+5) Tres libros gruesos apilados con un balón de fútbol clásico encima.
+6) Bota de fútbol golpeando un balón clásico, con una flecha curva gruesa que sale del balón.
+7) Mano de árbitro levantando una tarjeta lisa.
+8) Tirita adhesiva en diagonal sobre un balón de fútbol clásico desinflado.
+
+Muy importante: exactamente 8 iconos, en este orden, uno por celda, y que cada silueta se distinga de las demás a simple vista. Todo en gris, nada de verde ni de otros colores dentro de los iconos. Sin texto, números, letras, logotipos, marcas ni escudos de clubes reales.

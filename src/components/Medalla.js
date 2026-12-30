@@ -28,7 +28,10 @@ const SIMBOLO = {
 };
 // Algunas medallas comparten icono de Lucide pero piden otro dibujo
 const SIMBOLO_DE = { fiestas: 'destello', pagina_1: 'cromos', paginas_5: 'cromos',
-  carrera_ascenso: 'rayo', carrera_mejor: 'medalla', carrera_momentos_10: 'cronometro', carrera_partidos_50: 'jugadores' };
+  carrera_ascenso: 'rayo', carrera_mejor: 'medalla', carrera_momentos_10: 'cronometro', carrera_partidos_50: 'jugadores',
+  // Dibujos propios de los logros del 30 dic (ilustraciones del usuario, tools/prompts_logros_2.txt)
+  hat_trick_equipo: 'tres-balones', bocina: 'bocina', invicto_5: 'muro', asistidos_25: 'pases', copa_1: 'copa-corona', duelo_1: 'birrete', quiniela_exacta: 'pulpo', charlas_10: 'megafono',
+  amistoso_1: 'cono', leyenda_primera: 'televisor', sin_salir_20: 'movil', reciclaje_5: 'contenedor', cromos_250: 'libros', uno_menos: 'tarjeta', consuelo_5: 'tirita' };
 
 function simboloDe(l, conseguida) {
   if (!conseguida && l.secreta) return 'interrogacion';
@@ -36,7 +39,7 @@ function simboloDe(l, conseguida) {
 }
 
 // Medallas dibujadas enteras (8 dic, tablero del usuario): el modo carrera. public/logros/carrera/<id>.webp
-const COMPLETAS = new Set(['carrera_debut', 'carrera_gol', 'carrera_momentos_10', 'carrera_partidos_50', 'carrera_especial', 'carrera_internacional',
+const COMPLETAS = new Set(['carrera_debut', 'carrera_gol', 'carrera_momentos_10', 'carrera_asistencias_10', 'carrera_partidos_50', 'carrera_especial', 'carrera_internacional',
   'carrera_ascenso', 'carrera_goles_25', 'carrera_pichichi', 'carrera_mejor', 'carrera_campeon', 'carrera_primera']);
 
 function Escudo(l, tamano) {
