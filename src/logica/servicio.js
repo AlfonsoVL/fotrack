@@ -368,6 +368,30 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const g = await almacen.equipoGuardado(jugador, lunes);
     return new Set([g, ...Object.values(g?.porLiga?.ligas || {})].flatMap((x) => [...(x?.alineacion || []), ...(x?.suplentes || [])]).filter(Boolean));
   }
+  /**
+   * Lo que `jugador` puede saber de los cromos de los demás (31 dic, a petición del usuario: «debería ser secreto»): los
+   * futbolistas que ya jugaron con cada equipo (titulares o entrando de suplentes) en partidos terminados de sus ligas o su
+   * copa, y los que su dueño ofrece porque quiere. Map(jugador → Set). Lo demás no se enseña ni se puede pedir.
+   */
+  async function conocidosDe(jugador) {
+    const out = new Map(); const ahora = reloj();
+    const apuntar = (j, f) => { if (!out.has(j)) out.set(j, new Set()); out.get(j).add(f); };
+    const partido = (p) => {
+      for (const lado of ['local', 'visitante']) {
+        for (const x of p.equipos?.[lado]?.jugadores || []) if (x?.id) apuntar(p[lado], x.id);
+        for (const h of p.hechos || []) if (h.tipo === 'cambio' && h.equipo === lado && h.id) apuntar(p[lado], h.id);
+      }
+    };
+    const ids = new Set();
+    for (const l of await almacen.ligasDe(jugador)) {
+      const [miembros, jornadas, copa] = await Promise.all([almacen.miembros(l.id), almacen.jornadas(l.id), Number.isInteger(l.temporada) ? almacen.copa(l.id, l.temporada) : null]);
+      for (const m of miembros) if (m.jugador !== jugador) ids.add(m.jugador);
+      for (const j of jornadas) if (j?.semana && directoJornadaDe(j, ahora).terminado) (j.partidos || []).forEach(partido);
+      for (const ro of copa?.rondas || []) if (ro.partidos && directoCopaDe(ro.semana, ahora, duracionRonda(ro)).terminado) ro.partidos.forEach(partido);
+    }
+    if (ids.size) for (const o of await almacen.ofertas([...ids])) apuntar(o.jugador, o.futbolista);
+    return out;
+  }
   const NO_DISPONIBLE = 'Ese cromo no está en el mercado estos días'; // la misma frase para todo: no debe delatar un reto futuro
   /**
    * ¿Puede `de` recibir `pide` de `para` a cambio de `da`? Lanza el motivo o devuelve las copias que se cambiarían.
@@ -379,15 +403,20 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const color = (ids) => ids.map((id) => rarezaJugador(catalogo.futbolistas[id]));
     const mal = cambioValido(color(da), color(pide));
     if (mal) throw new ErrorServicio(mal, 'limite', 409);
+    // Antes que nada, y con la misma frase que si no lo tuviera: lo que no se conoce del otro equipo no se puede pedir
+    if (!aceptando) { const sabe = (await conocidosDe(de)).get(para); if (pide.some((id) => !sabe?.has(id))) throw new ErrorServicio(NO_DISPONIBLE, 'limite', 409); }
     const { hoy, lunes } = semanaAhora();
     const [cDe, cPara, ocultos, protegidos, prDe, prPara] = await Promise.all([almacen.cromos(de), almacen.cromos(para), almacen.ocultos([de, para]),
       aceptando ? [] : almacen.protegidos([para]), almacen.propuestas(de), almacen.propuestas(para)]);
-    const tieneDe = copias(cDe); const tienePara = copias(cPara);
     const noSeCambia = new Set(protegidos.map((x) => x.futbolista));
     const cromosPide = pide.map((id) => copiaParaCambiar(cPara, id, hoy)); const cromosDa = da.map((id) => copiaParaCambiar(cDe, id, hoy));
     if (cromosDa.some((c) => !c)) throw new ErrorServicio(aceptando ? 'El otro equipo ya no tiene ese cromo' : 'Los cromos conseguidos hoy se pueden cambiar desde mañana', 'terminada', 409);
     if (cromosPide.some((c) => !c)) throw new ErrorServicio(aceptando ? 'Ya no tienes ese cromo, o es de hoy y se puede cambiar desde mañana' : NO_DISPONIBLE, 'terminada', 409);
-    if (pide.some((id) => tieneDe[id] || cDe.some((c) => c.jugador === id)) || da.some((id) => tienePara[id] || cPara.some((c) => c.jugador === id))) throw new ErrorServicio('Solo se cambian cromos que al otro le falten', 'limite', 409);
+    const tiene = (lista, id) => lista.some((c) => c.jugador === id);
+    if ((aceptando ? da : pide).some((id) => tiene(aceptando ? cPara : cDe, id))) throw new ErrorServicio('Solo se cambian cromos que te falten', 'limite', 409);
+    // Si el otro ya lo tiene, la misma frase que si le toca en un reto: no dice cuál de las dos cosas pasa
+    if ((aceptando ? pide : da).some((id) => tiene(aceptando ? cDe : cPara, id))) throw new ErrorServicio(aceptando ? 'El otro equipo ya no necesita ese cromo' : 'Ese cromo no se lo puedes dar estos días', 'limite', 409);
+    if (!aceptando && da.some((id) => ocultos.get(para)?.has(id))) throw new ErrorServicio('Ese cromo no se lo puedes dar estos días', 'limite', 409);
     if (pide.some((id) => noSeCambia.has(id) || ocultos.get(de)?.has(id)) || da.some((id) => ocultos.get(para)?.has(id))) throw new ErrorServicio(NO_DISPONIBLE, 'limite', 409);
     const cabe = (props, j, n) => recibidosSemana(props, j, lunes) + n <= MAX_RECIBIDOS_SEMANA;
     const yo = aceptando ? para : de;
@@ -2801,7 +2830,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const comp = await companerosDe(jugador);
       const ids = [...comp.keys()];
       const s = semanaAhora();
-      const [mios, props, ent, puestos, ofertas, protegidos, interes, buscos, ocultos, ...suyos] = await Promise.all([almacen.cromos(jugador), propuestasAlDia(jugador), entrenadorDe(jugador),
+      const [conocidos, mios, props, ent, puestos, ofertas, protegidos, interes, buscos, ocultos, ...suyos] = await Promise.all([conocidosDe(jugador), almacen.cromos(jugador), propuestasAlDia(jugador), entrenadorDe(jugador),
         alineados(jugador, s.lunes), almacen.ofertas([jugador, ...ids]), almacen.protegidos([jugador, ...ids]), almacen.interes(jugador), almacen.buscos([jugador, ...ids]), almacen.ocultos([jugador, ...ids]),
         ...ids.map((id) => almacen.cromos(id))]);
       const existe = (id) => Object.hasOwn(catalogo.futbolistas, id);
@@ -2815,11 +2844,11 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const equipoDe = (id) => { const c = comp.get(id); return { ref: refFichaje(id), equipo: c.equipo, escudo: c.escudo, liga: c.liga }; };
       const forma = opcionesDe(jugador, s.lunes, ent.habilidades).forma;
       const nuevo = (id) => cromoVista(catalogo, comoFichado(id));
-      // Mercado: un futbolista, una ficha con sus dueños
+      // Mercado: un futbolista, una ficha con sus dueños (solo los que ya les ha visto jugar o que ofrecen)
       const fichas = new Map(); const clubes = {};
       ids.forEach((id, i) => {
         for (const f of tienen.get(id)) {
-          if (tengo.has(f) || !existe(f) || ocultos.get(jugador)?.has(f) || noSeCambian.has(clave(id, f)) || !copiaParaCambiar(suyos[i], f, s.hoy)) continue;
+          if (!conocidos.get(id)?.has(f) || tengo.has(f) || !existe(f) || ocultos.get(jugador)?.has(f) || noSeCambian.has(clave(id, f)) || !copiaParaCambiar(suyos[i], f, s.hoy)) continue;
           if (!fichas.has(f)) {
             const suClubes = [...new Set((catalogo.futbolistas[f].trayectoria || []).map((t) => t.club))];
             for (const c of suClubes) clubes[c] ||= catalogo.clubes[c]?.nombre || c;
@@ -2868,7 +2897,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const comp = await companerosDe(jugador);
       const s = semanaAhora();
       const todos = [jugador, ...comp.keys()];
-      const [protegidos, ocultos, interes, props] = await Promise.all([almacen.protegidos(todos), almacen.ocultos(todos), almacen.interes(jugador), almacen.propuestas(jugador)]);
+      const [conocidos, protegidos, ocultos, interes, props] = await Promise.all([conocidosDe(jugador), almacen.protegidos(todos), almacen.ocultos(todos), almacen.interes(jugador), almacen.propuestas(jugador)]);
       if (!comp.size || recibidosSemana(props, jugador, s.lunes) >= MAX_RECIBIDOS_SEMANA) return { ideas: [], agotados: {} };
       const fijos = new Set(protegidos.map((x) => `${x.jugador}|${x.futbolista}`));
       const VETERANO = 4; const AGOTADO = 55; // lo que cuesta gastar sitio de veterano y lo que vale quien ya no puede jugar
@@ -2894,7 +2923,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       for (const o of otros) {
         const ref = refFichaje(o.j);
         const pasan = (de, a) => de.libres.filter((f) => !a.mejores[f] && !ocultos.get(a.j)?.has(f)).map((f) => ({ id: f, color: color(f), mio: yo.valor(f), suyo: o.valor(f) }));
-        const suyos = pasan(o, yo); const mios = pasan(yo, o);
+        const suyos = pasan(o, yo).filter((x) => conocidos.get(o.j)?.has(x.id)); const mios = pasan(yo, o);
         for (const x of suyos) if (o.agotados.has(x.id)) (agotados[x.id] ||= []).push(ref);
         const quiere = (de, para, f) => interes.some((x) => x.de === de && x.para === para && x.futbolista === f);
         const vistos = new Set(); let n = 0;
@@ -3211,8 +3240,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     async interesCromo(jugador, { a, futbolista, si }) {
       const c = await companero(jugador, a); const id = String(futbolista || '');
       if (si === false) { await almacen.ponerInteres(jugador, c.id, id, false); return { ok: true, interesa: false }; }
-      const [suyos, mios, ocultos, protegidos, interes] = await Promise.all([almacen.cromos(c.id), almacen.cromos(jugador), almacen.ocultos([jugador]), almacen.protegidos([c.id]), almacen.interes(jugador)]);
-      if (!copiaParaCambiar(suyos, id, semanaAhora().hoy) || mios.some((x) => x.jugador === id) || ocultos.get(jugador)?.has(id) || protegidos.some((x) => x.futbolista === id)) throw new ErrorServicio(NO_DISPONIBLE, 'limite', 409);
+      const [conocidos, suyos, mios, ocultos, protegidos, interes] = await Promise.all([conocidosDe(jugador), almacen.cromos(c.id), almacen.cromos(jugador), almacen.ocultos([jugador]), almacen.protegidos([c.id]), almacen.interes(jugador)]);
+      if (!conocidos.get(c.id)?.has(id) || !copiaParaCambiar(suyos, id, semanaAhora().hoy) || mios.some((x) => x.jugador === id) || ocultos.get(jugador)?.has(id) || protegidos.some((x) => x.futbolista === id)) throw new ErrorServicio(NO_DISPONIBLE, 'limite', 409);
       if (interes.filter((x) => x.de === jugador).length >= MAX_INTERES) throw new ErrorServicio(`Ya tienes ${MAX_INTERES} cromos marcados: quita alguno`, 'limite', 409);
       await almacen.ponerInteres(jugador, c.id, id, true);
       return { ok: true, interesa: true };

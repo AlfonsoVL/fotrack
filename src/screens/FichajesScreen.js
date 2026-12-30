@@ -1,5 +1,5 @@
 // Mercado de fichajes (#/fichajes, #/fichajes/<mercado|mios|propuestas>), rehecho el 30 dic: se cambia cualquier cromo,
-// uno por uno o varios por uno, con los equipos de tus ligas. Mercado = lo que tienen los demás y a ti te falta; Mis
+// uno por uno o varios por uno, con los equipos de tus ligas. Mercado = los que te faltan de los demás, solo si ya han jugado con su equipo o los ofrecen; Mis
 // cromos = cuáles ofreces, cuáles no se cambian y qué buscas; Propuestas = recibidas, enviadas y a quién le interesan
 // los tuyos. Nunca se busca por nombre: diría quién está en el juego. Reglas en logica/fichajes.js.
 import { CabeceraSeccion } from '../components/CabeceraSeccion.js';
@@ -145,8 +145,8 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
             h('div', { class: 'fichaje-lados' }, Lado('da', 'Das', mios), h('span', { class: 'propuesta__flecha', 'aria-hidden': 'true' }, icon('repeat', { size: 22 })), Lado('pide', 'Te llevas', suyos)),
             h('p', { class: ['fichaje-estado', `is-${tipo}`], 'aria-live': 'polite' }, icon(tipo === 'bien' ? 'check' : tipo === 'mal' ? 'x' : 'arrow-right', { size: 16 }), texto),
             enEquipo.length ? h('p', { class: 'fichaje-aviso' }, `Ojo: si acepta, ${nombres(enEquipo.map((x) => x.cromo))} ${enEquipo.length > 1 ? 'saldrán' : 'saldrá'} de tu equipo de esta semana.`) : null,
-            h('h3', { class: 'elegir__titulo' }, lado === 'da' ? 'Tus cromos que le faltan' : `Cromos de ${e.equipo} que te faltan`),
-            lista.length ? h('div', { class: 'candidatos', role: 'group' }, orden.map((x) => Fila(lado, x))) : h('p', { class: 'texto-suave' }, lado === 'da' ? 'No tienes ninguno que le falte y se pueda cambiar ahora.' : 'No tiene ninguno que te falte y se pueda cambiar ahora.'),
+            h('h3', { class: 'elegir__titulo' }, lado === 'da' ? 'Tus cromos que le puedes dar' : `Cromos de ${e.equipo} que te faltan`),
+            lista.length ? h('div', { class: 'candidatos', role: 'group' }, orden.map((x) => Fila(lado, x))) : h('p', { class: 'texto-suave' }, lado === 'da' ? 'No tienes ninguno que le puedas dar ahora.' : 'No hay ninguno suyo a la vista que te falte. Salen cuando juegan con su equipo o cuando los ofrece.'),
             h('div', { class: 'elegir__acciones' }, h('button', { class: 'btn btn--primario', type: 'button', disabled: tipo !== 'bien', onclick: async (ev) => {
               const b = ev.currentTarget; b.disabled = true;
               try { const r = await api.proponerFichaje(ref, el.pide, el.da); cerrar(); avisarPorWhatsApp(r); cargar(); } catch (err) { b.disabled = false; Toast(err?.message || 'No se ha podido enviar.', { tipo: 'error' }); }
@@ -231,7 +231,7 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
   function Mercado() {
     if (!d.mercado.length) {
       return h('section', { class: 'fichajes-vacio' }, Ilustrado(null, 80, { dibujo: 'fichajes', clase: 'vacio__img' }),
-        h('p', {}, 'Ahora mismo nadie de tus ligas tiene un cromo que te falte y se pueda cambiar.'), h('p', { class: 'texto-suave' }, 'Vuelve mañana: con cada reto y cada sobre entran cromos nuevos.'));
+        h('p', {}, 'Todavía no hay ningún cromo a la vista que te falte.'), h('p', { class: 'texto-suave' }, 'Los cromos de los demás son secretos: aquí salen cuando juegan un partido con su equipo o cuando su dueño los ofrece.'));
     }
     const filtrar = (k) => (v) => { f[k] = v; cuantos = PRIMEROS; pintar(); };
     const az = (l) => [...l].sort((a, b) => a[1].localeCompare(b[1]));
@@ -242,7 +242,7 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
     return h('div', { class: 'mercado-pagina' }, Ideas(), LoQueBuscan(),
       h('section', { class: 'en-mercado' },
         h('h3', { class: 'en-mercado__titulo' }, 'Te faltan', h('span', { class: 'fichajes-caja__cuenta' }, plural(lista.length, 'cromo', 'cromos'))),
-        h('p', { class: 'en-mercado__nota' }, 'Cromos de los equipos de tus ligas. El número es la media con la que jugarían contigo esta semana.'),
+        h('p', { class: 'en-mercado__nota' }, 'Jugadores que ya han jugado con los equipos de tus ligas o que ellos ofrecen. El número es la media con la que jugarían contigo esta semana.'),
         h('div', { class: 'filtros fichajes-filtros' },
           selector('Posición', f.pos, [['', 'Posición'], ['POR', 'Porteros'], ['DEF', 'Defensas'], ['MC', 'Medios'], ['DEL', 'Delanteros']], filtrar('pos')),
           selector('Color', f.color, [['', 'Color'], ['leyenda', 'Leyenda'], ['oro', 'Oro'], ['plata', 'Plata'], ['bronce', 'Bronce']], filtrar('color')),
@@ -284,7 +284,7 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
     };
     return h('div', { class: 'mercado-pagina' }, Buscos(),
       h('section', { class: 'en-mercado fichajes-caja' }, h('h3', { class: 'en-mercado__titulo' }, 'Mis cromos'),
-        h('p', { class: 'en-mercado__nota' }, 'Los demás ven los que les faltan y te pueden proponer un cambio. Marca los que quieras soltar y los que no.'),
+        h('p', { class: 'en-mercado__nota' }, 'Tus cromos son secretos hasta que juegan un partido con tu equipo. Si marcas «Ofrecer», los demás lo ven ya; con «No se cambia», nadie te lo puede pedir.'),
         h('div', { class: 'fichajes-grupos', role: 'group' }, Object.entries(grupos).map(([id, [t, q]]) => h('button', { class: ['fichajes-grupo', m.texto === id && 'is-activo'], type: 'button', 'aria-pressed': m.texto === id ? 'true' : 'false', onclick: () => { m.texto = id; pintar(); } }, `${t} (${d.misCromos.filter(q).length})`))),
         lista.length ? h('ul', { class: 'mercado' }, lista.map((x) => h('li', { class: ['mercado__item', 'is-repetido', x.ofrecido && 'is-ofrecido'] },
           h('button', { class: 'mercado__cromo', type: 'button', onclick: () => abrirCromo(x.futbolista), 'aria-label': `Ver ${x.cromo.nombre}` }, Cromo(x.cromo, { tamano: 'mini' })),
@@ -346,6 +346,7 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
       titulo: '¿Cómo funcionan los fichajes?',
       contenido: () => h('ul', { class: 'fichajes-ayuda' },
         li('Cualquier cromo.', 'Cambias uno tuyo que le falte a otro equipo de tus ligas por uno suyo que te falte a ti. No hace falta que esté repetido.'),
+        li('Secretos hasta que juegan.', 'De los demás solo ves a los que ya han jugado un partido con su equipo, y los que ellos ofrecen. Con los tuyos pasa lo mismo.'),
         li('Uno por uno, dos por uno o tres por uno.', 'Uno por uno, del mismo color o con un color de diferencia. Si das varios por uno, tienen que sumar al menos lo que vale ese: bronce 1, plata 2, oro 3 y leyenda 4. Y ninguno puede ser de más color que él.'),
         li('Juega ya.', 'El fichado cuenta como cromo de la semana en la que llega: ese domingo no ocupa sitio de veterano. Desde el lunes, es un veterano más.'),
         li('Sin extras.', 'Llega con su media de base, sin el sello del reto ni las estrellas.'),
