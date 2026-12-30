@@ -2577,7 +2577,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const guardado = await almacen.equipoGuardado(jugador, s.lunes);
       const dl = decisionesLiga(guardado, ligaId);
       if (banquillo !== undefined && banquillo !== null) {
-        // Sitio del banquillo (0, 1 o 2): los cromos de la semana que no son titulares, de cualquier posición
+        // Sitio del banquillo (0 a 3): los cromos de la semana que no son titulares, de cualquier posición
         const b = Number(banquillo);
         if (!(b >= 0 && b < MAX_SUPLENTES)) throw new ErrorServicio('Sitio no válido');
         const ent = await entrenadorDe(jugador, todos);
@@ -2626,8 +2626,8 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         const banca = Array.isArray(pedidos)
           ? pedidos.slice(0, MAX_SUPLENTES).map((x, i, l) => (x && validos.has(x) && !once.includes(x) && l.indexOf(x) === i ? x : null))
           : null;
-        // Sin rellenar con null hasta MAX_SUPLENTES: un banquillo de antes (2 sitios, 20 dic) completa el tercero solo
-        // (completarBanquillo); el navegador manda los tres sitios, con null en el que se deja vacío a propósito.
+        // Sin rellenar con null hasta MAX_SUPLENTES: un banquillo de antes (2 o 3 sitios) completa el resto solo
+        // (completarBanquillo); el navegador manda los cuatro sitios, con null en el que se deja vacío a propósito.
         // Roles de la pizarra: los pedidos o los de antes (si la formación cambia, se vuelve a los de por defecto)
         const papeles = rolesLimpios(formacion, roles !== undefined ? roles : antes.formacion === formacion ? antes.roles : null);
         const equipo = calcularEquipo(catalogo, plantilla.cromos, formacion, once, { veteranos: plantilla.veteranos, roles: papeles, tactica: t });

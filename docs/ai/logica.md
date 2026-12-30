@@ -11,7 +11,7 @@ Módulos **puros**: sin DOM, sin red, sin base de datos y sin `Date.now()` impl�
 | `atributos.js` | Atributos y media de un cromo, rareza por media (`rarezaJugador`), calidad por intentos, sello del nivel (`NIVEL_EXTRA`), `extraCromo`, `nivelCromo`. Lee `src/data/medias.js`. |
 | `album.js` | Portada del álbum, página de club, colección, repetidos, `cromoVista`. |
 | `posiciones.js` | Jugar fuera de posición: `mediaFuera`, `PESOS_SITIO`, `ADAPTACION`. |
-| `equipo.js` | **El reloj del juego** (`semanaActual`, `lunesDe`, cierres, `directoDe`, partidos escalonados, turnos sin choques), formaciones, roles y huecos de la pizarra, plantilla de la semana y veteranos, `calcularEquipo` (media + química), banquillo, sobres. |
+| `equipo.js` | **El reloj del juego** (`semanaActual`, `lunesDe`, cierres, `directoDe`, partidos escalonados, turnos sin choques), formaciones, roles y huecos de la pizarra, plantilla de la semana y veteranos, `calcularEquipo` (media + química), banquillo (4 suplentes, uno por posición), sobres. |
 | `avatar.js` · `avatarEntrenador.js` · `escudoSvg.js` | Aspecto: piezas del retrato de un futbolista, avatar del míster, escudo genérico en SVG (también para la imagen compartida). |
 | `fichajes.js` · `reciclaje.js` | Reglas del mercado de repetidos y del reciclaje. |
 | `especiales.js` | Los 20 efectos de habilidad especial (viaja al navegador). |

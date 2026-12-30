@@ -944,7 +944,7 @@ button.carta:active { transform: scale(0.97); }
 
 /* ── Banquillo en el equipo de la semana ── */
 .banquillo { display: flex; flex-direction: column; gap: var(--sp-2); }
-.banquillo__sitios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+.banquillo__sitios { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
 .banquillo__nota { margin: 0; color: var(--c-texto-suave); font-size: var(--fs-sm); }
 .rival__sancion { display: flex; align-items: center; gap: var(--sp-1); color: var(--c-texto); font-size: var(--fs-sm); }
 

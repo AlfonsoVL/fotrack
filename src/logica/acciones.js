@@ -192,8 +192,10 @@ const CAMBIO = {
   cansado: ['Entra {E} por {S}, que ya no podía más', 'Cambio: {E} por un {S} fundido', '{S} pide el cambio, agotado: entra {E}', 'Piernas frescas: {E} entra por {S}'],
   'sin chispa': ['Entra {E} por {S}, que no estaba fino', 'El míster quita a un apagado {S}: entra {E}', 'Cambio: {E} por {S}, sin chispa hoy'],
   'amonestado y cansado': ['Entra {E} por {S}, amonestado y sin piernas', 'El míster protege a {S}, con amarilla: entra {E}', 'Fuera {S}, al límite con la amarilla: entra {E}', 'Cambio por precaución: {E} por un {S} amonestado y fundido', '{S}, tocado y con tarjeta, deja su sitio a {E}', 'Antes de quedarse con diez, el míster cambia a {S} por {E}'],
-  // Cambios del míster por el marcador (6 dic): el que entra juega en su puesto y cambia el dibujo
-  arriesgar: ['Todo al ataque: fuera {S}, dentro {E}', 'El míster lo arriesga todo: entra {E} por {S}', 'Más pólvora arriba: {E} por {S}', 'A la desesperada: sale {S} y entra {E}', '{S} deja su sitio a {E}: toca ir a por el gol', 'Cambio ofensivo: {E} entra por {S}'],
+  // El único cambio que mueve el dibujo (30 dic): el que acompaña al plan B
+  'plan B': ['Plan B también en el dibujo: {E} por {S}', 'El plan B pide otra cosa: sale {S} y entra {E}', 'Cambio de dibujo: {E} entra por {S}', 'Con la táctica nueva, {S} deja su sitio a {E}', 'El míster completa el plan B: {E} por {S}'],
+  // Cambios del míster por el marcador (6 dic): desde el 30 dic, por uno de la misma línea que ataca o defiende más
+  arriesgar: ['Todo al ataque: fuera {S}, dentro {E}', 'El míster lo arriesga todo: entra {E} por {S}', 'Más pólvora: {E} por {S}', 'A la desesperada: sale {S} y entra {E}', '{S} deja su sitio a {E}: toca ir a por el gol', 'Cambio ofensivo: {E} entra por {S}'],
   'a por el partido': ['El míster no se conforma con el empate: {E} por {S}', 'A por la victoria: entra {E} por {S}', 'Un paso adelante: sale {S}, entra {E}', 'Cambio para ganarlo: {E} por {S}'],
   cerrar: ['Cerrojo: entra {E} por {S} para guardar la ventaja', 'El míster cierra el partido: {E} por {S}', 'Más músculo atrás: {E} entra por {S}', 'A guardar el resultado: sale {S}, entra {E}', 'Cambio defensivo: {E} por {S}', 'Toca sufrir: {E} entra por {S} para amarrar la victoria'],
   amarrar: ['El punto vale: entra {E} por {S}', 'Cambio para amarrar el empate: {E} por {S}', 'Sin riesgos: sale {S}, entra {E}', 'A no perder: {E} por {S}'],
