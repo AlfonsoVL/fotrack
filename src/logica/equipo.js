@@ -454,7 +454,7 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
       const fuera = vista.pos !== s.pos;
       const forma = formaDe(id);
       // Fuera de su sitio (5 dic): la media del puesto con sus atributos, menos lo que le cuesta y con la ayuda de la táctica
-      const adaptado = fuera ? mediaFuera({ atributos: vista.atributos, media: vista.atributos.media, pos: vista.pos, sitio: s.pos, rol: rolBase(roles[i]), tactica: opciones.tactica }) : null;
+      const adaptado = fuera ? mediaFuera({ atributos: vista.atributos, media: vista.atributos.media, pos: vista.pos, sitio: s.pos, rol: rolBase(roles[i]), tactica: opciones.tactica, especiales: vista.especiales }) : null;
       const base = fuera ? adaptado.media : vista.atributos.media;
       return { ...s, indice: i, cromo: vista, fueraDePosicion: fuera, ...(fuera ? { fuera: adaptado } : {}), forma, media: mediaConForma(base, forma), ...(veterano ? { veterano: true, quedan: veteranos.usos?.[id]?.quedan ?? null } : {}) };
     }
@@ -657,7 +657,7 @@ export function alinearAutomatico(catalogo, cromosSemana, formacion, opciones = 
   const roles = rolesLimpios(formacion, opciones.roles);
   alineacion.forEach((v, i) => {
     if (v) return;
-    const enSitio = (d) => mediaFuera({ atributos: d.atributos, media: d.mediaBase, pos: d.pos, sitio: sitios[i].pos, rol: rolBase(roles[i]), tactica: opciones.tactica }).media + formaDe(d.id);
+    const enSitio = (d) => mediaFuera({ atributos: d.atributos, media: d.mediaBase, pos: d.pos, sitio: sitios[i].pos, rol: rolBase(roles[i]), tactica: opciones.tactica, especiales: catalogo.futbolistas[d.id]?.especiales }).media + formaDe(d.id);
     const x = disponibles.filter(vale).map((d) => ({ d, m: enSitio(d) })).filter((o) => o.m > canterano).sort((a, b) => b.m - a.m)[0];
     if (x) alineacion[i] = usar(x.d);
   });

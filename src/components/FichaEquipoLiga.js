@@ -54,15 +54,19 @@ export function abrirEquipoLiga(fila, d) {
   const jugados = lista.filter((x) => !x.descansa);
   const ultimo = jugados[jugados.length - 1] || null;
   // Goleadores, tarjetas, MVP y tácticas de la temporada
-  const goleadores = {}; let amarillas = 0; let rojas = 0; let mvps = 0; const tacticas = {}; let porteriasCero = 0;
+  const goleadores = {}; const asistentes = {}; let amarillas = 0; let rojas = 0; let mvps = 0; const tacticas = {}; let porteriasCero = 0;
   for (const x of jugados) {
-    for (const g of x.p.goles || []) if (g.equipo === x.lado && g.autor) goleadores[g.autor] = (goleadores[g.autor] || 0) + 1;
+    for (const g of x.p.goles || []) if (g.equipo === x.lado) {
+      if (g.autor) goleadores[g.autor] = (goleadores[g.autor] || 0) + 1;
+      if (g.asistencia) asistentes[g.asistencia] = (asistentes[g.asistencia] || 0) + 1; // desde el 30 dic
+    }
     for (const hh of x.p.hechos || []) if (hh.equipo === x.lado) { if (hh.tipo === 'amarilla') amarillas += 1; if (hh.tipo === 'roja') rojas += 1; }
     if (x.p.mvp && (x.p.mvp.equipo ? x.p.mvp.equipo === x.lado : false)) mvps += 1;
     const t = x.p.equipos[x.lado]?.tactica; if (t) tacticas[t] = (tacticas[t] || 0) + 1;
     if (!x.suyos) porteriasCero += 1;
   }
   const top = Object.entries(goleadores).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const topPases = Object.entries(asistentes).sort((a, b) => b[1] - a[1]).slice(0, 3);
   // Estadio: nombre y medidas (con su aforo); para ligas sin el dato, el nombre del último partido en casa
   const est = fila.estadio || null;
   const estadio = est?.nombre || jugados.find((x) => x.lado === 'local' && x.p.condiciones?.nombre)?.p.condiciones.nombre;
@@ -113,6 +117,7 @@ export function abrirEquipoLiga(fila, d) {
       jugados.length ? h('section', { class: 'ficha-equipo__seccion' },
         h('h3', {}, icon('goal', { size: 16 }), 'Temporada'),
         top.length ? h('ul', { class: 'ficha-equipo__goleadores' }, top.map(([n, g]) => h('li', {}, h('span', {}, n), h('b', {}, `${g} ${g === 1 ? 'gol' : 'goles'}`)))) : h('p', { class: 'texto-suave' }, 'Aún sin goles.'),
+        topPases.length ? h('ul', { class: 'ficha-equipo__goleadores' }, topPases.map(([n, g]) => h('li', {}, h('span', {}, n), h('b', {}, `${g} ${g === 1 ? 'asistencia' : 'asistencias'}`)))) : null,
         h('p', { class: 'ficha-equipo__linea' }, h('span', { class: 'tarjeta tarjeta--amarilla' }), ` ${amarillas}  `, h('span', { class: 'tarjeta tarjeta--roja' }), ` ${rojas}`, mvps ? ` · MVP del partido: ${mvps}` : ''),
         Object.keys(tacticas).length ? h('p', { class: 'ficha-equipo__linea' }, icon('clipboard-list', { size: 14 }),
           ` Tácticas: ${Object.entries(tacticas).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${tacticaDe(t).nombre.toLowerCase()}${n > 1 ? ` ×${n}` : ''}`).join(', ')}`) : null) : null,

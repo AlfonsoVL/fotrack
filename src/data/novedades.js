@@ -6,6 +6,13 @@
 
 export const NOVEDADES = [
   {
+    fecha: '2026-12-30',
+    cambios: [
+      { id: '2026-12-30-asistencias', icono: 'handshake', titulo: 'Llegan las asistencias',
+        texto: 'Cada gol dice ahora quién dio el pase, y cada asistencia suma en la nota del partido: tus mejores pasadores también pueden ser MVP o jugador de la semana. Los que tienen Visión de juego o Centros son los que más dan. Además, un jugador fuera de su sitio pierde menos si su habilidad encaja con ese puesto.' },
+    ],
+  },
+  {
     fecha: '2026-12-29',
     cambios: [
       { id: '2026-12-29-pizarra-zonas', icono: 'hand', titulo: 'Mover fichas en la pizarra ya cuenta',

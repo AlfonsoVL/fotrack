@@ -297,7 +297,7 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
         Sale(), Filtros(), Puestos(), Pestanas(),
         filas.length || hayCantera() ? h('ul', { class: 'elige__lista' }, hayCantera() ? FilaCantera() : null, filas.map(Fila)) : null,
         filas.length ? null : Vacio(),
-        enCampo && pestana === 'otra' && filas.length ? h('p', { class: 'elige__nota' }, 'La media ya es la que tendrían en este sitio. Jugar fuera del suyo resta además 1 de química.') : null,
+        enCampo && pestana === 'otra' && filas.length ? h('p', { class: 'elige__nota' }, 'La media ya es la que tendrían en este sitio: baja menos si su habilidad especial (✦) encaja con el puesto. Jugar fuera del suyo resta además 1 de química.') : null,
         enCampo && pestana === 'juegan' && filas.length ? h('p', { class: 'elige__nota' }, 'Si eliges a uno, se cambian el sitio.') : null,
         gastados.length ? h('p', { class: 'elige__nota' }, icon('lock', { size: 13 }), ` Sin partidos de veterano esta temporada: ${gastados.map((x) => apellidoDe(x.nombre)).join(', ')}.`) : null),
       Confirmar());

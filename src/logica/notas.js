@@ -13,7 +13,7 @@ export const GOL_POR_POS = { DEL: 1, MC: 1.3, DEF: 1.6, POR: 3 };
 export const PLUS_RAREZA = { bronce: 0.5, plata: 0.25 };
 /** Forma extra del jugador de la semana en la semana siguiente («crecido»; 4 dic, a petición del usuario). */
 export const FORMA_CRECIDO = 2;
-export const NOTA = { mvp: 1, porteriaACero: 1, parada: 0.3, paradaPenalti: 1, penaltiFallado: -0.5, victoria: 0.5, amarilla: -0.5, roja: -2, marcaje: 0.5 };
+export const NOTA = { mvp: 1, porteriaACero: 1, parada: 0.3, paradaPenalti: 1, penaltiFallado: -0.5, victoria: 0.5, amarilla: -0.5, roja: -2, marcaje: 0.5, asistencia: 0.5 };
 const NOMBRE_POS = { POR: 'portero', DEF: 'defensa', MC: 'centrocampista', DEL: 'delantero' };
 const ORDEN_RAREZA = { cantera: 0, bronce: 1, plata: 2, oro: 3, leyenda: 4 };
 
@@ -107,7 +107,7 @@ export function jugadorDeLaSemana(partidos) {
   const candidatos = [];
   for (const { liga, partido, lado } of partidos) {
     const rival = lado === 'local' ? 'visitante' : 'local';
-    for (const n of notasPartido(partido, lado)) {
+    for (const n of notasCompletas(partido, lado)) { // con asistencias (30 dic)
       candidatos.push({ ...n, liga: { id: liga.id, nombre: liga.nombre }, rival: partido.equipos?.[rival]?.nombre || null,
         marcador: lado === 'local' ? `${partido.golesLocal}-${partido.golesVisitante}` : `${partido.golesVisitante}-${partido.golesLocal}` });
     }
@@ -128,7 +128,7 @@ export function galonesDe(filas) {
 /** Texto de la nota con coma decimal (10,2). */
 export const textoNota = (n) => (Number.isInteger(n) ? String(n) : String(n).replace('.', ','));
 
-// ── Momentos clave y asistencias (modo carrera) ────────────────────────────────────────────────────────────────
+// ── Momentos clave (modo carrera) y asistencias (también en los partidos de 7 desde el 30 dic) ────────────────────────────────────────────────────────────────
 export const NOTA_MOMENTO = { ganado: 0.5, perdido: -0.5, asistencia: 0.7 };
 // Situaciones en las que se defiende (también las usa carreraMomentos.js; están aquí para no hacer un ciclo con liga.js)
 export const MOMENTOS_DEFENSIVOS = new Set(['corte', 'salida', 'aereo', 'cobertura', 'marca']);
@@ -141,18 +141,20 @@ export function balanceMomento(tipo, resultado) {
 }
 const refDe = (id) => (typeof id === 'string' && id.startsWith('h:') ? id.slice(2) : null);
 /**
- * La nota completa de un lado: la de `notasPartido` más momentos clave (±0,5) y asistencias (+0,7), entre 1 y 10 en el
- * modo carrera (sin momentos ni asistencias, la de siempre). Cada nota lleva `base`, `ref`, `asistencias`, `ganados` y
+ * La nota completa de un lado: la de `notasPartido` más asistencias (+0,5; +0,7 las de un momento clave) y, en el
+ * modo carrera, momentos clave (±0,5), entre 1 y 10. Cada nota lleva `base`, `ref`, `asistencias`, `ganados` y
  * `perdidos`. La usan el modo carrera (ficha, estadísticas…) y el motor para elegir el MVP.
  */
 export function notasCompletas(p, lado, opciones) {
   const todo = [...(p.goles || []), ...(p.hechos || [])];
   return notasPartido(p, lado, opciones).map((n) => {
     const ref = refDe(n.id);
-    const asistencias = (p.goles || []).filter((g) => g.equipo === lado && g.asistencia && g.asistencia === n.nombre).length;
+    const pases = (p.goles || []).filter((g) => g.equipo === lado && g.asistencia && g.asistencia === n.nombre);
+    const asistencias = pases.length; const deMomento = pases.filter((g) => g.jugada === 'momento').length; // las del modo carrera
     let ganados = 0; let perdidos = 0;
     if (ref) for (const m of todo.filter((x) => x.momento?.ref === ref)) { const b = balanceMomento(m.momento.tipo, m.momento.resultado); if (b === 'ganado') ganados += 1; if (b === 'perdido') perdidos += 1; }
-    const extra = ganados * NOTA_MOMENTO.ganado + perdidos * NOTA_MOMENTO.perdido + asistencias * NOTA_MOMENTO.asistencia;
+    if (asistencias) n.motivo.push(veces(asistencias, 'una asistencia', 'asistencias'));
+    const extra = ganados * NOTA_MOMENTO.ganado + perdidos * NOTA_MOMENTO.perdido + deMomento * NOTA_MOMENTO.asistencia + (asistencias - deMomento) * NOTA.asistencia;
     const bruta = extra ? redondea(Math.max(1, n.bruta + extra)) : n.bruta;
     return { ...n, base: n.nota, nota: tope(bruta), bruta, ref, asistencias, ganados, perdidos };
   }).sort((a, b) => b.nota - a.nota || compararNotas(a, b));

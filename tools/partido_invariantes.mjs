@@ -69,6 +69,15 @@ for (let i = 0; i < N; i++) {
     if (eventos.some((x) => x !== ro && x.equipo === ro.equipo && x.autor === ro.autor && x.minuto > ro.minuto)) mal('expulsado actúa después', i);
     if (r.hechos.some((x) => x.tipo === 'cambio' && x.equipo === ro.equipo && x.sale === ro.autor && x.minuto > ro.minuto)) mal('cambian a un expulsado', i);
   }
+  // asistencias (30 dic): de un compañero que estaba en el campo, nunca de penalti, de falta ni del propio goleador
+  for (const g of r.goles) if (g.asistencia) {
+    const suyos = r.hechos.filter((h) => h.equipo === g.equipo); const e = g.equipo === 'local' ? L : V;
+    if (g.asistencia === g.autor) mal('se asiste a sí mismo', i);
+    if (['penalti', 'falta'].includes(g.jugada)) mal('asistencia de penalti o falta', i);
+    if (![...e.jugadores, ...e.suplentes].some((j) => j.nombre === g.asistencia)) mal('asistente que no es del equipo', i);
+    if (e.suplentes.some((j) => j.nombre === g.asistencia) && !suyos.some((h) => h.tipo === 'cambio' && h.entra === g.asistencia && h.minuto <= g.minuto)) mal('asiste sin haber entrado', i);
+    if (suyos.some((h) => ((h.tipo === 'cambio' && h.sale === g.asistencia) || (h.tipo === 'roja' && h.autor === g.asistencia)) && h.minuto < g.minuto)) mal('asiste después de salir', i);
+  }
   for (const lado of ['local', 'visitante']) {
     const e = lado === 'local' ? L : V;
     if (r.hechos.filter((h) => h.tipo === 'cambio' && h.equipo === lado).length > e.suplentes.length) mal('más cambios que suplentes', i);

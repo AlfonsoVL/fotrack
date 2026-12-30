@@ -6,6 +6,7 @@
 //   media del puesto con SUS atributos (cada sitio y rol pesa ataque, creación, defensa y portería a su manera)
 //   − ADAPTACION (lo que le cuesta un puesto que no conoce)
 //   + ayuda de la TÁCTICA a ciertos cambios de puesto
+//   + ayuda de su HABILIDAD ESPECIAL si es de las que pide ese puesto (30 dic)
 // y como mucho su media de siempre − 3 (fuera de su sitio nunca rinde más que en el suyo).
 // Además, −1 de química por cada jugador fuera de su posición (calcularEquipo).
 
@@ -46,21 +47,44 @@ export const AYUDA_TACTICA = {
   directo: { 'MC>DEL': 2 }, // juego directo (17 dic): un medio con llegada arriba, a por los balones largos
   equilibrada: {},
 };
+// Habilidad especial que encaja con el puesto (30 dic, a petición del usuario: «Bellingham de box to box, o similares»):
+// quien tiene la habilidad que pide ese sitio y rol lo nota menos. Nunca quita más de lo que cuesta el cambio de puesto.
+export const AYUDA_HABILIDAD = { principal: 3, secundaria: 2 };
+export const HABILIDAD_PUESTO = {
+  DEF: { central: ['muro', 'cabeza', 'recuperador'], lateral: ['velocidad', 'centro', 'resistencia', 'recuperador'] },
+  MC: { pivote: ['recuperador', 'muro', 'resistencia'], mixto: ['vision', 'llegada', 'resistencia', 'recuperador'], llegador: ['llegada', 'disparo', 'regate'] },
+  DEL: { referencia: ['remate', 'llegada', 'cabeza', 'disparo'], falso9: ['vision', 'regate', 'llegada'] },
+};
+/** Puntos que recupera por su habilidad en ese sitio y rol. `especiales`: [{ efecto, principal }] (cromo) o [[efecto, peso]] (partido). */
+export function ayudaHabilidad(especiales, sitio, rol = null) {
+  const sirve = HABILIDAD_PUESTO[sitio]?.[rol] || HABILIDAD_PUESTO[sitio]?.[ROL_DEFECTO[sitio]] || [];
+  let mejor = { puntos: 0, efecto: null };
+  for (const x of especiales || []) {
+    const [efecto, principal] = Array.isArray(x) ? [x[0], x[1] >= 1] : [x.efecto, x.principal];
+    const puntos = principal ? AYUDA_HABILIDAD.principal : AYUDA_HABILIDAD.secundaria;
+    if (sirve.includes(efecto) && puntos > mejor.puntos) mejor = { puntos, efecto };
+  }
+  return mejor;
+}
 export const FUERA_MAX = 3; // fuera de su sitio, como mucho su media − 3
 
 const limitar = (v) => Math.max(1, Math.min(99, Math.round(v)));
 
 /**
  * Media de un jugador en un sitio que no es el suyo.
- * { atributos (con el extra del cromo), media (la suya), pos (la suya: POR|DEF|MC|DEL), sitio, rol?, tactica? }
- * → { media, puesto (media del puesto con sus atributos), adaptacion, tactica (ayuda), tope (bool) }
+ * { atributos (con el extra del cromo), media (la suya), pos (la suya: POR|DEF|MC|DEL), sitio, rol?, tactica?, especiales? }
+ * → { media, puesto (media del puesto con sus atributos), adaptacion, tactica (ayuda), habilidad ({ puntos, efecto } o null), tope (bool) }
  */
-export function mediaFuera({ atributos: a, media, pos, sitio, rol = null, tactica = null }) {
+export function mediaFuera({ atributos: a, media, pos, sitio, rol = null, tactica = null, especiales = null }) {
   const pesos = PESOS_SITIO[sitio]?.[rol] || PESOS_SITIO[sitio]?.[ROL_DEFECTO[sitio]] || PESOS_SITIO.MC.mixto;
   const puesto = a.ataque * pesos.ataque + a.creacion * pesos.creacion + a.defensa * pesos.defensa + a.porteria * pesos.porteria;
   const adaptacion = ADAPTACION[pos]?.[sitio] ?? 10;
   const ayuda = AYUDA_TACTICA[tactica]?.[`${pos}>${sitio}`] || 0;
-  const bruta = limitar(puesto - adaptacion + ayuda);
+  const hab = ayudaHabilidad(especiales, sitio, rol);
+  const puntos = Math.min(hab.puntos, adaptacion);
+  const sin = Math.min(limitar(puesto - adaptacion + ayuda), media - FUERA_MAX);
+  const bruta = limitar(puesto - adaptacion + ayuda + puntos);
   const tope = media - FUERA_MAX;
-  return { media: Math.min(bruta, tope), puesto: limitar(puesto), adaptacion, tactica: ayuda, tope: bruta > tope };
+  return { media: Math.min(bruta, tope), puesto: limitar(puesto), adaptacion, tactica: ayuda,
+    habilidad: Math.min(bruta, tope) > sin ? { puntos: Math.min(bruta, tope) - sin, efecto: hab.efecto } : null, tope: bruta > tope };
 }

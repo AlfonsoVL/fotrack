@@ -46,7 +46,7 @@ import {
   puntosEntrenador, PUNTO_JORNADA_DESDE, proximoPunto, FAMILIARIDAD, familiaridades, entrenamientoLimpio, planBLimpio, formaEntrenamiento, cansancioEntrenamiento, costeHabilidades, costeNivel, formaDe, perfilLimpio, siglasDe, COLORES_CLUB, PATRONES_CLUB, encajeTactico,
 } from './manager.js';
 import { ESTADIOS, estadioDe, cespedLimpio, climaDe, climaPorId, nombreEstadioLimpio, arbitroDe, arbitrosJornada } from './condiciones.js';
-import { JUGADOR_SEMANA_DESDE, FORMA_CRECIDO, jugadorDeLaSemana, galonesDe, notasPartido, NOTA_MAX } from './notas.js';
+import { JUGADOR_SEMANA_DESDE, FORMA_CRECIDO, jugadorDeLaSemana, galonesDe, notasCompletas, NOTA_MAX } from './notas.js';
 import { rescatesTemporada } from './rescate.js';
 import { espectadores, introPartido, clavesPartido } from './previa.js';
 import { planCopa, sortear, crucesRonda, ganadorDe, fichaInvitado, desempatar, esInvitado, invitadosDe, MIN_JORNADAS_COPA } from './copa.js';
@@ -1405,7 +1405,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         hechos.push({ minuto: 0, tipo, autor: j.nombre, id: j.id, entra: sup.nombre });
         // Fuera de su sitio, la misma media que tendría ahí en Mi equipo
         const media = sup.pos === j.pos ? sup.media
-          : mediaConForma(mediaFuera({ atributos: sup.atributos, media: sup.atributos.media, pos: sup.pos, sitio: j.pos, rol: j.rol, tactica: ficha.tactica }).media, sup.forma);
+          : mediaConForma(mediaFuera({ atributos: sup.atributos, media: sup.atributos.media, pos: sup.pos, sitio: j.pos, rol: j.rol, tactica: ficha.tactica, especiales: sup.esp }).media, sup.forma);
         return { ...sup, pos: j.pos, posNatural: sup.pos, media, rol: j.rol, zona: j.zona };
       }
       hechos.push({ minuto: 0, tipo, autor: j.nombre, id: j.id, entra: CANTERANOS[i % CANTERANOS.length] });
@@ -1565,7 +1565,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     if (tipo === 'j') { // La Gaceta: la jornada entera, cuando ha acabado el último partido
       const j = jornadas.find((q) => q.semana === x[1]);
       if (!j || !directoJornadaDe(j, ahora).terminado) return null;
-      const notas = j.partidos.flatMap((p) => ['local', 'visitante'].flatMap((l) => notasPartido(p, l).map((n) => ({ ...n, jugador: p[l], equipo: p.equipos[l].nombre }))))
+      const notas = j.partidos.flatMap((p) => ['local', 'visitante'].flatMap((l) => notasCompletas(p, l).map((n) => ({ ...n, jugador: p[l], equipo: p.equipos[l].nombre }))))
         .sort((a, b) => b.bruta - a.bruta).slice(0, 3);
       return { clave: `j|${liga.id}|${j.semana}`, p: null, jornada: hechosJornada(j, { liga: liga.nombre, jornadas, total: j.total || liga.total, ventajas: ventajas(temporadaDe(j)), notas }),
         vista: await portadaGaceta(jugador, liga, j, { jornadas, ventajas: ventajas(temporadaDe(j)), ahora, heroe: notas[0] }) };

@@ -26,6 +26,7 @@ Módulos **puros**: sin DOM, sin red, sin base de datos y sin `Date.now()` impl�
 | `colocacion.js` | Lo que cambia mover una ficha en la pizarra (7 contra 7): duelos por zonas y altura de la defensa. La usan el motor (`liga.js`) y la pizarra, para enseñar justo lo que se simula. |
 | `condiciones.js` | Estadio, césped, clima y árbitros. |
 | `moral.js` | Moral del vestuario y charlas. |
+| `asistencias.js` | Quién da el pase de cada gol en los partidos de 7, con su propio azar (no cambia el resultado). Va tras `describirAcciones` y antes de elegir el MVP. |
 | `acciones.js` · `narracion.js` · `cronica.js` | Texto: frase de cada hecho (`textoAccion`), jugadas narradas de relleno (córners, faltas, jugadas) y crónica final. Cada uno con **su propio azar** derivado de la semilla, para no alterar el resultado. |
 | `contextoCronica.js` | Lo que rodea a un partido para la crónica con IA: tabla y rachas de antes, qué se jugaban, historial (`contextoCronica`) los hechos de una jornada entera (`hechosJornada`) y lo que pintan las pantallas (`vistaContexto`, `vistaJornada`). Solo lo usa el servicio. |
 | `previa.js` | Previa del partido: espectadores, crónica previa, claves. |
