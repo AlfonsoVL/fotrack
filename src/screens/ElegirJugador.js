@@ -9,6 +9,7 @@ import { abrirHoja } from '../components/Hoja.js';
 import { abrirCromo } from '../components/CromoDetalle.js';
 import { FichaJugador, signo } from '../components/FichaJugador.js';
 import { mediaConForma } from '../logica/atributos.js';
+import { Puestos as ChapasPuestos, nombrePuesto } from '../components/Puestos.js';
 import { Retrato } from '../components/Retrato.js';
 import { Escudo } from '../components/Escudo.js';
 import { posCantera } from '../logica/equipo.js';
@@ -153,7 +154,9 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
     if (c.bloqueado) return [h('span', { class: 'is-mala' }, icon('lock', { size: 12 }), `Ya tienes ${maxVeteranos} de semanas anteriores`)];
     if (enCampo && c.alineado) notas.push(h('span', {}, icon('shirt', { size: 12 }), `Juega de ${c.enSitio}`));
     if (c.enBanquillo) notas.push(h('span', {}, icon('armchair', { size: 12 }), 'Ya está en el banquillo'));
-    if (enCampo && !c.enSuPosicion) {
+    if (enCampo && c.fuera?.domina) {
+      notas.push(h('span', { class: 'is-domina' }, icon('check', { size: 12 }), `Aquí juega de ${nombrePuesto(c.fuera.domina).toLowerCase()} · es ${c.cromo.pos}: allí, ${mediaConForma(c.cromo.atributos.media, c.forma)}`));
+    } else if (enCampo && !c.enSuPosicion) {
       notas.push(h('span', { class: c.mejoraCanterano ? 'is-aviso' : 'is-mala' }, c.mejoraCanterano ? `Es ${c.cromo.pos}: allí, ${mediaConForma(c.cromo.atributos.media, c.forma)}` : `Es ${c.cromo.pos}: peor que un canterano (${mediaCanterano})`));
     }
     if (c.veterano) {
@@ -177,6 +180,7 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
           x.suma < x.puntos ? h('small', {}, 'Ya están unidos por otros: suma +1') : null),
         h('b', {}, `+${x.suma}`)))) : null,
       resto.size ? h('p', { class: 'elige__nosuman' }, `También coincide, pero no suma porque ya están unidos por otros: ${[...resto].map(([k, n]) => `${n.join(', ')} (${k})`).join(' · ')}.`) : null,
+      c.cromo.puestos?.length ? h('p', { class: 'elige__puestos-extra' }, 'También juega de ', ChapasPuestos(c.cromo.puestos)) : null,
       e.length ? h('p', { class: 'elige__especial' }, `✦ ${e.map((x) => x.efectoNombre).join(' · ')}`) : null,
       h('button', { type: 'button', class: 'elige__cromo', onclick: () => abrirCromo(c.cromo.jugador, { base: c.cromo.atributos.media, forma: c.forma || 0 }) }, 'Ver su cromo', icon('chevron-right', { size: 14 })));
   }

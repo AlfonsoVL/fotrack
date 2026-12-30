@@ -66,25 +66,42 @@ export function ayudaHabilidad(especiales, sitio, rol = null) {
   }
   return mejor;
 }
+// Puestos que domina de verdad un futbolista en otra línea (30 dic, a petición del usuario: Valverde de lateral, Bale de
+// extremo o lateral…; quién, en polivalentes.js, solo en el servidor). Ahí no se adapta: rinde su media − 3 y no resta química.
+export const DEMARCACIONES = {
+  lateral: { nombre: 'Lateral', pos: 'DEF', roles: ['lateral'] },
+  central: { nombre: 'Central', pos: 'DEF', roles: ['central'] },
+  pivote: { nombre: 'Pivote', pos: 'MC', roles: ['pivote', 'mixto'] },
+  medio: { nombre: 'Medio', pos: 'MC', roles: ['mixto', 'pivote'] },
+  interior: { nombre: 'Interior de banda', pos: 'MC', roles: ['mixto', 'llegador'] },
+  mediapunta: { nombre: 'Mediapunta', pos: 'MC', roles: ['llegador', 'mixto'] },
+  extremo: { nombre: 'Extremo', pos: 'DEL', roles: ['referencia', 'falso9'] },
+  delantero: { nombre: 'Delantero', pos: 'DEL', roles: ['referencia', 'falso9'] },
+};
+/** El puesto de `puestos` (['lateral', …]) con el que domina ese sitio y rol, o null. */
+export const dominaPuesto = (puestos, sitio, rol = null) => (puestos || []).find((p) => DEMARCACIONES[p]?.pos === sitio
+  && DEMARCACIONES[p].roles.includes(rol || ROL_DEFECTO[sitio])) || null;
 export const FUERA_MAX = 3; // fuera de su sitio, como mucho su media − 3
 
 const limitar = (v) => Math.max(1, Math.min(99, Math.round(v)));
 
 /**
  * Media de un jugador en un sitio que no es el suyo.
- * { atributos (con el extra del cromo), media (la suya), pos (la suya: POR|DEF|MC|DEL), sitio, rol?, tactica?, especiales? }
- * → { media, puesto (media del puesto con sus atributos), adaptacion, tactica (ayuda), habilidad ({ puntos, efecto } o null), tope (bool) }
+ * { atributos (con el extra del cromo), media (la suya), pos (la suya: POR|DEF|MC|DEL), sitio, rol?, tactica?, especiales?, puestos? }
+ * → { media, puesto (media del puesto con sus atributos), adaptacion, tactica (ayuda), habilidad ({ puntos, efecto } o null), tope (bool), domina (el puesto que ya conoce o null) }
  */
-export function mediaFuera({ atributos: a, media, pos, sitio, rol = null, tactica = null, especiales = null }) {
+export function mediaFuera({ atributos: a, media, pos, sitio, rol = null, tactica = null, especiales = null, puestos = null }) {
   const pesos = PESOS_SITIO[sitio]?.[rol] || PESOS_SITIO[sitio]?.[ROL_DEFECTO[sitio]] || PESOS_SITIO.MC.mixto;
   const puesto = a.ataque * pesos.ataque + a.creacion * pesos.creacion + a.defensa * pesos.defensa + a.porteria * pesos.porteria;
   const adaptacion = ADAPTACION[pos]?.[sitio] ?? 10;
   const ayuda = AYUDA_TACTICA[tactica]?.[`${pos}>${sitio}`] || 0;
+  const domina = dominaPuesto(puestos, sitio, rol);
+  if (domina) return { media: media - FUERA_MAX, puesto: limitar(puesto), adaptacion: 0, tactica: 0, habilidad: null, tope: true, domina };
   const hab = ayudaHabilidad(especiales, sitio, rol);
   const puntos = Math.min(hab.puntos, adaptacion);
   const sin = Math.min(limitar(puesto - adaptacion + ayuda), media - FUERA_MAX);
   const bruta = limitar(puesto - adaptacion + ayuda + puntos);
   const tope = media - FUERA_MAX;
   return { media: Math.min(bruta, tope), puesto: limitar(puesto), adaptacion, tactica: ayuda,
-    habilidad: Math.min(bruta, tope) > sin ? { puntos: Math.min(bruta, tope) - sin, efecto: hab.efecto } : null, tope: bruta > tope };
+    habilidad: Math.min(bruta, tope) > sin ? { puntos: Math.min(bruta, tope) - sin, efecto: hab.efecto } : null, domina: null, tope: bruta > tope };
 }

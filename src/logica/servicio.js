@@ -52,6 +52,7 @@ import { espectadores, introPartido, clavesPartido } from './previa.js';
 import { planCopa, sortear, crucesRonda, ganadorDe, fichaInvitado, desempatar, esInvitado, invitadosDe, MIN_JORNADAS_COPA } from './copa.js';
 import { AMISTOSOS_DESDE, ERRORES_AMISTOSO, NIVELES_IA, nivelIA, rivalIALimpio, tacticaValida, efectosAmistoso, ladoDe } from './amistosos.js';
 import { espSimulacion, especialesDe, ESPECIALISTAS } from './especialistas.js';
+import { POLIVALENTES } from './polivalentes.js';
 import { puntosInforme, hechosInforme } from './informeAmistoso.js';
 import { DUELO_DESDE, tablaDuelo, ganadoresDuelo, quinielaLimpia, resultadoQuiniela, golesQuiniela, SIGNOS } from './duelo.js';
 import { metricasLiga } from './logrosLiga.js';
@@ -121,6 +122,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   almacen.catalogo = async (...args) => {
     const cat = await catalogoBase.apply(almacen, args);
     for (const id of Object.keys(ESPECIALISTAS)) { const f = cat?.futbolistas?.[id]; if (f && !f.especiales) f.especiales = especialesDe(id); }
+    for (const id of Object.keys(POLIVALENTES)) { const f = cat?.futbolistas?.[id]; if (f) f.puestos = POLIVALENTES[id]; }
     return cat;
   };
 
@@ -1310,7 +1312,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     return { ataque: a.ataque, creacion: a.creacion, defensa: a.defensa, porteria: a.porteria };
   };
   /** Jugadores de `calcularEquipo` en el formato de `encajeTactico`. */
-  const paraEncaje = (equipo) => equipo.casillas.map((c) => ({ pos: c.pos, posNatural: c.cromo?.pos, forma: c.forma || 0, atributos: c.cromo ? atributosDe(c.cromo) : null, rol: c.rol, media: c.media }));
+  const paraEncaje = (equipo) => equipo.casillas.map((c) => ({ pos: c.pos, posNatural: c.fuera?.domina ? c.pos : c.cromo?.pos, forma: c.forma || 0, atributos: c.cromo ? atributosDe(c.cromo) : null, rol: c.rol, media: c.media }));
   /** Encaje de cada táctica con este equipo: { presion: { valor, motivo, familiaridad, extra }, … }. */
   const encajesDe = (equipo, habilidades, moral, familiaridad = null) => encajeTactico(paraEncaje(equipo), { quimica: equipo.quimica, moral, cantera: habilidades?.cantera || 0, familiaridad });
   /** Tácticas de cada semana (equipos guardados) con la de los amistosos que ya habían acabado en `corte` (o ahora). */
@@ -1367,14 +1369,14 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   /** Equipo listo para simular: titulares (con id, sitio y su posición natural), suplentes y datos del míster. */
   function fichaPartido(m, equipo, entrenador) {
     const jugador = (c) => ({ id: c.cromo.jugador, nombre: c.cromo.nombre, pos: c.pos, posNatural: c.cromo.pos, ataque: c.cromo.atributos.ataque,
-      media: c.media, forma: c.forma || 0, rareza: c.cromo.rareza, camiseta: c.cromo.camiseta, atributos: atributosDe(c.cromo), rol: c.rol, zona: c.zona, esp: espSimulacion(c.cromo.jugador) });
+      media: c.media, forma: c.forma || 0, rareza: c.cromo.rareza, camiseta: c.cromo.camiseta, atributos: atributosDe(c.cromo), rol: c.rol, zona: c.zona, esp: espSimulacion(c.cromo.jugador), puestos: c.cromo.puestos });
     return {
       id: m.jugador, nombre: m.equipo, puntuacion: equipo.puntuacion, quimica: equipo.quimica, formacion: equipo.formacion,
       tactica: equipo.tactica, habilidades: entrenador.habilidades, escudo: m.escudo, lanzador: equipo.lanzador || null, marcaje: equipo.marcaje || null,
       jugadores: equipo.casillas.map((c) => (c.cromo ? jugador(c)
         : { nombre: CANTERANOS[c.indice % CANTERANOS.length], cantera: true, pos: c.pos, ataque: 45, media: c.media, rol: c.rol, zona: c.zona })),
       suplentes: (equipo.banquillo || []).filter((b) => b?.cromo).map((b) => ({ id: b.cromo.jugador, nombre: b.cromo.nombre, pos: b.pos, ataque: b.cromo.atributos.ataque,
-        media: b.media, forma: b.forma || 0, rareza: b.cromo.rareza, camiseta: b.cromo.camiseta, atributos: atributosDe(b.cromo), esp: espSimulacion(b.cromo.jugador) })),
+        media: b.media, forma: b.forma || 0, rareza: b.cromo.rareza, camiseta: b.cromo.camiseta, atributos: atributosDe(b.cromo), esp: espSimulacion(b.cromo.jugador), puestos: b.cromo.puestos })),
       canteranosElegidos: (equipo.banquillo || []).filter((b) => b?.elegido).map((b) => b.pos), // para completarBanca
     };
   }
@@ -1405,7 +1407,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         hechos.push({ minuto: 0, tipo, autor: j.nombre, id: j.id, entra: sup.nombre });
         // Fuera de su sitio, la misma media que tendría ahí en Mi equipo
         const media = sup.pos === j.pos ? sup.media
-          : mediaConForma(mediaFuera({ atributos: sup.atributos, media: sup.atributos.media, pos: sup.pos, sitio: j.pos, rol: j.rol, tactica: ficha.tactica, especiales: sup.esp }).media, sup.forma);
+          : mediaConForma(mediaFuera({ atributos: sup.atributos, media: sup.atributos.media, pos: sup.pos, sitio: j.pos, rol: j.rol, tactica: ficha.tactica, especiales: sup.esp, puestos: sup.puestos }).media, sup.forma);
         return { ...sup, pos: j.pos, posNatural: sup.pos, media, rol: j.rol, zona: j.zona };
       }
       hechos.push({ minuto: 0, tipo, autor: j.nombre, id: j.id, entra: CANTERANOS[i % CANTERANOS.length] });
@@ -1476,7 +1478,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         if (equipo.planB) ficha.planB = { ...equipo.planB, encaje: encajes[equipo.planB.tactica]?.valor ?? 50, familiaridad: encajes[equipo.planB.tactica]?.familiaridad ?? null };
         fichas[m.jugador] = ficha;
       }
-      const sinAtributos = (l) => l.map(({ atributos, esp, ...j }) => j); // eslint-disable-line no-unused-vars
+      const sinAtributos = (l) => l.map(({ atributos, esp, puestos, ...j }) => j); // eslint-disable-line no-unused-vars
       const vista = (f) => ({ nombre: f.nombre, formacion: f.formacion, puntuacion: f.puntuacion, tactica: f.tactica, escudo: f.escudo,
         encaje: f.encaje, moral: f.moral, jugadores: sinAtributos(f.jugadores), suplentes: sinAtributos(f.suplentes) });
       const resultados = [];
@@ -1715,7 +1717,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       fichas[x] = f;
     }
     const invitados = Object.fromEntries(Object.entries(copa.invitados).map(([id, v]) => [id, { jugador: id, equipo: v.nombre, escudo: v.escudo || null }]));
-    const sinAtributos = (l) => l.map(({ atributos, esp, ...j }) => j); // eslint-disable-line no-unused-vars
+    const sinAtributos = (l) => l.map(({ atributos, esp, puestos, ...j }) => j); // eslint-disable-line no-unused-vars
     const vista = (f) => ({ nombre: f.nombre, formacion: f.formacion, puntuacion: f.puntuacion, tactica: f.tactica, escudo: f.escudo,
       encaje: f.encaje, moral: f.moral, jugadores: sinAtributos(f.jugadores), suplentes: sinAtributos(f.suplentes), ...(f.invitado ? { invitado: true } : {}) });
     const arbitros = arbitrosJornada(`${liga.id}|copa`, w, cruces.map((c) => [c.local, c.visitante]));
@@ -1929,7 +1931,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const condiciones = { estadio: local.f.estadio, nombre: local.f.estadioNombre, cesped: local.f.cesped, clima: pv.condiciones.clima,
       arbitro: pv.arbitro, espectadores: pv.espectadores.total, aforo: pv.espectadores.aforo };
     const p = simularPartido(local.f, visitante.f, semilla, condiciones);
-    const sinAtributos = (l) => l.map(({ atributos, esp, ...j }) => j); // eslint-disable-line no-unused-vars
+    const sinAtributos = (l) => l.map(({ atributos, esp, puestos, ...j }) => j); // eslint-disable-line no-unused-vars
     const vista = ({ f, m }) => ({ nombre: f.nombre, formacion: f.formacion, puntuacion: f.puntuacion, tactica: f.tactica, escudo: f.escudo, encaje: f.encaje, moral: f.moral,
       jugadores: sinAtributos(f.jugadores), suplentes: sinAtributos(f.suplentes), mister: m.mister || null, misterAvatar: m.misterAvatar || null, ...(f.invitado ? { invitado: true } : {}) });
     const ligas = { local: local.liga, visitante: visitante.liga ?? null }; // con la alineación de qué liga: sus lesionados solo se pierden esa
@@ -2266,7 +2268,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     const lesCopa = lesionadosCopa(liga.temporada ? await almacen.copa?.(liga.id, liga.temporada) : null, w);
     const lesionados = Object.fromEntries([...lesCopa].map(([x, m]) => [x, [...m.values()]]));
     const lesionadosAmistoso = {};
-    const sinDatos = (l) => l.map(({ atributos, ataque, forma, id, esp, ...j }) => j); // eslint-disable-line no-unused-vars
+    const sinDatos = (l) => l.map(({ atributos, ataque, forma, id, esp, puestos, ...j }) => j); // eslint-disable-line no-unused-vars
     const once = async (x) => {
       const m = presentes.find((p) => p.jugador === x);
       const { equipo, entrenador, tras } = await equipoDe(x, w, catalogo, limiteDe(w), liga.id);

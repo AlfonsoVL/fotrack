@@ -5119,3 +5119,15 @@ button.carrera-llegas__dato { cursor: pointer; }
 .pizarra__ayuda .icon { flex: none; }
 /* El campo encoge en pantallas bajas para que se vean a la vez la barra y las flechas de arriba y de abajo */
 .pizarra__tablero { max-width: clamp(270px, calc((100dvh - 466px) * 0.667), 420px); }
+
+/* Puestos que domina un futbolista (30 dic, components/Puestos.js) */
+.puestos { display: inline-flex; flex-wrap: wrap; gap: 6px; vertical-align: middle; }
+.puesto { padding: 2px 8px; border-radius: 999px; font: var(--fw-bold) .78rem/1.35 var(--font-ui); color: var(--c-texto); background: color-mix(in srgb, var(--puesto) 22%, transparent); border: 1px solid var(--puesto); }
+.puesto.is-def { --puesto: #3b9dff; } .puesto.is-mc { --puesto: #2ebd62; } .puesto.is-del { --puesto: #ff5a4f; }
+.cromo-detalle__puestos .texto-suave { margin-top: 6px; font-size: var(--fs-sm); }
+.jugador-hoja__puestos, .elige__puestos-extra { font-size: var(--fs-sm); color: var(--c-texto-suave); }
+.jugador-hoja__domina { display: flex; gap: 6px; align-items: flex-start; font-size: var(--fs-sm); color: var(--c-acento-3); }
+.elige__notas .is-domina, .segmentado__opcion small.is-domina { color: var(--c-acento-3); }
+.segmentado__opcion.is-activa small.is-domina { color: inherit; }
+.pizarra__puestos { font-size: var(--fs-sm); color: var(--c-texto-suave); }
+.jugador-hoja__domina .icon { flex: none; margin-top: 1px; }

@@ -2,7 +2,7 @@
 // La semana va de lunes a domingo (hora de Madrid). La jornada se juega el domingo a las 20:00 y las decisiones
 // (alineación, táctica, césped, quiniela, charla) se cierran CORTE_MINUTOS antes, a las 19:00 (5 dic; del 4 al 5 dic, a las 19:50). De 19:00 a 20:00, la previa del partido.
 
-import { mediaFuera } from './posiciones.js';
+import { mediaFuera, dominaPuesto } from './posiciones.js';
 import { atributosCromo, mediaConForma, POS_CORTA } from './atributos.js';
 import { mejoresCromos, cromoVista, escudoDe } from './album.js';
 import { QUIMICA_MISTER, puntuacionMaestria } from './manager.js';
@@ -454,9 +454,9 @@ export function calcularEquipo(catalogo, cromosSemana, formacion, alineacion = [
       const fuera = vista.pos !== s.pos;
       const forma = formaDe(id);
       // Fuera de su sitio (5 dic): la media del puesto con sus atributos, menos lo que le cuesta y con la ayuda de la táctica
-      const adaptado = fuera ? mediaFuera({ atributos: vista.atributos, media: vista.atributos.media, pos: vista.pos, sitio: s.pos, rol: rolBase(roles[i]), tactica: opciones.tactica, especiales: vista.especiales }) : null;
+      const adaptado = fuera ? mediaFuera({ atributos: vista.atributos, media: vista.atributos.media, pos: vista.pos, sitio: s.pos, rol: rolBase(roles[i]), tactica: opciones.tactica, especiales: vista.especiales, puestos: vista.puestos }) : null;
       const base = fuera ? adaptado.media : vista.atributos.media;
-      return { ...s, indice: i, cromo: vista, fueraDePosicion: fuera, ...(fuera ? { fuera: adaptado } : {}), forma, media: mediaConForma(base, forma), ...(veterano ? { veterano: true, quedan: veteranos.usos?.[id]?.quedan ?? null } : {}) };
+      return { ...s, indice: i, cromo: vista, fueraDePosicion: fuera && !adaptado.domina, ...(fuera ? { fuera: adaptado } : {}), forma, media: mediaConForma(base, forma), ...(veterano ? { veterano: true, quedan: veteranos.usos?.[id]?.quedan ?? null } : {}) };
     }
     return { ...s, indice: i, cromo: null, canterano: true, forma: 0, media: MEDIA_CANTERANO + 2 * (hab.cantera || 0) };
   });
@@ -657,7 +657,7 @@ export function alinearAutomatico(catalogo, cromosSemana, formacion, opciones = 
   const roles = rolesLimpios(formacion, opciones.roles);
   alineacion.forEach((v, i) => {
     if (v) return;
-    const enSitio = (d) => mediaFuera({ atributos: d.atributos, media: d.mediaBase, pos: d.pos, sitio: sitios[i].pos, rol: rolBase(roles[i]), tactica: opciones.tactica, especiales: catalogo.futbolistas[d.id]?.especiales }).media + formaDe(d.id);
+    const enSitio = (d) => mediaFuera({ atributos: d.atributos, media: d.mediaBase, pos: d.pos, sitio: sitios[i].pos, rol: rolBase(roles[i]), tactica: opciones.tactica, especiales: catalogo.futbolistas[d.id]?.especiales, puestos: catalogo.futbolistas[d.id]?.puestos }).media + formaDe(d.id);
     const x = disponibles.filter(vale).map((d) => ({ d, m: enSitio(d) })).filter((o) => o.m > canterano).sort((a, b) => b.m - a.m)[0];
     if (x) alineacion[i] = usar(x.d);
   });
@@ -691,12 +691,22 @@ function coincidenciasDe(equipo, indice) {
     .sort((x, y) => y.suma - x.suma || y.puntos - x.puntos);
 }
 
+/**
+ * El rol que hay que poner en ese sitio para que juegue en el puesto que domina (30 dic: Valverde en la defensa, de
+ * «Lateral que sube»); null si no hace falta cambiarlo o ahí no domina ninguno.
+ */
+export function rolPolivalente(puestos, sitio, rolActual) {
+  if (!puestos?.length || dominaPuesto(puestos, sitio.pos, rolBase(rolActual))) return null;
+  return zonasDe(sitio).find((z) => z.id === z.rol && dominaPuesto(puestos, sitio.pos, z.rol))?.rol || null;
+}
+
 /** Jugadores de la semana para elegir en un sitio, con la química que aportarían. */
 export function candidatos(catalogo, cromosSemana, formacion, alineacion, indice, opciones = {}) {
   const sitios = FORMACIONES[formacion] || FORMACIONES[FORMACION_INICIAL];
   const mejor = mejoresCromos(cromosSemana);
   const veteranos = opciones.veteranos || new Set();
   const base = calcularEquipo(catalogo, cromosSemana, formacion, alineacion, opciones);
+  const rolesAhora = rolesLimpios(formacion, opciones.roles);
   // Veteranos ya alineados en otros sitios (el de este sitio se iría al cambiarlo).
   const otrosVeteranos = alineacion.filter((id, i) => i !== indice && id && veteranos.has(id)).length;
   return Object.values(mejor).filter((c) => catalogo.futbolistas[c.jugador]).map((c) => {
@@ -704,11 +714,12 @@ export function candidatos(catalogo, cromosSemana, formacion, alineacion, indice
     const antes = prueba.indexOf(c.jugador);
     if (antes >= 0) prueba[antes] = prueba[indice];
     prueba[indice] = c.jugador;
-    const r = calcularEquipo(catalogo, cromosSemana, formacion, prueba, opciones);
     const vista = cromoVista(catalogo, c);
+    const rol = vista.pos === sitios[indice].pos ? null : rolPolivalente(vista.puestos, sitios[indice], rolesAhora[indice]);
+    const r = calcularEquipo(catalogo, cromosSemana, formacion, prueba, rol ? { ...opciones, roles: rolesAhora.map((x, i) => (i === indice ? rol : x)) } : opciones);
     const veterano = veteranos.has(c.jugador);
     return {
-      cromo: vista, forma: (opciones.forma || (() => 0))(c.jugador), enSuPosicion: vista.pos === sitios[indice].pos, quimica: r.quimica - base.quimica,
+      cromo: vista, forma: (opciones.forma || (() => 0))(c.jugador), enSuPosicion: !r.casillas[indice].cromo || r.casillas[indice].cromo.jugador !== c.jugador ? vista.pos === sitios[indice].pos : !r.casillas[indice].fueraDePosicion, rol, quimica: r.quimica - base.quimica,
       mediaAqui: r.casillas[indice].media, fuera: r.casillas[indice].fuera || null, mejoraCanterano: r.casillas[indice].media > MEDIA_CANTERANO + 2 * (opciones.habilidades?.cantera || 0),
       alineado: antes >= 0, enSitio: antes >= 0 ? sitios[antes].pos : null, esteSitio: antes === indice,
       media: r.media, quimicaTotal: r.quimica, puntuacion: r.puntuacion, coincide: coincidenciasDe(r, indice), ...pasadoDe(catalogo, c.jugador), veterano, quedan: veterano ? veteranos.usos?.[c.jugador]?.quedan ?? null : null, bloqueado: veterano && antes < 0 && otrosVeteranos >= maxVeteranosDe(veteranos),
