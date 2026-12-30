@@ -27,7 +27,7 @@ export async function abrirCromo(futbolista, semana = null) {
         semana.base !== d.atributos.media ? `Esta semana cuenta otra copia, de media ${semana.base}. ` : null,
         semana.forma ? `Esta semana tiene ${semana.forma > 0 ? '+' : '−'}${Math.abs(semana.forma)} de forma: en su sitio juega con ${mediaConForma(semana.base, semana.forma)}.` : 'Esta semana su forma ni suma ni resta.') : null,
       d.puestos?.length ? h('section', { class: 'cromo-detalle__bloque cromo-detalle__puestos' },
-        h('h3', {}, 'También juega de'), Puestos(d.puestos),
+        h('h3', {}, 'También juega de'), Puestos(d.puestos, { grande: true }),
         h('p', { class: 'texto-suave' }, 'En esos puestos solo pierde 3 de media y no resta química.')) : null,
       Atributos(d.atributos),
       h('section', { class: 'cromo-detalle__bloque' },

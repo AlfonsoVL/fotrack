@@ -29,7 +29,7 @@ import { lecturaColocacion, rivalCon } from '../logica/colocacion.js';
 import { liderazgoDe, FORMACIONES, FORMACION_INICIAL, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA, MAX_VETERANOS, posCantera, idSuplente, rolBase, rolDe, rolPolivalente } from '../logica/equipo.js';
 import { EFECTOS } from '../logica/especiales.js';
 import { DEMARCACIONES, dominaPuesto, mediaFuera } from '../logica/posiciones.js';
-import { Puestos, nombrePuesto, textoPuestos } from '../components/Puestos.js';
+import { Puestos, IconoPuesto, nombrePuesto, textoPuestos } from '../components/Puestos.js';
 import { eficaciaMarcaje, LINEA_PLAN_B } from '../logica/liga.js';
 import { IconoPartido } from '../components/IconoPartido.js';
 import { TarjetaAmistoso, lesionadosAmistoso, bajasAmistoso } from '../components/Amistoso.js';
@@ -604,7 +604,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
               titular ? null : h('span', {}, 'Suplente')),
             c.baja ? c.baja.textos.map((t) => h('p', { class: 'jugador-hoja__aviso' }, icon('triangle-alert', { size: 14 }), t)) : null,
             c.baja && titular ? h('p', { class: 'jugador-hoja__aviso is-suave' }, 'Si lo dejas, entrará un suplente en su lugar o, si no tienes, un canterano.') : null,
-            c.fuera?.domina ? h('p', { class: 'jugador-hoja__domina' }, icon('check', { size: 14 }), `Domina este puesto (${nombrePuesto(c.fuera.domina).toLowerCase()}): solo pierde 3 de media y no resta química.`)
+            c.fuera?.domina ? h('p', { class: 'jugador-hoja__domina' }, IconoPuesto(c.fuera.domina, 22), `Domina este puesto (${nombrePuesto(c.fuera.domina).toLowerCase()}): solo pierde 3 de media y no resta química.`)
               : c.fuera ? h('p', { class: 'jugador-hoja__aviso' }, icon('triangle-alert', { size: 14 }), `Fuera de su sitio: es ${NOMBRE_POS[cromo.pos].toLowerCase()} y ahí tendría ${mediaConForma(cromo.atributos.media, c.forma)}.`) : null,
             c.fuera?.habilidad ? h('p', { class: 'candidato__especial' }, `✦ Su ${EFECTOS[c.fuera.habilidad.efecto].nombre} le ayuda en este puesto: +${c.fuera.habilidad.puntos} de media`) : null,
             cromo.especiales?.length ? h('p', { class: 'candidato__especial' }, `✦ ${cromo.especiales.map((x) => x.efectoNombre).join(' · ')}`) : null,

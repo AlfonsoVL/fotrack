@@ -9,7 +9,7 @@ import { abrirHoja } from '../components/Hoja.js';
 import { abrirCromo } from '../components/CromoDetalle.js';
 import { FichaJugador, signo } from '../components/FichaJugador.js';
 import { mediaConForma } from '../logica/atributos.js';
-import { Puestos as ChapasPuestos, nombrePuesto } from '../components/Puestos.js';
+import { Puestos as ChapasPuestos, IconoPuesto, nombrePuesto } from '../components/Puestos.js';
 import { Retrato } from '../components/Retrato.js';
 import { Escudo } from '../components/Escudo.js';
 import { posCantera } from '../logica/equipo.js';
@@ -155,7 +155,7 @@ export function abrirElegirJugador({ titulo, lista, sitio = null, sale = null, e
     if (enCampo && c.alineado) notas.push(h('span', {}, icon('shirt', { size: 12 }), `Juega de ${c.enSitio}`));
     if (c.enBanquillo) notas.push(h('span', {}, icon('armchair', { size: 12 }), 'Ya está en el banquillo'));
     if (enCampo && c.fuera?.domina) {
-      notas.push(h('span', { class: 'is-domina' }, icon('check', { size: 12 }), `Aquí juega de ${nombrePuesto(c.fuera.domina).toLowerCase()} · es ${c.cromo.pos}: allí, ${mediaConForma(c.cromo.atributos.media, c.forma)}`));
+      notas.push(h('span', { class: 'is-domina' }, IconoPuesto(c.fuera.domina, 20), `Aquí juega de ${nombrePuesto(c.fuera.domina).toLowerCase()} · es ${c.cromo.pos}: allí, ${mediaConForma(c.cromo.atributos.media, c.forma)}`));
     } else if (enCampo && !c.enSuPosicion) {
       notas.push(h('span', { class: c.mejoraCanterano ? 'is-aviso' : 'is-mala' }, c.mejoraCanterano ? `Es ${c.cromo.pos}: allí, ${mediaConForma(c.cromo.atributos.media, c.forma)}` : `Es ${c.cromo.pos}: peor que un canterano (${mediaCanterano})`));
     }

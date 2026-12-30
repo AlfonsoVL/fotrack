@@ -5122,7 +5122,7 @@ button.carrera-llegas__dato { cursor: pointer; }
 
 /* Puestos que domina un futbolista (30 dic, components/Puestos.js) */
 .puestos { display: inline-flex; flex-wrap: wrap; gap: 6px; vertical-align: middle; }
-.puesto { padding: 2px 8px; border-radius: 999px; font: var(--fw-bold) .78rem/1.35 var(--font-ui); color: var(--c-texto); background: color-mix(in srgb, var(--puesto) 22%, transparent); border: 1px solid var(--puesto); }
+.puesto { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 5px; border-radius: 999px; font: var(--fw-bold) .78rem/1.35 var(--font-ui); color: var(--c-texto); background: color-mix(in srgb, var(--puesto) 22%, transparent); border: 1px solid var(--puesto); }
 .puesto.is-def { --puesto: #3b9dff; } .puesto.is-mc { --puesto: #2ebd62; } .puesto.is-del { --puesto: #ff5a4f; }
 .cromo-detalle__puestos .texto-suave { margin-top: 6px; font-size: var(--fs-sm); }
 .jugador-hoja__puestos, .elige__puestos-extra { font-size: var(--fs-sm); color: var(--c-texto-suave); }
@@ -5131,3 +5131,6 @@ button.carrera-llegas__dato { cursor: pointer; }
 .segmentado__opcion.is-activa small.is-domina { color: inherit; }
 .pizarra__puestos { font-size: var(--fs-sm); color: var(--c-texto-suave); }
 .jugador-hoja__domina .icon { flex: none; margin-top: 1px; }
+.puesto__icono { flex: none; object-fit: contain; }
+.puestos--grande { gap: 8px; }
+.puestos--grande .puesto { padding: 4px 13px 4px 7px; font-size: .95rem; gap: 7px; }
