@@ -32,7 +32,7 @@ const RESULTADO = { parada: 'parado por el portero', palo: 'al palo', fuera: 'fu
 function hecho(x, rival, once) {
   if (x.frase) return x.frase; // momento clave del modo carrera
   switch (x.tipo) {
-    case 'gol': return `GOL de ${x.autor}${COMO_GOL[x.como] || COMO_GOL[x.jugada] ? `, ${COMO_GOL[x.como] || COMO_GOL[x.jugada]}` : ''}. Marcador: ${x.marcador}`;
+    case 'gol': return `GOL de ${x.autor}${x.asistencia ? ` a pase de ${x.asistencia}` : ''}${COMO_GOL[x.como] || COMO_GOL[x.jugada] ? `, ${COMO_GOL[x.como] || COMO_GOL[x.jugada]}` : ''}. Marcador: ${x.marcador}`;
     case 'parada': return `tiro de ${x.autor}${COMO_TIRO[x.como] ? ` (${COMO_TIRO[x.como]})` : ''}: lo para ${x.portero}, portero de ${rival}`;
     case 'palo': return `tiro al palo de ${x.autor}`;
     case 'penalti': return `penalti fallado por ${x.autor}: ${RESULTADO[x.resultado] || 'fallado'}`;

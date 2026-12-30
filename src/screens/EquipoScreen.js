@@ -26,7 +26,10 @@ import { Escudo } from '../components/Escudo.js';
 import { EscudoEquipo } from '../components/EscudoEquipo.js';
 import { tactica as tacticaDe, FAMILIARIDAD, INTENSIDADES, intensidadDe, formaEntrenamiento, extraFamiliaridad, extraLibreta, nivelHabilidad, formaVestuario, PLAN_B_MINUTOS, PLAN_B_CUANDO } from '../logica/manager.js';
 import { lecturaColocacion, rivalCon } from '../logica/colocacion.js';
-import { liderazgoDe, FORMACIONES, FORMACION_INICIAL, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA, MAX_VETERANOS, posCantera, idSuplente } from '../logica/equipo.js';
+import { liderazgoDe, FORMACIONES, FORMACION_INICIAL, zonasDe, ROLES, HORA_LIMITE, CIERRE_HORA, MAX_VETERANOS, posCantera, idSuplente, rolBase, rolDe, rolPolivalente } from '../logica/equipo.js';
+import { EFECTOS } from '../logica/especiales.js';
+import { DEMARCACIONES, dominaPuesto, mediaFuera } from '../logica/posiciones.js';
+import { Puestos, IconoPuesto, nombrePuesto, textoPuestos } from '../components/Puestos.js';
 import { eficaciaMarcaje, LINEA_PLAN_B } from '../logica/liga.js';
 import { IconoPartido } from '../components/IconoPartido.js';
 import { TarjetaAmistoso, lesionadosAmistoso, bajasAmistoso } from '../components/Amistoso.js';
@@ -408,6 +411,9 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       const lista = (d.rivales || []).filter((r) => r.rival);
       return lista.find((r) => id != null && String(r.ligaId) === String(id)) || (id == null ? lista[0] : null) || null;
     };
+    /** Media de la ficha en ese hueco: fuera de su línea depende del rol (y de si domina ese puesto). */
+    const mediaEn = (c, zona) => (c.fuera ? mediaConForma(mediaFuera({ atributos: c.cromo.atributos, media: c.cromo.atributos.media, pos: c.cromo.pos, sitio: c.pos, rol: rolBase(zona),
+      tactica: d.equipo.tactica, especiales: c.cromo.especiales, puestos: c.cromo.puestos }).media, c.forma) : c.media);
     function pintarLectura(cambio = null) {
       const e = d.equipo; const r = rivalPizarra();
       const suyas = r?.formacionesRival || { partidos: 0, usadas: {}, ultima: null };
@@ -415,7 +421,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       // De entrada, la que más usa (a igualdad, la última); sin partidos, la 2-3-1
       contra ||= Object.keys(FORMACIONES).sort((a, b) => veces(b) - veces(a) || (b === suyas.ultima) - (a === suyas.ultima) || (b === '2-3-1') - (a === '2-3-1'))[0];
       const mio = { formacion: e.formacion, tactica: e.tactica,
-        jugadores: e.casillas.map((c) => ({ pos: c.pos, zona: cambio?.indice === c.indice ? cambio.zona : huecoDe(c), media: c.media, ataque: c.cromo ? undefined : 45, atributos: c.cromo?.atributos })) };
+        jugadores: e.casillas.map((c) => ({ pos: c.pos, zona: cambio?.indice === c.indice ? cambio.zona : huecoDe(c), media: cambio?.indice === c.indice ? mediaEn(c, cambio.zona) : c.media, ataque: c.cromo ? undefined : 45, atributos: c.cromo?.atributos })) };
       const lecturas = Object.fromEntries(Object.keys(FORMACIONES).map((f) => [f, lecturaColocacion(mio, rivalCon(f, suyas.usadas[f]))]));
       const l = lecturas[contra];
       const nivel = (v) => (Math.abs(v) < 0.03 ? 0 : Math.abs(v) < 0.15 ? 1 : 2);
@@ -499,7 +505,7 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         elegido = c.indice;
         ficha.style.left = `${cerca.x}%`; ficha.style.top = `${cerca.y}%`; ficha.classList.remove('is-moviendo');
         const quien = c.cromo ? c.cromo.nombre : 'El canterano';
-        if (cerca.rol !== c.rol) Toast(`${quien}: ${cerca.nombre}${cerca.donde ? `, ${cerca.donde}` : ''}. ${cerca.texto}`);
+        if (cerca.rol !== c.rol) Toast(`${quien}: ${cerca.nombre}${cerca.donde ? `, ${cerca.donde}` : ''}${c.fuera ? `, con ${mediaEn(c, cerca.id)} de media` : ''}. ${cerca.texto}`);
         else if (cerca.id !== huecoDe(c)) Toast(`${quien}: ${cerca.nombre}${cerca.donde ? `, ${cerca.donde}` : ''}. Mismo rol, otra zona: el campo te enseña qué cambia.`);
         guardarRol(c.indice, cerca.id);
       };
@@ -534,10 +540,11 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
         h('div', { class: 'pizarra__tablero' }, flechasMias, campo, flechasSuyas),
         avisoAltura,
         sel ? h('div', { class: 'pizarra__rol' },
-          h('p', {}, h('strong', {}, sel.cromo ? sel.cromo.nombre : 'Canterano'), ` · ${sel.pos}`),
+          h('p', {}, h('strong', {}, sel.cromo ? sel.cromo.nombre : 'Canterano'), ` · ${sel.pos}${sel.cromo ? ` · media ${sel.media}` : ''}`),
           zonasSel.length > 1 ? h('div', { class: 'segmentado' }, zonasSel.filter((z) => z.id === z.rol).map((z) => h('button', {
             type: 'button', class: ['segmentado__opcion', z.rol === sel.rol && 'is-activa'], onclick: () => { if (z.rol !== sel.rol) guardarRol(sel.indice, z.id); },
-          }, z.nombre))) : null,
+          }, z.nombre, sel.fuera ? h('small', { class: dominaPuesto(sel.cromo.puestos, sel.pos, z.rol) ? 'is-domina' : null }, ` ${mediaEn(sel, z.id)}`) : null))) : null,
+          sel.fuera ? h('p', { class: 'pizarra__puestos' }, `Es ${sel.cromo.pos}, así que su media cambia con el rol. `, sel.cromo.puestos?.some((p) => DEMARCACIONES[p].pos === sel.pos) ? `Domina: ${textoPuestos(sel.cromo.puestos.filter((p) => DEMARCACIONES[p].pos === sel.pos))}.` : null) : null,
           (() => { const z = zonasSel.find((x) => x.id === huecoDe(sel)); const n = zonasSel.filter((x) => x.rol === sel.rol).length;
             return n > 1 ? h('p', { class: 'pizarra__hueco' }, icon('move', { size: 14 }), `${z?.donde ? `Hueco: ${z.donde}` : 'Hueco principal'} · ${n} huecos para este rol: arrástralo para cambiarlo: el rol es el mismo, pero cambia por dónde atacas y defiendes`) : null; })(),
           h('p', { class: 'texto-suave' }, nombreRol(sel.pos, sel.rol)?.texto || ''))
@@ -551,12 +558,18 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
     if (f === d.equipo.formacion) return;
     // Recoloca a cada jugador en el primer sitio libre de su posición en la nueva formación.
     const nueva = d.formacionesSitios?.[f];
-    const actuales = d.equipo.casillas.filter((c) => c.cromo).map((c) => ({ id: c.cromo.jugador, pos: c.cromo.pos }));
+    const actuales = d.equipo.casillas.filter((c) => c.cromo).map((c) => ({ id: c.cromo.jugador, pos: c.cromo.pos, puestos: c.cromo.puestos }));
     const lista = Array(7).fill(null);
+    const sitios = FORMACIONES[f]; const roles = sitios.map((s) => rolDe(s));
     if (nueva) {
       for (const j of actuales) { const i = nueva.findIndex((p, k) => p === j.pos && !lista[k]); if (i >= 0) lista[i] = j.id; }
+      // A quien no le queda sitio en su línea, en un hueco de otra que domine, con el rol de ese puesto (30 dic)
+      for (const j of actuales.filter((x) => x.puestos && !lista.includes(x.id))) {
+        const i = sitios.findIndex((s, k) => !lista[k] && (dominaPuesto(j.puestos, s.pos, roles[k]) || rolPolivalente(j.puestos, s, roles[k])));
+        if (i >= 0) { lista[i] = j.id; roles[i] = rolPolivalente(j.puestos, sitios[i], roles[i]) || roles[i]; }
+      }
     }
-    await guardar(f, lista);
+    await guardar(f, lista, { roles });
   }
 
   // ── Hoja del jugador (24 dic, diseño del usuario): se abre al tocar una ficha. Enseña de dónde sale su media y su
@@ -591,8 +604,11 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
               titular ? null : h('span', {}, 'Suplente')),
             c.baja ? c.baja.textos.map((t) => h('p', { class: 'jugador-hoja__aviso' }, icon('triangle-alert', { size: 14 }), t)) : null,
             c.baja && titular ? h('p', { class: 'jugador-hoja__aviso is-suave' }, 'Si lo dejas, entrará un suplente en su lugar o, si no tienes, un canterano.') : null,
-            c.fuera ? h('p', { class: 'jugador-hoja__aviso' }, icon('triangle-alert', { size: 14 }), `Fuera de su sitio: es ${NOMBRE_POS[cromo.pos].toLowerCase()} y ahí tendría ${mediaConForma(cromo.atributos.media, c.forma)}.`) : null,
+            c.fuera?.domina ? h('p', { class: 'jugador-hoja__domina' }, IconoPuesto(c.fuera.domina, 22), `Domina este puesto (${nombrePuesto(c.fuera.domina).toLowerCase()}): solo pierde 3 de media y no resta química.`)
+              : c.fuera ? h('p', { class: 'jugador-hoja__aviso' }, icon('triangle-alert', { size: 14 }), `Fuera de su sitio: es ${NOMBRE_POS[cromo.pos].toLowerCase()} y ahí tendría ${mediaConForma(cromo.atributos.media, c.forma)}.`) : null,
+            c.fuera?.habilidad ? h('p', { class: 'candidato__especial' }, `✦ Su ${EFECTOS[c.fuera.habilidad.efecto].nombre} le ayuda en este puesto: +${c.fuera.habilidad.puntos} de media`) : null,
             cromo.especiales?.length ? h('p', { class: 'candidato__especial' }, `✦ ${cromo.especiales.map((x) => x.efectoNombre).join(' · ')}`) : null,
+            cromo.puestos?.length ? h('p', { class: 'jugador-hoja__puestos' }, 'También juega de ', Puestos(cromo.puestos)) : null,
             textoQuedan(c))),
         titular ? h('div', { class: 'jugador-hoja__quimica' }, h('strong', {}, 'Su química'),
           suyas.length ? suyas.map((v) => h('span', { class: `is-${v.tipo}` }, apellidoDe(v.nombre), h('b', {}, ` +${v.puntos}`))) : h('small', {}, 'Ahora no suma con nadie del equipo.'),
@@ -627,7 +643,11 @@ export function EquipoScreen({ contenedor, onInicio, onRuta, seccion: seccionIni
       alElegir: (id) => {
         const l = alineacion(); const antes = l.indexOf(id);
         if (antes >= 0) l[antes] = l[indice];
-        l[indice] = id; guardar(d.equipo.formacion, l);
+        l[indice] = id;
+        // Si domina otro puesto en esa línea, la pizarra le pone el rol que le toca (30 dic: Valverde, de lateral)
+        const rol = lista.find((c) => c.cromo.jugador === id)?.rol;
+        if (rol) Toast(`Jugará de ${nombreRol(sitio.pos, rol)?.nombre.toLowerCase() || rol}: es un puesto que domina. Puedes cambiarlo en la pizarra.`);
+        guardar(d.equipo.formacion, l, rol ? { roles: d.equipo.casillas.map((c) => (c.indice === indice ? rol : c.zona || c.rol)) } : undefined);
       },
       alVaciar: () => { const l = alineacion(); l[indice] = null; guardar(d.equipo.formacion, l); },
     });

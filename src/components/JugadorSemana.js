@@ -23,6 +23,7 @@ export function ComoSeEligeJugadorSemana() {
     ['Gol de centrocampista', signo(GOL_POR_POS.MC)],
     ['Gol de defensa', signo(GOL_POR_POS.DEF)],
     ['Gol de portero', signo(GOL_POR_POS.POR)],
+    ['Asistencia', signo(NOTA.asistencia)],
     ['MVP del partido (la mejor nota del ganador; en un empate, de los dos)', signo(NOTA.mvp)],
     ['Portería a cero (porteros y defensas)', signo(NOTA.porteriaACero)],
     ['Cada parada (portero)', signo(NOTA.parada)],

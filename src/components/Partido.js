@@ -130,7 +130,7 @@ export function filaHecho(p, x, { ilustrado = false } = {}) {
   return h('li', { class: ['hecho', `hecho--${x.tipo}`, `hecho--${x.equipo}`] },
     h('span', { class: ['hecho__minuto', !x.minuto && 'is-previa'] }, x.minuto ? `${x.minuto}'` : 'Previa'),
     h('span', { class: 'hecho__icono', 'aria-hidden': 'true' }, (ilustrado && dibujoHecho(x, t)) || (t.img ? IconoPartido(t.img, { clase: 'hecho__img' }) : t.icono ? icon(t.icono, { size: 16 }) : h('span', { class: `tarjeta tarjeta--${t.tarjeta || x.tipo}` }))),
-    h('span', { class: 'hecho__texto' }, frase, h('small', {}, nombreDe(p, x.equipo))));
+    h('span', { class: 'hecho__texto' }, frase, x.tipo === 'gol' && x.asistencia && !x.frase ? h('span', { class: 'hecho__pase' }, `Asistencia de ${x.asistencia}`) : null, h('small', {}, nombreDe(p, x.equipo))));
 }
 
 // Jugadas de relleno: en la ficha de la liga salen al pedir todas

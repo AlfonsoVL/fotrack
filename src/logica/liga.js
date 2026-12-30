@@ -11,6 +11,7 @@ import { factorMoral } from './moral.js';
 import { cronicaPartido } from './cronica.js';
 import { elegirMvp } from './notas.js';
 import { describirAcciones } from './acciones.js';
+import { ponerAsistencias } from './asistencias.js';
 import { narrarJugadas } from './narracion.js';
 import { factorCondiciones, cansancioClima, lineaCondiciones, condicionesLimpias, estiloArbitro } from './condiciones.js';
 import { sitioColocacion, efectoColocacion } from './colocacion.js';
@@ -342,7 +343,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   // Suplente fuera de su sitio (5 dic): la media que tendría en ese puesto con sus atributos (logica/posiciones.js);
   // las fichas viejas sin atributos, −10 como antes
   const valorEnSitio = (s, sitio, rol = null, tactica = null) => (s.pos === sitio ? s.media
-    : s.atributos ? mediaFuera({ atributos: s.atributos, media: s.media, pos: s.pos, sitio, rol, tactica }).media : s.media - 10);
+    : s.atributos ? mediaFuera({ atributos: s.atributos, media: s.media, pos: s.pos, sitio, rol, tactica, especiales: s.esp, puestos: s.puestos }).media : s.media - 10);
   // Cambios del míster (6 dic): plan según el marcador, amonestados y cansancio (ver CAMBIOS_MISTER)
   const de11 = (t) => (t.e.jugadores || []).length > 7;
   const quedanCambios = (t, lesion = false) => t.cambios < Math.min((t.e.suplentes || []).filter(Boolean).length, de11(t) || lesion ? Infinity : CAMBIOS_MISTER.maximo) && t.banquillo.length;
@@ -804,6 +805,12 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   hechos.sort((a, b) => a.minuto - b.minuto);
   const golesL = L.goles; const golesV = V.goles;
   const ganador = golesL > golesV ? L : golesV > golesL ? V : null;
+  // Cómo fue cada acción (6 dic, acciones.js): por la táctica, el rol y la habilidad del jugador, el cansancio y el
+  // marcador; con su propio azar (no cambia el partido)
+  describirAcciones({ goles, hechos, eq: { local: { e: local, campo: L.campo, planB: L.planB }, visitante: { e: visitante, campo: V.campo, planB: V.planB } } }, semilla);
+  // Asistencias (30 dic, asistencias.js): quién dio el pase de cada gol; con su propio azar y solo en los partidos de 7
+  // (en el modo carrera las dan los momentos clave). Antes del MVP porque cuentan en la nota.
+  ponerAsistencias({ goles, hechos, equipos: { local: { jugadores: local.jugadores, campo: L.campo }, visitante: { jugadores: visitante.jugadores, campo: V.campo } } }, semilla);
   // MVP (19 dic, a petición del usuario): la mejor nota del ganador (en un empate, de los dos equipos), no siempre el
   // máximo goleador: cuentan también asistencias, momentos clave, paradas, portería a cero… (elegirMvp en notas.js).
   // Antes, en un empate salía el goleador de cualquiera de los dos pero siempre como del local.
@@ -812,7 +819,7 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   const equipoMvp = elegido?.equipo === 'visitante' ? V : elegido ? L : (ganador || L);
   const jugaron = [...(equipoMvp.e.jugadores || []), ...equipoMvp.campo.filter((j) => j.entro), ...(equipoMvp.e.suplentes || [])]; // el suplente que entró y luego se lesionó ya no está en el campo
   const mvp0 = elegido ? jugaron.find((j) => j && j.nombre === elegido.nombre) || { nombre: elegido.nombre } : null;
-  const limpiar = ({ col, valor, inicial, desgaste, amarillas, sitio, entro, expulsado, lesionado, marca, ...resto }) => resto; // eslint-disable-line no-unused-vars
+  const limpiar = ({ col, valor, inicial, desgaste, amarillas, sitio, entro, expulsado, lesionado, marca, puestos, ...resto }) => resto; // eslint-disable-line no-unused-vars
   const mvp = mvp0 ? { ...limpiar(mvp0), equipo: equipoMvp.lado } : null;
   const pesoPosesion = { posesion: 8, presion: 3, contra: -5, autobus: -8 };
   const posesion = Math.round(Math.min(70, Math.max(30, 50 + (Math.max(20, local.puntuacion || 60) / Math.max(20, visitante.puntuacion || 60) - 1) * 25
@@ -829,9 +836,6 @@ export function simularPartido(local, visitante, semilla, condiciones = null) {
   };
   const expulsion = hechos.find((h) => h.tipo === 'roja');
   const cambiosClave = hechos.filter((h) => h.tipo === 'cambio');
-  // Cómo fue cada acción (6 dic, acciones.js): por la táctica, el rol y la habilidad del jugador, el cansancio y el
-  // marcador; con su propio azar (no cambia el partido)
-  describirAcciones({ goles, hechos, eq: { local: { e: local, campo: L.campo, planB: L.planB }, visitante: { e: visitante, campo: V.campo, planB: V.planB } } }, semilla);
   // Más jugadas en la narración de los partidos de 11 (12 dic, narracion.js): córners y faltas que ya contaban las
   // estadísticas; con su propio azar, no cambia el partido
   narrarJugadas({ goles, hechos, estadisticas, equipos: { local: { jugadores: local.jugadores, campo: L.campo, tactica: tactica(L.e.tactica).id }, visitante: { jugadores: visitante.jugadores, campo: V.campo, tactica: tactica(V.e.tactica).id } } }, semilla);

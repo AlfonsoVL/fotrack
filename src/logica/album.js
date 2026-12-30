@@ -71,6 +71,7 @@ export function cromoVista(catalogo, cromo, clubId = null) {
     avatar: avatarDe(f, club),
     // Habilidades especiales (5 dic): las pone en el catálogo el servicio (especialistas.js no viaja al navegador)
     ...(f.especiales ? { especiales: f.especiales } : {}),
+    ...(f.puestos ? { puestos: f.puestos } : {}), // otros puestos que domina (30 dic, polivalentes.js)
   };
 }
 

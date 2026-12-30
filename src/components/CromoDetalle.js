@@ -1,5 +1,6 @@
 // Detalle de un cromo (diseño «Cromo»): cromo grande, atributos, trayectoria resumida,
 // en qué otras páginas del álbum aparece y cuándo se consiguió.
+import { Puestos } from './Puestos.js';
 import { Ilustrado } from './IconoPartido.js';
 import { PlacaEspecial } from './PlacaEspecial.js';
 import { h } from '../lib/dom.js';
@@ -25,6 +26,9 @@ export async function abrirCromo(futbolista, semana = null) {
       semana ? h('p', { class: 'texto-suave cromo-detalle__semana' }, `Media del cromo: ${d.atributos.media}. `,
         semana.base !== d.atributos.media ? `Esta semana cuenta otra copia, de media ${semana.base}. ` : null,
         semana.forma ? `Esta semana tiene ${semana.forma > 0 ? '+' : '−'}${Math.abs(semana.forma)} de forma: en su sitio juega con ${mediaConForma(semana.base, semana.forma)}.` : 'Esta semana su forma ni suma ni resta.') : null,
+      d.puestos?.length ? h('section', { class: 'cromo-detalle__bloque cromo-detalle__puestos' },
+        h('h3', {}, 'También juega de'), Puestos(d.puestos, { grande: true }),
+        h('p', { class: 'texto-suave' }, 'En esos puestos solo pierde 3 de media y no resta química.')) : null,
       Atributos(d.atributos),
       h('section', { class: 'cromo-detalle__bloque' },
         h('h3', {}, 'Trayectoria (resumen)'),
