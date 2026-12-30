@@ -27,6 +27,8 @@ const PARTE_COMODIN = 1 / 3;
 /** Frases de la intro con más de un audio (21 dic): cuántos hay; el primero va sin número (`grada-media.mp3`, `grada-media-2.mp3`…). */
 const VARIAS = { 'intro-amistoso': 2, 'clima-calor': 2, 'intro-carrera': 3, 'intro-revancha': 2, 'intro-igualados': 2, 'intro-normal': 2, 'clima-lluvia': 2, 'clima-despejado': 2, 'clima-viento': 2, 'clima-frio': 2, 'grada-media': 3 };
 const deIntro = (x) => [`/narrador/${x}.mp3`, ...Array.from({ length: (VARIAS[x] || 1) - 1 }, (_, i) => `/narrador/${x}-${i + 2}.mp3`)];
+// Asistencias (30 dic): las de pase valen para cualquier jugada y acompañan a las de centro y contra mientras falten audios
+const PASES = [1, 2, 3, 4].map((n) => `/narrador/asist-pase-${n}.mp3`);
 export const FRASES = {
   inicio: ['/narrador/inicio-1.mp3', '/narrador/inicio-2.mp3', '/narrador/inicio-3.mp3'],
   gol: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/narrador/gol-${n}.mp3`),
@@ -36,10 +38,11 @@ export const FRASES = {
   empata: [1, 2, 3].map((n) => `/narrador/empata-${n}.mp3`),
   remonta: [1, 2, 3, 4].map((n) => `/narrador/remonta-${n}.mp3`),
   decisivo: ['/narrador/decisivo-1.mp3', '/narrador/decisivo-2.mp3'],
-  // Asistencias (30 dic, ver `vozGol`): sin nombres; mientras no estén subidas, suena la frase de marcador de siempre
-  asist_pase: [1, 2, 3, 4].map((n) => `/narrador/asist-pase-${n}.mp3`),
-  asist_centro: [1, 2, 3].map((n) => `/narrador/asist-centro-${n}.mp3`),
-  asist_contra: [1, 2, 3].map((n) => `/narrador/asist-contra-${n}.mp3`),
+  // Asistencias (30 dic, ver `vozGol`), sin nombres. Por grabar: asist-centro-2..3 y asist-contra-1..3; al subirlos,
+  // añadirlos aquí y quitar PASES de su lista
+  asist_pase: PASES,
+  asist_centro: ['/narrador/asist-centro-1.mp3', ...PASES],
+  asist_contra: PASES,
   // Ocasiones (ver `ocasionDe`); sin audios subidos aún, callan solas
   parada: [1, 2, 3, 4, 5, 6].map((n) => `/narrador/parada-${n}.mp3`),
   palo: [1, 2, 3, 4, 5].map((n) => `/narrador/palo-${n}.mp3`),
