@@ -58,6 +58,7 @@ import { POLIVALENTES } from './polivalentes.js';
 import { puntosInforme, hechosInforme } from './informeAmistoso.js';
 import { DUELO_DESDE, tablaDuelo, ganadoresDuelo, quinielaLimpia, resultadoQuiniela, golesQuiniela, SIGNOS } from './duelo.js';
 import { metricasLiga } from './logrosLiga.js';
+import { RESUMEN, resumenRetos, resumenPartidos } from './resumenAnual.js';
 import { EQUIPOS_LIGA as EQUIPOS_LIGA_C, JORNADAS as JORNADAS_CARRERA, FORMACIONES_11, ROLES_11, formacion11, rolValido, alinear, fichaClub, fichaRival, generarRivales,
   primeraFecha, fechasTemporada, inicioJornada, cierreJornada, sumarDias, escudoDe as escudoCarrera, riesgoFisico,
   DIVISIONES, ASCIENDEN, DESCIENDEN, DIVISION_INICIAL, divisionesClub, divisionSiguiente, movimientoDivision, TACTICAS_CARRERA } from './carreraLiga.js';
@@ -760,6 +761,19 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
     m.carrera_primera = (club.palmares || []).some((x) => (!x.miembros || x.miembros.includes(ref)) && (x.division === 1 || x.siguiente === 1)) || club.division === 1 ? 1 : 0;
     m.carrera_especiales = habilidadesCarrera(club, yo).activas.length;
     return m;
+  }
+  /** Su futbolista del modo carrera en el año del resumen (partidos de liga del club jugados hasta el 31 de diciembre) o null. */
+  async function carreraDelAnio(jugador) {
+    const cd = await almacen.carreraDe(jugador);
+    if (!cd) return null;
+    const { club, jornadas } = await ponerAlDiaCarrera(cd.club, cd.futbolistas);
+    const ref = refMiembro(`c${club.id}`, jugador);
+    const delAnio = jornadas.filter((j) => j.fecha && j.fecha <= RESUMEN.hasta);
+    const e = estadisticasCarrera(partidosClubDe(delAnio), humanosCarrera(club, cd.futbolistas)).jugadores[ref];
+    if (!e?.pj) return null;
+    const v = cd.futbolistas.find((x) => x.jugador === jugador);
+    return { club: club.nombre, escudo: escudoCarrera({ ...club, escudoUrl: urlImagen(club.escudoImg) }), nombre: v.nombre, avatar: v.avatar,
+      partidos: e.pj, goles: e.goles, asistencias: e.asistencias, mvp: e.mvp, momentos: e.ganados, nota: e.nota };
   }
   const semillaCarrera = (club) => `carrera|${club.id}|${club.temporada}`;
   const diasEntre = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
@@ -2947,7 +2961,52 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const hoy = semanaAhora().hoy;
       const [partidos, ligas, carrera, cromos] = await Promise.all([proximosPartidos(jugador), almacen.ligasDe(jugador), almacen.carreraDe(jugador), almacen.cromos(jugador)]);
       const c = cromos.filter((x) => (x.origen === 'reto' || !x.origen || x.origen === 'consuelo') && x.fecha === hoy).at(-1);
-      return { partidos, compite: !!(ligas.length || carrera), cromo: c ? cromoVista(await almacen.catalogo(), c) : null };
+      // La tarjeta del resumen del año (1 ene): solo los primeros días y a quien ganó algún cromo ese año
+      const resumen = hoy >= RESUMEN.abre && hoy <= RESUMEN.portada && cromos.some((x) => x.fecha <= RESUMEN.hasta) ? RESUMEN.anio : null;
+      return { partidos, compite: !!(ligas.length || carrera), cromo: c ? cromoVista(await almacen.catalogo(), c) : null, ...(resumen ? { resumen } : {}) };
+    },
+    /**
+     * Resumen del año (31 dic, resumenAnual.js): retos, cromos, partidos de liga y modo carrera de ese año. No se puede pedir
+     * antes de que acabe. Las medallas las pide la pantalla con la vitrina, que concede las que faltan. Solo sale lo del
+     * propio jugador: de los rivales, el nombre, el escudo y el marcador de partidos ya terminados.
+     */
+    async resumenAnual(jugador) {
+      if (semanaAhora().hoy < RESUMEN.abre) throw new ErrorServicio('Tu resumen del año sale el 1 de enero', 'no_disponible', 403);
+      const ahora = reloj();
+      const [catalogo, todos, retos, puesto, ent, ligas] = await Promise.all([almacen.catalogo(), cromosAlbum(jugador),
+        almacen.retosDeJugadores([jugador], RESUMEN.desde, RESUMEN.hasta), almacen.puestoAciertos(jugador, RESUMEN.desde, RESUMEN.hasta), entrenadorDe(jugador), almacen.ligasDe(jugador)]);
+      const cromos = todos.filter((c) => (c.creado ? diaMadrid(c.creado) : c.fecha) <= RESUMEN.hasta);
+      const mejores = coleccion(catalogo, cromos).sort((a, b) => b.atributos.media - a.atributos.media || a.nombre.localeCompare(b.nombre));
+      const carta = (x) => (x && catalogo.futbolistas[x.id] ? mejores.find((c) => c.jugador === x.id) || cromoVista(catalogo, comoFichado(x.id, RESUMEN.hasta)) : null);
+
+      const partidos = [];
+      for (const l of ligas) {
+        const suyos = (await almacen.jornadas(l.id)).filter((j) => sumaDias(j.semana, 6) <= RESUMEN.hasta && directoJornadaDe(j, ahora).terminado);
+        for (const j of suyos) {
+          const p = (j.partidos || []).find((x) => x.local === jugador || x.visitante === jugador);
+          if (p) partidos.push({ semana: j.semana, liga: l, p, lado: p.local === jugador ? 'local' : 'visitante' });
+        }
+      }
+      const liga = resumenPartidos(partidos.sort((a, b) => a.semana.localeCompare(b.semana)));
+      if (liga) {
+        for (const k of ['usado', 'goleador', 'asistente', 'mejorNota']) if (liga[k]) { const { id, bruta, ...x } = liga[k]; liga[k] = { ...x, cromo: carta(liga[k]) }; } // eslint-disable-line no-unused-vars
+        for (const k of ['goleada', 'tropiezo']) {
+          if (!liga[k]) continue;
+          const { p, lado, liga: l, semana, mios, suyos } = liga[k];
+          const escudos = Object.fromEntries((await miembrosDe(l)).map((m) => [m.jugador, m.escudo]));
+          const e = conEscudosActuales(p, escudos).equipos;
+          const equipo = (x) => ({ nombre: e[x].nombre, escudo: e[x].escudo });
+          liga[k] = { yo: equipo(lado), rival: equipo(lado === 'local' ? 'visitante' : 'local'), mios, suyos, casa: lado === 'local', liga: l.nombre, fecha: sumaDias(semana, 6),
+            goles: (p.goles || []).filter((g) => g.equipo === (k === 'goleada' ? lado : lado === 'local' ? 'visitante' : 'local')).map((g) => ({ minuto: g.minuto, autor: g.autor })) };
+        }
+        if (liga.tactica) liga.tactica = { ...liga.tactica, nombre: tacticaDe(liga.tactica.id).nombre };
+      }
+      return {
+        anio: RESUMEN.anio, club: ent.creado ? { nombre: ent.club, colores: ent.colores, patron: ent.patron, siglas: ent.siglas, url: ent.escudoUrl } : null, mister: ent.nombre || null,
+        retos: { ...resumenRetos(retos), puesto },
+        cromos: { total: mejores.length, rarezas: Object.fromEntries(['bronce', 'plata', 'oro', 'leyenda'].map((x) => [x, mejores.filter((c) => c.rareza === x).length])), mejores: mejores.slice(0, 12) },
+        liga, carrera: await carreraDelAnio(jugador),
+      };
     },
     /** Lo que avisa en la barra y en el inicio: propuestas recibidas sin contestar. */
     async avisos(jugador) {

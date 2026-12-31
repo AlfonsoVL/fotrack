@@ -237,6 +237,16 @@ function AvisoRetoLibre(libre, onRuta) {
     ' tendrás el mismo.');
 }
 
+/** El resumen del año, los primeros días de enero (inicio.resumen). En grande hasta verlo; luego, una línea más de lo pendiente. */
+const resumenVisto = (anio) => leer('resumen.visto', null) === anio;
+function TarjetaResumen(anio, onRuta) {
+  if (!anio || resumenVisto(anio)) return null;
+  return h('button', { class: 'inicio-resumen', type: 'button', onclick: () => onRuta('resumen') },
+    h('span', { class: 'inicio-resumen__anio', 'aria-hidden': 'true' }, String(anio)),
+    h('span', { class: 'inicio-resumen__texto' }, h('small', {}, '¡Feliz año!'), h('strong', {}, `Tu ${anio} en Futrack`), h('span', {}, 'Tus retos, tus cracks y tu mejor goleada')),
+    h('span', { class: 'inicio-resumen__ver' }, 'Verlo', icon('chevron-right', { size: 20 })));
+}
+
 export function HomeScreen({ stats, estados, inicio, avisos, onNivel, onRuta, onReiniciarDemo }) {
   const sinVer = novedadesSinVer().length;
   const ent = avisos?.entrenador;
@@ -252,9 +262,10 @@ export function HomeScreen({ stats, estados, inicio, avisos, onNivel, onRuta, on
       h('button', { class: ['inicio-racha', !racha && 'is-cero'], type: 'button', onclick: () => onRuta('estadisticas'), 'aria-label': `Racha: ${plural(racha, 'día seguido', 'días seguidos')}. Ver estadísticas` },
         Ilustrado('flame', 26), racha ? plural(racha, 'día', 'días') : 'Empieza tu racha')),
     lista('inicio-lista--ahora', 'Ahora mismo', Ahora(avisos, inicio?.partidos, onRuta)),
+    TarjetaResumen(inicio?.resumen, onRuta),
     RetoDeHoy({ estados, cromo: inicio?.cromo, retoLibre: avisos?.retoLibre, onNivel, onRuta }),
     ProximoPartido(inicio, avisos, onRuta),
-    lista(null, 'Pendiente', Pendiente(avisos, onRuta)),
+    lista(null, 'Pendiente', [...(inicio?.resumen && resumenVisto(inicio.resumen) ? [Linea({ dibujo: Ilustrado('sparkles', 28), titulo: `Tu ${inicio.resumen} en Futrack`, texto: 'Vuelve a verlo o compártelo', ir: () => onRuta('resumen') })] : []), ...Pendiente(avisos, onRuta)]),
     TarjetaInstalar(),
     ent ? TarjetaPuntos(ent, { compacta: true, onClick: () => onRuta(ent.creado ? 'equipo/entrenador/habilidades' : 'equipo/entrenador') }) : null,
     h('div', { class: 'inicio-accesos' },

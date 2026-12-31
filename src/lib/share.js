@@ -14,7 +14,7 @@ export function casillas(estado) {
   return out.join('');
 }
 
-function origen() {
+export function origen() {
   try {
     const o = window.location.origin;
     return o && o.startsWith('http') ? o : 'https://fotrack.vercel.app';

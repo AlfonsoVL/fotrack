@@ -14,7 +14,7 @@ export const configurado = (() => {
 // Acciones que solo leen. Cualquier otra puede cambiar lo que devuelve `avisos` (puntos, sobres, propuestas…), así que
 // antes y después de ella se avisa a quien guarde respuestas (`alEscribir`; lo usa index.js con los avisos).
 const LECTURAS = new Set(['sesion', 'hoy', 'estadisticas', 'cromos', 'logros', 'album', 'coleccion', 'pagina', 'cromo', 'repetidos',
-  'equipo', 'candidatos', 'ligas', 'liga', 'entrenador', 'fichajes', 'fichajes_ideas', 'opciones_fichaje', 'avisos', 'inicio', 'directo', 'directos', 'amistoso', 'cronica', 'caras', 'premios', 'jugador_semana', 'reciclaje', 'inocentes',
+  'equipo', 'candidatos', 'ligas', 'liga', 'entrenador', 'fichajes', 'fichajes_ideas', 'opciones_fichaje', 'avisos', 'inicio', 'directo', 'directos', 'amistoso', 'cronica', 'caras', 'resumen_anual', 'premios', 'jugador_semana', 'reciclaje', 'inocentes',
   'carrera', 'carrera_resumen', 'carrera_directo', 'carrera_partido', 'carrera_invitacion', 'push_clave', 'push_estado', 'apoyo']);
 let trasEscribir = () => {};
 export const alEscribir = (f) => { trasEscribir = f; };
@@ -117,6 +117,7 @@ export const copiarAlineacion = (d) => llamar('copiar_alineacion', d);
 export const inicio = () => llamar('inicio');
 export const directos = () => llamar('directos');
 export const cronica = (d) => llamar('cronica', d);
+export const resumenAnual = () => llamar('resumen_anual');
 export const caras = (d) => llamar('caras', d);
 export const charla = (d) => llamar('charla', d);
 export const guardarFavorita = (d) => llamar('guardar_favorita', d);

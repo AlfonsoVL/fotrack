@@ -5,7 +5,8 @@ import { icon } from '../lib/icons.js';
 import * as api from '../api/index.js';
 import { TopBar } from '../components/TopBar.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
-import { NOMBRE_NIVEL } from '../lib/format.js';
+import { NOMBRE_NIVEL, hoyMadrid } from '../lib/format.js';
+import { RESUMEN } from '../logica/resumenAnual.js';
 import { IconoNivel, Marca } from '../components/Sello.js';
 
 // 7 dic: diseño del usuario (maqueta de ChatGPT): cuatro tarjetas, pestañas Total y por nivel, intentos, por nivel
@@ -72,6 +73,7 @@ export function EstadisticasScreen({ contenedor, onInicio, onRuta }) {
       Intentos(dist),
       PorNivel(s),
       Coleccion(cromos, onRuta),
+      hoyMadrid() >= RESUMEN.abre ? h('button', { class: 'btn btn--primario', type: 'button', onclick: () => onRuta('resumen') }, `Tu ${RESUMEN.anio} en Futrack`) : null,
       h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => onRuta('logros') }, 'Ver mis logros')));
   }
   async function cargar() {
