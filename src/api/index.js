@@ -161,6 +161,8 @@ export const directos = () => a().directos();
 /** Crónica escrita de un partido terminado (`p.cronicaRef`) o portada de una jornada (j|liga|lunes): { titular, texto, vista } |
  * { pendiente } | {}; con `soloLeer`, lo que ya haya ({ vista, porEscribir }). Con t|liga|lunes, { titulares } ya escritos. */
 export const cronica = (ref, { soloLeer = false } = {}) => a().cronica({ ref, soloLeer });
+/** Resumen del año (desde el 1 de enero): { anio, club, mister, retos, cromos, liga, carrera }. */
+export const resumenAnual = () => a().resumenAnual();
 /** Retratos de futbolistas por su nombre (como mucho 60): { caras: { nombre: retrato } }. */
 export const caras = (nombres) => a().caras({ nombres });
 export const charla = (id, opcion) => a().charla({ id, opcion });

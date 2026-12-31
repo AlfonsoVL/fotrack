@@ -16,6 +16,7 @@ import { LigasScreen, LigaScreen, abrirUnirse } from './screens/LigasScreen.js';
 import { LoadingState, ErrorState } from './components/Estados.js';
 import { HomeScreen } from './screens/HomeScreen.js';
 import { RetoScreen } from './screens/RetoScreen.js';
+import { ResumenScreen } from './screens/ResumenScreen.js';
 import { EstadisticasScreen } from './screens/EstadisticasScreen.js';
 import { LogrosScreen } from './screens/LogrosScreen.js';
 import { NovedadesScreen } from './screens/NovedadesScreen.js';
@@ -87,6 +88,9 @@ async function enrutar() {
   } else if (ruta === 'estadisticas') {
     document.title = 'Estadísticas · Futrack';
     EstadisticasScreen({ contenedor, onInicio: inicio, onRuta: ir });
+  } else if (ruta === 'resumen') { // el resumen animado del año (desde el 1 de enero)
+    document.title = 'Tu año en Futrack';
+    ResumenScreen({ contenedor, onInicio: inicio, onRuta: ir });
   } else if (ruta === 'premios') {
     document.title = 'Premios · Futrack';
     PremiosScreen({ contenedor, onVolver: () => (window.history.length > 1 ? window.history.back() : inicio()) });

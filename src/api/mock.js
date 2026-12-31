@@ -847,6 +847,7 @@ const almacen = {
     guardar('demo.carrera', lista); return ok;
   },
   // Duelo de retos y quiniela (los rivales de la demo «juegan» los retos por semilla: 80 % de aciertos)
+  puestoAciertos: async () => ({ puesto: 4, de: 175 }), // en la demo no hay más jugadores
   retosDeJugadores: async (jugadores, desde, hasta) => {
     const out = [];
     const hoy = hoyMadrid();
@@ -931,12 +932,14 @@ const almacen = {
 // ?simular=directo: al domingo a las 20:00 y 20 segundos (jornada en directo) y corre desde que se abre la página.
 // ?simular=previa: al domingo a las 19:59:20 (previa con 40 s de cuenta atrás) y corre igual.
 // ?simular=navidad: al 25 de diciembre de 2026 a mediodía (sobre de Navidad).
+// ?simular=resumen: al 1 de enero de 2027 a mediodía (resumen del año).
 const ABIERTA = Date.now();
 const reloj = () => {
   const lunes = lunesDe(hoyMadrid());
   if (simular() === 'directo') return new Date(cierreDe(lunes).getTime() + 20000 + (Date.now() - ABIERTA));
   if (simular() === 'previa') return new Date(cierreDe(lunes).getTime() - 40000 + (Date.now() - ABIERTA));
   if (simular() === 'navidad') return new Date('2026-12-25T11:00:00Z');
+  if (simular() === 'resumen') return new Date('2027-01-01T11:00:00Z');
   if (simular() !== 'domingo') return new Date();
   return new Date(`${sumarDias(lunes, 6)}T20:00:00Z`);
 };
@@ -944,6 +947,7 @@ const servicio = crearServicio(almacen, { reloj });
 const conEspera = (fn) => async (datos) => { await espera(90); return fn(YO, datos || {}); };
 
 export const album = conEspera(servicio.album);
+export const resumenAnual = conEspera(servicio.resumenAnual);
 export const coleccion = conEspera(servicio.coleccion);
 export const paginaClub = conEspera(servicio.paginaClub);
 export const cromo = conEspera(servicio.cromo);

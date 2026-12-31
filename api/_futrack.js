@@ -510,6 +510,14 @@ export const almacen = {
         (select count(*)::int from futrack.intentos i where i.partida_id = p.id) as intentos
       from futrack.partidas p join futrack.retos r on r.id = p.reto_id where ${donde}`, [lista, desde, hasta]);
   },
+  /** Puesto por retos acertados entre todos los que jugaron alguno en esas fechas (resumen del año): { puesto, de }. */
+  async puestoAciertos(jugador, desde, hasta) {
+    const [x] = await db().query(`with t as (select p.jugador_id, count(*) filter (where p.estado = 'ganado') as n
+        from futrack.partidas p join futrack.retos r on r.id = p.reto_id
+        where r.fecha between $2 and $3 and p.estado in ('ganado', 'perdido') group by 1)
+      select (select count(*)::int + 1 from t where n > yo.n) as puesto, (select count(*)::int from t) as de from t yo where yo.jugador_id = $1`, [jugador, desde, hasta]);
+    return x || null;
+  },
   /** Quinielas con marcador de una liga (todas las semanas): para los sobres de cada jornada (6 dic). */
   async quinielasLiga(ligaId) {
     return db().query(`select jugador_id::text as jugador, to_char(semana, 'YYYY-MM-DD') as semana, signo, mios, suyos, local_id::text as local from futrack.quinielas

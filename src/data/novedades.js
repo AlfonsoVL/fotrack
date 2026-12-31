@@ -8,6 +8,8 @@ export const NOVEDADES = [
   {
     fecha: '2026-12-31',
     cambios: [
+      { id: '2026-12-31-resumen', icono: 'sparkles', titulo: 'Tu 2026 en Futrack',
+        texto: 'El 1 de enero te espera en el inicio el resumen animado de tu año: retos acertados, mejor racha, tu cromo más usado, tu goleador, la mayor goleada, tus logros… Al final puedes compartirlo como imagen.' },
       { id: '2026-12-31-mercado', icono: 'handshake', titulo: 'Mercado nuevo: cambia cualquier cromo',
         texto: 'Ya no hace falta que esté repetido. En Fichajes puedes pedir a los jugadores que ya han jugado con los equipos de tus ligas (el resto de sus cromos son secretos, salvo que los ofrezcan), la app te propone cambios buenos para los dos, y puedes dar 2 o 3 cromos por uno. El fichado juega esa misma semana con su media de base, y el que das sigue pegado en tu álbum. Hasta 3 cromos recibidos por semana.' },
     ],
