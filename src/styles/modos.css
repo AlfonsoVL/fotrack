@@ -5471,7 +5471,7 @@ button.carrera-llegas__dato { cursor: pointer; }
 .album-foto img { -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 80%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 80%, transparent); }
 /* La pestaña Estadio enseña el mismo estadio que la barra: una sola foto, más alta, para no ver dos gradas */
 .pantalla--equipo-estadio .topbar::before { content: none; }
-.cabecera-img--estadio .cabecera-img__foto { position: absolute; left: 0; bottom: 0; height: calc(100% + 124px + env(safe-area-inset-top)); object-position: center; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
+.cabecera-img--estadio .cabecera-img__foto { position: absolute; left: 0; bottom: 48px; height: calc(100% + 76px + env(safe-area-inset-top)); object-position: center; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
 /* Texto suelto que cae sobre la foto: claro también con el tema claro */
 :is(.pantalla .novedades__intro, .pantalla--ligas > .topbar + .ligas-grupo > h2, .pantalla--directo > .directo__liga, .pantalla--gaceta > .gaceta__selector > span) { color: #dce7f2; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
 .pantalla--ligas > .topbar + .ligas-grupo > h2 > span { color: #ffd45a; }
