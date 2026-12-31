@@ -3028,7 +3028,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         for (const k of ['goleada', 'tropiezo']) {
           if (!liga[k]) continue;
           const { p, lado, liga: l, semana, mios, suyos } = liga[k];
-          const escudos = Object.fromEntries((await miembrosDe(l)).map((m) => [m.jugador, m.escudo]));
+          const escudos = Object.fromEntries((await miembrosDe(l.id)).map((m) => [m.jugador, m.escudo]));
           const e = conEscudosActuales(p, escudos).equipos;
           const equipo = (x) => ({ nombre: e[x].nombre, escudo: e[x].escudo });
           liga[k] = { yo: equipo(lado), rival: equipo(lado === 'local' ? 'visitante' : 'local'), mios, suyos, casa: lado === 'local', liga: l.nombre, fecha: sumaDias(semana, 6),
