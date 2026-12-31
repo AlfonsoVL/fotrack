@@ -2963,7 +2963,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const c = cromos.filter((x) => (x.origen === 'reto' || !x.origen || x.origen === 'consuelo') && x.fecha === hoy).at(-1);
       // La tarjeta del resumen del año (1 ene): solo los primeros días y a quien ganó algún cromo ese año
       const resumen = hoy >= RESUMEN.abre && hoy <= RESUMEN.portada && cromos.some((x) => x.fecha <= RESUMEN.hasta) ? RESUMEN.anio : null;
-      return { partidos, compite: !!(ligas.length || carrera), cromo: c ? cromoVista(await almacen.catalogo(), c) : null, ...(resumen ? { resumen } : {}) };
+      return { partidos, compite: !!(ligas.length || carrera), enLiga: ligas.length > 0, cromo: c ? cromoVista(await almacen.catalogo(), c) : null, ...(resumen ? { resumen } : {}) };
     },
     /**
      * Resumen del año (31 dic, resumenAnual.js): retos, cromos, partidos de liga y modo carrera de ese año. No se puede pedir

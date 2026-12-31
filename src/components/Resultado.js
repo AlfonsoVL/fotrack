@@ -1,6 +1,6 @@
 // Final de la partida, como en los diseños 8 (victoria) y 9 (derrota).
-// Victoria: cinta verde «¡Correcto!», «Era <nombre>», ficha con foto (silueta), bandera y posición,
-// trayectoria completa, dato curioso y «Compartir resultado».
+// Victoria (31 dic, tablero del usuario, tools/prompt_reto_acertado.txt): portada de estadio con el futbolista, «Tus premios»,
+// lo que se comparte con su botón, la trayectoria como un camino, el dato curioso y los accesos.
 // Derrota: cinta roja «¡Reto fallado!», «El jugador era:», nombre, foto redonda, país · posición,
 // trayectoria principal y «Volver al inicio».
 import { Ilustrado } from './IconoPartido.js';
@@ -12,6 +12,12 @@ import { anios } from '../lib/format.js';
 import { textoCompartir, compartir } from '../lib/share.js';
 import { juegoLimpio, salidasDe, perdioExtra } from '../lib/juegoLimpio.js';
 import { NIVEL_EXTRA } from '../logica/atributos.js';
+import { puntosReto } from '../logica/duelo.js';
+import { NOMBRE_NIVEL } from '../lib/format.js';
+import { Cromo } from './Cromo.js';
+import { IconoNivel } from './Sello.js';
+import { Retrato } from './Retrato.js';
+import { Countdown } from './Countdown.js';
 import { Toast } from './Toast.js';
 
 function Confeti() {
@@ -60,7 +66,7 @@ function BotonCompartir(estado, clase = 'btn--primario') {
   }, icon('share-2', { size: 20 }), 'Compartir resultado');
 }
 
-export function Resultado(estado, { onInicio, onRuta = null }) {
+export function Resultado(estado, { onInicio, onRuta = null, premios = null }) {
   const { jugador, dato } = estado.final;
   if (estado.estado !== 'ganado') {
     return h('section', { class: 'resultado resultado--perdido', 'aria-live': 'polite' },
@@ -77,25 +83,83 @@ export function Resultado(estado, { onInicio, onRuta = null }) {
         h('button', { class: 'btn btn--primario', type: 'button', onclick: onInicio }, 'Volver al inicio'),
         BotonCompartir(estado, 'btn--secundario')));
   }
+  return Acertado(estado, { onInicio, onRuta, premios });
+}
+
+// ── Reto acertado ──
+/** Columnas del camino: que la última fila no se quede con un club suelto si se puede evitar. */
+export const columnasCamino = (n) => (n <= 4 ? n : [5, 6, 9].includes(n) ? 3 : 4);
+
+/** La trayectoria como un camino: filas de ida y vuelta unidas por una línea, con los clubes numerados del primero al último. */
+function Camino(trayectoria) {
+  const cols = columnasCamino(trayectoria.length);
+  return h('ol', { class: 'camino', style: { '--cols': cols } }, trayectoria.map((t, i) => {
+    const fila = Math.floor(i / cols); const vuelta = fila % 2 === 1;
+    const col = vuelta ? cols - (i % cols) : (i % cols) + 1;
+    const ultimo = i === trayectoria.length - 1;
+    const tramo = ultimo ? null : i % cols === cols - 1 ? (vuelta ? 'baja-izq' : 'baja-der') : vuelta ? 'izq' : 'der';
+    return h('li', { class: ['camino__club', tramo && `camino__club--${tramo}`], style: { 'grid-row': fila + 1, 'grid-column': col } },
+      h('span', { class: 'camino__escudo' }, Escudo(t.escudo, { tamano: 'md' }), h('b', { 'aria-hidden': 'true' }, String(i + 1))),
+      h('strong', { style: { '--largo': Math.max(8, ...t.club.split(/[\s-]+/).map((x) => x.length)) } }, t.club), h('small', {}, anios(t)),
+      t.cedido ? h('span', { class: 'chip chip--cedido chip--mini' }, 'Cedido') : null);
+  }));
+}
+
+/** «Tus premios»: el cromo, los sobres (Fácil no da), los puntos del duelo (solo si está en alguna liga) y la racha. */
+function Premios(estado, { cromo, enLiga }, onRuta) {
+  const sobres = estado.final.sobres?.length ?? (estado.final.sobre ? 1 : 0);
+  const puntos = puntosReto({ estado: 'ganado', intentos: estado.intentos.length, nivel: estado.reto.nivel });
+  const premio = (dibujo, fuerte, resto) => h('li', {}, Ilustrado(null, 44, { dibujo }), h('span', {}, h('b', {}, fuerte), ` ${resto}`));
+  return h('section', { class: 'premios-reto', 'aria-label': 'Tus premios' },
+    h('h3', { class: 'premios-reto__titulo' }, h('span', {}, 'Tus premios')),
+    h('div', { class: 'premios-reto__cromo' }, cromo ? Cromo(cromo, { tamano: 'mini', onClick: onRuta ? () => onRuta('album') : null }) : IconoNivel(estado.reto.nivel, { tamano: 64 })),
+    h('ul', { class: 'premios-reto__lista' },
+      sobres ? premio('sobre', sobres === 1 ? '1 sobre' : `${sobres} sobres`, 'de regalo') : null,
+      enLiga ? premio('copa', `+${puntos} ${puntos === 1 ? 'punto' : 'puntos'}`, 'en el duelo') : null,
+      estado.racha > 0 ? premio('racha', estado.racha === 1 ? '1 día' : `${estado.racha} días`, 'de racha') : null));
+}
+
+/** Lo que se manda al compartir (las casillas y el candado), con su botón. */
+function Compartir(estado) {
+  const n = estado.intentos.length;
+  const limpio = juegoLimpio(estado.reto?.id);
+  return h('section', { class: 'comparte' },
+    h('div', { class: 'comparte__datos' },
+      h('div', {},
+        h('h3', {}, `${NOMBRE_NIVEL[estado.reto.nivel]} · Intento ${n} de ${estado.max}`),
+        h('span', { class: 'casillas', 'aria-hidden': 'true' }, Array.from({ length: estado.max }, (_, i) => {
+          const x = estado.intentos[i];
+          return h('i', { class: x ? (x.acierto ? 'is-acierto' : 'is-fallo') : null }, x ? icon(x.acierto ? 'check' : 'x', { size: 16 }) : null);
+        }))),
+      limpio ? h('p', { class: 'comparte__candado' }, icon('lock', { size: 20 }), 'Sin salir de la app') : null),
+    limpio === false ? JuegoLimpio(estado) : null,
+    BotonCompartir(estado));
+}
+
+function Acertado(estado, { onInicio, onRuta, premios }) {
+  const { jugador, dato } = estado.final;
+  // El tamaño del nombre depende de su palabra más larga, para que no pise el retrato
+  const largo = Math.max(7, ...jugador.nombre.split(/\s+/).map((x) => x.length));
+  const caja = h('div', { class: 'premios-reto__caja' }, Premios(estado, {}, onRuta));
+  premios?.then((p) => p && caja.replaceChildren(Premios(estado, p, onRuta)));
   return h('section', { class: 'resultado resultado--ganado', 'aria-live': 'polite' },
     Confeti(),
-    Veredicto('¡Correcto!', 'check'),
-    h('p', { class: 'resultado__era' }, `Era ${jugador.nombre}`),
-    h('article', { class: 'ficha' },
-      h('div', { class: 'ficha__cabecera' },
-        Silueta({ tamano: 'lg', avatar: jugador.avatar }),
-        h('div', { class: 'ficha__datos' },
-          h('p', { class: 'ficha__linea' }, h('span', { class: 'ficha__bandera' }, jugador.nacionalidad.bandera), jugador.nacionalidad.pais),
-          h('p', { class: 'ficha__linea' }, jugador.posicion),
-          jugador.seleccion?.partidos ? h('p', { class: 'ficha__linea ficha__linea--tenue' }, `${jugador.seleccion.partidos} partidos con ${jugador.seleccion.pais}`) : null)),
-      h('h3', { class: 'ficha__subtitulo' }, 'Trayectoria completa'),
-      ListaTrayectoria(jugador.trayectoria)),
-    dato ? h('aside', { class: 'dato' },
-      Ilustrado('lightbulb', 24, { clase: 'dato__icono' }),
-      h('div', {}, h('strong', { class: 'dato__titulo' }, 'Dato curioso:'), h('p', {}, dato))) : null,
-    JuegoLimpio(estado),
-    h('div', { class: 'resultado__acciones' },
-      BotonCompartir(estado),
-      onRuta ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => onRuta('album') }, icon('layers-cromos', { size: 20 }), 'Ver mi álbum') : null,
-      h('button', { class: 'btn btn--secundario', type: 'button', onclick: onInicio }, icon('home', { size: 20 }), 'Volver al inicio')));
+    h('header', { class: 'portada-reto' },
+      h('img', { class: 'portada-reto__foto', src: '/iconos/estadio-hero.webp', alt: '', decoding: 'async' }),
+      h('div', { class: 'portada-reto__retrato', 'aria-hidden': 'true' }, jugador.avatar?.retrato ? Retrato(jugador.avatar.retrato) : Silueta({ tamano: 'lg', avatar: jugador.avatar })),
+      h('div', { class: 'portada-reto__texto' },
+        h('h2', {}, '¡Correcto!'),
+        h('p', { class: 'portada-reto__nombre', style: { '--largo': largo } }, jugador.nombre),
+        h('p', { class: 'portada-reto__datos' }, h('span', { class: 'portada-reto__bandera' }, jugador.nacionalidad.bandera),
+          h('span', {}, h('b', {}, jugador.posicion),
+            jugador.seleccion?.partidos ? h('small', {}, `${jugador.seleccion.partidos} ${jugador.seleccion.partidos === 1 ? 'partido' : 'partidos'} con ${jugador.seleccion.pais}`) : h('small', {}, jugador.nacionalidad.pais))))),
+    caja,
+    Compartir(estado),
+    h('section', { class: 'camino-caja' }, h('h3', { class: 'resultado__rotulo' }, 'Trayectoria'), Camino(jugador.trayectoria)),
+    dato ? h('aside', { class: 'dato-reto' }, Ilustrado('lightbulb', 44), h('div', {}, h('h3', { class: 'resultado__rotulo' }, 'Dato curioso'), h('p', {}, dato))) : null,
+    // Aquí entra la tarjeta de los puntos del míster cuando llegan los avisos (RetoScreen)
+    h('div', { class: 'resultado__accesos' },
+      onRuta ? h('button', { type: 'button', onclick: () => onRuta('album') }, Ilustrado(null, 38, { dibujo: 'album' }), 'Ver mi álbum') : null,
+      h('button', { type: 'button', onclick: onInicio }, Ilustrado(null, 38, { dibujo: 'estadio' }), 'Volver al inicio')),
+    Countdown());
 }

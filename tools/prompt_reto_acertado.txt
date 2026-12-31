@@ -1,0 +1,38 @@
+Diseño de interfaz móvil (UI mockup) de la app de fútbol «Futrack», en un tablero horizontal de 1536×1024 px con 3 pantallas alargadas, una al lado de la otra, sobre un fondo oscuro liso. Cada una es la página entera de un móvil de 390 px de ancho y unos 1150 px de largo, de principio a fin, y ocupa casi todo el alto del tablero. Encima de cada una, su letra: «A», «B» y «C». Te adjunto tres imágenes: la 1 es la parte de arriba de la pantalla de hoy y la 2, la parte de abajo de esa misma pantalla; es la que quiero mejorar entera, también los botones. La 3 es el inicio de la app y marca el estilo que debes seguir. Quiero tres propuestas distintas con los mismos datos.
+
+QUÉ ES: cada día el jugador adivina un futbolista por los clubes en los que jugó. Esta pantalla sale justo después de acertar. Hoy parece una ficha de datos: una lista larga de clubes ocupa casi todo, no se ve lo que se ha ganado, y al final hay tres botones enormes, uno debajo de otro, que pesan casi lo mismo. Tiene que sentirse como una celebración. En un segundo se debe ver que ha acertado, quién era, en qué intento y qué cromo se lleva. Tiene que ser bastante más corta que ahora.
+
+ESTILO: «estadio de noche», como la imagen 3. Fondo azul marino muy oscuro (#07111E a #0A1A2C) con focos de estadio arriba, tarjetas azules (#0E2236) con borde fino (#1C3D5A) y esquinas de 16 px. Texto blanco (#F3F7FB) y secundario (#A9BDD0). Verde neón (#2EE66B) para el acierto; dorado (#F5C542) para los premios. Títulos, números y botones en Barlow Condensed negra, cursiva y mayúsculas; textos en Barlow. Iconos ilustrados con volumen, sin marco ni fondo propio.
+
+IGUAL EN LAS 3 PANTALLAS:
+- Arriba, flecha de volver y la etiqueta dorada «Leyenda» con una moneda con corona.
+- Abajo del todo, la barra de la app con cinco botones: «Inicio», «Reto» (activo, en verde), «Álbum», «Mi equipo» y «Ligas».
+
+DATOS (los mismos en las 3 y ninguno más):
+- «¡CORRECTO!» y el nombre del futbolista: «BRUNO VALCÁRCEL». Es inventado: cara ilustrada, moreno y con el pelo rizado, que no se parezca a nadie real.
+- Bandera de España, «Centrocampista» y «38 partidos con España».
+- «Intento 2 de 6»: seis casillas en fila, la primera roja, la segunda verde con un visto y las otras cuatro vacías.
+- Su cromo: una carta vertical de colección con marco tornasolado (morado, azul y dorado), la cara, el número «97», dos estrellas doradas de tres y una franja abajo con «MC».
+- Premios: «2 sobres abiertos», con un sobre dorado; «+8 puntos en el duelo», con una copa; y «Racha: 12 días», con una llama.
+- Trayectoria, siete clubes en este orden: «Real Pinar 1983-1990», «Torre FC 1990-1992», «Olímpico Sur 1992», «Real Pinar 1992-1995», «Deportivo Ría 1995-1997», «Atlético Celaje 1997-1998» y «Karlen SC 1998».
+- «Dato curioso», con una bombilla: «Con el Real Pinar ganó seis Ligas, dos Copas de la UEFA y dos Copas del Rey.»
+- Candado verde: «Sin salir de la app». Es un sello de juego limpio que también sale al compartir.
+- Entrenador: «Tienes 2 puntos de habilidad» y «Mejora a tu entrenador». Se puede tocar.
+- «Próximo reto en 05:35:18».
+
+BOTONES (los mismos tres en las 3 pantallas, con jerarquía clara):
+- «COMPARTIR RESULTADO»: el principal, verde y a todo el ancho, con icono de compartir. Es el único botón grande.
+- «VER MI ÁLBUM» y «VOLVER AL INICIO»: secundarios, más pequeños, en la misma fila, a medias. Azul oscuro con borde fino e icono ilustrado: un álbum de cromos y un estadio.
+Cada propuesta da su propia forma a estos botones, a juego con el resto de la pantalla.
+
+A · CROMO PROTAGONISTA: el cromo, grande y un poco inclinado, sobre un foco de luz verde y dorada con rayos y confeti. Encima, el rótulo «¡CORRECTO!» de neón verde; debajo, el nombre en grande, la bandera con su posición y las seis casillas. Después, una fila con los tres premios. La trayectoria es una línea horizontal en dos filas de escudos unidos por un trazo, con el club y los años debajo de cada uno. Luego el dato curioso y, al final, la zona de acciones: la franja del entrenador, el botón de compartir con el candado pegado encima como una etiqueta, y los dos secundarios. Botones inclinados, como los rótulos de un marcador.
+
+B · PORTADA DE ESTADIO: cabecera a todo el ancho con el estadio lleno de noche, el futbolista de busto en grande a la derecha y a la izquierda «¡CORRECTO!», el nombre en dos líneas y la bandera con su posición. Montada sobre la cabecera, una tarjeta dorada «TUS PREMIOS» con el cromo pequeño a la izquierda y, a la derecha, los sobres, el duelo y la racha. Debajo, una tarjeta de compartir que enseña lo que se manda: las seis casillas, el candado y el botón «COMPARTIR RESULTADO» dentro de ella. Después, la trayectoria en dos columnas compactas, el dato curioso, la franja del entrenador y los dos botones secundarios como dos tarjetas pequeñas con el icono grande.
+
+C · EL CAMINO: la trayectoria es la estrella, porque el lema de la app es «¿Reconoces su camino?». Un camino luminoso verde sube en zigzag por un campo de fútbol en perspectiva, con los siete escudos como paradas numeradas del 1 al 7, cada una con su club y sus años. El camino termina arriba, en el cromo iluminado, con «¡CORRECTO!», el nombre y la bandera con su posición al lado. Debajo, una sola tarjeta con las seis casillas y los tres premios; luego el dato curioso y la franja del entrenador. El botón de compartir queda fijo justo encima de la barra de la app, con el candado dentro, y los dos secundarios son píldoras finas encima de él.
+
+En las tres, «Próximo reto en 05:35:18» va en pequeño, junto a los botones.
+
+TEXTOS: solo los indicados, exactos, en español de España y legibles. No inventes datos, botones ni nombres. Los escudos son inventados, todos distintos salvo el de Real Pinar, que sale dos veces; nunca de clubes reales.
+
+RESULTADO: interfaz limpia que pueda hacerse tal cual en una app real de 390 px de ancho, sin elementos cortados ni textos encima de las caras.

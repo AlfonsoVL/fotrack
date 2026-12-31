@@ -5363,3 +5363,78 @@ button.carrera-llegas__dato { cursor: pointer; }
 .inicio-resumen__texto strong { font-family: var(--font-ui); font-weight: 900; font-style: italic; font-size: 1.7rem; line-height: 1; text-transform: uppercase; }
 .inicio-resumen__texto > span { font-size: .95rem; color: rgb(255 255 255 / .88); }
 .inicio-resumen__ver { position: relative; flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px 0 16px; border-radius: 999px; background: #ffd34d; color: #1c1300; font-family: var(--font-ui); font-weight: 800; font-size: 1.1rem; }
+
+/* ── Reto acertado con el diseño del usuario (31 dic) ── La portada y los premios son siempre oscuros, también en claro. */
+.pantalla--acertado { position: relative; }
+.pantalla--acertado .topbar { position: relative; z-index: 3; }
+.pantalla--acertado .topbar__volver { color: #fff; }
+.pantalla--acertado .resultado { gap: 14px; }
+.portada-reto { isolation: isolate; overflow-x: clip; display: flex; align-items: center; min-height: 214px; margin: calc(-1 * (var(--tactil) + var(--sp-6))) calc(-1 * var(--sp-4)) 0; padding: calc(var(--tactil) + var(--sp-6)) var(--sp-4) 34px; box-sizing: content-box; color: #fff; }
+.resultado > .portada-reto { z-index: 0; }
+.portada-reto__foto { position: absolute; z-index: -2; left: 0; top: calc(-1 * var(--sp-6)); width: 100%; height: calc(100% + var(--sp-6)); object-fit: cover; object-position: center 25%; }
+.portada-reto::before { content: ''; position: absolute; z-index: -1; inset: calc(-1 * var(--sp-6)) 0 0; background: linear-gradient(90deg, rgba(4, 14, 26, .82) 25%, rgba(4, 14, 26, .25) 75%), linear-gradient(transparent 70%, rgba(4, 14, 26, .9)); }
+.portada-reto__retrato { position: absolute; z-index: -1; right: -8%; bottom: 0; width: min(62%, 270px); overflow: hidden; filter: drop-shadow(0 0 22px rgba(46, 230, 107, .35)); animation: portada-entra 600ms var(--ease) both; }
+.portada-reto__texto { width: 56%; min-width: 0; }
+.portada-reto h2 { margin: 0; font-family: var(--font-ui); font-style: italic; font-weight: 900; font-size: clamp(2.2rem, 11.5vw, 3rem); line-height: 1; text-transform: uppercase; white-space: nowrap; color: #4dff8a; text-shadow: 0 2px 0 rgba(0, 0, 0, .5), 0 0 20px rgba(46, 230, 107, .55); transform-origin: left; animation: portada-golpe 550ms var(--ease) both; }
+.portada-reto__nombre { margin: 8px 0 10px; font-family: var(--font-ui); font-style: italic; font-weight: 900; font-size: min(2.3rem, calc(112vw / var(--largo)), calc(500px / var(--largo))); line-height: .98; text-transform: uppercase; text-shadow: 0 2px 6px rgba(0, 0, 0, .7); }
+.portada-reto__datos { display: flex; align-items: center; gap: 8px; margin: 0; line-height: 1.2; text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
+.portada-reto__datos b { display: block; font-family: var(--font-ui); font-size: var(--fs-lg); }
+.portada-reto__datos small { font-size: var(--fs-sm); color: #d5e2ee; }
+.portada-reto__bandera { font-size: 1.9rem; line-height: 1; }
+@keyframes portada-golpe { from { opacity: 0; transform: scale(1.5); } 60% { opacity: 1; transform: scale(.96); } }
+@keyframes portada-entra { from { opacity: 0; transform: translateX(40px); } }
+
+.premios-reto__caja { margin-top: -38px; }
+.premios-reto { position: relative; display: flex; align-items: center; gap: 10px; min-height: 146px; padding: 24px 10px 12px 12px; border: 2px solid #F2B632; border-radius: 20px; background: radial-gradient(80% 90% at 20% 20%, #16375a, transparent), #0a1a2c; color: #fff; box-shadow: 0 0 20px rgba(242, 182, 50, .28); }
+.premios-reto__titulo { position: absolute; left: 14px; top: -15px; margin: 0; padding: 3px 18px; border-radius: 6px; transform: skewX(-14deg); background: linear-gradient(180deg, #ffd866, #f2b632); color: #1d1400; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-lg); line-height: 1.25; text-transform: uppercase; }
+.premios-reto__titulo span { display: block; transform: skewX(4deg); }
+.premios-reto__cromo { flex: none; display: grid; place-items: center; width: 80px; min-height: 108px; }
+.premios-reto__cromo .cromo--mini { width: 80px; height: 108px; }
+.premios-reto__lista { flex: 1; min-width: 0; display: flex; margin: 0; padding: 0; list-style: none; }
+.premios-reto__lista li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 4px; text-align: center; font-size: var(--fs-sm); line-height: 1.15; color: #d5e2ee; }
+.premios-reto__lista li + li { border-left: 1px solid #2a587f; }
+.premios-reto__lista b { display: block; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); line-height: 1.1; text-transform: uppercase; color: #ffd34d; }
+
+.comparte, .camino-caja, .dato-reto { border: 1px solid var(--c-borde-fuerte); border-radius: 18px; background: rgb(var(--c-panel-rgb)); }
+.comparte { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+.comparte__datos { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.comparte h3, .resultado__rotulo { margin: 0; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); line-height: 1.15; text-transform: uppercase; }
+.casillas { display: flex; gap: 5px; margin-top: 7px; }
+.casillas i { display: grid; place-items: center; width: 28px; height: 26px; border: 1.5px solid var(--c-borde-fuerte); border-radius: 7px; }
+.casillas i.is-fallo { border-color: transparent; background: #c92a3a; color: #fff; }
+.casillas i.is-acierto { border-color: transparent; background: #2ee66b; color: #04210f; box-shadow: 0 0 10px rgba(46, 230, 107, .5); }
+.casillas .icon { stroke-width: 3.4; }
+.comparte__candado { display: flex; align-items: center; gap: 6px; max-width: 96px; margin: 0; color: var(--c-acento-3); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); line-height: 1.1; }
+.comparte__candado .icon { flex: none; }
+.comparte .juego-limpio { justify-content: flex-start; }
+.comparte .btn { font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; }
+
+/* El camino: cada club tira la línea hasta el siguiente; al final de la fila baja por fuera */
+.camino-caja { padding: 12px 8px 14px; }
+.camino-caja > h3 { padding: 0 6px 12px; }
+.camino { --hueco: 18px; --alto: 44px; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); row-gap: var(--hueco); margin: 0; padding: 0; list-style: none; }
+.camino__club { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 5px; text-align: center; }
+.camino__escudo { position: relative; z-index: 1; display: grid; place-items: center; height: var(--alto); margin-bottom: 6px; }
+.camino__escudo .escudo { width: 42px; height: 42px; object-fit: contain; }
+.camino__escudo b { position: absolute; left: -9px; top: -5px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 3px; border-radius: 9px; background: #f2b632; color: #1d1400; font-family: var(--font-ui); font-weight: var(--fw-black); font-size: .8125rem; line-height: 1; }
+.camino__club strong { max-width: 100%; overflow-wrap: break-word; font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: min(.9375rem, calc(172px / var(--largo))); line-height: 1.05; hyphens: auto; }
+.camino__club small { margin-top: 2px; color: var(--c-texto-suave); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.camino__club .chip--mini { margin: 3px 0 0; }
+.camino__club::before { position: absolute; z-index: 0; border: 0 solid var(--c-acento); filter: drop-shadow(0 0 4px rgba(46, 230, 107, .6)); }
+.camino__club--der::before, .camino__club--izq::before { content: ''; top: calc(var(--alto) / 2 - 1.5px); width: 100%; border-top-width: 3px; }
+.camino__club--der::before { left: 50%; }
+.camino__club--izq::before { right: 50%; }
+.camino__club--baja-der::before, .camino__club--baja-izq::before { content: ''; top: calc(var(--alto) / 2 - 1.5px); width: 50%; height: calc(100% + var(--hueco) + 3px); border-block-width: 3px; box-sizing: border-box; }
+.camino__club--baja-der::before { left: 50%; border-right-width: 3px; border-radius: 0 16px 16px 0; }
+.camino__club--baja-izq::before { right: 50%; border-left-width: 3px; border-radius: 16px 0 0 16px; }
+
+.dato-reto { display: flex; align-items: center; gap: 12px; padding: 12px; }
+.dato-reto .icono-ilustrado { flex: none; }
+.dato-reto h3 { color: var(--c-oro); }
+.dato-reto p { margin: 3px 0 0; line-height: 1.35; }
+.pantalla--acertado .tarjeta-puntos strong { font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; }
+.pantalla--acertado .countdown__valor, .pantalla--acertado .countdown .icon { color: var(--c-oro); }
+.resultado__accesos { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.resultado__accesos button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 58px; padding: 6px 8px; border: 1.5px solid var(--c-borde-fuerte); border-radius: 16px; background: rgb(var(--c-panel-rgb)); color: var(--c-texto); font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-md); line-height: 1.05; text-align: left; text-transform: uppercase; }
+.resultado__accesos button:active { transform: translateY(1px) scale(.99); }
+@media (prefers-reduced-motion: reduce) { .portada-reto h2, .portada-reto__retrato { animation: none; } }
