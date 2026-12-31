@@ -6,7 +6,7 @@ import { TopBar } from '../components/TopBar.js';
 import { AperturaInocentes, precargarInocente, verInocente } from '../components/AperturaInocentes.js';
 import { CartaInocente, ESCUDO_INOCENTES } from '../components/CartaInocente.js';
 import { Escudo } from '../components/Escudo.js';
-import { Progreso } from './AlbumScreen.js';
+import { FichaAlbum, FotoAlbum } from './AlbumScreen.js';
 import { LoadingState, ErrorState } from '../components/Estados.js';
 import { Toast } from '../components/Toast.js';
 
@@ -34,13 +34,9 @@ export function InocentesScreen({ contenedor, onVolver }) {
     try { d = await api.inocentes(); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); return; }
     render(contenedor, h('div', { class: 'pantalla pantalla--club pantalla--inocentes' },
       TopBar({ titulo: 'Santos Inocentes', onVolver }),
-      h('header', { class: ['club-cabecera', d.tengo === d.total && 'is-completa'] },
-        Escudo(ESCUDO_INOCENTES, { tamano: 'xl' }),
-        h('div', {},
-          h('p', { class: 'club-cabecera__nombre' }, 'Página especial'),
-          Progreso(d.tengo, d.total),
-          h('p', { class: 'club-cabecera__cuenta' }, `${d.tengo} de ${d.total} cromos`),
-          h('small', {}, 'Salieron el 28 de diciembre, uno por entrenador. Son de broma: no se alinean ni cuentan.'))),
+      FotoAlbum(),
+      FichaAlbum({ dibujo: Escudo(ESCUDO_INOCENTES, { tamano: 'xl' }), titulo: `${d.tengo} ${d.tengo === 1 ? 'cromo' : 'cromos'}`, valor: d.tengo, total: d.total },
+        h('p', { class: 'album-ficha__pie' }, 'Salieron el 28 de diciembre, uno por entrenador. Son de broma: no se alinean ni cuentan.')),
       d.porAbrir ? h('button', { class: 'btn btn--primario', type: 'button', onclick: (e) => abrir(e.currentTarget) }, 'Abrir tu sobre') : null,
       h('ul', { class: 'inocentes-rejilla' }, d.cartas.map((c) => h('li', {}, c.id
         ? CartaInocente(c, { mini: true, onClick: () => verInocente(c) })

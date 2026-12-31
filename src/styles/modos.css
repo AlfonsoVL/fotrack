@@ -161,11 +161,6 @@ button.cromo:active { transform: scale(0.97); }
 .club-card__nombre { font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-md); line-height: 1.1; min-height: 2.2em; display: grid; place-items: center; }
 .club-card__cuenta { font-family: var(--font-ui); font-weight: var(--fw-bold); color: var(--c-texto-suave); }
 .club-card__pct { font-size: var(--fs-xs); color: var(--c-texto-suave); align-self: flex-end; margin-top: -4px; }
-.club-cabecera { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-4); border-radius: var(--r-lg);
-  background: linear-gradient(120deg, color-mix(in srgb, var(--club-1) 45%, var(--c-superficie)), var(--c-superficie-hundida)); border: 1px solid var(--c-borde-fuerte); }
-.club-cabecera > div { flex: 1; display: flex; flex-direction: column; gap: var(--sp-1); }
-.club-cabecera__nombre { font-family: var(--font-ui); font-size: var(--fs-2xl); line-height: 1.05; }
-.club-cabecera__cuenta { color: var(--c-texto-suave); font-family: var(--font-ui); font-weight: var(--fw-bold); }
 .pantalla--club .escudo--xl { width: 96px; height: 96px; }
 .casillas { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); justify-items: center; }
 .casillas .cromo--mini, .casillas .hueco { width: 100px; height: 134px; max-width: none; aspect-ratio: auto; }
@@ -186,9 +181,6 @@ button.cromo:active { transform: scale(0.97); }
 .album-vacio p { color: var(--c-texto-suave); }
 
 /* ── Repetidos ── */
-.aviso-repetidos { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-lg); border: 1px solid color-mix(in srgb, var(--c-acento) 60%, transparent); background: var(--c-superficie); }
-.aviso-repetidos .icon { color: var(--c-acento); flex: none; }
-.aviso-repetidos span { color: var(--c-texto-suave); font-size: var(--fs-sm); }
 .repetidos { display: flex; flex-direction: column; gap: var(--sp-2); }
 .repetido { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--c-borde); background: var(--c-superficie); }
 .repetido .cromo--mini { width: 52px; height: 70px; }
@@ -774,9 +766,6 @@ button.carta:active { transform: scale(0.97); }
 
 /* ── Álbum: vistas, buscador, filtros y «Mis cromos» ── */
 .album-controles { display: flex; flex-direction: column; gap: var(--sp-2); }
-.filtros--3 { grid-template-columns: repeat(3, 1fr); }
-.filtros--3 .selector select { padding-left: var(--sp-2); padding-right: 26px; font-size: var(--fs-sm); }
-.filtros--3 .selector .icon { right: 6px; }
 .album-buscador {
   position: relative; display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-3); min-height: var(--tactil);
   border: 1px solid var(--c-borde-fuerte); border-radius: var(--r-pill); background: var(--c-superficie-hundida); color: var(--c-texto-suave);
@@ -789,12 +778,14 @@ button.carta:active { transform: scale(0.97); }
 .album-resultados { display: flex; flex-direction: column; gap: var(--sp-2); }
 .album-cuenta { margin: 0; color: var(--c-texto-suave); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); }
 .album-sin-resultados { padding: var(--sp-6) 0; text-align: center; color: var(--c-texto-suave); }
-.mis-cromos { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3) var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.mis-cromos { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4) var(--sp-2); margin: 0; padding: 0; list-style: none; }
 .mi-cromo { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
-.mi-cromo .cromo--mini { width: 68px; height: 92px; }
-.mi-cromo__nombre { max-width: 100%; font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-xs); line-height: 1.1; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mi-cromo .cromo--mini { width: min(100%, 104px); height: auto; max-width: none; aspect-ratio: 100 / 134; }
+.mi-cromo .cromo--mini .cromo__media { font-size: var(--fs-md); min-width: 26px; }
+.mi-cromo .cromo--mini .cromo__pos { font-size: var(--fs-xs); }
+.mi-cromo__nombre { max-width: 100%; font-family: var(--font-ui); font-weight: var(--fw-black); font-style: italic; text-transform: uppercase; font-size: var(--fs-sm); line-height: 1.1; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mi-cromo__fecha { color: var(--c-texto-tenue); font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.04em; }
-.mi-cromo__copias { position: absolute; top: -4px; right: 2px; z-index: 3; padding: 0 5px; border-radius: var(--r-pill); background: var(--c-acento); color: var(--c-acento-texto); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-2xs); }
+.mi-cromo__copias { position: absolute; top: -9px; right: -2px; z-index: 3; padding: 0 5px; border-radius: var(--r-pill); background: var(--c-acento); color: var(--c-acento-texto); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: var(--fs-2xs); }
 .form__nota { color: var(--c-texto-suave); font-size: var(--fs-xs); }
 .campo-texto[readonly] { opacity: 0.8; background: var(--c-superficie); color: var(--c-texto); }
 
@@ -1713,10 +1704,6 @@ button.carta:active { transform: scale(0.97); }
 .leyenda-iconos__plegada summary { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--tactil, 44px); cursor: pointer; font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-md); }
 .leyenda-iconos__plegada summary .icon { color: var(--c-acento); }
 .leyenda-iconos__plegada[open] summary { margin-bottom: var(--sp-3); }
-.album-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); }
-.album-leyenda { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px; border: 1px solid var(--c-borde);
-  border-radius: var(--r-pill); background: var(--c-superficie); color: var(--c-texto); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); cursor: pointer; }
-.album-leyenda .icon { color: var(--c-acento); }
 /* Galón encima del sello (antes los dos iban en la misma esquina y el galón tapaba el sello) */
 .cromo__galon { bottom: 52px; left: 4px; }
 .cromo--mini .cromo__galon { left: 2px; bottom: 32px; }
@@ -3573,31 +3560,12 @@ button.carrera-campo__sitio { cursor: pointer; }
 /* ===== Álbum con el diseño del usuario (14 dic) ===== */
 .pantalla--album .topbar__titulo, .pantalla--repetidos .topbar__titulo, .pantalla--club .topbar__titulo, .pantalla--inocentes .topbar__titulo { font-size: clamp(1.7rem, 9vw, 2.6rem); font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; line-height: 1; padding-bottom: 6px; position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pantalla--album .topbar__titulo::after, .pantalla--repetidos .topbar__titulo::after, .pantalla--club .topbar__titulo::after, .pantalla--inocentes .topbar__titulo::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: 0; height: 5px; border-radius: 50%; background: linear-gradient(90deg, transparent, var(--c-acento) 30%, var(--c-acento-3) 70%, transparent); transform: skewX(-20deg); }
-.album-resumen { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-xl, 20px); border: 2px solid #f2c14e; background: radial-gradient(120% 140% at 0% 50%, rgb(242 193 78 / .14), transparent 60%), var(--c-superficie); box-shadow: 0 0 22px rgb(242 193 78 / .22), inset 0 0 18px rgb(242 193 78 / .08); }
-.album-resumen__img { width: 64px; height: 64px; }
-.album-resumen__datos { min-width: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
-.album-resumen__titulo { margin: 0; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: clamp(1.05rem, 5vw, 1.4rem); text-transform: uppercase; line-height: 1.05; }
-.album-resumen__cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 0; padding: 0; list-style: none; }
-.album-resumen__cifras li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 4px; text-align: center; }
-.album-resumen__cifras li + li { border-left: 1px solid rgb(242 193 78 / .35); }
-.album-resumen__cifras small { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-bold); font-size: clamp(.58rem, 2.6vw, .74rem); text-transform: uppercase; line-height: 1.05; }
-.album-resumen__cifras strong { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: clamp(1.3rem, 6vw, 1.7rem); line-height: 1; color: var(--c-oro); text-shadow: 0 2px 0 rgb(0 0 0 / .35); }
 .album-tabs { padding: 0; background: none; border: 0; gap: var(--sp-2); }
 .album-tabs .tab { min-height: 44px; border-radius: var(--r-pill); border: 1px solid var(--c-borde-fuerte); background: linear-gradient(180deg, color-mix(in srgb, var(--c-superficie) 85%, #fff 4%), var(--c-superficie-hundida)); color: var(--c-texto); text-transform: uppercase; font-style: italic; font-weight: var(--fw-black); font-size: clamp(.78rem, 3.5vw, 1rem); white-space: nowrap; }
 .album-tabs .tab.is-activa { border-color: transparent; background: linear-gradient(180deg, var(--c-acento-3), var(--c-acento-2)); color: var(--c-acento-texto); box-shadow: 0 0 18px color-mix(in srgb, var(--c-acento) 45%, transparent); }
 .pantalla--album .filtros .selector select { border-radius: var(--r-pill); }
 .pantalla--album .club-card__nombre { font-style: italic; text-transform: uppercase; }
 .pantalla--album .club-card__corona { top: 2px; }
-.pantalla--album .enlace-repetidos { min-height: 56px; border-radius: var(--r-xl, 20px); border: 2px solid #f2c14e; background: radial-gradient(120% 140% at 0% 50%, rgb(242 193 78 / .12), transparent 60%), var(--c-superficie); box-shadow: 0 0 18px rgb(242 193 78 / .18); font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); text-transform: uppercase; }
-.pantalla--club .club-cabecera { padding: var(--sp-3); border-radius: var(--r-xl, 20px); border: 2px solid #f2c14e; background: radial-gradient(120% 140% at 0% 50%, rgb(242 193 78 / .14), transparent 60%), var(--c-superficie); box-shadow: 0 0 22px rgb(242 193 78 / .22); }
-.club-cabecera__nombre { margin: 0 0 var(--sp-2); font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); text-transform: uppercase; color: var(--c-oro); line-height: 1; }
-.pantalla--club .club-cabecera__cuenta { margin: var(--sp-1) 0 var(--sp-2); font-size: var(--fs-sm); color: var(--c-texto-suave); }
-.club-cabecera__chapa { display: inline-block; padding: 4px 12px; border-radius: 8px; background: linear-gradient(180deg, #ffe07a, #e0a72a); color: #2a1d00; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-sm); text-transform: uppercase; box-shadow: 0 2px 0 #8a5a00; opacity: .75; }
-.club-cabecera__chapa.is-hecha { opacity: 1; box-shadow: 0 2px 0 #8a5a00, 0 0 14px rgb(242 193 78 / .5); }
-.pantalla--repetidos .aviso-repetidos { padding: var(--sp-3); border-radius: var(--r-xl, 20px); border: 2px solid #f2c14e; background: radial-gradient(120% 140% at 0% 50%, rgb(242 193 78 / .14), transparent 60%), var(--c-superficie); box-shadow: 0 0 22px rgb(242 193 78 / .22); }
-.aviso-repetidos__img { width: 56px; height: 56px; flex: none; }
-.pantalla--repetidos .aviso-repetidos p { margin: 0; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: clamp(1rem, 4.6vw, 1.3rem); text-transform: uppercase; line-height: 1.1; }
-.pantalla--repetidos .aviso-repetidos span { font-style: normal; font-weight: var(--fw-bold); text-transform: none; font-size: var(--fs-sm); }
 .pantalla--repetidos .repetido__datos strong { font-style: italic; font-weight: var(--fw-black); text-transform: uppercase; }
 .pantalla--repetidos .repetido__datos { gap: 4px; align-items: flex-start; }
 .repetido__media { font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-xl); color: var(--c-oro); line-height: 1; }
@@ -3962,7 +3930,7 @@ button.inocente:active { transform: scale(0.97); }
 .copa__ronda-cabecera small { font-family: var(--font-ui); font-weight: var(--fw-bold); }
 .copa__repe { font-family: var(--font-ui); font-weight: var(--fw-black); font-style: italic; text-transform: uppercase; }
 /* Tema claro: el dorado oscuro no lleva la sombra pensada para el brillante */
-[data-theme='light'] :is(.tu-equipo__puesto, .fichajes-resumen__dato strong, .jsemana-marcador__goles, .premios-hero__texto strong, .est-tarjeta__valor, .est-coleccion__total strong, .album-resumen__cifras strong) { text-shadow: none; }
+[data-theme='light'] :is(.tu-equipo__puesto, .fichajes-resumen__dato strong, .jsemana-marcador__goles, .premios-hero__texto strong, .est-tarjeta__valor, .est-coleccion__total strong) { text-shadow: none; }
 [data-theme='light'] .pantalla--carrera .carrera-whatsapp { border-color: #128c4a; color: #0f7a40; }
 .regla p .icon, .regla li .icon { display: inline-block; vertical-align: -2px; }
 /* Escudos de media y campo: fondo siempre oscuro, así que ahí el dorado no cambia con el tema */
@@ -5399,11 +5367,11 @@ button.carrera-llegas__dato { cursor: pointer; }
 .comparte { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
 .comparte__datos { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .comparte h3, .resultado__rotulo { margin: 0; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-lg); line-height: 1.15; text-transform: uppercase; }
-.casillas { display: flex; gap: 5px; margin-top: 7px; }
-.casillas i { display: grid; place-items: center; width: 28px; height: 26px; border: 1.5px solid var(--c-borde-fuerte); border-radius: 7px; }
-.casillas i.is-fallo { border-color: transparent; background: #c92a3a; color: #fff; }
-.casillas i.is-acierto { border-color: transparent; background: #2ee66b; color: #04210f; box-shadow: 0 0 10px rgba(46, 230, 107, .5); }
-.casillas .icon { stroke-width: 3.4; }
+.comparte .casillas { display: flex; gap: 5px; margin-top: 7px; }
+.comparte .casillas i { display: grid; place-items: center; width: 28px; height: 26px; border: 1.5px solid var(--c-borde-fuerte); border-radius: 7px; }
+.comparte .casillas i.is-fallo { border-color: transparent; background: #c92a3a; color: #fff; }
+.comparte .casillas i.is-acierto { border-color: transparent; background: #2ee66b; color: #04210f; box-shadow: 0 0 10px rgba(46, 230, 107, .5); }
+.comparte .casillas .icon { stroke-width: 3.4; }
 .comparte__candado { display: flex; align-items: center; gap: 6px; max-width: 96px; margin: 0; color: var(--c-acento-3); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-sm); line-height: 1.1; }
 .comparte__candado .icon { flex: none; }
 .comparte .juego-limpio { justify-content: flex-start; }
@@ -5438,3 +5406,42 @@ button.carrera-llegas__dato { cursor: pointer; }
 .resultado__accesos button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 58px; padding: 6px 8px; border: 1.5px solid var(--c-borde-fuerte); border-radius: 16px; background: rgb(var(--c-panel-rgb)); color: var(--c-texto); font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-md); line-height: 1.05; text-align: left; text-transform: uppercase; }
 .resultado__accesos button:active { transform: translateY(1px) scale(.99); }
 @media (prefers-reduced-motion: reduce) { .portada-reto h2, .portada-reto__retrato { animation: none; } }
+
+/* ── Álbum con foto de cabecera (31 dic, propuesta A del usuario): portada, página de club, Repetidos y Santos Inocentes ── */
+.album-foto { margin: 0 calc(-1 * var(--sp-4)) calc(-1 * var(--sp-5)); aspect-ratio: 3; overflow: hidden; }
+.album-foto img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+.album-ficha, .album-cifras { border: 2px solid #f2c14e; border-radius: var(--r-xl, 20px); box-shadow: 0 0 18px rgb(242 193 78 / .2); }
+.album-ficha { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--sp-3); padding: 10px var(--sp-3); background: radial-gradient(120% 140% at 0% 50%, rgb(242 193 78 / .12), transparent 60%), var(--c-superficie); }
+.album-ficha__dibujo { display: grid; place-items: center; width: 72px; }
+.album-ficha__dibujo > * { width: auto; height: auto; max-width: 72px; max-height: 80px; }
+.album-ficha__datos { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.album-ficha__titulo { margin: 0; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: clamp(1.4rem, 7vw, 1.8rem); line-height: 1; text-transform: uppercase; }
+.album-ficha__barra { display: flex; align-items: center; gap: var(--sp-2); width: 100%; font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-md); white-space: nowrap; }
+.album-ficha__barra .progreso { flex: 1; }
+.album-ficha__pie { margin: 0; color: var(--c-texto-suave); font-family: var(--font-ui); font-weight: var(--fw-semibold); font-size: var(--fs-sm); line-height: 1.25; }
+.album-ficha__chapa { padding: 4px 12px; border-radius: 8px; background: linear-gradient(180deg, #ffe07a, #e0a72a); color: #2a1d00; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-sm); text-transform: uppercase; box-shadow: 0 2px 0 #8a5a00; opacity: .75; }
+.album-ficha__chapa.is-hecha { opacity: 1; box-shadow: 0 2px 0 #8a5a00, 0 0 14px rgb(242 193 78 / .5); }
+
+.album-cifras { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; background: var(--c-superficie); }
+.album-cifra { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 6px 2px; border: 0; border-radius: 14px; background: none; color: var(--c-texto); font-family: var(--font-ui); font-style: italic; text-transform: uppercase; }
+.album-cifra + .album-cifra::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 1px; background: rgb(242 193 78 / .35); }
+.album-cifra img { width: 34px; height: 34px; object-fit: contain; }
+.album-cifra small { font-weight: var(--fw-bold); font-size: clamp(.7rem, 3.4vw, .85rem); line-height: 1.1; }
+.album-cifra strong { font-weight: var(--fw-black); font-size: 1.5rem; line-height: 1; color: var(--c-oro); }
+.album-cifra.is-activa::before, .album-cifra.is-activa + .album-cifra::before { display: none; }
+.album-cifra.is-activa { background: var(--c-acento-suave); box-shadow: inset 0 0 0 2px var(--c-acento); }
+
+.album-barra { display: flex; align-items: center; gap: var(--sp-2); }
+.album-barra .album-buscador { flex: 1; min-width: 0; }
+.album-filtros, .album-repetidos { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tactil); border: 1px solid var(--c-borde-fuerte); border-radius: var(--r-pill); background: var(--c-superficie); color: var(--c-texto); }
+.album-filtros { width: var(--tactil); padding: 0; }
+.album-filtros[aria-expanded='true'] { border-color: var(--c-acento); color: var(--c-acento-3); }
+.album-filtros__cuenta { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; min-width: 18px; height: 18px; border-radius: 9px; background: var(--c-acento); color: var(--c-acento-texto); font-family: var(--font-ui); font-weight: var(--fw-black); font-size: 12px; }
+.album-filtros__cuenta[hidden], .album-panel[hidden] { display: none; }
+.album-repetidos { padding: 0 12px; font-family: var(--font-ui); font-style: italic; font-weight: var(--fw-black); font-size: var(--fs-md); text-decoration: none; }
+.album-panel.filtros--cromos { grid-template-columns: repeat(3, 1fr); }
+.album-panel.filtros--cromos .selector select { padding: 0 24px 0 10px; font-size: var(--fs-sm); text-overflow: ellipsis; }
+.album-panel.filtros--cromos .selector .icon { right: 7px; }
+.pantalla--album { gap: var(--sp-3); }
+.pantalla--album .album-foto { margin-bottom: calc(-1 * var(--sp-4)); }
+@media (max-width: 359px) { .album-repetidos { width: var(--tactil); padding: 0; } .album-repetidos span { display: none; } }
