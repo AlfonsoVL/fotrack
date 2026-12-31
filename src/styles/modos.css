@@ -5369,17 +5369,17 @@ button.carrera-llegas__dato { cursor: pointer; }
 .pantalla--acertado .topbar { position: relative; z-index: 3; }
 .pantalla--acertado .topbar__volver { color: #fff; }
 .pantalla--acertado .resultado { gap: 14px; }
-.portada-reto { isolation: isolate; overflow-x: clip; display: flex; align-items: center; min-height: 214px; margin: calc(-1 * (var(--tactil) + var(--sp-6))) calc(-1 * var(--sp-4)) 0; padding: calc(var(--tactil) + var(--sp-6)) var(--sp-4) 34px; box-sizing: content-box; color: #fff; }
+.portada-reto { isolation: isolate; overflow-x: clip; display: flex; align-items: center; min-height: 182px; margin: calc(-1 * (var(--tactil) + var(--sp-6))) calc(-1 * var(--sp-4)) 0; padding: calc(var(--tactil) + var(--sp-6)) var(--sp-4) 66px; box-sizing: content-box; color: #fff; } /* 66 = lo que sube la caja de premios (38) + su rótulo (15) + aire */
 .resultado > .portada-reto { z-index: 0; }
 .portada-reto__foto { position: absolute; z-index: -2; left: 0; top: calc(-1 * var(--sp-6)); width: 100%; height: calc(100% + var(--sp-6)); object-fit: cover; object-position: center 25%; }
 .portada-reto::before { content: ''; position: absolute; z-index: -1; inset: calc(-1 * var(--sp-6)) 0 0; background: linear-gradient(90deg, rgba(4, 14, 26, .82) 25%, rgba(4, 14, 26, .25) 75%), linear-gradient(transparent 70%, rgba(4, 14, 26, .9)); }
-.portada-reto__retrato { position: absolute; z-index: -1; right: -8%; bottom: 0; width: min(62%, 270px); overflow: hidden; filter: drop-shadow(0 0 22px rgba(46, 230, 107, .35)); animation: portada-entra 600ms var(--ease) both; }
+.portada-reto__retrato { position: absolute; z-index: -1; right: -8%; bottom: 0; width: min(62%, 270px); overflow: hidden; filter: drop-shadow(0 0 22px rgba(46, 230, 107, .35)); -webkit-mask-image: linear-gradient(#000 calc(100% - 64px), transparent calc(100% - 24px)); mask-image: linear-gradient(#000 calc(100% - 64px), transparent calc(100% - 24px)); animation: portada-entra 600ms var(--ease) both; }
 .portada-reto__texto { width: 56%; min-width: 0; }
 .portada-reto h2 { margin: 0; font-family: var(--font-ui); font-style: italic; font-weight: 900; font-size: clamp(2.2rem, 11.5vw, 3rem); line-height: 1; text-transform: uppercase; white-space: nowrap; color: #4dff8a; text-shadow: 0 2px 0 rgba(0, 0, 0, .5), 0 0 20px rgba(46, 230, 107, .55); transform-origin: left; animation: portada-golpe 550ms var(--ease) both; }
 .portada-reto__nombre { margin: 8px 0 10px; font-family: var(--font-ui); font-style: italic; font-weight: 900; font-size: min(2.3rem, calc(112vw / var(--largo)), calc(500px / var(--largo))); line-height: .98; text-transform: uppercase; text-shadow: 0 2px 6px rgba(0, 0, 0, .7); }
-.portada-reto__datos { display: flex; align-items: center; gap: 8px; margin: 0; line-height: 1.2; text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
+.portada-reto__datos { display: flex; align-items: center; gap: 8px; max-width: 80%; margin: 0; line-height: 1.2; text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
 .portada-reto__datos b { display: block; font-family: var(--font-ui); font-size: var(--fs-lg); }
-.portada-reto__datos small { font-size: var(--fs-sm); color: #d5e2ee; }
+.portada-reto__datos small { display: block; text-wrap: balance; font-size: var(--fs-sm); color: #d5e2ee; }
 .portada-reto__bandera { font-size: 1.9rem; line-height: 1; }
 @keyframes portada-golpe { from { opacity: 0; transform: scale(1.5); } 60% { opacity: 1; transform: scale(.96); } }
 @keyframes portada-entra { from { opacity: 0; transform: translateX(40px); } }
