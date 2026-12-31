@@ -1,0 +1,46 @@
+Crea una imagen de cabecera para una app de fútbol, en horizontal, 1536×1024 px. Te adjunto una captura solo como referencia de estilo: fíjate en la ilustración de arriba (la mesa con los dos cromos y el estadio detrás). La nueva tiene que parecer de la misma serie, pero con otra escena. No dibujes la interfaz de la captura: ni botones, ni títulos, ni tarjetas.
+
+ESCENA: el rincón de un coleccionista de cromos, de noche. En el centro, un gran álbum de cromos abierto y de pie, ligeramente inclinado hacia nosotros, con tapas de cuero azul marino y cantoneras doradas. En cada página, cuatro cromos de futbolista con silueta sin cara, con marcos de distinto color: dorado, plateado, bronce y morado tornasolado. Queda un hueco vacío con el borde discontinuo, y un cromo dorado y brillante flota justo delante, a punto de encajar en él, con destellos dorados. A la izquierda, un montoncito de cromos boca abajo y un sobre de cromos dorado abierto. A la derecha, un balón clásico blanco y negro y una lámpara de mesa encendida. Todo sobre una mesa de madera oscura. Detrás, un ventanal con un estadio iluminado y desenfocado.
+
+ESTILO: ilustración digital semirrealista y cinematográfica, de noche, en azul marino (#071426 a #1E4E8C), con focos de luz blanca azulada, pequeños toques de verde neón (#2EE66B) y detalles dorados (#F5B932).
+
+ENCUADRE (importante): la imagen se recortará muy apaisada y se quedará solo la franja de arriba. El álbum completo, el cromo que flota y los objetos de los lados tienen que caber entre el 14 % y el 48 % de la altura. Entre el 48 % y el 67 % solo se ve la mesa, oscura y despejada en el centro, porque encima irá una placa con texto. Del 67 % hacia abajo, azul marino muy oscuro y liso. Nada importante pegado a los bordes izquierdo y derecho, que se funden con azul marino oscuro.
+
+SIN: personas, caras, texto, números, letras, logotipos, marcas ni escudos.
+
+
+──── TABLERO (3 propuestas; el usuario eligió la A) ────
+
+Diseño de interfaz móvil (UI mockup) de la app de fútbol «Futrack», en un tablero horizontal de 1536×1024 px con 3 pantallas de móvil en vertical, una al lado de la otra, sobre un fondo oscuro liso. Cada una es un móvil de 390 px de ancho y unos 950 px de largo, y ocupa casi todo el alto del tablero. Encima de cada una, su letra: «A», «B» y «C». Te adjunto tres imágenes: la 1 es la pantalla de hoy, la que quiero mejorar entera; la 2 es otra pantalla de la app y marca el estilo que debes seguir; la 3 es la ilustración de cabecera que debes usar en las tres propuestas. Quiero tres propuestas distintas con los mismos datos.
+
+QUÉ ES: el álbum de cromos del jugador, con todos los futbolistas que ha ganado. Hoy parece un formulario: el resumen, las pestañas, el buscador, cuatro filtros enormes y un botón ocupan más de media pantalla y los cromos, que son lo bonito, quedan abajo y pequeños. Tiene que dar gusto abrirlo, como un álbum de verdad: los cromos son los protagonistas y, sin bajar, se tienen que ver al menos dos filas completas. Buscar y filtrar tiene que seguir siendo fácil, pero ocupando mucho menos.
+
+ESTILO: «estadio de noche», como la imagen 2. Fondo azul marino muy oscuro (#07111E a #0A1A2C) con un verde césped muy suave abajo, tarjetas azules (#0E2236) con borde fino (#1C3D5A) y esquinas de 16 px. Texto blanco (#F3F7FB) y secundario (#A9BDD0). Verde neón (#2EE66B) para lo que está activo; dorado (#F5C542) para lo destacado. Títulos, números y botones en Barlow Condensed negra, cursiva y mayúsculas; textos en Barlow. Iconos ilustrados con volumen, sin marco ni fondo propio.
+
+IGUAL EN LAS 3 PANTALLAS:
+- Arriba, flecha de volver, el título «ÁLBUM» con un subrayado verde y un botón redondo verde «?».
+- Debajo, la ilustración de la imagen 3 a todo el ancho y poco alta, fundida con el fondo por abajo.
+- Abajo del todo, la barra de la app con cinco botones: «Inicio», «Reto», «Álbum» (activo, en verde), «Mi equipo» y «Ligas».
+
+DATOS (los mismos en las 3 y ninguno más):
+- «87 cromos» de «1066 futbolistas».
+- «38 clubes completos» y «163 páginas empezadas».
+- Cromos por color: «Leyenda 31», «Oro 26», «Plata 19» y «Bronce 11», cada uno con su icono: corona, copa, estrella y balón. Al tocar uno se ven solo los de ese color.
+- Dos vistas: «Mis cromos» (activa) y «Por clubes».
+- Buscador: «Buscar jugador».
+- Filtros: «Posición», «Habilidad» y el orden, «Recientes».
+- «Repetidos»: acceso a los cromos repetidos. Es secundario, no puede ocupar una fila grande.
+- Los cromos: carta vertical con el marco de su color (morado tornasolado, dorado, plateado o bronce), la cara, la media arriba a la derecha, de una a tres estrellas doradas y una franja abajo con la posición. Debajo, el nombre y, si la tiene, su habilidad en dorado con una estrellita. Son estos, en este orden: «Tadeo Rivas» 91 DEF leyenda, Anticipación; «Niko Aldén» 84 MC plata; «Bruno Valcárcel» 97 MC leyenda; «Sani Okoro» 86 DEL oro, Definición; «Leo Carmona» 90 DEL leyenda; «Iván Petrak» 85 POR plata; «Dario Montero» 79 DEF bronce; «Kofi Mensar» 93 DEL oro, Velocidad; «Hugo Lastra» 88 MC oro, Visión.
+- Los futbolistas son inventados: caras ilustradas distintas entre sí, que no se parezcan a nadie real.
+
+A · COMO FICHAJES: la más parecida a la imagen 2. Sobre la ilustración, una placa oscura con borde dorado que dice «87 CROMOS» y, dentro, una barra fina de progreso con «de 1066». Debajo, una sola caja dorada con los cuatro colores en columnas, icono y número. Luego las dos vistas como dos botones, y una única fila con el buscador y un botón redondo de filtros. Los cromos, en 3 columnas y más grandes que hoy.
+
+B · EL ÁLBUM ABIERTO: los cromos están pegados en páginas de álbum de verdad. Las dos vistas son dos pestañas de separador que asoman por encima de la página, como en un archivador. La página es una lámina azul oscura con anillas a la izquierda, textura suave y esquineras doradas, con los cromos en 3 columnas, cada uno en su hueco con una sombra ligera. Los cuatro colores son marcadores de tela que cuelgan del borde de la página con su número. El resumen va en una línea sobre la ilustración, y el buscador y los filtros, en una sola fila de píldoras pequeñas.
+
+C · VITRINA: el último cromo ganado, «Tadeo Rivas», sale en grande sobre la ilustración, un poco inclinado y con un foco de luz, con la etiqueta «Último cromo» y, a su lado, «87» en enorme con «de 1066 futbolistas». Debajo, una fila de píldoras que se desliza de lado con los cuatro colores y sus números. Después, los cromos agrupados por día con un título pequeño: «31 dic» y «30 dic», en 3 columnas. El buscador es solo una lupa junto a las dos vistas, y al lado un botón de filtros.
+
+En las tres, «38 clubes completos» y «163 páginas empezadas» van en pequeño, y «Repetidos» es una píldora con su icono de dos cromos.
+
+TEXTOS: solo los indicados, exactos, en español de España y legibles. No inventes datos, botones ni nombres. Sin escudos, marcas ni jugadores reales.
+
+RESULTADO: interfaz limpia que pueda hacerse tal cual en una app real de 390 px de ancho, sin elementos cortados ni textos encima de las caras. Las zonas que se tocan, de al menos 44 px de alto.
