@@ -33,6 +33,7 @@ import { descansoDe,
   FORMACIONES, FORMACION_INICIAL, CANTERANOS, MEDIA_CANTERANO, MAX_SUPLENTES, canteranosBanca, posCantera, idSuplente, candidatosBanquillo, semanaActual, limiteDe, HORA_LIMITE, cromosDeSemana, plantillaSemana, limitarVeteranos, MAX_VETERANOS, MAX_VETERANOS_DESCANSO, calcularEquipo, alinearAutomatico, candidatos, rolesLimpios,
   lunesDe, semanasEntre, semanaAnterior, directoDe, directoJornadaDe, partidoEnJornada, turnoPartido, horaDe, MAX_PARTIDOS_JORNADA, ESCALONADO_DESDE, TURNOS_LIGAS_DESDE, turnosSinChoques, cierreDe, DURACION_DIRECTO, limiteCopaDe, directoCopaDe, limiteAmistosoDe, directoAmistosoDe, aporteQuimica,
   usosVeteranos, limitarUsosVeteranos,
+  encajesEnOnce,
 } from './equipo.js';
 import { formacionesUsadas } from './colocacion.js';
 import { emparejar, simularPartido, clasificacion, codigoLiga, trofeosTemporada, lanzadorAuto, valorBalonParado } from './liga.js';
@@ -363,6 +364,30 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
   async function companero(jugador, ref) {
     for (const [id, c] of await companerosDe(jugador)) if (refFichaje(id) === String(ref || '')) return { id, ...c };
     throw new ErrorServicio('Solo puedes fichar de equipos de tus ligas', 'limite', 403);
+  }
+  /** La forma con la que jugaría cada futbolista con él esta semana: la misma que en Mi equipo (con el entrenamiento y el crecido). */
+  async function formaSemana(jugador, lunes, habilidades) {
+    const [g, crecido] = await Promise.all([almacen.equipoGuardado(jugador, lunes), crecidoDe(jugador, lunes)]);
+    return opcionesDe(jugador, lunes, habilidades, null, entrenamientoLimpio(g?.entrenamiento, tacticaDe(g?.tactica).id), crecido).forma;
+  }
+  /** Sus onces de esta semana, uno por liga: [{ l, e }] (`e` = equipoDe). También el automático de quien no ha guardado. */
+  async function oncesSemana(jugador, lunes, catalogo) {
+    const ligas = await ligasSemana(jugador, lunes);
+    return Promise.all((ligas.length ? ligas : [null]).map(async (l) => ({ l, e: await equipoDe(jugador, lunes, catalogo, null, l?.id ?? null) })));
+  }
+  /**
+   * Lo que cambiaría su once con cada futbolista de `ids` si lo fichara (31 dic, a petición del usuario): { id: encaje }. Con 2 o
+   * más ligas y onces distintos, el de la liga en la que más gana, con su nombre. Solo mira el equipo del propio jugador.
+   */
+  function encajesFichados(onces, catalogo, ids) {
+    const huella = ({ e }) => JSON.stringify([e.equipo.formacion, e.alineacion, e.equipo.roles, e.equipo.capitan, e.equipo.tactica]);
+    const distintos = onces.filter((x, i) => onces.findIndex((y) => huella(y) === huella(x)) === i);
+    const cromos = ids.map((f) => comoFichado(f)); const out = {};
+    for (const { l, e } of distintos) {
+      const r = encajesEnOnce(catalogo, e.plantilla.cromos, e.equipo.formacion, Array.from({ length: 7 }, (_, i) => e.alineacion[i] || null), cromos, e.opciones);
+      for (const [f, x] of Object.entries(r)) if (!out[f] || x.sube > out[f].sube) out[f] = { ...x, liga: distintos.length > 1 ? l.nombre : null };
+    }
+    return out;
   }
   /** Futbolistas que tiene puestos esta semana, en cualquiera de sus ligas. */
   async function alineados(jugador, lunes) {
@@ -2856,7 +2881,7 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const quiero = new Set(interes.filter((x) => x.de === jugador).map((x) => clave(x.para, x.futbolista)));
       const pedidos = new Set(props.filter((p) => p.de === jugador && p.estado === 'pendiente').flatMap((p) => p.pide.map((f) => clave(p.para, f))));
       const equipoDe = (id) => { const c = comp.get(id); return { ref: refFichaje(id), equipo: c.equipo, escudo: c.escudo, liga: c.liga }; };
-      const forma = opcionesDe(jugador, s.lunes, ent.habilidades).forma;
+      const forma = await formaSemana(jugador, s.lunes, ent.habilidades);
       const nuevo = (id) => cromoVista(catalogo, comoFichado(id));
       // Mercado: un futbolista, una ficha con sus dueños (solo los que ya les ha visto jugar o que ofrecen)
       const fichas = new Map(); const clubes = {};
@@ -2912,15 +2937,18 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
       const s = semanaAhora();
       const todos = [jugador, ...comp.keys()];
       const [conocidos, protegidos, ocultos, interes, props] = await Promise.all([conocidosDe(jugador), almacen.protegidos(todos), almacen.ocultos(todos), almacen.interes(jugador), almacen.propuestas(jugador)]);
-      if (!comp.size || recibidosSemana(props, jugador, s.lunes) >= MAX_RECIBIDOS_SEMANA) return { ideas: [], agotados: {} };
+      if (!comp.size || recibidosSemana(props, jugador, s.lunes) >= MAX_RECIBIDOS_SEMANA) return { ideas: [], agotados: {}, encajes: {}, titulares: [] };
       const fijos = new Set(protegidos.map((x) => `${x.jugador}|${x.futbolista}`));
       const VETERANO = 4; const AGOTADO = 55; // lo que cuesta gastar sitio de veterano y lo que vale quien ya no puede jugar
       const ver = async (j) => {
         const ligaId = j === jugador ? null : comp.get(j).ligaId;
         const [cromos, cedidos, ent, puestos] = await Promise.all([almacen.cromos(j), almacen.cedidos(j), entrenadorDe(j), alineados(j, s.lunes)]);
+        // De los demás solo hace falta el automático de quien no ha guardado equipo; así se lee menos
+        const onces = j === jugador || !puestos.size ? await oncesSemana(j, s.lunes, catalogo) : [];
+        const titulares = new Set(onces.flatMap((x) => x.e.alineacion).filter(Boolean));
         const { veteranos } = await plantillaDe(j, cromos, s.lunes, ligaId);
         const agotados = new Set((veteranos.agotados || []).map((x) => x.id)); const tuvo = new Set(cedidos.map((x) => x.futbolista));
-        const forma = opcionesDe(j, s.lunes, ent.habilidades).forma;
+        const forma = await formaSemana(j, s.lunes, ent.habilidades);
         const mejores = mejoresCromos(cromos.filter((c) => catalogo.futbolistas[c.jugador]));
         const valor = (f) => {
           const c = mejores[f];
@@ -2928,10 +2956,15 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
           const base = mediaConForma(cromoVista(catalogo, c || comoFichado(f)).atributos.media, forma(f));
           return base - ((c ? veteranos.has(f) : tuvo.has(f)) ? VETERANO : 0);
         };
-        return { j, mejores, agotados, valor, libres: Object.keys(mejores).filter((f) => !puestos.has(f) && !fijos.has(`${j}|${f}`) && copiaParaCambiar(cromos, f, s.hoy)) };
+        return { j, mejores, agotados, tuvo, onces, titulares, valor, libres: Object.keys(mejores).filter((f) => !puestos.has(f) && !titulares.has(f) && !fijos.has(`${j}|${f}`) && copiaParaCambiar(cromos, f, s.hoy)) };
       };
       const yo = await ver(jugador);
       const otros = await Promise.all([...comp.keys()].map(ver));
+      // Lo que ganaría su once con cada uno de los que ve en el mercado o le proponen (quien ya tuvo vuelve como veterano: sin cuenta)
+      const aLaVista = otros.flatMap((o) => Object.keys(o.mejores).filter((f) => conocidos.get(o.j)?.has(f) && !fijos.has(`${o.j}|${f}`)));
+      const ofrecidos = props.filter((p) => p.para === jugador && p.estado === 'pendiente').flatMap((p) => p.da);
+      const encajes = encajesFichados(yo.onces, catalogo, [...new Set([...aLaVista, ...ofrecidos])]
+        .filter((f) => Object.hasOwn(catalogo.futbolistas, f) && !yo.mejores[f] && !yo.tuvo.has(f) && !ocultos.get(jugador)?.has(f)));
       const agotados = {}; const lista = [];
       const color = (f) => rarezaJugador(catalogo.futbolistas[f]);
       for (const o of otros) {
@@ -2945,16 +2978,18 @@ export function crearServicio(almacen, { reloj = () => new Date() } = {}) {
         for (const x of [...mutuos, ...cambiosBuenos(mios, suyos)]) {
           if (vistos.has(x.da) || vistos.has(x.pide)) continue;
           vistos.add(x.da).add(x.pide); lista.push({ ...x, ref }); n += 1;
-          if (n >= 2) break;
+          if (n >= 4) break;
         }
       }
       const usados = new Set(); const ideas = [];
-      for (const x of lista.sort((a, b) => Math.min(b.gano, b.gana) - Math.min(a.gano, a.gana))) {
+      // Primero los que mejoran de verdad su once (los que interesan a los dos van siempre delante)
+      const rango = (x) => (x.mutuo ? 2 : encajes[x.pide]?.mejora ? 1 : 0);
+      for (const x of lista.sort((a, b) => rango(b) - rango(a) || Math.min(b.gano, b.gana) - Math.min(a.gano, a.gana))) {
         if (usados.has(x.da) || usados.has(x.pide)) continue;
         usados.add(x.da).add(x.pide); ideas.push({ ref: x.ref, da: x.da, pide: x.pide, mutuo: !!x.mutuo });
         if (ideas.length >= 5) break;
       }
-      return { ideas, agotados };
+      return { ideas, agotados, titulares: [...yo.titulares], encajes: Object.fromEntries(Object.entries(encajes).map(([f, { sube, ...x }]) => [f, x])) }; // eslint-disable-line no-unused-vars
     },
     /** Inicio (29 dic): próximos partidos, si está en alguna competición y el cromo del reto de hoy (solo existe con el reto terminado). */
     async inicio(jugador) {

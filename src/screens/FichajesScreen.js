@@ -47,6 +47,8 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
   let d = null;
   let ideas = null; // llegan aparte (miran la plantilla de cada compañero)
   let agotados = {};
+  let titulares = []; // mis onces de esta semana: si doy a uno, la cuenta de lo que gano ya no vale
+  let encajes = {}; // qué cambia en mi once con cada fichaje; llega con las ideas
   const f = { pos: '', color: '', pais: '', club: '', equipo: '', orden: 'juega' };
   const m = { texto: 'todos' };
   let cuantos = PRIMEROS;
@@ -55,6 +57,19 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
   const mio = (id) => d.misCromos.find((x) => x.futbolista === id);
   const suyo = (id) => d.mercado.find((x) => x.futbolista === id);
   const quedan = () => Math.max(0, d.limite.max - d.limite.usados);
+
+  /** Qué gana mi equipo si lo ficho: a quién quitaría y cuánto cambian la química y la media de ese sitio. */
+  function Encaje(id, { largo = false } = {}) {
+    const x = encajes[id];
+    if (!x) return null;
+    const Cifra = (texto, n) => h('span', { class: ['encaje__cifra', n > 0 ? 'is-buena' : n < 0 ? 'is-mala' : null] }, `${texto} ${n > 0 ? '+' : n < 0 ? '−' : '='}${n ? Math.abs(n) : ''}`);
+    return h('div', { class: ['encaje', largo && 'is-largo'] },
+      h('small', {}, `${x.mejora ? 'Mejora tu equipo' : 'No mejora tu equipo'}${x.liga ? ` de ${x.liga}` : ''}, en el sitio de ${x.por || 'un canterano'}`),
+      h('span', { class: 'encaje__cifras' }, Cifra('Química', x.quimica), Cifra('Media', x.media)),
+      largo && x.con.length ? h('small', {}, `Hace química con ${x.con.join(', ')}. La de tu equipo quedaría en ${x.quimicaTotal}.`) : null,
+      largo ? h('small', {}, 'La media es la diferencia con quien ocupa ese sitio, ya con su forma de esta semana.') : null);
+  }
+  const conForma = (x) => `Contigo juega con ${jugaria(x)}${x.forma ? `: ${x.cromo.atributos.media} ${x.forma > 0 ? '+' : '−'}${Math.abs(x.forma)} de forma${x.cromo.atributos.media + x.forma > jugaria(x) ? ' (máximo 99)' : ''}` : ''}`;
 
   async function accion(fn, ok) {
     try { await fn(); if (ok) Toast(ok); } catch (e) { Toast(e?.message || 'No se ha podido hacer.', { tipo: 'error' }); }
@@ -69,6 +84,7 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
       contenido: ({ cerrar }) => h('div', { class: 'cromo-detalle' },
         Cromo(x.cromo, { tamano: 'grande' }),
         h('p', { class: 'texto-suave cromo-detalle__semana' }, `Te llega con su media de base, ${x.cromo.atributos.media}, sin sello ni estrellas. ${x.forma ? `Esta semana contigo tendría ${x.forma > 0 ? '+' : '−'}${Math.abs(x.forma)} de forma: jugaría con ${jugaria(x)}.` : 'Esta semana contigo su forma ni suma ni resta.'}`),
+        encajes[x.futbolista] ? h('section', { class: 'cromo-detalle__bloque' }, h('h3', {}, 'En tu equipo'), Encaje(x.futbolista, { largo: true })) : null,
         Atributos(x.cromo.atributos),
         x.duenos ? h('section', { class: 'cromo-detalle__bloque' }, h('h3', {}, x.duenos.length > 1 ? 'Quién lo tiene' : 'Lo tiene'),
           h('ul', { class: 'mercado-duenos' }, x.duenos.map((o) => Dueno(x, o, cerrar)))) : null),
@@ -129,6 +145,7 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
           Cromo(x.cromo, { tamano: 'mini' }),
           h('span', { class: 'candidato__datos' }, h('strong', {}, x.cromo.nombre),
             h('span', { class: 'mercado__pos' }, Pos(x.cromo), `Media ${x.cromo.atributos.media}`, Forma(x.forma)),
+            cual === 'pide' && !el.da.some((id) => titulares.includes(id)) ? Encaje(x.futbolista) : null,
             cual === 'da' && x.enEquipo ? h('span', { class: 'fichaje-aviso' }, 'Está en tu equipo de esta semana') : null,
             cual === 'pide' && x.duenos.find((o) => o.ref === ref)?.ofrecido ? h('span', { class: 'fichaje-ofrecido' }, 'Lo ofrece') : null),
           h('span', { class: 'candidato__marca candidato__marca--check', 'aria-hidden': 'true' }));
@@ -189,13 +206,13 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
     const lista = (ideas || []).filter((x) => mio(x.da) && suyo(x.pide));
     if (!lista.length) return null;
     return h('section', { class: 'te-falta fichajes-caja' }, h('h3', { class: 'te-falta__titulo' }, 'Os viene bien a los dos'),
-      h('p', { class: 'en-mercado__nota' }, 'Cambios con los que mejoráis los dos esta semana, por la forma y por los que ya no se pueden alinear.'),
+      h('p', { class: 'en-mercado__nota' }, 'Os llega a los dos alguien que esta semana rinde más, por la forma o porque el vuestro ya no se puede alinear. Primero, los que mejoran tu equipo.'),
       h('ul', { class: 'fichajes-ideas' }, lista.map((x) => { const e = equipo(x.ref); const a = mio(x.da); const b = suyo(x.pide); return h('li', { class: 'fichajes-idea' },
         h('div', { class: 'fichajes-idea__cambio' },
           h('button', { class: 'mercado__cromo', type: 'button', onclick: () => abrirFicha(a), 'aria-label': `Ver ${a.cromo.nombre}` }, Cromo(a.cromo, { tamano: 'mini' })),
           icon('repeat', { size: 22 }),
           h('button', { class: 'mercado__cromo', type: 'button', onclick: () => abrirFicha(b), 'aria-label': `Ver ${b.cromo.nombre}` }, Cromo(b.cromo, { tamano: 'mini' }))),
-        h('div', { class: 'fichajes-idea__texto' }, h('strong', {}, `${a.cromo.nombre} por ${b.cromo.nombre}`), h('small', {}, x.mutuo ? `A ${e.equipo} le interesa el tuyo y a ti el suyo` : `Con ${e.equipo} · contigo jugaría con ${jugaria(b)}`)),
+        h('div', { class: 'fichajes-idea__texto' }, h('strong', {}, `${a.cromo.nombre} por ${b.cromo.nombre}`), h('small', {}, x.mutuo ? `A ${e.equipo} le interesa el tuyo y a ti el suyo` : `Con ${e.equipo}`), h('small', {}, conForma(b)), Encaje(x.pide)),
         h('button', { class: 'btn btn--compacto mercado__cambiar', type: 'button', onclick: () => proponer(x.ref, { pide: [x.pide], da: [x.da] }) }, 'Ver')); })));
   }
   const queBusca = (b) => {
@@ -216,6 +233,7 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
       h('button', { class: 'mercado__cromo', type: 'button', onclick: () => abrirFicha(x), 'aria-label': `Ver ${x.cromo.nombre}` }, Cromo(x.cromo, { tamano: 'mini' })),
       h('div', { class: 'mercado__datos' }, h('strong', {}, x.cromo.nombre),
         h('span', { class: 'mercado__pos' }, Pos(x.cromo), h('span', { class: 'mercado__media' }, String(jugaria(x))), Forma(x.forma)),
+        Encaje(x.futbolista),
         x.duenos.some((o) => o.interesa) ? h('span', { class: 'mercado__tienes fichaje-ofrecido' }, '★ Te interesa') : null),
       h('span', { class: ['mercado__dueno', etiqueta !== 'Lo tiene' && 'is-destacado'] }, escudoDe(e),
         h('span', {}, h('small', {}, x.duenos.length > 1 ? etiqueta.replace('Lo tiene', 'Lo tienen').replace('Lo ofrece', 'Alguno lo ofrece') : etiqueta), h('span', { class: 'mercado__equipo' }, x.duenos.length > 1 ? `${x.duenos.length} equipos` : e.equipo))),
@@ -225,7 +243,7 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
   function filtrados() {
     const l = d.mercado.filter((x) => (!f.pos || x.cromo.pos === f.pos) && (!f.color || x.cromo.rareza === f.color) && (!f.pais || x.cromo.nacionalidad?.pais === f.pais)
       && (!f.club || x.clubes.includes(f.club)) && (!f.equipo || x.duenos.some((o) => o.ref === f.equipo)));
-    const por = { juega: (x) => jugaria(x), forma: (x) => x.forma * 100 + jugaria(x), base: (x) => x.cromo.atributos.media, facil: (x) => (x.duenos.some((o) => o.ofrecido) ? 200 : agotados[x.futbolista] ? 100 : 0) + jugaria(x) / 2 }[f.orden];
+    const por = { juega: (x) => jugaria(x), forma: (x) => x.forma * 100 + jugaria(x), base: (x) => x.cromo.atributos.media, equipo: (x) => { const e = encajes[x.futbolista]; return e ? (e.mejora ? 1000 : 0) + e.quimica * 10 + e.media : -1000; }, facil: (x) => (x.duenos.some((o) => o.ofrecido) ? 200 : agotados[x.futbolista] ? 100 : 0) + jugaria(x) / 2 }[f.orden];
     return l.sort((a, b) => por(b) - por(a) || a.cromo.nombre.localeCompare(b.cromo.nombre));
   }
   function Mercado() {
@@ -249,7 +267,7 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
           selector('Selección', f.pais, [['', 'Selección'], ...paises], filtrar('pais')),
           selector('Club', f.club, [['', 'Club'], ...clubes], filtrar('club')),
           selector('Equipo', f.equipo, [['', 'De quién'], ...az(d.equipos.map((e) => [e.ref, e.equipo]))], filtrar('equipo')),
-          selector('Orden', f.orden, [['juega', 'Por media'], ['forma', 'Mejor forma'], ['facil', 'Más fáciles']], filtrar('orden'))),
+          selector('Orden', f.orden, [['juega', 'Por media'], ['forma', 'Mejor forma'], ['equipo', 'Mejor para mi equipo'], ['facil', 'Más fáciles']], filtrar('orden'))),
         alguno ? h('button', { class: 'album-limpiar', type: 'button', onclick: () => { Object.assign(f, { pos: '', color: '', pais: '', club: '', equipo: '' }); pintar(); } }, icon('x', { size: 14 }), 'Limpiar filtros') : null,
         lista.length ? h('ul', { class: 'mercado' }, lista.slice(0, cuantos).map(FilaMercado)) : h('p', { class: 'texto-suave' }, 'Ningún cromo coincide con los filtros.'),
         lista.length > cuantos ? h('button', { class: 'btn btn--secundario', type: 'button', onclick: () => { cuantos += PRIMEROS; pintar(); } }, `Ver más (${lista.length - cuantos})`) : null));
@@ -317,6 +335,7 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
         h('span', { class: `propuesta__estado is-${p.estado}` }, ESTADO[p.estado])),
       h('div', { class: 'propuesta__cambio' }, Lado('Das', das), h('span', { class: 'propuesta__flecha', 'aria-hidden': 'true' }, icon('repeat', { size: 22 })), Lado('Recibes', recibes, true)),
       pendiente && p.caduca ? h('p', { class: 'propuesta__caduca' }, icon('clock', { size: 14 }), `Caduca en ${horasHasta(p.caduca)}`) : null,
+      pendiente && recibida && !p.enEquipo.length && !das.some((c) => titulares.includes(c.jugador)) ? recibes.filter((c) => encajes[c.jugador]).map((c) => h('div', { class: 'propuesta__encaje' }, recibes.length > 1 ? h('strong', {}, c.nombre) : null, Encaje(c.jugador))) : null,
       pendiente && recibida ? h('div', { class: 'propuesta__acciones' },
         h('button', { class: 'btn btn--secundario btn--compacto', type: 'button', onclick: () => accion(() => api.responderFichaje(p.id, false), 'Propuesta rechazada.') }, 'Rechazar'),
         h('button', { class: 'btn btn--compacto mercado__cambiar', type: 'button', disabled: d.cerrado, onclick: aceptar }, icon('handshake', { size: 18 }), 'Aceptar')) : null,
@@ -385,7 +404,7 @@ export function FichajesScreen({ contenedor, pestana: inicial, onVolver, onRuta 
     if (!d) render(contenedor, LoadingState('Abriendo el mercado…'));
     try { d = await api.fichajes(); pintar(); window.dispatchEvent(new CustomEvent('futrack:avisos')); } catch (e) { render(contenedor, ErrorState({ error: e, onReintentar: cargar, onInicio: onVolver })); return; }
     if (d.sinLiga) return;
-    try { const r = await api.fichajesIdeas(); ideas = r.ideas; agotados = r.agotados; if (pestana === 'mercado' && contenedor.querySelector('.pantalla--fichajes')) pintar(); } catch { /* sin sugerencias, el mercado sigue igual */ }
+    try { const r = await api.fichajesIdeas(); ideas = r.ideas; agotados = r.agotados; encajes = r.encajes || {}; titulares = r.titulares || []; if (pestana !== 'mios' && contenedor.querySelector('.pantalla--fichajes')) pintar(); } catch { /* sin sugerencias, el mercado sigue igual */ }
   }
   cargar();
 }

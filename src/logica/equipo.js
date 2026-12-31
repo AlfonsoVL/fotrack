@@ -702,6 +702,35 @@ export function rolPolivalente(puestos, sitio, rolActual) {
   return zonasDe(sitio).find((z) => z.id === z.rol && dominaPuesto(puestos, sitio.pos, z.rol))?.rol || null;
 }
 
+/**
+ * Qué cambia en un once ya puesto si entra cada futbolista de `cromos` (31 dic, mercado: lo que ganaría tu equipo con un fichaje).
+ * Prueba su puesto y los que domina, quitando a quien lo ocupa, y se queda con el sitio en el que más sube (o menos baja)
+ * el equipo. `media` y `quimica` = lo que cambian el puesto y el equipo; `mejora` = si la puntuación sube, sin redondear.
+ */
+export function encajesEnOnce(catalogo, cromosSemana, formacion, alineacion, cromos, opciones = {}) {
+  const sitios = FORMACIONES[formacion] || FORMACIONES[FORMACION_INICIAL];
+  const roles = rolesLimpios(formacion, opciones.roles);
+  const todos = [...cromosSemana, ...cromos]; const op = { ...opciones, suplentes: [] };
+  const base = calcularEquipo(catalogo, todos, formacion, alineacion, op);
+  const exacta = (e) => e.casillas.reduce((n, c) => n + c.media, 0) / e.casillas.length + e.aporte;
+  const antes = exacta(base); const out = {};
+  for (const c of cromos) {
+    const f = cromoVista(catalogo, c);
+    let mejor = null;
+    sitios.forEach((sitio, i) => {
+      const rol = f.pos === sitio.pos ? null : rolPolivalente(f.puestos, sitio, roles[i]);
+      if (f.pos !== sitio.pos && !rol && !dominaPuesto(f.puestos, sitio.pos, rolBase(roles[i]))) return;
+      const r = calcularEquipo(catalogo, todos, formacion, alineacion.map((x, k) => (k === i ? c.jugador : x)), rol ? { ...op, roles: roles.map((x, k) => (k === i ? rol : x)) } : op);
+      const sube = exacta(r) - antes;
+      if (mejor && sube <= mejor.sube) return;
+      mejor = { sube, mejora: sube > 0.001, quimica: r.quimica - base.quimica, quimicaTotal: r.quimica, media: r.casillas[i].media - base.casillas[i].media, por: base.casillas[i].cromo?.nombre || null,
+        con: coincidenciasDe(r, i).filter((x) => x.suma > 0).map((x) => x.nombre) };
+    });
+    if (mejor) out[c.jugador] = mejor;
+  }
+  return out;
+}
+
 /** Jugadores de la semana para elegir en un sitio, con la química que aportarían. */
 export function candidatos(catalogo, cromosSemana, formacion, alineacion, indice, opciones = {}) {
   const sitios = FORMACIONES[formacion] || FORMACIONES[FORMACION_INICIAL];
