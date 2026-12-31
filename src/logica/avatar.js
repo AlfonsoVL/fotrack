@@ -13,8 +13,11 @@ export const COLORES_PELO = {
   // Teñidos (20 dic): solo se eligen a mano (editor del míster y del futbolista, o futbolistas.avatar)
   platino: ['#d9cfae', '#fbf6e4'], ceniza: ['#a99a78', '#ddd2b4'], caoba: ['#6e2a24', '#b4574a'],
   azul: ['#28509e', '#7aa2e8'], rosa: ['#c2557f', '#f29cbd'],
+  // Más colores (31 dic): también solo a mano
+  'castano-claro': ['#94683f', '#cda071'], gris: ['#5d636b', '#9aa1a9'], blanco: ['#e6e8ea', '#ffffff'],
+  rojo: ['#b8232b', '#f0747a'], naranja: ['#d9701c', '#ffb06a'], verde: ['#2f8a4a', '#83d79b'], turquesa: ['#1f9aa3', '#7fe0e6'], morado: ['#6d3fa3', '#b892e6'],
 };
-export const TENIDOS = ['platino', 'ceniza', 'caoba', 'azul', 'rosa'];
+export const TENIDOS = ['platino', 'ceniza', 'caoba', 'azul', 'rosa', 'rojo', 'naranja', 'verde', 'turquesa', 'morado'];
 export const PEINADOS = ['rapado', 'corto', 'tupe', 'rizado', 'afro', 'largo-coleta', 'melena', 'cresta', 'calvo', 'trenzas',
   'entradas', 'semicalvo', 'engominado', 'media-melena', 'mullet', 'rastas', 'mono', 'flequillo',
   // Peinados míticos (20 dic): solo a mano en futbolistas.avatar, nunca por defecto

@@ -1,5 +1,5 @@
 // Avatar del entrenador (5 dic): retrato redondo del míster (`RetratoMister`) y editor en hoja inferior
-// (`abrirEditorAvatar`) con cuatro pestañas: Cara (tono de piel y cara), Pelo (peinado y color), Barba y Ropa
+// (`abrirEditorAvatar`) con cuatro pestañas: Cara (tono de piel y cara), Pelo (peinado y color), Barba (con su propio color) y Ropa
 // (prenda, sus tres colores y el escudo del club en el pecho). Piezas: las del retrato de los cromos
 // (components/Retrato.js); opciones y limpieza en logica/avatarEntrenador.js.
 import { h } from '../lib/dom.js';
@@ -75,7 +75,7 @@ const PESTANAS = [['cara', 'Cara', 'smile'], ['pelo', 'Pelo', 'scissors'], ['bar
  */
 export function abrirEditorAvatar(dc, onGuardado, opciones = {}) {
   const ROPAS = opciones.ropas || ROPA_ENTRENADOR;
-  const inicial = avatarEntrenadorLimpio(dc.avatar) || opciones.inicial || avatarPorDefecto(`${dc.nombre}|${dc.club}`, dc.colores);
+  const inicial = avatarEntrenadorLimpio(dc.avatar || opciones.inicial || avatarPorDefecto(`${dc.nombre}|${dc.club}`, dc.colores));
   let a = { ...inicial, colores: [...inicial.colores] };
   let pestana = 'cara';
   const escudo = escudoDeEntrenador(dc);
@@ -112,6 +112,8 @@ export function abrirEditorAvatar(dc, onGuardado, opciones = {}) {
         const cs = [...a.colores]; cs[i] = c; cambiar({ colores: cs });
       }))));
 
+      const colorPelo = (clave) => fila('muestras', COLORES_PELO_ENTRENADOR.map((c) => muestra(COLORES_PELO[c][0], a[clave] === c, NOMBRE_COLOR_PELO[c], () => cambiar({ [clave]: c }))));
+
       function Panel() {
         if (pestana === 'cara') {
           return [
@@ -121,14 +123,16 @@ export function abrirEditorAvatar(dc, onGuardado, opciones = {}) {
         }
         if (pestana === 'pelo') {
           return [
-            grupo('Color', fila('muestras', COLORES_PELO_ENTRENADOR.map((c) => muestra(COLORES_PELO[c][0], a.colorPelo === c, NOMBRE_COLOR_PELO[c], () => cambiar({ colorPelo: c }))))),
+            grupo('Color', colorPelo('colorPelo')),
             grupo('Peinado', fila('minis', PEINADOS_ENTRENADOR.map((p) => mini({ pelo: p }, { foco: 'pelo', activa: a.pelo === p, etiqueta: NOMBRE_PEINADO[p] })))),
           ];
         }
         if (pestana === 'barba') {
           return [
+            grupo('Color', colorPelo('colorBarba')),
+            a.colorBarba !== a.colorPelo ? h('button', { class: 'btn btn--secundario btn--compacto editor-mister__club', type: 'button',
+              onclick: () => cambiar({ colorBarba: a.colorPelo }) }, icon('scissors', { size: 16 }), 'Igual que el pelo') : null,
             grupo('Barba', fila('minis', BARBAS_ENTRENADOR.map((b) => mini({ barba: b }, { foco: 'barba', activa: a.barba === b, etiqueta: NOMBRE_BARBA[b] })))),
-            h('p', { class: 'texto-suave editor-mister__nota' }, 'La barba y el bigote llevan el color del pelo.'),
           ];
         }
         if (pestana === 'extras') {

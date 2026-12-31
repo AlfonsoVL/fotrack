@@ -57,7 +57,7 @@ function capaAccesorio(x, colores, escudo) {
   return capas;
 }
 
-/** r = { cara, piel, pelo, colorPelo, barba, camiseta, colores: [c1, c2, c3], escudo, accesorios?, coloresAccesorio?, escudoGorra? } (de avatarDe) */
+/** r = { cara, piel, pelo, colorPelo, barba, colorBarba? (si falta, el del pelo), camiseta, colores: [c1, c2, c3], escudo, accesorios?, coloresAccesorio?, escudoGorra? } (de avatarDe) */
 export function Retrato(r, { clase = '' } = {}) {
   const cam = PIEZAS.camisetas[r.camiseta] ? r.camiseta : 'lisa';
   const nombre = `camiseta-${cam}`;
@@ -76,7 +76,7 @@ export function Retrato(r, { clase = '' } = {}) {
       onerror: (e) => e.target.remove(),
     }));
   }
-  if (r.barba && PIEZAS.barbas.includes(r.barba)) capas.push(...ajustarBarba(capa(`barba-${r.barba}`, r.colorPelo), r.cara));
+  if (r.barba && PIEZAS.barbas.includes(r.barba)) capas.push(...ajustarBarba(capa(`barba-${r.barba}`, r.colorBarba || r.colorPelo), r.cara));
   const acc = (r.accesorios || []).filter((x) => PIEZAS.accesorios && Object.values(PIEZAS.accesorios).some((l) => Array.isArray(l) && l.includes(x)));
   const tapa = acc.find((x) => PIEZAS.accesorios?.tapaPelo?.includes(x));
   if (r.pelo && PIEZAS.pelos.includes(r.pelo)) {

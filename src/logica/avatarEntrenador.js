@@ -1,6 +1,6 @@
 // Avatar del entrenador (5 dic, a petición del usuario): el jugador se monta su míster con las mismas piezas
 // ilustradas que los retratos de los cromos (public/jugadores/, components/Retrato.js): tono de piel, cara,
-// peinado y color de pelo, barba, prenda y sus tres colores, y si lleva el escudo del club en el pecho.
+// peinado y color de pelo, barba y su color (`colorBarba`; los avatares de antes del 31 dic no lo traen: el del pelo), prenda y sus tres colores, y si lleva el escudo del club en el pecho.
 // Se guarda en `entrenadores.avatar` (jsonb). Funciones puras: sirven en el servidor, la demo y el editor.
 
 import { CARAS_NUEVAS, COLORES_PELO, TENIDOS } from './avatar.js';
@@ -18,9 +18,11 @@ export const NOMBRE_PEINADO = {
   afro: 'Afro', rastas: 'Rastas', trenzas: 'Trenzas', cresta: 'Cresta',
   'media-luna': 'Media luna', 'afro-xl': 'Afro gigante', 'coletita': 'Coletita', 'melena-rizada': 'Melena rizada', 'melena-lisa': 'Melena lisa', 'cresta-alta': 'Cresta alta', 'rizos-80': 'Rizos ochenteros', 'trenzas-pegadas': 'Trenzas pegadas', 'pinchos': 'Pinchos', 'cortinilla': 'Cortinilla', 'mono-alto': 'Moño alto', 'rapado-raya': 'Rapado con raya',
 };
-export const COLORES_PELO_ENTRENADOR = Object.keys(COLORES_PELO); // los naturales y los teñidos (TENIDOS)
+// Valen para el pelo y para la barba; en el editor, primero los naturales (de oscuro a claro) y luego los teñidos
+export const COLORES_PELO_ENTRENADOR = ['negro', 'castano-oscuro', 'castano', 'castano-claro', 'pelirrojo', 'rubio', 'gris', 'canoso', 'blanco', ...TENIDOS];
 export const NOMBRE_COLOR_PELO = { negro: 'Negro', 'castano-oscuro': 'Castaño oscuro', castano: 'Castaño', rubio: 'Rubio', pelirrojo: 'Pelirrojo', canoso: 'Canoso',
-  platino: 'Rubio platino', ceniza: 'Rubio ceniza', caoba: 'Caoba', azul: 'Teñido azul', rosa: 'Teñido rosa' };
+  platino: 'Rubio platino', ceniza: 'Rubio ceniza', caoba: 'Caoba', azul: 'Teñido azul', rosa: 'Teñido rosa',
+  'castano-claro': 'Castaño claro', gris: 'Gris oscuro', blanco: 'Blanco', rojo: 'Teñido rojo', naranja: 'Teñido naranja', verde: 'Teñido verde', turquesa: 'Teñido turquesa', morado: 'Teñido morado' };
 export const BARBAS_ENTRENADOR = ['ninguna', 'sombra', 'perilla', 'corta', 'poblada', 'larga', 'frondosa', 'bigote'];
 export const NOMBRE_BARBA = { ninguna: 'Afeitado', sombra: 'Sombra', perilla: 'Perilla', corta: 'Barba corta', poblada: 'Barba poblada', larga: 'Barba larga', frondosa: 'Barba frondosa', bigote: 'Bigote' };
 // Accesorios (20 dic, ilustraciones del usuario, tools/preparar_accesorios.py): como mucho uno de cada grupo.
@@ -83,11 +85,13 @@ export function avatarPorDefecto(semilla = '', colores = null) {
 /** Avatar al azar (botón «Sorpréndeme» del editor). */
 export function avatarAlAzar(azar = Math.random, colores = null) {
   const de = (lista) => lista[Math.floor(azar() * lista.length)];
+  const natural = de(COLORES_PELO_ENTRENADOR.filter((c) => !TENIDOS.includes(c)));
   const c1 = de(COLORES_ROPA); let c2 = de(COLORES_ROPA);
   if (c2 === c1) c2 = c1 === '#ffffff' ? '#111111' : '#ffffff';
   return {
-    piel: de(PIEL_ENTRENADOR), cara: de(CARAS_ENTRENADOR), pelo: de(PEINADOS_ENTRENADOR), colorPelo: azar() < 0.1 ? de(TENIDOS) : de(COLORES_PELO_ENTRENADOR.filter((c) => !TENIDOS.includes(c))),
-    barba: de(BARBAS_ENTRENADOR), ropa: de(ROPA_ENTRENADOR), colores: colores?.length ? [colores[0], colores[1], colores[1]] : [c1, c2, c2], escudo: true, iniciales: null,
+    piel: de(PIEL_ENTRENADOR), cara: de(CARAS_ENTRENADOR), pelo: de(PEINADOS_ENTRENADOR), colorPelo: azar() < 0.1 ? de(TENIDOS) : natural,
+    barba: de(BARBAS_ENTRENADOR), colorBarba: natural, // si el pelo sale teñido, la barba se queda natural
+    ropa: de(ROPA_ENTRENADOR), colores: colores?.length ? [colores[0], colores[1], colores[1]] : [c1, c2, c2], escudo: true, iniciales: null,
     accesorios: accesoriosLimpios([azar() < 0.15 && de(ACCESORIOS.cabeza), azar() < 0.25 && de(ACCESORIOS.gafas), azar() < 0.12 && de(ACCESORIOS.oreja),
       azar() < 0.1 && de(ACCESORIOS.cara), azar() < 0.06 && de(ACCESORIOS.cuello)]),
   };
@@ -104,6 +108,7 @@ export function avatarEntrenadorLimpio(a) {
     pelo: de(PEINADOS_ENTRENADOR, a.pelo, 'corto'),
     colorPelo: de(COLORES_PELO_ENTRENADOR, a.colorPelo, 'castano-oscuro'),
     barba: de(BARBAS_ENTRENADOR, a.barba, 'ninguna'),
+    colorBarba: de(COLORES_PELO_ENTRENADOR, a.colorBarba, de(COLORES_PELO_ENTRENADOR, a.colorPelo, 'castano-oscuro')),
     ropa: de(ROPA_ENTRENADOR, a.ropa, 'retro'),
     colores: [cs[0] || '#1b2a4a', cs[1] || '#ffffff', cs[2] || cs[1] || '#ffffff'],
     escudo: a.escudo !== false,
@@ -113,7 +118,7 @@ export function avatarEntrenadorLimpio(a) {
   };
 }
 
-/** Lo que pinta components/Retrato.js: { cara, piel, pelo, colorPelo (hex), barba, camiseta, colores, accesorios }. El escudo
+/** Lo que pinta components/Retrato.js: { cara, piel, pelo, colorPelo (hex), barba, colorBarba (hex), camiseta, colores, accesorios }. El escudo
  * y las iniciales del pecho los pone encima RetratoMister (components/AvatarEntrenador.js). club = { colores, url } del escudo
  * del club, para la cinta y la gorra (sin club, los colores de la ropa). */
 export function retratoEntrenador(a, club = null) {
@@ -122,7 +127,7 @@ export function retratoEntrenador(a, club = null) {
   const cc = Array.isArray(club?.colores) ? club.colores.map(color).filter(Boolean) : [];
   return {
     cara: x.cara, piel: x.piel, pelo: x.pelo === 'calvo' ? null : x.pelo, colorPelo: COLORES_PELO[x.colorPelo][0],
-    barba: x.barba === 'ninguna' ? null : x.barba, camiseta: x.ropa, colores: x.colores, escudo: null,
+    barba: x.barba === 'ninguna' ? null : x.barba, colorBarba: COLORES_PELO[x.colorBarba][0], camiseta: x.ropa, colores: x.colores, escudo: null,
     accesorios: x.accesorios, coloresAccesorio: cc.length ? [cc[0], cc[1] || '#ffffff', '#ffffff'] : [x.colores[0], x.colores[1], '#ffffff'],
     escudoGorra: club?.url || null,
   };
