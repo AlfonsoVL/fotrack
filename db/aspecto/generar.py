@@ -14,7 +14,8 @@ PELOS = {'rapado', 'corto', 'tupe', 'rizado', 'afro', 'coleta', 'melena', 'crest
          'semicalvo', 'engominado', 'media-melena', 'mullet', 'rastas', 'mono', 'flequillo',
          'media-luna', 'afro-xl', 'coletita', 'melena-rizada', 'melena-lisa', 'cresta-alta', 'rizos-80', 'trenzas-pegadas', 'pinchos', 'cortinilla', 'mono-alto', 'rapado-raya'}
 BARBAS = {'ninguna', 'sombra', 'perilla', 'corta', 'poblada', 'bigote', 'larga', 'frondosa'}
-COLORES = {'negro', 'castano-oscuro', 'castano', 'rubio', 'pelirrojo', 'canoso', 'platino', 'ceniza', 'caoba', 'azul', 'rosa'}
+COLORES = {'negro', 'castano-oscuro', 'castano', 'rubio', 'pelirrojo', 'canoso', 'platino', 'ceniza', 'caoba', 'azul', 'rosa',
+           'castano-claro', 'gris', 'blanco', 'rojo', 'naranja', 'verde', 'turquesa', 'morado'}
 CARAS = {*'abcdefghijklmnopqrstuvwx', *(f'r{i}' for i in range(1, 11))}
 MODELOS = {'lisa', 'mangas', 'rayas-anchas', 'rayas-finas', 'franja-central', 'franjas-horizontales', 'franja-pecho',
            'banda', 'v-pecho', 'mitades', 'retro'}
