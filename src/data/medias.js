@@ -229,4 +229,15 @@ export const MEDIAS = {
   'oliver-baumann': 81, 'james-trafford': 81, 'destiny-udogie': 82, 'ferdi-kadioglu': 83, 'jakub-kiwior': 82,
   'maximilian-mittelstadt': 81, 'tino-livramento': 82, murillo: 82, 'patrick-dorgu': 80, 'adam-wharton': 83,
   'wataru-endo': 82, 'curtis-jones': 82, 'noni-madueke': 83, 'santiago-gimenez': 83, 'patrik-schick': 85,
+  // ── Lote 18 (31 dic): 9 porteros, 20 defensas, 9 medios y 12 delanteros ──
+  'odysseas-vlachodimos': 79, 'stole-dimitrievski': 79, 'david-hancko': 83, 'pervis-estupinan': 81, 'joe-gomez': 81,
+  'reinildo-mandava': 79, 'johnny-cardoso': 80, 'ruben-neves': 84, 'rodrigo-bentancur': 83, 'mateo-kovacic': 86,
+  'dejan-kulusevski': 84, 'christopher-nkunku': 84, 'federico-chiesa': 84, 'giacomo-raspadori': 80, 'jonathan-david': 84,
+  'mark-flekken': 80, 'dorde-petrovic': 81, 'altay-bayindir': 78, 'ugurcan-cakir': 84, 'andrea-cambiaso': 83,
+  'nikola-milenkovic': 83, 'ben-white': 84, 'nico-o-reilly': 84, 'gianluca-mancini': 82, 'fikayo-tomori': 83,
+  'thomas-meunier': 81, 'joao-palhinha': 84, 'matheus-nunes': 83, 'jarrod-bowen': 84, 'donyell-malen': 83,
+  'pedro-neto': 84, 'francisco-trincao': 82, 'zion-suzuki': 80, bento: 79, 'robin-roefs': 80,
+  'djed-spence': 80, 'maxence-lacroix': 83, 'marcos-senesi': 82, 'antonee-robinson': 82, 'joachim-andersen': 81,
+  'jhon-lucumi': 82, 'calvin-bassey': 80, 'dan-burn': 81, 'kevin-danso': 81, 'yves-bissouma': 81,
+  'elliot-anderson': 85, 'john-mcginn': 83, 'mateo-retegui': 83, 'jean-philippe-mateta': 83, 'vangelis-pavlidis': 83,
 };

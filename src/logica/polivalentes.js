@@ -6,6 +6,9 @@
 // Al dar de alta futbolistas, añadir aquí a quien jugó de verdad (no un partido suelto) en puestos de otra línea.
 const LISTA = `
 # Defensas
+andrea-cambiaso interior
+nico-o-reilly medio
+thomas-meunier extremo
 achraf-hakimi interior
 adriano-correia interior
 aleix-vidal extremo
@@ -69,6 +72,8 @@ sinisa-mihajlovic medio
 trent-alexander-arnold medio
 vincent-kompany pivote
 # Centrocampistas
+john-mcginn extremo
+matheus-nunes lateral
 abedi-pele extremo delantero
 alex-baena extremo
 alexander-hleb extremo
@@ -197,6 +202,9 @@ yaya-toure central
 ze-roberto lateral extremo
 zico delantero
 # Delanteros
+christopher-nkunku mediapunta
+dejan-kulusevski mediapunta
+giacomo-raspadori mediapunta
 alessandro-del-piero mediapunta
 alfredo-di-stefano mediapunta medio
 angel-correa mediapunta

@@ -216,3 +216,15 @@ Gol de Messi al Getafe (2007), Gol del Siglo de Maradona, ovación del Bernabéu
 - **Santiago Giménez**: máximo goleador mexicano de la liga neerlandesa (45 goles).
 - **Patrik Schick**: gol desde 45 metros a Escocia en la Eurocopa de 2020.
 - Sin dato a propósito: el resto (40 con habilidad en total; ver `especialistas.js`).
+
+## Lote 18 (31 dic 2026; artículos de Wikipedia en inglés)
+- **Mark Flekken**: asistencia a Maupay contra el Manchester City siendo portero.
+- **Đorđe Petrović**: cinco penaltis parados el 29 abr 2023, el más rápido de la MLS.
+- **Altay Bayındır**: penalti parado a Ødegaard en la FA Cup (12 ene 2025).
+- **João Palhinha**: 147 entradas en la Premier 2022-23, el que más.
+- **Robin Roefs**: tres penaltis parados al Everton en la tanda de FA Cup (10 ene 2026).
+- **Thomas Meunier**: tres goles y cuatro asistencias a Gibraltar (31 ago 2017).
+- **Mateo Retegui**: cuatro goles al Verona (8 feb 2025). **Vangelis Pavlidis**: tres al Barça en 30 minutos.
+- **Donyell Malen**: 13 goles en media temporada con la Roma. **Nico O'Reilly**: dos goles en la final de la EFL Cup 2026.
+- **Antonee Robinson**: tres asistencias seguidas en la Premier. **Joachim Andersen**: 2.º en pases largos buenos, Serie A 2018-19.
+- Sin dato a propósito: el resto (45 con habilidad en total; ver `especialistas.js`).
