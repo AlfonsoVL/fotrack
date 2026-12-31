@@ -22,4 +22,4 @@ y Marco Carnesecchi. Richarlison, porque cambia de club el 1 de enero. Reservas 
 Wissa, Nathan Collins.
 
 **Equipación pendiente** (sin datos fiables): Albissola, Teleoptik, Real Bamako, Ferroviário da Beira y Desportivo Maputo.
-**Sin escudo:** Albissola.
+
