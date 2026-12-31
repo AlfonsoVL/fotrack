@@ -5160,6 +5160,14 @@ button.carrera-llegas__dato { cursor: pointer; }
 .fichajes-caja .propuesta__cromos .fichaje-cromo:nth-last-child(n+2), .fichajes-caja .propuesta__cromos .fichaje-cromo + .fichaje-cromo { max-width: 72px; }
 .fichaje-proponer .btn:disabled, .propuesta__acciones .btn:disabled { opacity: .45; box-shadow: none; }
 .fichajes-idea__cambio > .icon { color: var(--c-oro); }
+/* Qué gana tu equipo con un fichaje (31 dic) */
+.encaje { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.encaje small { color: var(--c-texto-suave); font-size: var(--fs-xs); line-height: 1.25; }
+.encaje__cifras { display: flex; flex-wrap: wrap; gap: 4px; }
+.encaje__cifra { padding: 2px 8px; border: 1px solid var(--c-borde-fuerte); border-radius: var(--r-pill); color: var(--c-texto-suave); font-family: var(--font-ui); font-weight: var(--fw-bold); font-size: var(--fs-xs); white-space: nowrap; }
+.encaje__cifra.is-buena { border-color: var(--c-acento); color: var(--c-acento); }
+.encaje__cifra.is-mala { border-color: var(--c-error-texto); color: var(--c-error-texto); }
+.propuesta__encaje { display: flex; flex-direction: column; gap: 2px; margin-top: var(--sp-2); }
 /* Cambiado en el mercado: sigue pegado en el álbum, pero ya no se puede alinear */
 .is-cedido .cromo { filter: grayscale(0.75); opacity: 0.6; }
 .mi-cromo.is-cedido .mi-cromo__fecha { color: var(--c-oro); }
