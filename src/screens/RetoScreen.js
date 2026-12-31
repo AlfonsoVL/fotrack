@@ -49,7 +49,11 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
         h('button', { class: 'btn btn--secundario', type: 'button', onclick: onInicio }, 'Volver al inicio')));
   }
 
-  const barra = () => TopBar({ chip: NivelChip(nivel), derecha: AttemptCounter(estado), onVolver: onInicio });
+  // Al acertar, los intentos van en las casillas del resultado
+  // El cromo ganado y si compite en alguna liga (para los puntos del duelo). Se pide al acertar, mientras se ve el cromo
+  let premios = null;
+  const pedirPremios = () => { premios ||= api.inicio().catch(() => null); return premios; };
+  const barra = () => TopBar({ chip: NivelChip(nivel), derecha: estado.estado === 'ganado' ? null : AttemptCounter(estado), onVolver: onInicio });
 
   // Juego limpio: mientras el reto está en juego, salir de la app más de 15 s quita el extra del nivel al cromo (28 dic)
   // y el candado del resultado. Se avisa siempre bajo el buscador, y al volver el aviso cambia sin repintar lo demás.
@@ -70,12 +74,13 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
     if (estado.estado === 'jugando') vigilarReto(estado.reto?.id);
     if (estado.estado !== 'jugando') {
       dejarDeVigilar(estado.reto?.id);
-      render(contenedor, h('div', { class: 'pantalla pantalla--reto' }, barra(), Resultado(estado, { onInicio, onRuta })));
+      const ganado = estado.estado === 'ganado';
+      render(contenedor, h('div', { class: ['pantalla', 'pantalla--reto', ganado && 'pantalla--acertado'] }, barra(), Resultado(estado, { onInicio, onRuta, premios: ganado ? pedirPremios() : null })));
       // Al acertar: cuánto falta para el próximo punto de habilidad (o los que tienes por gastar) y, si has ganado
       // uno, el aviso de celebración (lo saca main.js al refrescar los avisos)
       if (estado.estado === 'ganado') {
         window.addEventListener('futrack:avisos-listos', (ev) => {
-          const acciones = contenedor.querySelector('.resultado__acciones');
+          const acciones = contenedor.querySelector('.resultado__accesos');
           const t = ev.detail?.entrenador ? TarjetaPuntos(ev.detail.entrenador, { onClick: () => onRuta(ev.detail.entrenador.creado ? 'equipo/entrenador/habilidades' : 'equipo/entrenador') }) : null;
           if (acciones && t && !contenedor.querySelector('.tarjeta-puntos')) { t.classList.add('anim-fade'); acciones.before(t); }
         }, { once: true });
@@ -173,6 +178,7 @@ export function RetoScreen({ contenedor, nivel, onInicio, onRuta }) {
     try {
       estado = await api.responder(estado.reto.id, { id: sugerencia.id, texto: sugerencia.nombre, salio: perdioExtra(estado.reto.id) });
       if (estado.estado !== 'jugando') dejarDeVigilar(estado.reto.id);
+      if (estado.estado === 'ganado') pedirPremios();
       const abiertas = estado.pistas.filter((p) => !p.bloqueada);
       const nueva = abiertas.length > pistasAntes ? abiertas[abiertas.length - 1].tipo : null;
       if (estado.estado === 'jugando') {
