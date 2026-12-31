@@ -5445,3 +5445,35 @@ button.carrera-llegas__dato { cursor: pointer; }
 .pantalla--album { gap: var(--sp-3); }
 .pantalla--album .album-foto { margin-bottom: calc(-1 * var(--sp-4)); }
 @media (max-width: 359px) { .album-repetidos { width: var(--tactil); padding: 0; } .album-repetidos span { display: none; } }
+
+/* ── Cabeceras fundidas con la foto, como la del inicio (31 dic, a petición del usuario) ──
+   El estadio va detrás de la barra de todas las pantallas, desde el borde de arriba, y se deshace hacia abajo. Las que
+   tienen foto propia (Mi equipo, Álbum, Fichajes) la suben por detrás de lo que hay encima y la funden por los dos lados.
+   z-index -1: detrás de todo el contenido. La barra es siempre oscura, también en claro. */
+.topbar { position: relative; --c-texto: #fff; color: #fff; }
+.topbar::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  top: calc(-1 * max(var(--sp-3), env(safe-area-inset-top))); left: calc(-1 * var(--sp-4)); right: calc(-1 * var(--sp-4)); height: calc(176px + env(safe-area-inset-top));
+  background: linear-gradient(rgba(4, 14, 26, .3), rgba(4, 14, 26, .45) 45%, rgba(4, 14, 26, .2)), url(/iconos/estadio-hero.webp) center 30% / cover no-repeat;
+  -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent);
+}
+.topbar__titulo { text-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
+.pantalla--acertado .topbar::before { content: none; } /* tiene su propia portada */
+.pantalla--fichajes .topbar__titulo { background: none; color: #fff; }
+.cabecera-img, .album-foto { position: relative; margin-top: -24px; overflow: visible; pointer-events: none; }
+.cabecera-img { aspect-ratio: 2.4; }
+.cabecera-img > .cabecera-img__placa { pointer-events: auto; }
+.cabecera-img > .cabecera-img__encima { top: 26px; }
+.cabecera-img .cabecera-img__foto, .album-foto img {
+  position: relative; z-index: -1;
+  -webkit-mask-image: linear-gradient(transparent, #000 28%, #000 68%, transparent); mask-image: linear-gradient(transparent, #000 28%, #000 68%, transparent);
+}
+.album-foto img { -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 80%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 80%, transparent); }
+/* La pestaña Estadio enseña el mismo estadio que la barra: una sola foto, más alta, para no ver dos gradas */
+.pantalla--equipo-estadio .topbar::before { content: none; }
+.cabecera-img--estadio .cabecera-img__foto { position: absolute; left: 0; bottom: 0; height: calc(100% + 124px + env(safe-area-inset-top)); object-position: center; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
+/* Texto suelto que cae sobre la foto: claro también con el tema claro */
+:is(.pantalla .novedades__intro, .pantalla--ligas > .topbar + .ligas-grupo > h2, .pantalla--directo > .directo__liga, .pantalla--gaceta > .gaceta__selector > span) { color: #dce7f2; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
+.pantalla--ligas > .topbar + .ligas-grupo > h2 > span { color: #ffd45a; }
+.pantalla--liga > .liga-cabecera { --c-texto: #fff; color: #fff; --c-texto-suave: #c9d6e3; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
+[data-theme='light'] .topbar .chip-nivel { --c-texto: #0b1a2a; color: #0b1a2a; }
