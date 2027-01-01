@@ -5,7 +5,7 @@ import { abrirHoja } from './Hoja.js';
 import { IconoNivel, Marca } from './Sello.js';
 import { IconoPartido } from './IconoPartido.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
-import { NIVEL_EXTRA, CALIDAD_EXTRA } from '../logica/atributos.js';
+import { NIVEL_EXTRA, CALIDAD_EXTRA, TOPE_FACIL } from '../logica/atributos.js';
 import { SOBRES_POR_NIVEL, SOBRE_POR_NIVEL, SOBRES_LEYENDA_POR_INTENTO } from '../logica/equipo.js';
 
 const NIVELES = ['facil', 'normal', 'dificil', 'leyenda'];
@@ -26,7 +26,7 @@ const INFO = {
   },
   leyenda: {
     ves: 'Los escudos salen de uno en uno: cada fallo destapa el siguiente club. Las pistas de texto llegan desde el 4.º fallo, o antes si ya no quedan escudos.',
-    quien: 'Solo leyendas ya retiradas: su cromo siempre es de color leyenda.',
+    quien: 'Leyendas del fútbol, casi todas ya retiradas: su cromo siempre es de color leyenda.',
   },
 };
 
@@ -48,7 +48,7 @@ function FichaNivel(n) {
     h('dl', {},
       h('div', {}, h('dt', {}, 'Qué ves'), h('dd', {}, i.ves)),
       h('div', {}, h('dt', {}, 'Quién sale'), h('dd', {}, i.quien)),
-      h('div', {}, h('dt', {}, 'Cromo'), h('dd', {}, NIVEL_EXTRA[n] ? `El del futbolista, con el sello ${NOMBRE_NIVEL[n]} (+${NIVEL_EXTRA[n]} de media).` : 'El del futbolista, con el sello Fácil (+0).')),
+      h('div', {}, h('dt', {}, 'Cromo'), h('dd', {}, NIVEL_EXTRA[n] ? `El del futbolista, con el sello ${NOMBRE_NIVEL[n]} (+${NIVEL_EXTRA[n]} de media).` : `El del futbolista, con el sello Fácil (+0) y como mucho ${TOPE_FACIL} de media, contando las estrellas.`)),
       h('div', {}, h('dt', {}, IconoPartido('sobre', { clase: 'como-retos__dt-img' }), 'Sobres'), h('dd', {}, sobresTexto(n),
         SOBRES_POR_NIVEL[n] ? h('small', {}, `Cada sobre: ${reparto(SOBRE_POR_NIVEL[n])}.`) : null))));
 }
@@ -62,7 +62,7 @@ export function abrirComoFuncionaRetos() {
         h('li', {}, IconoPartido('trayectoria', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Adivina por su trayectoria. '), 'Los escudos van del primer club (arriba) al último. Tienes 6 intentos y eliges el nombre de la lista.')),
         h('li', {}, IconoPartido('pista', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Pistas. '), 'Cada fallo abre una: posición, nacionalidad, década de nacimiento, selección y partidos, e iniciales.')),
         h('li', {}, Marca('estrella', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Estrellas. '), `Cuanto antes aciertes, mejor cromo: a la primera 3★ (+${CALIDAD_EXTRA[3]}), en 2-3 intentos 2★ (+${CALIDAD_EXTRA[2]}), en 4-6, 1★.`)),
-        h('li', {}, Marca('rareza-oro', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'El color es el futbolista. '), 'Bronce, plata, oro o leyenda depende de lo bueno que fue, no del nivel: un crack es oro también en Fácil. El nivel da el sello, que suma media al cromo que aciertas, y los sobres. Los cromos de los sobres abiertos desde el 28 de diciembre no llevan ese extra.')),
+        h('li', {}, Marca('rareza-oro', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'El color es el futbolista. '), 'Bronce, plata, oro o leyenda depende de lo bueno que fue, no del nivel: un crack es oro en cualquier nivel. El nivel da el sello, que suma media al cromo que aciertas, y los sobres. Los cromos de los sobres abiertos desde el 28 de diciembre no llevan ese extra.')),
         h('li', {}, IconoPartido('candado', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Sin salir de Futrack. '), `Si durante el reto sales de la app más de 15 segundos, el cromo que aciertes pierde el extra de su nivel (+${NIVEL_EXTRA.normal}, +${NIVEL_EXTRA.dificil} o +${NIVEL_EXTRA.leyenda}). Las estrellas y los sobres no cambian. También cuenta bloquear el móvil o cerrar la app a medias.`)),
         h('li', {}, Marca('nivel-consuelo', { clase: 'como-retos__img' }), h('span', {}, h('strong', {}, 'Si fallas, '), 'te llevas un cromo de consolación (un bronce para tu equipo).'))),
       h('h3', { class: 'como-retos__titulo' }, 'Cada nivel'),

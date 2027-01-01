@@ -25,12 +25,12 @@ import { textoNota } from '../logica/notas.js';
 import { enlaceInvitarApp } from '../lib/share.js';
 import { abrirComoFuncionaRetos } from '../components/ComoFuncionaRetos.js';
 
-// El color del cromo es la calidad del futbolista (un Messi siempre es oro); el nivel da el sello y los sobres.
+// El color del cromo es la calidad del futbolista (no del nivel); el nivel da el sello y los sobres.
 const QUE_VES = {
   facil: 'Ves el escudo, el nombre del club y los años. Te llevas solo el cromo del futbolista.',
   normal: 'Ves el escudo y los años. Cromo con sello +2 de media y un sobre de regalo.',
   dificil: 'Solo ves los escudos. Cromo con sello +4 y un sobre de regalo de plata para arriba.',
-  leyenda: 'Leyendas retiradas; cada fallo destapa otro escudo y las pistas llegan desde el 4.º fallo (o antes, si ya no quedan escudos). Cromo leyenda con sello +8 y hasta dos sobres de plata para arriba, según lo rápido que aciertes.',
+  leyenda: 'Leyendas del fútbol, casi todas retiradas; cada fallo destapa otro escudo y las pistas llegan desde el 4.º fallo (o antes, si ya no quedan escudos). Cromo leyenda con sello +8 y hasta dos sobres de plata para arriba, según lo rápido que aciertes.',
 };
 
 /** Confirmación antes de gastar el reto del día en un nivel. */

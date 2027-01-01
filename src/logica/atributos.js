@@ -89,7 +89,7 @@ function ajustarAMedia(a, posicion, objetivo) {
 export function atributos(f) {
   const base = BASE[f.posicion] || BASE.Centrocampista;
   const grandes = new Set((f.trayectoria || []).filter((t) => !t.cedido && GRANDES.has(t.club)).map((t) => t.club)).size;
-  // Los futbolistas del nivel Leyenda son leyendas retiradas: prestigio máximo (sus cromos son los mejores).
+  // Los futbolistas del nivel Leyenda: prestigio máximo (sus cromos son los mejores).
   const prestigio = f.nivel === 'leyenda' ? 14 : Math.min(12, ((f.seleccion?.partidos || 0) / 160) * 8 + grandes * 1.6);
   const a = {};
   for (const k of ['ataque', 'creacion', 'defensa', 'porteria']) {
@@ -151,12 +151,20 @@ export const perdioSello = (c) => !!c?.sinExtra && NIVEL_EXTRA[nivelCromo(c)] > 
 /** Lo que el cromo suma a la media del futbolista: sello del nivel + estrellas. */
 export const extraNivel = (cromo) => (perdioSello(cromo) ? 0 : NIVEL_EXTRA[nivelCromo(cromo)] || 0);
 export const extraCromo = (cromo) => extraNivel(cromo) + CALIDAD_EXTRA[calidadCromo(cromo)];
+// Tope de los cromos de Fácil (1 ene 2027, a petición del usuario: «que no pasen de 92»), estrellas incluidas. Solo para
+// los acertados desde el 2 de enero (hora de Madrid): los de antes se quedan como estaban. Ningún futbolista de Fácil pasa de 92.
+export const TOPE_FACIL = 92;
+export const TOPE_FACIL_DESDE = '2027-01-01T23:00:00Z';
+const conTope = (c) => nivelCromo(c) === 'facil' && !!c?.creado && Date.parse(c.creado) >= Date.parse(TOPE_FACIL_DESDE);
+const extraConTope = (f, c) => (conTope(c) ? Math.min(extraCromo(c), Math.max(0, TOPE_FACIL - mediaBase(f))) : extraCromo(c));
+/** ¿El tope de Fácil le ha quitado algo de lo que sumaban las estrellas? */
+export const topadoFacil = (f, c) => extraConTope(f, c) < extraCromo(c);
 /** Nombre del sello: el del nivel del reto o «Consolación». */
 export const nombreSello = (nivel, NOMBRES) => (nivel === 'consuelo' ? SELLO_CONSUELO.nombre : nivel === 'reciclaje' ? SELLO_RECICLAJE.nombre : nivel === 'sobre' ? SELLO_SOBRE.nombre : nivel === 'fichaje' ? SELLO_FICHAJE.nombre : NOMBRES[nivel]);
 
 /** Atributos y media de un cromo concreto (el sello del nivel y las estrellas suben la media). */
 export function atributosCromo(f, cromo) {
-  const extra = extraCromo(cromo);
+  const extra = extraConTope(f, cromo);
   const a = atributos(f);
   const conExtra = Object.fromEntries(Object.entries(a).map(([k, v]) => [k, limitar(v + (v > 50 ? extra : 0))]));
   return { ...conExtra, media: media(conExtra, f.posicion) };

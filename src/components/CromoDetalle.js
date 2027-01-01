@@ -10,7 +10,7 @@ import { Cromo, Atributos } from './Cromo.js';
 import { Escudo } from './Escudo.js';
 import { abrirHoja } from './Hoja.js';
 import { fechaLarga, NOMBRE_NIVEL } from '../lib/format.js';
-import { NIVEL_EXTRA, mediaConForma } from '../logica/atributos.js';
+import { NIVEL_EXTRA, TOPE_FACIL, mediaConForma } from '../logica/atributos.js';
 import { Marca } from './Sello.js';
 import { LeyendaPlegada } from './LeyendaIconos.js';
 
@@ -60,6 +60,7 @@ export async function abrirCromo(futbolista, semana = null) {
             : d.nivel === 'fichaje' ? (d.cedido ? 'Lo cambiaste en el mercado: sigue pegado en tu álbum, pero ya no lo puedes alinear' : 'Llegó en el mercado de fichajes: sin extra de media')
             : d.nivel === 'sobre' ? 'Salió de un sobre: sin extra de media'
             : d.sinExtra ? `Reto ${NOMBRE_NIVEL[d.nivel]}, sin su +${NIVEL_EXTRA[d.nivel]}: se salió de la app durante el reto`
+            : d.topado ? `Sello del reto Fácil: como mucho ${TOPE_FACIL} de media, contando las estrellas`
             : d.nivel ? `Sello del reto ${NOMBRE_NIVEL[d.nivel]}: ${NIVEL_EXTRA[d.nivel] ? `+${NIVEL_EXTRA[d.nivel]} de media` : 'sin extra'}` : null)),
       LeyendaPlegada()),
   });

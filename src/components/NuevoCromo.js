@@ -6,7 +6,7 @@ import { Cromo } from './Cromo.js';
 import { AbrirSobre, precargarSobre } from './AbrirSobre.js';
 import { Escudo } from './Escudo.js';
 import { NOMBRE_NIVEL } from '../lib/format.js';
-import { NIVEL_EXTRA } from '../logica/atributos.js';
+import { NIVEL_EXTRA, TOPE_FACIL } from '../logica/atributos.js';
 
 const CALIDAD = {
   3: '¡A la primera! Cromo de 3 estrellas (+3 de media)',
@@ -56,7 +56,7 @@ export function NuevoCromo(d, { onSeguir, sobre = false, haySobre = false, numer
       ? [icon('heart', { size: 18 }), ` Esta vez no ha podido ser, pero no te vas de vacío: un bronce para tu equipo (sello de consolación, ${NIVEL_EXTRA.consuelo} de media). Mejor que un canterano.`]
       : sobre
       ? [icon('package', { size: 18 }), ` ${TEXTO_SOBRE[nivelReto || d.nivel] || 'Un cromo al azar, distinto para cada entrenador'}`]
-      : [CALIDAD[d.calidad] || '', d.sinExtra ? h('span', { class: 'nuevo-cromo__sello' }, ` · Sin el +${NIVEL_EXTRA[d.nivel]} de ${NOMBRE_NIVEL[d.nivel]}: saliste de la app`) : d.nivel && NIVEL_EXTRA[d.nivel] ? h('span', { class: 'nuevo-cromo__sello' }, ` · Reto ${NOMBRE_NIVEL[d.nivel]}: +${NIVEL_EXTRA[d.nivel]} de media`) : null])),
+      : [CALIDAD[d.calidad] || '', d.topado ? h('span', { class: 'nuevo-cromo__sello' }, ` · En Fácil, como mucho ${TOPE_FACIL}`) : d.sinExtra ? h('span', { class: 'nuevo-cromo__sello' }, ` · Sin el +${NIVEL_EXTRA[d.nivel]} de ${NOMBRE_NIVEL[d.nivel]}: saliste de la app`) : d.nivel && NIVEL_EXTRA[d.nivel] ? h('span', { class: 'nuevo-cromo__sello' }, ` · Reto ${NOMBRE_NIVEL[d.nivel]}: +${NIVEL_EXTRA[d.nivel]} de media`) : null])),
     apertura || h('div', { class: 'nuevo-cromo__carta', 'aria-live': 'polite' }, h('span', { class: 'nuevo-cromo__rayos', 'aria-hidden': 'true' }), Cromo(d, { tamano: 'grande' })),
     ...resto);
   el.enfocar = () => (abierto ? boton.focus() : apertura.enfocar());
