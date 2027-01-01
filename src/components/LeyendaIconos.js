@@ -6,7 +6,7 @@ import { icon } from '../lib/icons.js';
 import { abrirHoja } from './Hoja.js';
 import { Marca } from './Sello.js';
 import { PlacaEspecial } from './PlacaEspecial.js';
-import { NIVEL_EXTRA, CALIDAD_EXTRA, UMBRAL_RAREZA } from '../logica/atributos.js';
+import { NIVEL_EXTRA, CALIDAD_EXTRA, TOPE_FACIL, UMBRAL_RAREZA } from '../logica/atributos.js';
 import { MAX_VETERANOS } from '../logica/equipo.js';
 
 const num = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '+0');
@@ -27,7 +27,7 @@ export function LeyendaIconos() {
       fila([Marca('rareza-bronce')], 'Bronce', `Media de ${plata - 1} o menos.`),
       fila([Marca('rareza-plata')], 'Plata', `Media de ${plata} a ${oro - 1}.`),
       fila([Marca('rareza-oro')], 'Oro', `Media de ${oro} o más: los cracks.`),
-      fila([Marca('rareza-leyenda')], 'Leyenda', 'Leyendas ya retiradas, de los retos Leyenda.'),
+      fila([Marca('rareza-leyenda')], 'Leyenda', 'Los más grandes, casi todos ya retirados, de los retos Leyenda.'),
     ]),
     grupo('Estrellas: cuánto te costó acertarlo', [
       fila([Marca('estrella'), Marca('estrella'), Marca('estrella')], `A la primera · ${num(CALIDAD_EXTRA[3])}`, 'Tres estrellas.'),
@@ -35,7 +35,7 @@ export function LeyendaIconos() {
       fila([Marca('estrella'), Marca('estrella-vacia'), Marca('estrella-vacia')], `En 4 a 6 intentos o de un sobre · ${num(CALIDAD_EXTRA[1])}`, 'Una estrella.'),
     ]),
     grupo('Sello: dónde lo conseguiste (suma a la media)', [
-      sello('facil', 'Reto Fácil', 'Sin extra.'),
+      sello('facil', 'Reto Fácil', `Sin extra. Desde el 2 de enero, como mucho ${TOPE_FACIL} de media, contando las estrellas.`),
       sello('normal', 'Reto Normal', 'Un poco más de media.'),
       sello('dificil', 'Reto Difícil', 'Más media.'),
       sello('leyenda', 'Reto Leyenda', 'El que más suma. Un +0 junto a la medalla quiere decir que se salió de la app durante el reto.'),

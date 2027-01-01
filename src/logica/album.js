@@ -4,7 +4,7 @@
 // cromos = [{ id, jugador, rareza, aLaPrimera, fecha }]
 // Los huecos vacíos solo dicen posición y época, nunca el nombre (no destripan retos futuros).
 
-import { atributosCromo, calidadCromo, extraCromo, nivelCromo, perdioSello, rarezaJugador, POS_CORTA } from './atributos.js';
+import { atributosCromo, calidadCromo, extraCromo, nivelCromo, perdioSello, rarezaJugador, topadoFacil, POS_CORTA } from './atributos.js';
 import { avatarDe } from './avatar.js';
 
 const ORDEN_RAREZA = { bronce: 1, plata: 2, oro: 3, leyenda: 4 };
@@ -61,6 +61,7 @@ export function cromoVista(catalogo, cromo, clubId = null) {
     rareza: rarezaJugador(f),
     nivel: nivelCromo(cromo),
     ...(perdioSello(cromo) ? { sinExtra: true } : {}),
+    ...(topadoFacil(f, cromo) ? { topado: true } : {}), // tope de 92 de los cromos de Fácil
     aLaPrimera: !!cromo.aLaPrimera,
     calidad: calidadCromo(cromo),
     origen: cromo.origen || 'reto',

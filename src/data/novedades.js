@@ -176,7 +176,7 @@ export const NOVEDADES = [
       { id: '2026-12-03-banquillo', icono: 'armchair', titulo: 'Banquillo, cambios y tarjetas',
         texto: 'Dos suplentes que entran solos si un titular se cansa, tarjetas según la dureza de las faltas y un partido de sanción para el expulsado.' },
       { id: '2026-12-03-marcos', icono: 'medal', titulo: 'Marcos según la calidad del futbolista',
-        texto: 'El color del cromo depende de lo bueno que fue el futbolista (Messi es oro aunque salga en Fácil). Los niveles difíciles dan más sobres de regalo.' },
+        texto: 'El color del cromo depende de lo bueno que fue el futbolista (Iniesta es oro aunque salga en Fácil). Los niveles difíciles dan más sobres de regalo.' },
       { id: '2026-12-03-fichajes', icono: 'handshake', titulo: 'Fichajes',
         texto: 'Cambia tus cromos repetidos con los equipos de tus ligas, uno por uno.' },
     ],
